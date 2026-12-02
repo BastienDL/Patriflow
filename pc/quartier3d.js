@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.4.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v7.4.1 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).

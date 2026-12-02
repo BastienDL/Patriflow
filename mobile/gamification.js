@@ -1,13 +1,13 @@
 /* ============================================================================
- * PatriFlow v7.4.0 — Gamification de l'Épargne, Arbre 3D, Salle des Badges
- *                    & Bureau du Maire Visitable (Three.js)
+ * PatriFlow v7.4.1 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
+ * - Mode Simplifié : 100 % absent des onglets sérieux (Vue d'ensemble & Budget)
+ * - Mode Expert : replié par défaut dans l'accordéon discret
+ *   « Lien avec mon quartier patrimonial 3D »
  * - Série « Sans dépense superflue » (No-Spend Streak) + paliers 3 / 7 / 14 j
  * - Mode « Fantôme » (défi contre ta moyenne 3 mois & ton record personnel)
- * - Album / Salle des Trophées : 20 badges d'investisseur récompensés en P€
- * - L'Arbre de l'Épargne 3D (Chêne / Cerisier Girly + pétales si épargne ≥ 15 %)
- *   affiché dans « Analyses & 3D » ET planté au centre du Quartier 3D
- * - Intérieur visitable du « Bureau du Maire » 3D avec Mur des Badges & Déco
- * - Mini-quêtes personnalisées des 8 habitants du quartier
+ * - Salle des Trophées & Badges d'Investisseur (20 badges récompensés en P€)
+ * - L'Arbre de l'Épargne 3D (Chêne / Cerisier Girly + pétales si ≥ 15 %)
+ * - Mini-quêtes personnalisées des 8 habitants PNJ du Quartier 3D
  * ============================================================================ */
 
 (function () {
@@ -19,27 +19,11 @@
     { days: 14, reward: 40000, label: '14 jours de maître' }
   ];
 
-  const OFFICE_FLOORS = [
-    { id: 'oak', label: 'Chêne clair', hex: 0xD4A373, css: '#D4A373' },
-    { id: 'walnut', label: 'Noyer', hex: 0x6F4E37, css: '#6F4E37' },
-    { id: 'marble', label: 'Marbre', hex: 0xE2E8F0, css: '#E2E8F0' },
-    { id: 'blush', label: 'Parquet rosé', hex: 0xF3D5DE, css: '#F3D5DE' }
-  ];
-
-  const OFFICE_WALLS = [
-    { id: 'cream', label: 'Crème', hex: 0xFFFBF0, css: '#FFFBF0' },
-    { id: 'navy', label: 'Bleu nuit', hex: 0x1E293B, css: '#1E293B' },
-    { id: 'sage', label: 'Sauge', hex: 0xD1FAE5, css: '#D1FAE5' },
-    { id: 'girly', label: 'Rosé poudré', hex: 0xFCE7F3, css: '#FCE7F3' },
-    { id: 'sand', label: 'Sable doux', hex: 0xFDE68A, css: '#FDE68A' }
-  ];
-
-  const OFFICE_RUGS = [
-    { id: 'indigo', label: 'Indigo', hex: 0x4F46E5, css: '#4F46E5' },
-    { id: 'rose', label: 'Rose', hex: 0xEC4899, css: '#EC4899' },
-    { id: 'emerald', label: 'Émeraude', hex: 0x10B981, css: '#10B981' },
-    { id: 'gold', label: 'Doré', hex: 0xF59E0B, css: '#F59E0B' }
-  ];
+  // Accordéons repliés par défaut en Mode Expert (Vue d'ensemble & Budget)
+  const gamifFoldState = {
+    dashboard: false,
+    budget: false
+  };
 
   // ==========================================================================
   // 1. ÉTAT PERSISTANT (state.quartier)
@@ -71,9 +55,6 @@
       const detected = avail.filter(c => /shop|loisir|sortie|esth|plaisir|cadeau/i.test(c));
       q.noSpendCategories = detected.length ? detected.slice(0, 3) : ['Shopping', 'Loisirs & Sorties'];
     }
-    if (!q.officeDecor || typeof q.officeDecor !== 'object') {
-      q.officeDecor = { floor: 'oak', wall: 'cream', rug: 'indigo', plant: 'bonsai' };
-    }
     if (!q.treeStyle) q.treeStyle = 'auto'; // 'auto' | 'oak' | 'sakura'
     return q;
   }
@@ -87,7 +68,6 @@
     if (!q || !amount) return false;
     if (q[bucketKey][idKey]) return false;
     q[bucketKey][idKey] = amount;
-    // Aussi comptabilisé via claimedQuests pour être automatiquement inclus dans getTotalBonusesClaimed() !
     q.claimedQuests[`${bucketKey}_${idKey}`] = amount;
     q.history = Array.isArray(q.history) ? q.history : [];
     q.history.unshift({
@@ -143,7 +123,6 @@
       }
     });
 
-    // Série consécutive en remontant depuis mStr
     let streakMonths = 0;
     for (let i = 0; i < 24; i++) {
       const ym = prevMonthStr(mStr, -i);
@@ -156,7 +135,6 @@
     const currentRate = Number(curB.revenus || 0) > 0 ? Number(curB.tauxEpargneReel || 0) : 0;
     const isFlowering = currentRate >= 15;
 
-    // 5 stades de croissance
     let stage = 1;
     let stageLabel = 'Jeune pousse';
     if (monthsWithSavings >= 8 || totalSavedAllTime >= 10000) {
@@ -200,7 +178,6 @@
     const todayStr = typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : new Date().toISOString().slice(0, 10);
     const todayDate = new Date(todayStr + 'T12:00:00');
 
-    // Trouver toutes les dates de dépenses superflues non neutres <= today
     const spendDates = new Set();
     let earliestTxDate = null;
     txs.forEach(t => {
@@ -211,7 +188,6 @@
       }
     });
 
-    // Compter les jours consécutifs sans dépense superflue en remontant depuis todayStr (max 60 j ou depuis 1re tx)
     let streakDays = 0;
     if (earliestTxDate) {
       for (let d = 0; d < 60; d++) {
@@ -223,7 +199,6 @@
       }
     }
 
-    // Calculer aussi le meilleur écart sans dépense sur les 90 derniers jours
     let bestStreak = streakDays;
     if (earliestTxDate) {
       let curRun = 0;
@@ -259,7 +234,6 @@
     const curRate = Number(cur.revenus || 0) > 0 ? Number(cur.tauxEpargneReel || 0) : 0;
     const curSaved = Number(cur.epargne || 0);
 
-    // Moyenne des 3 mois précédents (uniquement ceux avec revenus > 0)
     const prevRates = [];
     const prevSaved = [];
     for (let i = 1; i <= 3; i++) {
@@ -273,7 +247,6 @@
     const avg3Rate = prevRates.length ? (prevRates.reduce((s, v) => s + v, 0) / prevRates.length) : 0;
     const avg3Saved = prevSaved.length ? (prevSaved.reduce((s, v) => s + v, 0) / prevSaved.length) : 0;
 
-    // Record personnel sur tous les autres mois
     const allMonths = getDistinctBudgetMonths();
     let bestPastRate = 0;
     let bestPastMonth = '';
@@ -329,14 +302,12 @@
     const placements = (q && Array.isArray(q.placements)) ? q.placements : [];
     const extCount = (q && Array.isArray(q.unlockedZones)) ? q.unlockedZones.length : 0;
 
-    // Vérif Budget Pile Poil (0 dépassement)
     const expMap = typeof getMonthExpected === 'function' ? getMonthExpected(mStr) : { depenses: {} };
     const depExp = (expMap && expMap.depenses) ? expMap.depenses : {};
     const capsDefined = Object.entries(depExp).filter(([, v]) => Number(v) > 0);
     const hasOverrun = capsDefined.some(([cat, cap]) => Number((bStats.depensesParCat || {})[cat] || 0) > Number(cap) + 0.005);
     const pilePoilOk = capsDefined.length > 0 && Number(bStats.depenses || 0) > 0 && !hasOverrun;
 
-    // Objectifs atteints
     let goalsReached = 0;
     (state.objectifs || []).forEach(g => {
       if (typeof computeGoalProgress === 'function') {
@@ -427,7 +398,6 @@
     const sakura = Boolean(metrics.isSakura);
     const flowering = Boolean(metrics.isFlowering);
 
-    // Socle de terre fleurie / pelouse
     const mound = new THREE.Mesh(
       new THREE.CylinderGeometry(1.75 * scale, 2.2 * scale, 0.42 * scale, 20),
       smoothMat(sakura ? 0x86EFAC : 0x4ADE80, { roughness: 0.85 })
@@ -436,7 +406,6 @@
     mound.receiveShadow = true;
     g.add(mound);
 
-    // Dimensions du tronc selon le stade (1 -> 5)
     const trunkH = (1.1 + st * 0.72) * scale;
     const trunkRBot = (0.14 + st * 0.085) * scale;
     const trunkRTop = (0.08 + st * 0.05) * scale;
@@ -447,7 +416,6 @@
     trunk.castShadow = true;
     g.add(trunk);
 
-    // Racines organiques (stade >= 3)
     if (st >= 3) {
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2 + 0.3;
@@ -459,7 +427,6 @@
       }
     }
 
-    // Branches principales (stade >= 2)
     const topY = 0.35 * scale + trunkH;
     const branchCount = st >= 4 ? 5 : (st >= 2 ? 3 : 0);
     const branchEnds = [{ x: 0, y: topY + 0.35 * scale, z: 0, r: (0.65 + st * 0.22) * scale }];
@@ -483,7 +450,6 @@
       });
     }
 
-    // Feuillage en grappes arrondies (Vert chêne ou Rose Cerisier)
     const leafColors = sakura
       ? [0xF9A8D4, 0xF472B6, 0xFBCFE8]
       : [0x15803D, 0x22C55E, 0x4ADE80];
@@ -502,7 +468,6 @@
       puff.castShadow = true;
       g.add(puff);
 
-      // Petites fleurs / bourgeons lumineux quand taux d'épargne >= 15 %
       if (flowering && st >= 2) {
         const flCol = sakura ? 0xFFF1F2 : 0xFDE047;
         const flMat = smoothMat(flCol, { emissive: flCol, emissiveIntensity: 0.45 });
@@ -519,7 +484,6 @@
       }
     });
 
-    // Pétales flottants animés si taux d'épargne réel >= 15 % !
     const petals = [];
     if (flowering) {
       const pCol = sakura ? 0xFBCFE8 : 0xFEF08A;
@@ -561,439 +525,25 @@
   }
 
   // ==========================================================================
-  // 6. SCÈNE 3D DÉDIÉE DANS « ANALYSES & 3D » : L'ARBRE DE L'ÉPARGNE
-  // ==========================================================================
-
-  const treeViewer = {
-    initialized: false,
-    scene: null,
-    camera: null,
-    renderer: null,
-    treeMesh: null,
-    animId: null,
-    angle: 0.4,
-    dragging: false,
-    lastX: 0,
-    clock: 0
-  };
-
-  function renderAnalysesSavingsTree() {
-    const wrap = document.getElementById('analyses-savings-tree-canvas');
-    const infoEl = document.getElementById('analyses-savings-tree-stats');
-    if (!wrap) return;
-
-    const m = getSavingsTreeMetrics();
-
-    if (infoEl) {
-      const styleBtns = [
-        { id: 'auto', label: 'Auto' },
-        { id: 'oak', label: '🌳 Chêne' },
-        { id: 'sakura', label: '🌸 Cerisier' }
-      ].map(b => `
-        <button type="button" onclick="window.setSavingsTreeStyle('${b.id}')"
-          class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${m.treeStyle === b.id ? 'bg-pink-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${b.label}</button>
-      `).join('');
-
-      infoEl.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold ${m.isFlowering ? 'bg-pink-100 dark:bg-pink-500/20 text-pink-700 dark:text-pink-300' : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'}">
-            ${m.isSakura ? '🌸' : '🌳'} Stade ${m.stage}/5 · ${m.stageLabel}
-          </span>
-          <div class="flex items-center gap-1">${styleBtns}</div>
-        </div>
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="pf-soft-panel p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60">
-            <div class="text-[10px] text-slate-500 dark:text-slate-400">Mois épargnés</div>
-            <div class="text-base font-display font-extrabold">${m.monthsWithSavings}</div>
-          </div>
-          <div class="pf-soft-panel p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60">
-            <div class="text-[10px] text-slate-500 dark:text-slate-400">Taux réel du mois</div>
-            <div class="text-base font-display font-extrabold ${m.isFlowering ? 'text-pink-500' : 'text-blue-600 dark:text-blue-400'}">${m.currentRate.toFixed(1).replace('.', ',')} %</div>
-          </div>
-          <div class="pf-soft-panel p-2.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/60">
-            <div class="text-[10px] text-slate-500 dark:text-slate-400">Épargne cumulée</div>
-            <div class="text-sm font-display font-extrabold pf-secret">${typeof formatEuroRound === 'function' ? formatEuroRound(m.totalSavedAllTime) : Math.round(m.totalSavedAllTime) + ' €'}</div>
-          </div>
-        </div>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400">
-          ${m.isFlowering
-            ? '✨ <strong>Floraison active !</strong> Votre taux d’épargne réel dépasse 15 % ce mois-ci : les pétales s’animent dans Analyses & dans votre Quartier 3D !'
-            : '🎯 Passez au-dessus de <strong>15 % de taux d’épargne réel</strong> ce mois-ci pour déclencher la floraison et les pétales animés !'}
-        </p>
-      `;
-    }
-
-    if (typeof THREE === 'undefined') {
-      wrap.innerHTML = '<div class="h-full flex items-center justify-center text-xs text-slate-400 p-4 text-center">Three.js requis pour le rendu 3D de l’Arbre.</div>';
-      return;
-    }
-
-    if (!treeViewer.initialized) {
-      try {
-        const w = Math.max(260, wrap.clientWidth || 380);
-        const h = Math.max(240, wrap.clientHeight || 280);
-        treeViewer.scene = new THREE.Scene();
-        treeViewer.camera = new THREE.PerspectiveCamera(42, w / h, 0.5, 100);
-        treeViewer.camera.position.set(0, 4.8, 10.5);
-        treeViewer.camera.lookAt(0, 2.7, 0);
-
-        treeViewer.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        treeViewer.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        treeViewer.renderer.setSize(w, h);
-        treeViewer.renderer.shadowMap.enabled = true;
-        wrap.innerHTML = '';
-        wrap.appendChild(treeViewer.renderer.domElement);
-
-        treeViewer.scene.add(new THREE.AmbientLight(0xFFFFFF, 0.55));
-        const hemi = new THREE.HemisphereLight(0xFCE7F3, 0x1E293B, 0.65);
-        treeViewer.scene.add(hemi);
-        const dir = new THREE.DirectionalLight(0xFFFBEB, 1.15);
-        dir.position.set(8, 14, 10);
-        dir.castShadow = true;
-        treeViewer.scene.add(dir);
-
-        // Sol circulaire doux
-        const floor = new THREE.Mesh(
-          new THREE.CylinderGeometry(3.8, 4.0, 0.25, 28),
-          smoothMat(0xDCFCE7, { roughness: 0.9 })
-        );
-        floor.position.y = -0.12;
-        floor.receiveShadow = true;
-        treeViewer.scene.add(floor);
-
-        // Contrôle rotation au glisser
-        const dom = treeViewer.renderer.domElement;
-        dom.style.cursor = 'grab';
-        dom.addEventListener('pointerdown', e => { treeViewer.dragging = true; treeViewer.lastX = e.clientX; });
-        window.addEventListener('pointermove', e => {
-          if (!treeViewer.dragging) return;
-          treeViewer.angle += (e.clientX - treeViewer.lastX) * 0.012;
-          treeViewer.lastX = e.clientX;
-        });
-        window.addEventListener('pointerup', () => { treeViewer.dragging = false; });
-
-        treeViewer.initialized = true;
-      } catch (err) {
-        return;
-      }
-    }
-
-    // Reconstruire l'arbre selon les métriques actuelles
-    if (treeViewer.treeMesh) treeViewer.scene.remove(treeViewer.treeMesh);
-    treeViewer.treeMesh = buildSavingsTreeMesh(m, 1.0);
-    treeViewer.scene.add(treeViewer.treeMesh);
-
-    const w = Math.max(260, wrap.clientWidth || 380);
-    const h = Math.max(240, wrap.clientHeight || 280);
-    treeViewer.camera.aspect = w / h;
-    treeViewer.camera.updateProjectionMatrix();
-    treeViewer.renderer.setSize(w, h);
-
-    if (!treeViewer.animId) {
-      const loop = () => {
-        const viewEl = document.getElementById('view-analyses');
-        if (!viewEl || viewEl.classList.contains('hidden')) {
-          treeViewer.animId = null;
-          return;
-        }
-        treeViewer.animId = requestAnimationFrame(loop);
-        treeViewer.clock += 0.016;
-        if (!treeViewer.dragging) treeViewer.angle += 0.005;
-        if (treeViewer.treeMesh) {
-          treeViewer.treeMesh.rotation.y = treeViewer.angle;
-          animateSavingsTreePetals(treeViewer.treeMesh, 0.016, treeViewer.clock);
-        }
-        treeViewer.renderer.render(treeViewer.scene, treeViewer.camera);
-      };
-      loop();
-    }
-  }
-
-  // ==========================================================================
-  // 7. INTÉRIEUR VISITABLE DU « BUREAU DU MAIRE » 3D (MUR DES BADGES & DÉCO)
-  // ==========================================================================
-
-  const office3D = {
-    open: false,
-    initialized: false,
-    scene: null,
-    camera: null,
-    renderer: null,
-    roomGroup: null,
-    animId: null,
-    theta: 0.0,
-    phi: 1.42,
-    dragging: false,
-    lastX: 0,
-    lastY: 0,
-    clock: 0
-  };
-
-  function buildMayorOfficeRoom() {
-    if (!office3D.scene) return;
-    if (office3D.roomGroup) office3D.scene.remove(office3D.roomGroup);
-    const g = new THREE.Group();
-    const q = ensureGamifState();
-    const dec = (q && q.officeDecor) ? q.officeDecor : { floor: 'oak', wall: 'cream', rug: 'indigo', plant: 'bonsai' };
-
-    const floorHex = (OFFICE_FLOORS.find(f => f.id === dec.floor) || OFFICE_FLOORS[0]).hex;
-    const wallHex = (OFFICE_WALLS.find(w => w.id === dec.wall) || OFFICE_WALLS[0]).hex;
-    const rugHex = (OFFICE_RUGS.find(r => r.id === dec.rug) || OFFICE_RUGS[0]).hex;
-
-    const addB = (w, h, d, col, x, y, z, opts = {}) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), smoothMat(col, opts));
-      m.position.set(x, y, z);
-      m.castShadow = opts.castShadow !== false;
-      m.receiveShadow = opts.receiveShadow !== false;
-      g.add(m);
-      return m;
-    };
-
-    // Sol parquet + plinthes
-    addB(14, 0.2, 12, floorHex, 0, -0.1, 0, { roughness: 0.72, castShadow: false });
-    // Murs (fond Z=-6, gauche X=-7, droite X=+7, plafond)
-    addB(14, 6.2, 0.25, wallHex, 0, 3.0, -6.0, { roughness: 0.85, castShadow: false });
-    addB(0.25, 6.2, 12, wallHex, -7.0, 3.0, 0, { roughness: 0.85, castShadow: false });
-    // Mur droit avec grande baie vitrée donnant sur la baie bleue !
-    addB(0.25, 1.4, 12, wallHex, 7.0, 0.7, 0, { roughness: 0.85, castShadow: false });
-    addB(0.25, 1.2, 12, wallHex, 7.0, 5.5, 0, { roughness: 0.85, castShadow: false });
-    addB(0.25, 3.6, 2.2, wallHex, 7.0, 3.1, -4.9, { roughness: 0.85, castShadow: false });
-    addB(0.25, 3.6, 2.2, wallHex, 7.0, 3.1, 4.9, { roughness: 0.85, castShadow: false });
-    // Mer & ciel visibles par la fenêtre
-    addB(0.15, 2.0, 7.8, 0x38BDF8, 7.35, 3.9, 0, { emissive: 0x0EA5E9, emissiveIntensity: 0.35, castShadow: false });
-    addB(0.15, 1.6, 7.8, 0x0284C7, 7.35, 2.1, 0, { emissive: 0x0369A1, emissiveIntensity: 0.25, castShadow: false });
-    // Plafond lumineux
-    addB(14, 0.2, 12, 0xF8FAFC, 0, 6.1, 0, { roughness: 0.9, castShadow: false });
-
-    // Tapis coloré au centre
-    const rug = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.05, 32), smoothMat(rugHex, { roughness: 0.92 }));
-    rug.scale.set(1.25, 1, 0.92);
-    rug.position.set(0, 0.03, 0.4);
-    rug.receiveShadow = true;
-    g.add(rug);
-
-    // Grand Bureau du Maire en bois + ordinateur PatriFlow + lampe dorée
-    addB(3.8, 0.16, 1.7, 0x92400E, 0, 1.45, -1.6, { roughness: 0.45 });
-    addB(0.18, 1.42, 1.5, 0x78350F, -1.7, 0.72, -1.6);
-    addB(0.18, 1.42, 1.5, 0x78350F, 1.7, 0.72, -1.6);
-    addB(3.2, 1.15, 0.12, 0x78350F, 0, 0.82, -0.85);
-    // Écran PatriFlow lumineux sur le bureau
-    addB(1.15, 0.72, 0.08, 0x0F172A, -0.35, 2.05, -1.7);
-    addB(1.04, 0.60, 0.09, 0x38BDF8, -0.35, 2.05, -1.69, { emissive: 0x2563EB, emissiveIntensity: 0.75 });
-    addB(0.12, 0.35, 0.12, 0x334155, -0.35, 1.68, -1.7);
-    // Lampe dorée
-    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.1, 14), smoothMat(0xFACC15, { metalness: 0.7 }));
-    lampBase.position.set(1.25, 1.58, -1.65);
-    const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.65, 8), smoothMat(0xFACC15, { metalness: 0.7 }));
-    lampStem.position.set(1.25, 1.92, -1.65);
-    const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.36, 16), smoothMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.85 }));
-    lampShade.position.set(1.25, 2.28, -1.65);
-    g.add(lampBase, lampStem, lampShade);
-
-    // Fauteuil pivotant confortable derrière le bureau
-    addB(1.1, 0.22, 1.0, 0x1E293B, 0, 1.0, -3.0);
-    addB(1.1, 1.25, 0.22, 0x1E293B, 0, 1.7, -3.45);
-    const chairPed = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.42, 0.9, 12), smoothMat(0x64748B, { metalness: 0.6 }));
-    chairPed.position.set(0, 0.45, -3.0);
-    g.add(chairPed);
-
-    // Arbre / Plante déco dans le coin gauche (petit Arbre de l'Épargne en pot !)
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.42, 0.75, 16), smoothMat(0xF8FAFC, { roughness: 0.35 }));
-    pot.position.set(-5.2, 0.38, -4.4);
-    g.add(pot);
-    const miniTree = buildSavingsTreeMesh(getSavingsTreeMetrics(), 0.42);
-    miniTree.position.set(-5.2, 0.62, -4.4);
-    g.add(miniTree);
-    g.userData.miniTree = miniTree;
-
-    // Bibliothèque patrimoniale sur le mur gauche
-    addB(0.75, 3.8, 3.6, 0x78350F, -6.5, 1.9, 0.5);
-    const bookColors = [0x3B82F6, 0xEC4899, 0x10B981, 0xF59E0B, 0x8B5CF6];
-    for (let shelf = 0; shelf < 4; shelf++) {
-      for (let b = 0; b < 6; b++) {
-        addB(0.45, 0.52, 0.22, bookColors[(shelf + b) % bookColors.length], -6.38, 0.75 + shelf * 0.85, -0.7 + b * 0.48);
-      }
-    }
-
-    // === MUR D'HONNEUR DES 20 BADGES D'INVESTISSEUR (2 rangées de 10 cadres sur Z = -5.85) ===
-    const badges = getInvestorBadges();
-    const catColors = {
-      'Épargne': 0xEC4899,
-      'Budget': 0x3B82F6,
-      'Patrimoine': 0xFACC15,
-      'Immobilier': 0x06B6D4,
-      'Revenus': 0x10B981,
-      'Objectifs': 0x8B5CF6,
-      'Quartier': 0xF97316
-    };
-    badges.forEach((bd, idx) => {
-      const col = idx % 10;
-      const row = Math.floor(idx / 10);
-      const bx = -4.95 + col * 1.1;
-      const by = 4.35 - row * 1.15;
-      const frameCol = bd.unlocked ? 0xFACC15 : 0x334155;
-      const innerCol = bd.unlocked ? (catColors[bd.cat] || 0x3B82F6) : 0x1E293B;
-      // Cadre doré / sombre
-      addB(0.84, 0.84, 0.08, frameCol, bx, by, -5.84, {
-        metalness: bd.unlocked ? 0.72 : 0.15,
-        roughness: bd.unlocked ? 0.22 : 0.8,
-        emissive: bd.unlocked ? 0xD97706 : 0x000000,
-        emissiveIntensity: bd.unlocked ? 0.25 : 0
-      });
-      // Médaillon intérieur brillant si débloqué
-      const med = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.28, 0.28, 0.12, 16),
-        smoothMat(innerCol, {
-          emissive: bd.unlocked ? innerCol : 0x000000,
-          emissiveIntensity: bd.unlocked ? 0.55 : 0,
-          metalness: 0.35,
-          roughness: 0.25
-        })
-      );
-      med.rotation.x = Math.PI / 2;
-      med.position.set(bx, by, -5.78);
-      g.add(med);
-    });
-
-    office3D.scene.add(g);
-    office3D.roomGroup = g;
-  }
-
-  function renderOfficeDecorBar() {
-    const bar = document.getElementById('mayor-office-decor-bar');
-    if (!bar) return;
-    const q = ensureGamifState();
-    const dec = q.officeDecor;
-    const badges = getInvestorBadges();
-    const unlockedCount = badges.filter(b => b.unlocked).length;
-
-    const swatchBtn = (list, activeId, field) => list.map(it => `
-      <button type="button" onclick="window.setMayorOfficeDecor('${field}', '${it.id}')" title="${it.label}"
-        class="w-6 h-6 rounded-full border-2 transition ${activeId === it.id ? 'border-blue-500 scale-110 ring-2 ring-blue-400/40' : 'border-white/70 dark:border-slate-700'}"
-        style="background:${it.css}"></button>
-    `).join('');
-
-    bar.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-4 text-xs">
-          <div class="flex items-center gap-1.5"><span class="font-bold text-slate-500 dark:text-slate-400">Sol :</span>${swatchBtn(OFFICE_FLOORS, dec.floor, 'floor')}</div>
-          <div class="flex items-center gap-1.5"><span class="font-bold text-slate-500 dark:text-slate-400">Murs :</span>${swatchBtn(OFFICE_WALLS, dec.wall, 'wall')}</div>
-          <div class="flex items-center gap-1.5"><span class="font-bold text-slate-500 dark:text-slate-400">Tapis :</span>${swatchBtn(OFFICE_RUGS, dec.rug, 'rug')}</div>
-        </div>
-        <button type="button" onclick="window.openBadgesHallModal()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs hover:opacity-95 transition">
-          🏆 Mur des Badges (${unlockedCount}/${badges.length})
-        </button>
-      </div>
-    `;
-  }
-
-  function openMayorOffice() {
-    const modal = document.getElementById('modal-mayor-office');
-    const wrap = document.getElementById('mayor-office-3d-wrap');
-    if (!modal || !wrap) return;
-
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    office3D.open = true;
-    renderOfficeDecorBar();
-
-    if (typeof THREE !== 'undefined' && !office3D.initialized) {
-      const w = Math.max(320, wrap.clientWidth || 760);
-      const h = Math.max(300, wrap.clientHeight || 420);
-      office3D.scene = new THREE.Scene();
-      office3D.scene.background = new THREE.Color(0x0F172A);
-      office3D.camera = new THREE.PerspectiveCamera(50, w / h, 0.2, 60);
-      office3D.renderer = new THREE.WebGLRenderer({ antialias: true });
-      office3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      office3D.renderer.setSize(w, h);
-      office3D.renderer.shadowMap.enabled = true;
-      wrap.innerHTML = '';
-      wrap.appendChild(office3D.renderer.domElement);
-
-      office3D.scene.add(new THREE.AmbientLight(0xFFFFFF, 0.58));
-      const pt = new THREE.PointLight(0xFEF3C7, 1.0, 26);
-      pt.position.set(0, 5.2, 0.5);
-      pt.castShadow = true;
-      office3D.scene.add(pt);
-      const winLight = new THREE.DirectionalLight(0xBAE6FD, 0.72);
-      winLight.position.set(8, 4, 1);
-      office3D.scene.add(winLight);
-
-      const dom = office3D.renderer.domElement;
-      dom.style.cursor = 'grab';
-      dom.addEventListener('pointerdown', e => { office3D.dragging = true; office3D.lastX = e.clientX; office3D.lastY = e.clientY; });
-      window.addEventListener('pointermove', e => {
-        if (!office3D.dragging || !office3D.open) return;
-        office3D.theta = Math.max(-1.05, Math.min(1.05, office3D.theta - (e.clientX - office3D.lastX) * 0.006));
-        office3D.phi = Math.max(1.15, Math.min(1.68, office3D.phi + (e.clientY - office3D.lastY) * 0.005));
-        office3D.lastX = e.clientX;
-        office3D.lastY = e.clientY;
-      });
-      window.addEventListener('pointerup', () => { office3D.dragging = false; });
-
-      office3D.initialized = true;
-    }
-
-    if (office3D.initialized) {
-      buildMayorOfficeRoom();
-      setTimeout(() => {
-        if (!wrap || !office3D.renderer) return;
-        const w = Math.max(320, wrap.clientWidth || 760);
-        const h = Math.max(300, wrap.clientHeight || 420);
-        office3D.camera.aspect = w / h;
-        office3D.camera.updateProjectionMatrix();
-        office3D.renderer.setSize(w, h);
-      }, 60);
-
-      if (!office3D.animId) {
-        const loop = () => {
-          if (!office3D.open) { office3D.animId = null; return; }
-          office3D.animId = requestAnimationFrame(loop);
-          office3D.clock += 0.016;
-          // Caméra orbitant doucement face au Bureau et au Mur des Badges
-          const r = 8.4;
-          const cx = Math.sin(office3D.theta) * r;
-          const cz = -1.2 + Math.cos(office3D.theta) * r;
-          const cy = 2.6 + (1.42 - office3D.phi) * 3.8;
-          office3D.camera.position.set(cx, Math.max(1.2, cy), cz);
-          office3D.camera.lookAt(0, 2.4, -3.5);
-          if (office3D.roomGroup && office3D.roomGroup.userData.miniTree) {
-            animateSavingsTreePetals(office3D.roomGroup.userData.miniTree, 0.016, office3D.clock);
-          }
-          office3D.renderer.render(office3D.scene, office3D.camera);
-        };
-        loop();
-      }
-    }
-
-    if (typeof playFX === 'function') playFX('tab');
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-  }
-
-  function closeMayorOffice() {
-    office3D.open = false;
-    const modal = document.getElementById('modal-mayor-office');
-    if (modal) {
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-  }
-
-  // ==========================================================================
-  // 8. RENDU DES WIDGETS GAMIFICATION (BUDGET, ACCUEIL & SALLE DES BADGES)
+  // 6. ACCORDÉONS REPLIÉS PAR DÉFAUT (EXPERT UNIQUEMENT · ABSENT EN SIMPLIFIÉ)
   // ==========================================================================
 
   function renderBudgetGamificationStrip() {
     const host = document.getElementById('budget-gamification-strip');
     if (!host) return;
+    if (typeof isSimplifiedMode === 'function' && isSimplifiedMode()) {
+      host.innerHTML = '';
+      return;
+    }
 
     const ns = getNoSpendStreakStatus();
     const gh = getGhostModeStatus();
     const badges = getInvestorBadges();
     const unlockedCount = badges.filter(b => b.unlocked).length;
     const claimableBadges = badges.filter(b => b.unlocked && !b.claimed).length;
+    const totalPending = claimableBadges + ns.claimableMilestones.length;
+    const isOpen = Boolean(gamifFoldState.budget);
 
-    // 1. Carte Série Sans Dépense Superflue
     const allDepCats = (typeof state !== 'undefined' && state && state.budget && Array.isArray(state.budget.categoriesDepenses))
       ? state.budget.categoriesDepenses
       : [];
@@ -1003,7 +553,6 @@
       ? `<button type="button" onclick="window.claimNoSpendMilestone(${ns.claimableMilestones[0].days})" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs hover:opacity-95 transition">🎁 Réclamer +${formatPE(ns.claimableMilestones[0].reward)}</button>`
       : `<span class="text-[10px] font-semibold text-slate-400">Palier : ${nextDays} j (+${formatPE(ns.nextMilestone.reward)})</span>`;
 
-    // 2. Carte Mode Fantôme (Défi contre ton toi du passé)
     let ghostBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">En attente de données</span>';
     let ghostSub = 'Ajoutez vos revenus et virements d’épargne pour lancer votre défi Fantôme.';
     if (gh.hasData) {
@@ -1015,75 +564,87 @@
       }
       ghostSub = gh.hasHistory
         ? `Ce mois : <strong>${gh.curRate.toFixed(1).replace('.', ',')} %</strong> · Moy. 3M : <strong>${gh.avg3Rate.toFixed(1).replace('.', ',')} %</strong> · Record : <strong>${Math.max(gh.curRate, gh.bestPastRate).toFixed(1).replace('.', ',')} %</strong>`
-        : `Taux d’épargne réel actuel : <strong>${gh.curRate.toFixed(1).replace('.', ',')} %</strong> (les mois suivants activeront le Fantôme !)`;
+        : `Taux d’épargne réel actuel : <strong>${gh.curRate.toFixed(1).replace('.', ',')} %</strong>`;
     }
     const maxScale = Math.max(30, gh.curRate, gh.avg3Rate, gh.bestPastRate);
     const curW = Math.min(100, Math.round((gh.curRate / maxScale) * 100));
     const avgW = Math.min(100, Math.round((gh.avg3Rate / maxScale) * 100));
 
     host.innerHTML = `
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <!-- 1. Série Sans Dépense Superflue -->
-        <div class="pf-card p-4 space-y-2.5 border-l-4 border-l-orange-500">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold flex items-center gap-1.5">🔥 Série « Sans superflu »</span>
-            <button type="button" onclick="window.toggleNoSpendConfig()" class="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline">Catégories (${ns.categories.length})</button>
+      <div class="pf-card overflow-hidden border border-slate-200/70 dark:border-slate-700/70">
+        <button type="button" onclick="window.toggleGamifFold('budget')" class="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+            <span class="inline-flex items-center gap-1.5 text-indigo-600 dark:text-indigo-300 font-extrabold">🔗 Lien avec mon quartier patrimonial 3D</span>
+            ${totalPending > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-400/35">${totalPending} récompense${totalPending > 1 ? 's' : ''} prête${totalPending > 1 ? 's' : ''}</span>` : ''}
           </div>
-          <div class="flex items-baseline justify-between gap-2">
-            <div class="text-2xl font-display font-extrabold text-orange-500">${ns.streakDays} <span class="text-xs font-bold text-slate-500 dark:text-slate-400">jour${ns.streakDays > 1 ? 's' : ''}</span></div>
-            <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Record : <strong>${ns.bestStreak} j</strong></div>
-          </div>
-          <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-            <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500" style="width:${nsPct}%"></div>
-          </div>
-          <div class="flex items-center justify-between gap-2">${nsClaimBtn}</div>
-          <div id="nospend-cat-config" class="hidden pt-2 border-t border-slate-200/70 dark:border-slate-700/70 flex flex-wrap gap-1">
-            ${allDepCats.map(c => {
-              const on = ns.categories.includes(c);
-              return `<button type="button" onclick="window.toggleNoSpendCategory('${c.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold transition ${on ? 'bg-orange-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">${c}</button>`;
-            }).join('')}
-          </div>
-        </div>
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 shrink-0">
+            <span>${isOpen ? 'Replier' : 'Déplier'}</span>
+            <span>${isOpen ? '▴' : '▾'}</span>
+          </span>
+        </button>
 
-        <!-- 2. Mode Fantôme (Défi contre ton toi du passé) -->
-        <div class="pf-card p-4 space-y-2.5 border-l-4 border-l-indigo-500">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold">👻 Mode Fantôme (Épargne)</span>
-            ${ghostBadge}
-          </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">${ghostSub}</p>
-          <div class="space-y-1.5 pt-0.5">
-            <div class="flex items-center gap-2 text-[10px] font-bold">
-              <span class="w-16 text-indigo-600 dark:text-indigo-300">Ce mois</span>
-              <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style="width:${curW}%"></div>
+        <div class="${isOpen ? '' : 'hidden'} p-4 pt-2 border-t border-slate-200/60 dark:border-slate-700/60">
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="pf-soft-panel p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5 border-l-4 border-l-orange-500">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold flex items-center gap-1.5">🔥 Série « Sans superflu »</span>
+                <button type="button" onclick="window.toggleNoSpendConfig()" class="text-[10px] font-bold text-blue-600 dark:text-blue-400 hover:underline">Catégories (${ns.categories.length})</button>
               </div>
-              <span class="w-10 text-right">${gh.curRate.toFixed(0)} %</span>
-            </div>
-            <div class="flex items-center gap-2 text-[10px] font-bold text-slate-400">
-              <span class="w-16">Fantôme</span>
-              <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                <div class="h-full rounded-full bg-slate-400/75" style="width:${avgW}%"></div>
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="text-2xl font-display font-extrabold text-orange-500">${ns.streakDays} <span class="text-xs font-bold text-slate-500 dark:text-slate-400">jour${ns.streakDays > 1 ? 's' : ''}</span></div>
+                <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Record : <strong>${ns.bestStreak} j</strong></div>
               </div>
-              <span class="w-10 text-right">${gh.avg3Rate.toFixed(0)} %</span>
+              <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-500" style="width:${nsPct}%"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2">${nsClaimBtn}</div>
+              <div id="nospend-cat-config" class="hidden pt-2 border-t border-slate-200/70 dark:border-slate-700/70 flex flex-wrap gap-1">
+                ${allDepCats.map(c => {
+                  const on = ns.categories.includes(c);
+                  return `<button type="button" onclick="window.toggleNoSpendCategory('${c.replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded-full text-[10px] font-bold transition ${on ? 'bg-orange-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">${c}</button>`;
+                }).join('')}
+              </div>
             </div>
-          </div>
-        </div>
 
-        <!-- 3. Salle des Trophées & Badges -->
-        <div class="pf-card p-4 space-y-2.5 border-l-4 border-l-amber-500 flex flex-col justify-between">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold">🏆 Salle des Badges</span>
-            ${claimableBadges > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500 text-white">${claimableBadges} à réclamer !</span>` : ''}
+            <div class="pf-soft-panel p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5 border-l-4 border-l-indigo-500">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold">👻 Mode Fantôme (Épargne)</span>
+                ${ghostBadge}
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">${ghostSub}</p>
+              <div class="space-y-1.5 pt-0.5">
+                <div class="flex items-center gap-2 text-[10px] font-bold">
+                  <span class="w-16 text-indigo-600 dark:text-indigo-300">Ce mois</span>
+                  <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500" style="width:${curW}%"></div>
+                  </div>
+                  <span class="w-10 text-right">${gh.curRate.toFixed(0)} %</span>
+                </div>
+                <div class="flex items-center gap-2 text-[10px] font-bold text-slate-400">
+                  <span class="w-16">Fantôme</span>
+                  <div class="flex-1 h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                    <div class="h-full rounded-full bg-slate-400/75" style="width:${avgW}%"></div>
+                  </div>
+                  <span class="w-10 text-right">${gh.avg3Rate.toFixed(0)} %</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pf-soft-panel p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 space-y-2.5 border-l-4 border-l-amber-500 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold">🏆 Salle des Badges</span>
+                ${claimableBadges > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500 text-white">${claimableBadges} à réclamer !</span>` : ''}
+              </div>
+              <div class="flex items-baseline justify-between">
+                <div class="text-2xl font-display font-extrabold text-amber-500">${unlockedCount} <span class="text-xs font-bold text-slate-500 dark:text-slate-400">/ ${badges.length} débloqués</span></div>
+                <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${Math.round((unlockedCount / badges.length) * 100)} %</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${badges.filter(b => b.unlocked).slice(0, 6).map(b => `<span title="${b.title}" class="w-7 h-7 rounded-lg bg-amber-100/80 dark:bg-amber-500/20 flex items-center justify-center text-sm">${b.icon}</span>`).join('') || '<span class="text-[11px] text-slate-400">Commencez votre collection !</span>'}
+              </div>
+              <button type="button" onclick="window.openBadgesHallModal()" class="w-full py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs hover:opacity-95 transition">Ouvrir la Salle des Trophées</button>
+            </div>
           </div>
-          <div class="flex items-baseline justify-between">
-            <div class="text-2xl font-display font-extrabold text-amber-500">${unlockedCount} <span class="text-xs font-bold text-slate-500 dark:text-slate-400">/ ${badges.length} débloqués</span></div>
-            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">${Math.round((unlockedCount / badges.length) * 100)} %</span>
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            ${badges.filter(b => b.unlocked).slice(0, 6).map(b => `<span title="${b.title}" class="w-7 h-7 rounded-lg bg-amber-100/80 dark:bg-amber-500/20 flex items-center justify-center text-sm">${b.icon}</span>`).join('') || '<span class="text-[11px] text-slate-400">Commencez votre collection !</span>'}
-          </div>
-          <button type="button" onclick="window.openBadgesHallModal()" class="w-full py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs hover:opacity-95 transition">Ouvrir la Salle des Trophées</button>
         </div>
       </div>
     `;
@@ -1092,30 +653,54 @@
   function renderDashboardGamificationSummary() {
     const host = document.getElementById('dashboard-gamif-bar');
     if (!host) return;
+    if (typeof isSimplifiedMode === 'function' && isSimplifiedMode()) {
+      host.innerHTML = '';
+      return;
+    }
+
     const ns = getNoSpendStreakStatus();
     const gh = getGhostModeStatus();
     const tree = getSavingsTreeMetrics();
     const badges = getInvestorBadges();
     const unlockedCount = badges.filter(b => b.unlocked).length;
     const claimableCount = badges.filter(b => b.unlocked && !b.claimed).length;
+    const isOpen = Boolean(gamifFoldState.dashboard);
 
     host.innerHTML = `
-      <div class="pf-card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-3 text-xs">
-          <span class="inline-flex items-center gap-1.5 font-extrabold text-orange-500">🔥 ${ns.streakDays}j sans superflu</span>
-          <span class="text-slate-300 dark:text-slate-700">|</span>
-          <span class="inline-flex items-center gap-1.5 font-bold ${gh.deltaAvg >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
-            👻 Fantôme : ${gh.hasData ? `${gh.curRate.toFixed(1).replace('.', ',')} %${gh.hasHistory ? ` (${gh.deltaAvg >= 0 ? '+' : ''}${gh.deltaAvg.toFixed(1).replace('.', ',')} pts)` : ''}` : '—'}
+      <div class="pf-card overflow-hidden border border-slate-200/70 dark:border-slate-700/70">
+        <button type="button" onclick="window.toggleGamifFold('dashboard')" class="w-full px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
+            <span class="inline-flex items-center gap-1.5 text-indigo-600 dark:text-indigo-300 font-extrabold">🔗 Lien avec mon quartier patrimonial 3D</span>
+            ${claimableCount > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-400/35">${claimableCount} badge${claimableCount > 1 ? 's' : ''} à réclamer</span>` : ''}
+          </div>
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 shrink-0">
+            <span>${isOpen ? 'Replier' : 'Déplier'}</span>
+            <span>${isOpen ? '▴' : '▾'}</span>
           </span>
-          <span class="text-slate-300 dark:text-slate-700">|</span>
-          <button type="button" onclick="switchView('analyses')" class="inline-flex items-center gap-1 font-bold text-pink-600 dark:text-pink-300 hover:underline">
-            ${tree.isSakura ? '🌸' : '🌳'} Arbre Niv. ${tree.stage}/5${tree.isFlowering ? ' (En fleurs !)' : ''}
-          </button>
-        </div>
-        <button type="button" onclick="window.openBadgesHallModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-400/35 hover:bg-amber-500/25 transition">
-          <span>🏆 Badges : ${unlockedCount}/${badges.length}</span>
-          ${claimableCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] bg-emerald-500 text-white">+${claimableCount}</span>` : ''}
         </button>
+
+        <div class="${isOpen ? '' : 'hidden'} px-4 py-3 border-t border-slate-200/60 dark:border-slate-700/60 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5 font-extrabold text-orange-500">🔥 ${ns.streakDays}j sans superflu</span>
+            <span class="text-slate-300 dark:text-slate-700">|</span>
+            <span class="inline-flex items-center gap-1.5 font-bold ${gh.deltaAvg >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'}">
+              👻 Fantôme : ${gh.hasData ? `${gh.curRate.toFixed(1).replace('.', ',')} %${gh.hasHistory ? ` (${gh.deltaAvg >= 0 ? '+' : ''}${gh.deltaAvg.toFixed(1).replace('.', ',')} pts)` : ''}` : '—'}
+            </span>
+            <span class="text-slate-300 dark:text-slate-700">|</span>
+            <button type="button" onclick="window.openAnalysesLudicFromLink()" class="inline-flex items-center gap-1 font-bold text-pink-600 dark:text-pink-300 hover:underline">
+              ${tree.isSakura ? '🌸' : '🌳'} Arbre Niv. ${tree.stage}/5${tree.isFlowering ? ' (En fleurs !)' : ''}
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="window.openBadgesHallModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-400/35 hover:bg-amber-500/25 transition">
+              <span>🏆 Badges : ${unlockedCount}/${badges.length}</span>
+              ${claimableCount > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[9px] bg-emerald-500 text-white">+${claimableCount}</span>` : ''}
+            </button>
+            <button type="button" onclick="switchView('quartier')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white hover:opacity-95 transition">
+              <span>🗺️ Ouvrir le Quartier</span>
+            </button>
+          </div>
+        </div>
       </div>
     `;
   }
@@ -1162,7 +747,7 @@
   }
 
   // ==========================================================================
-  // 9. API GLOBALE EXPOSÉE
+  // 7. API GLOBALE EXPOSÉE
   // ==========================================================================
 
   window.getSavingsTreeMetrics = getSavingsTreeMetrics;
@@ -1170,9 +755,20 @@
   window.animateSavingsTreePetals = animateSavingsTreePetals;
   window.getInvestorBadges = getInvestorBadges;
   window.getNpcMiniQuests = getNpcMiniQuests;
-  window.renderAnalysesSavingsTree = renderAnalysesSavingsTree;
   window.renderBudgetGamificationStrip = renderBudgetGamificationStrip;
   window.renderDashboardGamificationSummary = renderDashboardGamificationSummary;
+
+  window.toggleGamifFold = function (area) {
+    gamifFoldState[area] = !gamifFoldState[area];
+    if (typeof playFX === 'function') playFX('tab');
+    if (area === 'dashboard') renderDashboardGamificationSummary();
+    if (area === 'budget') renderBudgetGamificationStrip();
+  };
+
+  window.openAnalysesLudicFromLink = function () {
+    if (typeof window.setAnalysesViewMode === 'function') window.setAnalysesViewMode('ludic', false);
+    if (typeof switchView === 'function') switchView('analyses');
+  };
 
   window.openBadgesHallModal = function () {
     const modal = document.getElementById('modal-badges-hall');
@@ -1199,7 +795,6 @@
       renderBadgesHallModal();
       renderBudgetGamificationStrip();
       renderDashboardGamificationSummary();
-      if (office3D.open) { buildMayorOfficeRoom(); renderOfficeDecorBar(); }
     }
   };
 
@@ -1214,7 +809,6 @@
     renderBadgesHallModal();
     renderBudgetGamificationStrip();
     renderDashboardGamificationSummary();
-    if (office3D.open) { buildMayorOfficeRoom(); renderOfficeDecorBar(); }
   };
 
   window.toggleNoSpendConfig = function () {
@@ -1260,19 +854,7 @@
     q.treeStyle = ['auto', 'oak', 'sakura'].includes(styleId) ? styleId : 'auto';
     if (typeof saveState === 'function') saveState();
     if (typeof playFX === 'function') playFX('tab');
-    renderAnalysesSavingsTree();
+    if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();
     if (typeof window._Q3D_rebuildSavingsTree === 'function') window._Q3D_rebuildSavingsTree();
-  };
-
-  window.openMayorOffice = openMayorOffice;
-  window.closeMayorOffice = closeMayorOffice;
-  window.setMayorOfficeDecor = function (field, val) {
-    const q = ensureGamifState();
-    if (!q) return;
-    q.officeDecor[field] = val;
-    if (typeof saveState === 'function') saveState();
-    if (typeof playFX === 'function') playFX('tab');
-    buildMayorOfficeRoom();
-    renderOfficeDecorBar();
   };
 })();

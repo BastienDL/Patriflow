@@ -1,12 +1,12 @@
-PatriFlow v7.4.0 — Guide d'utilisation & Sauvegarde Disque Directe
+PatriFlow v7.4.1 — Guide d'utilisation & Sauvegarde Disque Directe
 ================================================================
 
-1. Décompressez "PatriFlow-v7.4.0" dans votre dossier Finance.
+1. Décompressez "PatriFlow-v7.4.1" dans votre dossier Finance.
 2. Ouvrez "index.html" dans Google Chrome ou Microsoft Edge.
 
 3. ACTIVER L'ÉCRITURE DIRECTE SUR VOTRE DISQUE (1 fichier JSON par utilisateur) :
    - Cliquez sur le bouton vert "Lier le dossier data/" en bas à gauche.
-   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v7.4.0".
+   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v7.4.1".
    - Autorisez la modification des fichiers lorsque le navigateur vous le demande.
    - Dès cet instant :
        * Chaque profil utilisateur possède son propre fichier (ex: data-<id10>.json).
@@ -78,7 +78,7 @@ PatriFlow v7.4.0 — Guide d'utilisation & Sauvegarde Disque Directe
    - Bouton "Installer l'app" intégré (installation 1 clic sur Android/PC + guide iPhone).
 
 12. COMMENT PARTAGER & INSTALLER PATRIFLOW SUR TÉLÉPHONE (GRATUIT EN 2 MIN) :
-   - Déposez simplement le dossier "PatriFlow-v7.4.0" sur Netlify Drop (https://app.netlify.com/drop)
+   - Déposez simplement le dossier "PatriFlow-v7.4.1" sur Netlify Drop (https://app.netlify.com/drop)
      ou sur GitHub Pages / Cloudflare Pages.
    - Les données de chaque utilisateur restent 100 % stockées sur SON appareil (zéro serveur).
    - Sur Android / Chrome / Edge : cliquez sur "Installer l'app" dans PatriFlow.
@@ -399,3 +399,21 @@ PatriFlow v7.4.0 — Guide d'utilisation & Sauvegarde Disque Directe
          (sols, murs, tapis) sauvegardée dans le profil.
    - Finitions : sous-titre du Quartier synchronisé en direct avec le mode de difficulté (Noob/Easy/Hard)
      et contraste renforcé des libellés sur cartes claires en thème Girly.
+
+34. NOUVEAUTÉS V7.4.1 — SÉPARATION PROPRE DU GAMEPLAY & UNIVERS 3D LUDIQUE (6 VUES) DANS ANALYSES :
+   - Séparation claire des onglets sérieux (Vue d'ensemble & Budget) :
+       * En Mode Simplifié : aucun élément gameplay n'apparaît dans Vue d'ensemble et Budget.
+       * En Mode Expert : les widgets Série sans superflu, Mode Fantôme et Salle des Trophées
+         sont rangés dans un accordéon « Lien avec mon quartier patrimonial 3D » replié par défaut.
+   - Suppression du Bureau du Maire 3D (plus léger) ; conservation complète de la Salle des Trophées
+     (20 badges d'investisseur récompensés en P€).
+   - Onglet « Analyses & 3D » enrichi d'un switch bien visible :
+       * Par défaut : vos graphiques financiers classiques (Donut 3D, Colonnes 3D, Top/Flop, Projection).
+       * En 1 clic sur « Univers 3D Ludique (6 vues) » : 6 expériences 3D interactives propulsées par
+         un moteur WebGL unique partagé (ultra-fluide PC & Mobile) :
+           1. L'Arbre de l'Épargne 3D (Chêne / Cerisier Girly + pétales ≥ 15 %)
+           2. Le Système Solaire du Patrimoine 3D (Soleil Net + Planètes par poids, risque & perf)
+           3. Les Vases Communicants 3D (Château d'Eau du Cash-Flow : Revenus -> Matelas 6M -> Invest.)
+           4. L'Ascension du Sommet 3D (Paliers € ou % Revenus Passifs)
+           5. La Balance 3D d'Équilibre Patrimonial (Actifs/Dettes ou Sécurité/Risque)
+           6. La Boule de Neige 3D des Intérêts Composés (2 couches + curseurs + Point de Bascule).

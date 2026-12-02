@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.4.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v7.4.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -2143,13 +2143,6 @@
       }
     });
 
-    // 3b. Entrée du Bureau du Maire (devant la résidence principale)
-    const homePt = getHomeAnchorPos();
-    const dHome = Math.hypot(homePt.x - px, homePt.z - pz);
-    if (dHome <= 4.2 && (!best || dHome < best.dist)) {
-      best = { type: 'office', id: 'mayor_office', label: '🏛️ Entrer dans le Bureau du Maire', dist: dHome };
-    }
-
     // 4. Coffre au trésor quotidien 3D
     if (B && typeof B.getDailyTreasurePos === 'function') {
       const trPos = B.getDailyTreasurePos();
@@ -2176,9 +2169,7 @@
     }
     const tgt = lifeRuntime.nearbyTarget;
     if (!tgt) return;
-    if (tgt.type === 'office') {
-      if (typeof window.openMayorOffice === 'function') window.openMayorOffice();
-    } else if (tgt.type === 'treasure') {
+    if (tgt.type === 'treasure') {
       if (typeof window.quartierClaimDailyTreasure === 'function') window.quartierClaimDailyTreasure();
     } else if (tgt.type === 'vehicle') {
       enterVehicle(tgt.id);

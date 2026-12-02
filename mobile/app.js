@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.4.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v7.4.1 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "7.4.0",
+    "version": "7.4.1",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -437,7 +437,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '7.4.0';
+  parsed.meta.version = '7.4.1';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -516,7 +516,6 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (!parsed.quartier.claimedBadges || typeof parsed.quartier.claimedBadges !== 'object') parsed.quartier.claimedBadges = {};
   if (!parsed.quartier.claimedNoSpend || typeof parsed.quartier.claimedNoSpend !== 'object') parsed.quartier.claimedNoSpend = {};
   if (!parsed.quartier.claimedNpcQuests || typeof parsed.quartier.claimedNpcQuests !== 'object') parsed.quartier.claimedNpcQuests = {};
-  if (!parsed.quartier.officeDecor || typeof parsed.quartier.officeDecor !== 'object') parsed.quartier.officeDecor = { floor: 'oak', wall: 'cream', rug: 'indigo', plant: 'bonsai' };
   if (!parsed.quartier.life || typeof parsed.quartier.life !== 'object') {
     parsed.quartier.life = {
       avatar: { name: parsed.meta.prenom || 'Moi', gender: 'homme', silhouette: 'classic', outfitStyle: 'pantalon', beard: false, skin: 'dore', hair: 'court', hairColor: 'chatain', topColor: 'bleu', bottomColor: 'noir' },
@@ -1089,8 +1088,8 @@ function applyTheme(theme) {
   if (typeof window.syncQuartierTheme === 'function') {
     window.syncQuartierTheme(validTheme);
   }
-  if (typeof currentView !== 'undefined' && currentView === 'analyses' && typeof window.renderAnalysesSavingsTree === 'function') {
-    window.renderAnalysesSavingsTree();
+  if (typeof currentView !== 'undefined' && currentView === 'analyses' && typeof window.renderAnalysesLudic3D === 'function') {
+    window.renderAnalysesLudic3D();
   }
   lucide.createIcons();
 }
@@ -1784,6 +1783,9 @@ function switchView(viewName) {
   if (viewName !== currentView) playFX('tab');
   if (currentView === 'quartier' && viewName !== 'quartier' && typeof window.pauseQuartier3D === 'function') {
     window.pauseQuartier3D();
+  }
+  if (currentView === 'analyses' && viewName !== 'analyses' && typeof window.stopAnalysesLudic3D === 'function') {
+    window.stopAnalysesLudic3D();
   }
   currentView = viewName;
   document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
@@ -4167,7 +4169,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v7.4.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v7.4.1</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -4234,7 +4236,7 @@ function printBankDossier(mode = 'summary') {
 // ============================================================================
 
 function renderAnalyses() {
-  if (typeof window.renderAnalysesSavingsTree === 'function') window.renderAnalysesSavingsTree();
+  if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();
   const pStats = getPatrimoineStats();
   const dark = isDarkMode();
   const tok = getChartThemeTokens();
@@ -6963,7 +6965,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '7.4.0',
+      version: '7.4.1',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -7805,7 +7807,7 @@ async function triggerPwaInstall() {
 
 function initPwaSupport() {
   // 1. Enregistrement du Service Worker uniquement en HTTP(S) (évite toute erreur en file://)
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.4.0.1')) {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.4.1.1')) {
     navigator.serviceWorker.register('./sw.js').catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
     });
