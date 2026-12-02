@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.2.1 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v7.4.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -40,14 +40,19 @@
   // ==========================================================================
   const QUARTIER_CATALOG = [
     // LOGEMENTS
+    { id: 'yourte', name: 'Yourte bohème + terrasse bois', category: 'logement', price: 75000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '⛺', desc: 'Habitat circulaire écolo très cosy avec lucarne et guirlande.' },
     { id: 'studio', name: 'Cabanon côtier / Studio', category: 'logement', price: 120000, slotTypes: ['land', 'hill'], zoneLabel: 'Cœur côtier', icon: '🏠', desc: 'Première résidence cosy face à la promenade.' },
+    { id: 'studio_moderne', name: 'Studio design + roof-top', category: 'logement', price: 185000, slotTypes: ['land', 'hill'], zoneLabel: 'Cœur côtier', icon: '🪟', desc: 'Studio vitré moderne avec toit-terrasse panoramique et parasol.' },
     { id: 'maison', name: 'Maison familiale + jardin', category: 'logement', price: 320000, slotTypes: ['land', 'hill'], zoneLabel: 'Cœur côtier', icon: '🏡', desc: 'Pavillon chaleureux avec jardin arboré.' },
     { id: 'immeuble', name: 'Petit immeuble (4 lots)', category: 'logement', price: 650000, slotTypes: ['land'], zoneLabel: 'Cœur côtier', icon: '🏢', desc: 'Immeuble de rapport côtier avec balcons.' },
     { id: 'villa', name: 'Villa contemporaine + piscine', category: 'logement', price: 1250000, slotTypes: ['hill', 'cape'], zoneLabel: 'Hauteurs / Cap', icon: '🏖️', desc: 'Architecture moderne, baies vitrées et piscine turquoise.' },
     { id: 'manoir', name: 'Manoir patrimonial', category: 'logement', price: 4500000, slotTypes: ['cape', 'hill'], zoneLabel: 'Cap Privé', icon: '🏰', desc: 'Demeure d’exception avec tourelles et parc privé.' },
-    { id: 'tour', name: 'Tour résidentielle', category: 'logement', price: 15000000, slotTypes: ['hill'], zoneLabel: 'Hauteurs', icon: '🏙️', desc: 'Gratte-ciel vitré qui domine toute la baie.' },
+    { id: 'tour', name: 'Tour résidentielle', category: 'logement', price: 15000000, slotTypes: ['hill'], zoneLabel: 'Hauteurs', icon: '🏙️', desc: 'Tour cylindrique vitrée qui domine toute la baie.' },
+    { id: 'gratte_ciel', name: 'Gratte-ciel iconique (Skyline)', category: 'logement', price: 25000000, slotTypes: ['hill', 'cape'], zoneLabel: 'Hauteurs / Cap', icon: '🗼', desc: 'Monumental gratte-ciel à gradins vitrés et flèche illuminée.' },
 
-    // VOITURES
+    // VÉHICULES (VOITURES & 2-ROUES)
+    { id: 'scooter', name: 'Scooter rétro (type Vespa)', category: 'voiture', price: 5500, slotTypes: ['car'], zoneLabel: 'Boucle côtière', icon: '🛵', desc: 'Deux-roues rétro agile et chic pour longer la plage.' },
+    { id: 'moto', name: 'Moto sportive / Roadster', category: 'voiture', price: 16000, slotTypes: ['car'], zoneLabel: 'Boucle côtière', icon: '🏍️', desc: 'Roadster racé, échappement chromé et sensations garanties.' },
     { id: 'citadine', name: 'Citadine sobre', category: 'voiture', price: 22000, slotTypes: ['car'], zoneLabel: 'Boucle côtière', icon: '🚗', desc: 'Compacte urbaine fiable et économique.' },
     { id: 'suv_elec', name: 'Berline / SUV électrique', category: 'voiture', price: 55000, slotTypes: ['car'], zoneLabel: 'Boucle côtière', icon: '🚙', desc: 'Silencieuse et moderne avec sa borne de recharge.' },
     { id: 'sportive_911', name: 'Sportive allemande (type 911)', category: 'voiture', price: 160000, slotTypes: ['car'], zoneLabel: 'Boucle côtière', icon: '🏎️', desc: 'Coupé sportif racé prêt pour la corniche.' },
@@ -58,6 +63,7 @@
     { id: 'voilier', name: 'Voilier de croisière', category: 'mer_air', price: 250000, slotTypes: ['water', 'yacht'], zoneLabel: 'Ponton Marina', icon: '⛵', desc: 'Grand mât et voiles blanches gonflées par le vent.' },
     { id: 'yacht', name: 'Yacht de luxe', category: 'mer_air', price: 3000000, slotTypes: ['yacht'], zoneLabel: 'Grande Marina', icon: '🛳️', desc: 'Multi-ponts illuminé amarré à la grande jetée.' },
     { id: 'helicoptere', name: 'Hélicoptère + Hélipad', category: 'mer_air', price: 3500000, slotTypes: ['heli'], zoneLabel: 'Cap Privé', icon: '🚁', desc: 'Héliport privé avec rotor animé vue océan.' },
+    { id: 'jet_prive', name: 'Jet Privé + Piste d’atterrissage', category: 'mer_air', price: 12000000, slotTypes: ['runway'], zoneLabel: 'Aérodrome Privé', icon: '✈️', desc: 'Biréacteur prestige sur sa piste balisée — survole toute la côte !' },
 
     // CADRE DE VIE, LOISIRS & ATTRACTIONS
     { id: 'parc', name: 'Parc arboré & fontaine', category: 'cadre', price: 35000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🌳', desc: 'Espace vert fleuri avec bancs et petit bassin.' },
@@ -66,6 +72,8 @@
     { id: 'aire_jeux', name: 'Aire de jeux enfants', category: 'cadre', price: 85000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🛝', desc: 'Toboggan coloré, balançoire et tourniquet animés — attire vos enfants !' },
     { id: 'tennis', name: 'Terrain de tennis', category: 'cadre', price: 90000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Quartier / Cap', icon: '🎾', desc: 'Court en terre battue avec filet et éclairage.' },
     { id: 'football', name: 'Terrain de football', category: 'cadre', price: 140000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '⚽', desc: 'Pelouse tracée, 2 cages avec filets et 4 projecteurs nocturnes.' },
+    { id: 'basket', name: 'Terrain de basket', category: 'cadre', price: 115000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🏀', desc: 'Playground tracé avec 2 paniers, joueurs animés et ballon rebondissant.' },
+    { id: 'piscine_olympique', name: 'Grande piscine olympique', category: 'cadre', price: 480000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🏊', desc: 'Bassin 6 couloirs avec lignes d’eau, plongeoir et nageurs animés.' },
     { id: 'grande_roue', name: 'Grande roue panoramique', category: 'cadre', price: 1800000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🎡', desc: 'Roue illuminée animée — embarquez dans une nacelle vue 360° !' },
     { id: 'montagne_russe', name: 'Montagne russe (Grand huit)', category: 'cadre', price: 4200000, slotTypes: ['hill', 'cape', 'land'], zoneLabel: 'Tout terrain', icon: '🎢', desc: 'Circuit ondulé 3D et wagon lancé à pleine vitesse — embarquez à bord !' }
   ];
@@ -93,6 +101,7 @@
     { id: 'cape_1', type: 'cape', zone: 'Cap Privé', label: 'Domaine du Cap', x: 33, y: 1.1, z: -4, w: 9.8, d: 9.4 },
     { id: 'cape_2', type: 'cape', zone: 'Cap Privé', label: 'Jardin du Cap', x: 33, y: 1.1, z: 7.5, w: 8.4, d: 7.8 },
     { id: 'heli_1', type: 'heli', zone: 'Cap Privé', label: 'Héliport du Cap', x: 43, y: 1.1, z: 1.5, w: 7.5, d: 7.5 },
+    { id: 'runway_1', type: 'runway', zone: 'Aérodrome Privé', label: 'Piste Jet Privé', x: 48, y: 1.1, z: -22, w: 18.0, d: 8.4 },
 
     // Stationnements côtiers (Voitures — y = 0.26)
     { id: 'car_1', type: 'car', zone: 'Boucle côtière', label: 'Place Corniche Ouest', x: -13, y: 0.26, z: 10.6, w: 4.2, d: 2.6 },
@@ -270,6 +279,11 @@
   let extSignMeshes = {};   // extId -> Group
   let rainbowGroup = null;
   let dailyTreasureGroup = null;
+  let savingsTreeGroup = null;
+  let milestoneEventsGroup = null;
+  let balloonMesh = null;
+  let dolphinsList = [];
+  let cruiseShipMesh = null;
 
   // Custom Orbit / Pan / Zoom state
   let camCtrl = {
@@ -1145,6 +1159,101 @@
     return g;
   }
 
+  const _texCache = {};
+  function getProceduralTexture(kind) {
+    if (_texCache[kind]) return _texCache[kind];
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+    if (kind === 'grass_stripes') {
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#16A34A' : '#15803D';
+        ctx.fillRect(i * 32, 0, 32, 256);
+      }
+    } else if (kind === 'skyscraper_glass') {
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 8; y < 256; y += 24) {
+        for (let x = 8; x < 256; x += 20) {
+          const lit = ((x * 7 + y * 13) % 5) !== 0;
+          ctx.fillStyle = lit ? '#38BDF8' : '#1E3A5F';
+          ctx.fillRect(x, y, 13, 16);
+        }
+      }
+    } else if (kind === 'wood_planks') {
+      ctx.fillStyle = '#B45309';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 16) {
+        ctx.fillStyle = y % 32 === 0 ? '#A14808' : '#C25E0E';
+        ctx.fillRect(0, y, 256, 14);
+        ctx.fillStyle = '#78350F';
+        ctx.fillRect(0, y + 14, 256, 2);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    _texCache[kind] = tex;
+    return tex;
+  }
+
+  function createMiniActivityPerson(shirtHex, skinHex, scale = 0.72) {
+    const p = new THREE.Group();
+    const sMat = smoothMat(shirtHex, { roughness: 0.62 });
+    const kMat = smoothMat(skinHex, { roughness: 0.65 });
+    const lMat = smoothMat(0x1E293B, { roughness: 0.7 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.17, 0.56, 10), sMat);
+    body.position.y = 0.76;
+    body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), kMat);
+    head.position.y = 1.24;
+    head.castShadow = true;
+    const lLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.48, 8), lMat);
+    lLeg.position.set(-0.10, 0.25, 0);
+    const rLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.48, 8), lMat);
+    rLeg.position.set(0.10, 0.25, 0);
+    const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.40, 8), sMat);
+    lArm.position.set(-0.26, 0.80, 0);
+    const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.40, 8), sMat);
+    rArm.position.set(0.26, 0.80, 0);
+    p.add(body, head, lLeg, rLeg, lArm, rArm);
+    p.scale.setScalar(scale);
+    p.userData.miniLimbs = { lLeg, rLeg, lArm, rArm };
+    return p;
+  }
+
+  function createRunwayStaticMesh() {
+    const g = new THREE.Group();
+    addBox(g, 19.2, 0.20, 7.2, 0x1E293B, 0, 0.10, 0, { roughness: 0.88 });
+    addBox(g, 18.4, 0.03, 0.18, 0xF8FAFC, 0, 0.22, 3.1, { castShadow: false });
+    addBox(g, 18.4, 0.03, 0.18, 0xF8FAFC, 0, 0.22, -3.1, { castShadow: false });
+    for (let rx = -7.2; rx <= 7.2; rx += 2.4) {
+      addBox(g, 1.3, 0.03, 0.20, 0xF8FAFC, rx, 0.22, 0, { castShadow: false });
+    }
+    [-8.4, 8.4].forEach(sx => {
+      [-1.8, -0.9, 0.9, 1.8].forEach(sz => {
+        addBox(g, 1.1, 0.03, 0.35, 0xF8FAFC, sx, 0.22, sz, { castShadow: false });
+      });
+    });
+    for (let bx = -8.5; bx <= 8.5; bx += 3.4) {
+      [-3.45, 3.45].forEach(bz => {
+        const col = Math.abs(bx) > 7 ? 0xEF4444 : 0x38BDF8;
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), smoothMat(col, { emissive: col, emissiveIntensity: 0.95 }));
+        b.position.set(bx, 0.28, bz);
+        g.add(b);
+      });
+    }
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.5, 8), smoothMat(0xE2E8F0));
+    pole.position.set(-8.6, 1.3, -4.1);
+    const sock = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.1, 8), smoothMat(0xF97316));
+    sock.rotation.z = -Math.PI / 2;
+    sock.position.set(-8.0, 2.35, -4.1);
+    g.add(pole, sock);
+    return g;
+  }
+
   function buildCoastalTerrain() {
     const envGroup = new THREE.Group();
     envGroup.name = 'coastal_environment';
@@ -1196,6 +1305,15 @@
     ramp.rotation.x = 0.38;
     ramp.receiveShadow = true;
     envGroup.add(ramp);
+    const rampE = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.3, 6.2), mat(0xCBD5E1, { roughness: 0.82 }));
+    rampE.position.set(23.5, 1.35, -13.4);
+    rampE.rotation.x = 0.38;
+    rampE.receiveShadow = true;
+    envGroup.add(rampE);
+
+    const airBase = addBox(envGroup, 24, 2.2, 13.5, 0x34D399, 48, -0.05, -22, { roughness: 0.88 });
+    airBase.userData.isGrass = true;
+    addBox(envGroup, 5.2, 1.8, 7.2, 0x475569, 43, 0.15, -12.8, { roughness: 0.85 });
 
     // 5. Cap Privé (Presqu'île Est rocheuse & verdoyante)
     const capeBase = addBox(envGroup, 24, 2.2, 23, 0x34D399, 36, -0.05, 1.5, { roughness: 0.88 });
@@ -1543,7 +1661,184 @@
     const g = new THREE.Group();
     g.userData.itemId = itemId;
 
-    if (itemId === 'studio') {
+    if (itemId === 'yourte') {
+      addBox(g, 5.4, 0.18, 5.4, 0xD97706, 0, 0.09, 0);
+      const wallCol = parseColorNum(customColor, 0xFFFBEB);
+      const wall = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.15, 1.75, 22), smoothMat(wallCol, { roughness: 0.78 }));
+      wall.position.y = 1.05;
+      wall.castShadow = true;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(2.14, 2.14, 0.24, 22), smoothMat(0xF59E0B, { roughness: 0.6 }));
+      band.position.y = 1.82;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.35, 1.25, 22), smoothMat(0xFEF3C7, { roughness: 0.72 }));
+      roof.position.y = 2.55;
+      roof.castShadow = true;
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.24, 14), smoothMat(0x38BDF8, { metalness: 0.5, roughness: 0.15 }));
+      crown.position.y = 3.15;
+      crown.userData.isWindow = true;
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.38, 0.22), smoothMat(0x92400E, { roughness: 0.75 }));
+      door.position.set(0, 0.88, 2.08);
+      g.add(wall, band, roof, crown, door);
+      g.add(createPalmTree(2.2, 0.18, -1.9, 0.68));
+    } else if (itemId === 'studio_moderne') {
+      addBox(g, 5.6, 0.20, 5.4, 0xE2E8F0, 0, 0.10, 0);
+      addBox(g, 4.4, 2.6, 3.8, parseColorNum(customColor, 0xF8FAFC), 0, 1.48, -0.3);
+      addBox(g, 4.5, 0.22, 3.9, 0x334155, 0, 2.86, -0.3);
+      addBox(g, 3.4, 1.9, 0.14, 0x0EA5E9, 0, 1.45, 1.62, { isWindow: true, metalness: 0.5, roughness: 0.15 });
+      addBox(g, 0.18, 2.5, 3.6, 0xB45309, -2.24, 1.48, -0.3);
+      addBox(g, 4.2, 0.55, 0.08, 0xBAE6FD, 0, 3.22, 1.55, { transparent: true, opacity: 0.55 });
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.5, 8), smoothMat(0x475569));
+      pole.position.set(1.1, 3.6, -0.2);
+      const umb = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.42), smoothMat(0xEC4899));
+      umb.position.set(1.1, 4.1, -0.2);
+      g.add(pole, umb);
+    } else if (itemId === 'gratte_ciel') {
+      const glassTex = getProceduralTexture('skyscraper_glass');
+      const baseCol = parseColorNum(customColor, 0x0EA5E9);
+      const towerMat = new THREE.MeshStandardMaterial({
+        color: baseCol,
+        map: glassTex || null,
+        metalness: 0.62,
+        roughness: 0.20,
+        emissive: 0x0284C7,
+        emissiveIntensity: 0.18
+      });
+      addBox(g, 7.6, 2.0, 7.2, 0x1E293B, 0, 1.0, 0);
+      const tier1 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 12.5, 5.4), towerMat);
+      tier1.position.set(0, 8.2, 0);
+      tier1.castShadow = true;
+      tier1.userData.isWindow = true;
+      const tier2 = new THREE.Mesh(new THREE.BoxGeometry(4.2, 8.5, 4.1), towerMat);
+      tier2.position.set(0, 18.6, 0);
+      tier2.castShadow = true;
+      tier2.userData.isWindow = true;
+      const tier3 = new THREE.Mesh(new THREE.BoxGeometry(2.8, 5.2, 2.8), towerMat);
+      tier3.position.set(0, 25.4, 0);
+      tier3.castShadow = true;
+      const crown = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.12, 8, 24), smoothMat(0xFACC15, { emissive: 0xFACC15, emissiveIntensity: 0.9 }));
+      crown.rotation.x = Math.PI / 2;
+      crown.position.y = 28.1;
+      const spire = new THREE.Mesh(new THREE.ConeGeometry(0.65, 5.5, 12), smoothMat(0xE2E8F0, { metalness: 0.8, roughness: 0.18 }));
+      spire.position.y = 30.8;
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), smoothMat(0xEF4444, { emissive: 0xEF4444, emissiveIntensity: 1.0 }));
+      beacon.position.y = 33.7;
+      g.add(tier1, tier2, tier3, crown, spire, beacon);
+    } else if (itemId === 'scooter' || itemId === 'moto') {
+      const isMoto = itemId === 'moto';
+      const col = parseColorNum(customColor, isMoto ? 0x2563EB : 0xF472B6);
+      const bodyM = smoothMat(col, { roughness: 0.25, metalness: isMoto ? 0.55 : 0.35 });
+      const darkM = smoothMat(0x111827, { roughness: 0.6 });
+      const chromeM = smoothMat(0xE2E8F0, { metalness: 0.85, roughness: 0.18 });
+      const wheels = [];
+      const r = isMoto ? 0.34 : 0.25;
+      [-0.75, 0.75].forEach(wx => {
+        const wg = new THREE.Group();
+        wg.position.set(wx, r, 0);
+        const tire = new THREE.Mesh(new THREE.TorusGeometry(r * 0.74, r * 0.28, 10, 18), darkM);
+        tire.castShadow = true;
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.52, r * 0.52, 0.14, 10), chromeM);
+        rim.rotation.x = Math.PI / 2;
+        wg.add(tire, rim);
+        g.add(wg);
+        wheels.push(wg);
+      });
+      if (isMoto) {
+        const tank = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), bodyM);
+        tank.scale.set(1.65, 0.85, 0.82);
+        tank.position.set(0.15, 0.82, 0);
+        tank.castShadow = true;
+        const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.42, 12), darkM);
+        engine.rotation.x = Math.PI / 2;
+        engine.position.set(0.0, 0.50, 0);
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.36), darkM);
+        seat.position.set(-0.45, 0.76, 0);
+        const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.88, 10), chromeM);
+        fork.position.set(0.62, 0.72, 0);
+        fork.rotation.z = 0.32;
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.85, 10), chromeM);
+        pipe.rotation.z = Math.PI / 2 - 0.15;
+        pipe.position.set(-0.55, 0.42, 0.24);
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.76, 8), darkM);
+        handle.rotation.x = Math.PI / 2;
+        handle.position.set(0.48, 1.06, 0);
+        const hl = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), smoothMat(0xFEF9C3, { emissive: 0xFDE047, emissiveIntensity: 0.9 }));
+        hl.position.set(0.78, 0.88, 0);
+        g.add(tank, engine, seat, fork, pipe, handle, hl);
+      } else {
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 0.44), bodyM);
+        deck.position.set(-0.08, 0.34, 0);
+        const rear = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 12), bodyM);
+        rear.scale.set(1.35, 0.88, 0.88);
+        rear.position.set(-0.52, 0.56, 0);
+        rear.castShadow = true;
+        const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.78, 14), bodyM);
+        shield.scale.set(0.55, 1, 1.0);
+        shield.position.set(0.52, 0.68, 0);
+        shield.rotation.z = 0.20;
+        const seat = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), smoothMat(0x92400E));
+        seat.scale.set(1.55, 0.45, 0.88);
+        seat.position.set(-0.40, 0.84, 0);
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.66, 8), chromeM);
+        handle.rotation.x = Math.PI / 2;
+        handle.position.set(0.48, 1.06, 0);
+        const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), smoothMat(0xFEF9C3, { emissive: 0xFDE047, emissiveIntensity: 0.9 }));
+        hl.position.set(0.62, 1.04, 0);
+        g.add(deck, rear, shield, seat, handle, hl);
+      }
+      g.userData.wheels = wheels;
+    } else if (itemId === 'jet_prive') {
+      const accentHex = parseColorNum(customColor, 0x2563EB);
+      const hullM = smoothMat(0xFFFFFF, { roughness: 0.18, metalness: 0.35 });
+      const stripeM = smoothMat(accentHex, { roughness: 0.22, metalness: 0.45 });
+      const glassM = smoothMat(0x0F172A, { roughness: 0.10, metalness: 0.82 });
+      const jet = new THREE.Group();
+      jet.position.y = 1.05;
+      const fuse = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.74, 7.6, 20), hullM);
+      fuse.rotation.x = Math.PI / 2;
+      fuse.castShadow = true;
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.74, 18, 14), hullM);
+      nose.scale.set(1.0, 0.92, 2.35);
+      nose.position.z = 3.8;
+      const tailCone = new THREE.Mesh(new THREE.ConeGeometry(0.74, 3.0, 18), hullM);
+      tailCone.rotation.x = -Math.PI / 2;
+      tailCone.position.z = -5.25;
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 7.2, 20), stripeM);
+      band.rotation.x = Math.PI / 2;
+      band.scale.set(1.01, 1, 0.30);
+      const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.64, 14, 10), glassM);
+      cockpit.scale.set(0.92, 0.58, 1.25);
+      cockpit.position.set(0, 0.32, 3.95);
+      [-1, 1].forEach(side => {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.16, 1.65), hullM);
+        wing.position.set(side * 2.55, -0.18, 0.1);
+        wing.rotation.y = side * -0.32;
+        wing.castShadow = true;
+        const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.65), stripeM);
+        winglet.position.set(side * 5.0, 0.25, -0.72);
+        winglet.rotation.z = side * -0.25;
+        const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.26, 1.85, 14), stripeM);
+        eng.rotation.x = Math.PI / 2;
+        eng.position.set(side * 1.10, 0.12, -2.9);
+        const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.15, 14), glassM);
+        intake.rotation.x = Math.PI / 2;
+        intake.position.set(side * 1.10, 0.12, -1.96);
+        jet.add(wing, winglet, eng, intake);
+      });
+      const vTail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.35, 1.65), stripeM);
+      vTail.position.set(0, 1.35, -4.45);
+      vTail.rotation.x = -0.35;
+      const hTail = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.14, 0.85), hullM);
+      hTail.position.set(0, 2.35, -4.85);
+      [[0, 3.0], [-1.2, -0.3], [1.2, -0.3]].forEach(([gx, gz]) => {
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.85, 8), smoothMat(0x64748B));
+        strut.position.set(gx, -0.62, gz);
+        const wh = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.07, 8, 12), smoothMat(0x111827));
+        wh.rotation.y = Math.PI / 2;
+        wh.position.set(gx, -0.95, gz);
+        jet.add(strut, wh);
+      });
+      jet.add(fuse, nose, tailCone, band, cockpit, vTail, hTail);
+      g.add(jet);
+    } else if (itemId === 'studio') {
       // Cabanon côtier cosy
       addBox(g, 3.6, 2.2, 3.2, 0xFFF7ED, 0, 1.1, 0);
       const roof = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.4, 4), mat(parseColorNum(customColor, 0xE11D48)));
@@ -1783,6 +2078,73 @@
       addBox(g, 0.08, 0.24, 3.8, 0xFFFFFF, 2.5, 0.13, 0, { castShadow: false });
       addBox(g, 0.08, 0.24, 3.8, 0xFFFFFF, -2.5, 0.13, 0, { castShadow: false });
       addBox(g, 0.08, 0.72, 4.4, 0xF8FAFC, 0, 0.52, 0, { transparent: true, opacity: 0.7 });
+      const tp1 = createMiniActivityPerson(0x3B82F6, 0xFCD5B5, 0.76);
+      tp1.position.set(-1.9, 0.24, 0);
+      tp1.rotation.y = Math.PI / 2;
+      tp1.userData.sportPlayer = { mode: 'strafeZ', baseX: -1.9, baseZ: 0, amp: 1.2, speed: 2.1, phase: 0 };
+      const tp2 = createMiniActivityPerson(0xEC4899, 0xE8B48A, 0.76);
+      tp2.position.set(1.9, 0.24, 0);
+      tp2.rotation.y = -Math.PI / 2;
+      tp2.userData.sportPlayer = { mode: 'strafeZ', baseX: 1.9, baseZ: 0, amp: 1.2, speed: 2.1, phase: 1.8 };
+      const tBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), smoothMat(0xBEF264, { emissive: 0xA3E635, emissiveIntensity: 0.7 }));
+      tBall.userData.ballRally = { ampX: 1.85, baseY: 0.95, arcH: 0.65, speed: 2.6 };
+      animatedObjects.push(tp1, tp2, tBall);
+      g.add(tp1, tp2, tBall);
+    } else if (itemId === 'basket') {
+      addBox(g, 6.8, 0.18, 5.2, 0x1E3A8A, 0, 0.09, 0);
+      addBox(g, 6.1, 0.21, 4.5, parseColorNum(customColor, 0x2563EB), 0, 0.11, 0);
+      addBox(g, 1.4, 0.22, 1.8, 0xF97316, -2.35, 0.11, 0);
+      addBox(g, 1.4, 0.22, 1.8, 0xF97316, 2.35, 0.11, 0);
+      const cRing = new THREE.Mesh(new THREE.TorusGeometry(0.65, 0.04, 6, 20), smoothMat(0xFFFFFF));
+      cRing.rotation.x = Math.PI / 2;
+      cRing.position.y = 0.23;
+      g.add(cRing);
+      [-3.15, 3.15].forEach(hx => {
+        const dir = hx < 0 ? 1 : -1;
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 2.55, 8), smoothMat(0x475569));
+        post.position.set(hx, 1.38, 0);
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.85, 1.25), smoothMat(0xF8FAFC, { transparent: true, opacity: 0.78 }));
+        board.position.set(hx + dir * 0.22, 2.45, 0);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 16), smoothMat(0xF97316));
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(hx + dir * 0.48, 2.20, 0);
+        g.add(post, board, rim);
+      });
+      [[-1.2, 0.6, 0xFACC15, 0], [0.8, -0.7, 0xEF4444, 1.9], [1.6, 0.5, 0x38BDF8, 3.4]].forEach(([px, pz, col, ph]) => {
+        const bp = createMiniActivityPerson(col, 0xC68652, 0.72);
+        bp.position.set(px, 0.22, pz);
+        bp.userData.sportPlayer = { mode: 'orbit', cx: px * 0.45, cz: pz * 0.45, r: 1.05, speed: 1.8, phase: ph, hop: true };
+        animatedObjects.push(bp);
+        g.add(bp);
+      });
+      const bBall = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), smoothMat(0xEA580C, { roughness: 0.45 }));
+      bBall.userData.bounceBall = { x: 0.2, z: 0.1, baseY: 0.38, amp: 1.35, speed: 4.2 };
+      animatedObjects.push(bBall);
+      g.add(bBall);
+    } else if (itemId === 'piscine_olympique') {
+      addBox(g, 7.6, 0.24, 6.4, 0xF1F5F9, 0, 0.12, 0);
+      addBox(g, 6.4, 0.26, 4.8, parseColorNum(customColor, 0x06B6D4), 0, 0.15, 0, { emissive: 0x0891B2, emissiveIntensity: 0.22, roughness: 0.15 });
+      for (let i = -2; i <= 2; i++) {
+        const lz = i * 0.85;
+        addBox(g, 6.2, 0.06, 0.07, i % 2 === 0 ? 0xEF4444 : 0xF8FAFC, 0, 0.29, lz, { castShadow: false });
+      }
+      for (let i = -2; i <= 2; i++) {
+        addBox(g, 0.38, 0.36, 0.36, 0x334155, -3.45, 0.42, i * 0.85);
+      }
+      addBox(g, 0.26, 1.35, 0.55, 0xCBD5E1, 3.45, 0.88, 0);
+      addBox(g, 1.35, 0.10, 0.48, 0x38BDF8, 2.95, 1.56, 0);
+      [[-1.28, 0xF43F5E, 0.0], [0.42, 0xFACC15, 2.1], [1.28, 0x8B5CF6, 4.2]].forEach(([lz, capCol, ph]) => {
+        const sw = new THREE.Group();
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), smoothMat(0xE8B48A));
+        body.scale.set(2.1, 0.45, 0.72);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), smoothMat(capCol));
+        cap.position.set(0.38, 0.08, 0);
+        sw.add(body, cap);
+        sw.position.set(0, 0.30, lz);
+        sw.userData.swimmer = { z: lz, ampX: 2.45, speed: 1.15, phase: ph };
+        animatedObjects.push(sw);
+        g.add(sw);
+      });
     } else if (itemId === 'petanque') {
       addBox(g, 6.6, 0.16, 4.6, 0x92400E, 0, 0.08, 0);
       addBox(g, 6.1, 0.19, 4.1, parseColorNum(customColor, 0xFDE68A), 0, 0.10, 0, { roughness: 0.95 });
@@ -1800,6 +2162,16 @@
       addBox(g, 0.14, 0.45, 0.44, 0x475569, -1.45, 0.25, -2.75);
       addBox(g, 0.14, 0.45, 0.44, 0x475569, 0.25, 0.25, -2.75);
       g.add(createPineTree(2.4, 0.16, -2.6, 0.65));
+      const pq1 = createMiniActivityPerson(0x0EA5E9, 0xFCD5B5, 0.76);
+      pq1.position.set(-2.3, 0.20, 0.3);
+      pq1.rotation.y = Math.PI / 2;
+      pq1.userData.sportPlayer = { mode: 'throw', baseX: -2.3, baseZ: 0.3, speed: 2.2, phase: 0 };
+      const pq2 = createMiniActivityPerson(0xF59E0B, 0xE8B48A, 0.76);
+      pq2.position.set(-2.1, 0.20, -1.1);
+      pq2.rotation.y = Math.PI / 2.4;
+      pq2.userData.sportPlayer = { mode: 'throw', baseX: -2.1, baseZ: -1.1, speed: 1.8, phase: 2.2 };
+      animatedObjects.push(pq1, pq2);
+      g.add(pq1, pq2);
     } else if (itemId === 'football') {
       addBox(g, 6.8, 0.18, 5.2, parseColorNum(customColor, 0x16A34A), 0, 0.09, 0);
       addBox(g, 6.2, 0.21, 0.08, 0xFFFFFF, 0, 0.10, 2.2, { castShadow: false });
@@ -1811,10 +2183,19 @@
       circle.rotation.x = Math.PI / 2;
       circle.position.y = 0.21;
       g.add(circle);
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), smoothMat(0xF8FAFC, { roughness: 0.4 }));
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), smoothMat(0xF8FAFC, { roughness: 0.4 }));
       ball.position.set(0, 0.36, 0);
       ball.castShadow = true;
+      ball.userData.ballRally = { ampX: 2.2, baseY: 0.36, arcH: 0.22, speed: 1.9 };
+      animatedObjects.push(ball);
       g.add(ball);
+      [[-1.6, 0.7, 0x2563EB, 0], [-0.5, -0.9, 0x2563EB, 1.7], [1.5, -0.6, 0xEF4444, 3.1], [0.6, 0.9, 0xEF4444, 4.6]].forEach(([fx, fz, col, ph]) => {
+        const fp = createMiniActivityPerson(col, 0xE8B48A, 0.68);
+        fp.position.set(fx, 0.20, fz);
+        fp.userData.sportPlayer = { mode: 'orbit', cx: fx * 0.55, cz: fz * 0.5, r: 0.85, speed: 2.4, phase: ph };
+        animatedObjects.push(fp);
+        g.add(fp);
+      });
       [-3.15, 3.15].forEach(gx => {
         addBox(g, 0.09, 1.05, 0.09, 0xFFFFFF, gx, 0.68, -0.82);
         addBox(g, 0.09, 1.05, 0.09, 0xFFFFFF, gx, 0.68, 0.82);
@@ -1877,9 +2258,20 @@
       wheelM.rotation.x = Math.PI / 2;
       wheelM.position.y = 0.92;
       merry.add(disc, poleM, wheelM);
+      const kidMerry = createMiniActivityPerson(0xEC4899, 0xFCD5B5, 0.54);
+      kidMerry.position.set(0.68, 0.08, 0);
+      merry.add(kidMerry);
       merry.userData.spinSpeed = 1.25;
       animatedObjects.push(merry);
       g.add(merry);
+      const kid1 = createMiniActivityPerson(0x10B981, 0xE8B48A, 0.56);
+      kid1.position.set(-1.6, 0.22, 1.6);
+      kid1.userData.sportPlayer = { mode: 'orbit', cx: -1.6, cz: 1.4, r: 0.75, speed: 2.5, phase: 0.5, hop: true };
+      const kid2 = createMiniActivityPerson(0xF59E0B, 0xC68652, 0.54);
+      kid2.position.set(0.4, 0.22, 0.1);
+      kid2.userData.sportPlayer = { mode: 'strafeZ', baseX: 0.2, baseZ: 0.2, amp: 0.85, speed: 2.2, phase: 2.0, hop: true };
+      animatedObjects.push(kid1, kid2);
+      g.add(kid1, kid2);
     } else if (itemId === 'grande_roue') {
       addBox(g, 6.6, 0.24, 6.2, 0xCBD5E1, 0, 0.12, 0);
       const frameMat = smoothMat(0xE2E8F0, { metalness: 0.45, roughness: 0.32 });
@@ -2309,6 +2701,125 @@
     dailyTreasureGroup = g;
   }
 
+  function rebuildQuartierSavingsTree() {
+    if (!scene || typeof window.buildSavingsTreeMesh !== 'function' || typeof window.getSavingsTreeMetrics !== 'function') return;
+    if (savingsTreeGroup) {
+      scene.remove(savingsTreeGroup);
+      savingsTreeGroup = null;
+    }
+    const m = window.getSavingsTreeMetrics();
+    const grp = window.buildSavingsTreeMesh(m, 1.05);
+    grp.position.set(-13, 0.25, -2.0); // Placette verte centrale dégagée
+    grp.userData.isSavingsTree = true;
+    scene.add(grp);
+    savingsTreeGroup = grp;
+  }
+
+  function buildMilestoneEvents3D() {
+    if (!scene) return;
+    if (milestoneEventsGroup) scene.remove(milestoneEventsGroup);
+    milestoneEventsGroup = new THREE.Group();
+    dolphinsList = [];
+
+    // 1. Montgolfière aux couleurs PatriFlow (Niv >= 2 ou patrimoine >= 10k€)
+    const bal = new THREE.Group();
+    const envColors = [0x3B82F6, 0xEC4899, 0xFACC15, 0x10B981];
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(2.4, 18, 16), smoothMat(0xEC4899, { roughness: 0.45 }));
+    bulb.scale.set(1.0, 1.22, 1.0);
+    bulb.position.y = 3.2;
+    bulb.castShadow = true;
+    bal.add(bulb);
+    // Bandeaux colorés sur le ballon
+    envColors.forEach((col, i) => {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(2.25 - Math.abs(i - 1.5) * 0.28, 0.16, 8, 24), smoothMat(col, { emissive: col, emissiveIntensity: 0.18 }));
+      band.rotation.x = Math.PI / 2;
+      band.position.y = 2.2 + i * 0.72;
+      bal.add(band);
+    });
+    const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.52, 0.72, 12), smoothMat(0x92400E, { roughness: 0.8 }));
+    basket.position.y = 0;
+    bal.add(basket);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.4, 6), smoothMat(0xCBD5E1));
+      rope.position.set(Math.cos(a) * 0.48, 0.9, Math.sin(a) * 0.48);
+      bal.add(rope);
+    }
+    bal.position.set(-18, 17, 26);
+    bal.visible = false;
+    milestoneEventsGroup.add(bal);
+    balloonMesh = bal;
+
+    // 2. Deux Dauphins qui sautent près de la marina (Bonheur >= 90 %)
+    const dolphMat = smoothMat(0x38BDF8, { roughness: 0.25, metalness: 0.22 });
+    const bellyMat = smoothMat(0xE0F2FE, { roughness: 0.35 });
+    [0, 1].forEach(idx => {
+      const d = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.45, 14, 12), dolphMat);
+      body.scale.set(0.75, 0.72, 2.35);
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), bellyMat);
+      belly.scale.set(0.68, 0.55, 1.9);
+      belly.position.y = -0.10;
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.55, 10), dolphMat);
+      nose.rotation.x = Math.PI / 2;
+      nose.position.z = 1.15;
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.52, 8), dolphMat);
+      fin.position.set(0, 0.36, -0.1);
+      fin.rotation.x = -0.35;
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.36), dolphMat);
+      tail.position.set(0, 0.02, -1.12);
+      d.add(body, belly, nose, fin, tail);
+      d.userData = { cx: idx === 0 ? -24 : 12, cz: idx === 0 ? 33 : 35, phase: idx * 2.8 };
+      d.visible = false;
+      milestoneEventsGroup.add(d);
+      dolphinsList.push(d);
+    });
+
+    // 3. Paquebot de croisière illuminé au large (Niv >= 4 ou patrimoine >= 50k€)
+    const ship = new THREE.Group();
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(22, 2.4, 5.2), smoothMat(0x0F172A, { roughness: 0.35, metalness: 0.25 }));
+    hull.position.y = 0.8;
+    const bow = new THREE.Mesh(new THREE.ConeGeometry(2.6, 5.2, 6), smoothMat(0x0F172A, { roughness: 0.35 }));
+    bow.rotation.z = -Math.PI / 2;
+    bow.position.set(13.5, 0.8, 0);
+    const deck1 = new THREE.Mesh(new THREE.BoxGeometry(18.5, 1.8, 4.6), smoothMat(0xFFFFFF, { roughness: 0.28 }));
+    deck1.position.set(-0.5, 2.8, 0);
+    const deck2 = new THREE.Mesh(new THREE.BoxGeometry(14.5, 1.6, 4.0), smoothMat(0xF8FAFC, { roughness: 0.28 }));
+    deck2.position.set(-0.5, 4.4, 0);
+    const winLine = new THREE.Mesh(new THREE.BoxGeometry(18.7, 0.45, 4.7), smoothMat(0x38BDF8, { emissive: 0x38BDF8, emissiveIntensity: 0.75 }));
+    winLine.position.set(-0.5, 2.9, 0);
+    const winLine2 = new THREE.Mesh(new THREE.BoxGeometry(14.7, 0.40, 4.1), smoothMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.75 }));
+    winLine2.position.set(-0.5, 4.5, 0);
+    [-3.5, 1.5].forEach(fx => {
+      const funnel = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.85, 2.2, 14), smoothMat(0xE11D48, { roughness: 0.35 }));
+      funnel.position.set(fx, 6.2, 0);
+      ship.add(funnel);
+    });
+    ship.add(hull, bow, deck1, deck2, winLine, winLine2);
+    ship.position.set(-40, -0.35, 58);
+    ship.visible = false;
+    milestoneEventsGroup.add(ship);
+    cruiseShipMesh = ship;
+
+    scene.add(milestoneEventsGroup);
+  }
+
+  function updateMilestoneEventsVisibility() {
+    if (!milestoneEventsGroup) return;
+    const econ = getQuartierEconomy();
+    const cs = getCityStats();
+    const overdraft = econ.isOverdraft;
+    if (balloonMesh) {
+      balloonMesh.visible = !overdraft && (cs.rank.level >= 2 || econ.financialNetEur >= 10000);
+    }
+    dolphinsList.forEach(d => {
+      d.visible = !overdraft && cs.happiness >= 90;
+    });
+    if (cruiseShipMesh) {
+      cruiseShipMesh.visible = !overdraft && (cs.rank.level >= 4 || econ.financialNetEur >= 50000);
+    }
+  }
+
   function buildSlotPads() {
     Object.values(slotMeshes).forEach(m => scene.remove(m));
     slotMeshes = {};
@@ -2320,7 +2831,8 @@
       car: 0x64748B,
       water: 0x0EA5E9,
       yacht: 0x06B6D4,
-      heli: 0xEC4899
+      heli: 0xEC4899,
+      runway: 0x0EA5E9
     };
 
     getActiveSlots().forEach(slot => {
@@ -2364,6 +2876,13 @@
         hPad.userData.slotId = slot.id;
         hPad.traverse(ch => { if (ch.isMesh) ch.userData.slotId = slot.id; });
         helipadStaticGroup.add(hPad);
+      }
+      if (p.itemId === 'jet_prive') {
+        const rPad = createRunwayStaticMesh();
+        rPad.position.set(slot.x, slot.y + 0.08, slot.z);
+        rPad.userData.slotId = slot.id;
+        rPad.traverse(ch => { if (ch.isMesh) ch.userData.slotId = slot.id; });
+        helipadStaticGroup.add(rPad);
       }
       const beforeLen = animatedObjects.length;
       const meshGroup = createItemMesh(p.itemId, p.customColor || null);
@@ -2423,7 +2942,7 @@
         pad.material.emissiveIntensity = 0;
         pad.material.opacity = 0.14;
       } else {
-        const baseColors = { land: 0x22C55E, hill: 0x8B5CF6, cape: 0xF59E0B, car: 0x64748B, water: 0x0EA5E9, yacht: 0x06B6D4, heli: 0xEC4899 };
+        const baseColors = { land: 0x22C55E, hill: 0x8B5CF6, cape: 0xF59E0B, car: 0x64748B, water: 0x0EA5E9, yacht: 0x06B6D4, heli: 0xEC4899, runway: 0x0EA5E9 };
         pad.material.color.setHex(baseColors[slot.type] || 0x3B82F6);
         pad.material.emissive.setHex(0x000000);
         pad.material.emissiveIntensity = 0;
@@ -2462,6 +2981,7 @@
       lagoon: { sky: 0x7DD3FC, fog: 0xBAE6FD, sunCol: 0xFFFBEB, sunInt: 1.25, sunPos: [36, 52, 28], hemiSky: 0xE0F2FE, hemiGnd: 0x0284C7, hemiInt: 0.78, sea: 0x06B6D4, stars: false, lamps: 0.1, fg: false },
       jungle: { sky: 0xA7F3D0, fog: 0xD1FAE5, sunCol: 0xFEF9C3, sunInt: 1.18, sunPos: [36, 52, 28], hemiSky: 0xDCFCE7, hemiGnd: 0x065F46, hemiInt: 0.78, sea: 0x0D9488, stars: false, lamps: 0.15, fg: false },
       fairground: { sky: 0x2E1065, fog: 0x3B0764, sunCol: 0xF472B6, sunInt: 0.92, sunPos: [36, 52, 28], hemiSky: 0xE879F9, hemiGnd: 0x1E1B4B, hemiInt: 0.68, sea: 0x1D4ED8, stars: true, lamps: 1.0, fg: true },
+      girly: { sky: 0xFBCFE8, fog: 0xFCE7F3, sunCol: 0xFFF1F2, sunInt: 1.24, sunPos: [38, 54, 28], hemiSky: 0xFCE7F3, hemiGnd: 0xDB2777, hemiInt: 0.80, sea: 0x38BDF8, stars: false, lamps: 0.12, fg: false },
       manual_day: { sky: 0x60A5FA, fog: 0xBAE6FD, sunCol: 0xFFFBEB, sunInt: 1.32, sunPos: [42, 58, 26], hemiSky: 0xE0F2FE, hemiGnd: 0x0369A1, hemiInt: 0.82, sea: 0x0EA5E9, stars: false, lamps: 0.08, fg: false },
       manual_sunset: { sky: 0xFB923C, fog: 0xFDBA74, sunCol: 0xFDE047, sunInt: 1.15, sunPos: [-58, 17, 24], hemiSky: 0xFDBA74, hemiGnd: 0x4C1D95, hemiInt: 0.72, sea: 0x1E40AF, stars: false, lamps: 0.85, fg: false },
       manual_night: { sky: 0x060D1E, fog: 0x0B1528, sunCol: 0x93C5FD, sunInt: 0.55, sunPos: [28, 48, 24], hemiSky: 0x1D4ED8, hemiGnd: 0x020617, hemiInt: 0.52, sea: 0x0C4A6E, stars: true, lamps: 1.0, fg: false }
@@ -2512,6 +3032,7 @@
       const goalMet = (Number(bSt.epargneAttendue || 0) > 0 && Number(bSt.epargne || 0) >= Number(bSt.epargneAttendue)) || Number(bSt.tauxEpargneReel || 0) >= 20;
       rainbowGroup.visible = !overdraft && goalMet;
     }
+    updateMilestoneEventsVisibility();
     applyNightWindowGlow();
   }
 
@@ -2773,8 +3294,9 @@
       sunLight = new THREE.DirectionalLight(0xFFFBEB, 1.15);
       sunLight.position.set(36, 52, 28);
       sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = 1024;
-      sunLight.shadow.mapSize.height = 1024;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.bias = -0.0004;
       sunLight.shadow.camera.near = 10;
       sunLight.shadow.camera.far = 160;
       sunLight.shadow.camera.left = -75;
@@ -2786,6 +3308,8 @@
       buildCoastalTerrain();
       buildRainbowArc();
       rebuildDailyTreasure();
+      rebuildQuartierSavingsTree();
+      buildMilestoneEvents3D();
       rebuildTerrainExtensions();
       buildSlotPads();
       buildTrophyMeshes();
@@ -2868,7 +3392,78 @@
         obj.rotation.y = Math.atan2(dir.x, dir.z);
         obj.rotation.x = -Math.asin(Math.max(-0.85, Math.min(0.85, dir.y)));
       }
+      if (obj.userData.sportPlayer) {
+        const sp = obj.userData.sportPlayer;
+        const ph = t * sp.speed + sp.phase;
+        if (sp.mode === 'orbit') {
+          const nx = sp.cx + Math.cos(ph) * sp.r;
+          const nz = sp.cz + Math.sin(ph) * sp.r;
+          obj.position.x = nx;
+          obj.position.z = nz;
+          obj.rotation.y = Math.atan2(-Math.sin(ph), Math.cos(ph));
+        } else if (sp.mode === 'strafeZ') {
+          obj.position.z = sp.baseZ + Math.sin(ph) * sp.amp;
+        }
+        if (sp.hop) {
+          obj.position.y = 0.22 + Math.abs(Math.sin(ph * 2.2)) * 0.26;
+        }
+        if (obj.userData.miniLimbs) {
+          const m = obj.userData.miniLimbs;
+          const s = Math.sin(ph * 3.0);
+          m.lLeg.rotation.x = sp.mode === 'throw' ? 0 : s * 0.55;
+          m.rLeg.rotation.x = sp.mode === 'throw' ? 0 : -s * 0.55;
+          m.rArm.rotation.x = sp.mode === 'throw' ? (Math.sin(ph) * 0.9 - 0.5) : s * 0.6;
+          m.lArm.rotation.x = sp.mode === 'throw' ? 0.1 : -s * 0.6;
+        }
+      }
+      if (obj.userData.swimmer) {
+        const sw = obj.userData.swimmer;
+        const ph = t * sw.speed + sw.phase;
+        const x = Math.sin(ph) * sw.ampX;
+        obj.position.x = x;
+        obj.position.z = sw.z;
+        obj.rotation.y = Math.cos(ph) >= 0 ? 0 : Math.PI;
+        obj.position.y = 0.30 + Math.sin(ph * 4) * 0.03;
+      }
+      if (obj.userData.ballRally) {
+        const br = obj.userData.ballRally;
+        const ph = t * br.speed;
+        obj.position.x = Math.sin(ph) * br.ampX;
+        obj.position.y = br.baseY + Math.abs(Math.cos(ph)) * br.arcH;
+      }
+      if (obj.userData.bounceBall) {
+        const bb = obj.userData.bounceBall;
+        obj.position.x = bb.x + Math.sin(t * 1.4) * 0.6;
+        obj.position.z = bb.z + Math.cos(t * 1.4) * 0.4;
+        obj.position.y = bb.baseY + Math.abs(Math.sin(t * bb.speed)) * bb.amp;
+      }
     });
+
+    // Animation Arbre de l'Épargne (pétales si >= 15 %) + Événements de paliers 3D
+    if (savingsTreeGroup && typeof window.animateSavingsTreePetals === 'function') {
+      window.animateSavingsTreePetals(savingsTreeGroup, 0.016, t);
+    }
+    if (balloonMesh && balloonMesh.visible) {
+      balloonMesh.position.x = Math.sin(t * 0.12) * 32;
+      balloonMesh.position.z = 26 + Math.cos(t * 0.12) * 14;
+      balloonMesh.position.y = 17.5 + Math.sin(t * 0.9) * 1.1;
+      balloonMesh.rotation.y += 0.005;
+    }
+    dolphinsList.forEach(d => {
+      if (!d.visible) return;
+      const ph = (t * 1.55 + d.userData.phase) % (Math.PI * 2);
+      const jump = Math.sin(ph);
+      d.position.x = d.userData.cx + Math.cos(t * 0.35 + d.userData.phase) * 5.2;
+      d.position.z = d.userData.cz + Math.sin(t * 0.35 + d.userData.phase) * 3.0;
+      d.position.y = -0.95 + jump * 2.15;
+      d.rotation.x = -Math.cos(ph) * 0.85;
+      d.rotation.y = Math.atan2(-Math.sin(t * 0.35 + d.userData.phase), Math.cos(t * 0.35 + d.userData.phase));
+    });
+    if (cruiseShipMesh && cruiseShipMesh.visible) {
+      cruiseShipMesh.position.x += 0.045;
+      if (cruiseShipMesh.position.x > 82) cruiseShipMesh.position.x = -82;
+      cruiseShipMesh.position.y = -0.35 + Math.sin(t * 1.1) * 0.08;
+    }
 
     if (typeof window._Q3D_onFrame === 'function') window._Q3D_onFrame(0.016, t);
     renderer.render(scene, camera);
@@ -2949,6 +3544,12 @@
     const totalClaimable = bonusSt.claimableComplement + bonusSt.streakClaimable + questsClaimable;
 
     const curDiff = getCurrentDifficulty();
+    if (typeof currentView !== 'undefined' && currentView === 'quartier') {
+      const subEl = document.getElementById('page-subtitle');
+      if (subEl) {
+        subEl.textContent = `Ville côtière 3D financée par votre patrimoine financier net hors compte courant (Mode ${curDiff.label} · ${curDiff.rateText})`;
+      }
+    }
     ['noob', 'easy', 'hard'].forEach(dId => {
       const dBtn = document.getElementById(`q-diff-${dId}`);
       if (dBtn) {
@@ -3099,7 +3700,7 @@
         const paid = Number(occ.paidPrice || (it ? it.price : 0));
         const refund = Math.round(paid * RESALE_RATIO);
         const isVeh = it && (it.category === 'voiture' || it.category === 'mer_air' || occ.itemId === 'grande_roue' || occ.itemId === 'montagne_russe');
-        const driveLbl = occ.itemId === 'grande_roue' ? '🎡 Faire un tour' : (occ.itemId === 'montagne_russe' ? '🎢 Embarquer' : (it && it.category === 'voiture' ? '🚗 Conduire' : (occ.itemId === 'helicoptere' ? '🚁 Piloter' : '⛵ Naviguer')));
+        const driveLbl = occ.itemId === 'grande_roue' ? '🎡 Faire un tour' : (occ.itemId === 'montagne_russe' ? '🎢 Embarquer' : (it && it.category === 'voiture' ? '🚗 Conduire' : (occ.itemId === 'helicoptere' ? '🚁 Piloter' : (occ.itemId === 'jet_prive' ? '✈️ Décoller' : '⛵ Naviguer'))));
         const swatches = ITEM_COLOR_PALETTE.map(c => `
           <button type="button" title="Couleur : ${c.label}" onclick="window.quartierSetPlacementColor('${occ.id}', '${c.hex}')"
             class="w-4 h-4 rounded-full border ${occ.customColor === c.hex ? 'border-white scale-125 ring-2 ring-amber-400' : 'border-slate-500 hover:scale-110'} transition"
@@ -3151,7 +3752,7 @@
       { id: 'all', label: 'Tout' },
       { id: 'terrain', label: '🗺️ Terrains' },
       { id: 'logement', label: 'Logements' },
-      { id: 'voiture', label: 'Voitures' },
+      { id: 'voiture', label: '🚗 Véhicules' },
       { id: 'mer_air', label: 'Mer & Air' },
       { id: 'cadre', label: '🎡 Loisirs & Vie' }
     ];
@@ -3190,22 +3791,42 @@
         ? `window.quartierBuyOnSelected('${it.id}', '${selSlot.id}')`
         : `window.quartierSelectBuyItem('${it.id}')`;
 
+      const lockedByMoney = !canAfford;
+      const missingPE = Math.max(0, it.price - Math.max(0, econ.balancePE));
+      const pctAvail = Math.max(0, Math.min(100, Math.round((Math.max(0, econ.balancePE) / Math.max(1, it.price)) * 100)));
+
       return `
-        <div class="pf-soft-panel p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border ${isSelectedItem ? 'border-emerald-500 ring-2 ring-emerald-500/30' : 'border-slate-200/70 dark:border-slate-700/70'} space-y-2 transition">
+        <div class="pf-soft-panel p-3 rounded-xl border space-y-2 transition ${
+          isSelectedItem
+            ? 'bg-slate-50/90 dark:bg-slate-800/75 border-emerald-500 ring-2 ring-emerald-500/30'
+            : (lockedByMoney
+              ? 'bg-slate-100/70 dark:bg-slate-900/55 border-dashed border-slate-300/80 dark:border-slate-700/80 opacity-75'
+              : 'bg-slate-50/80 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/70')
+        }">
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <div class="text-xs font-extrabold flex items-center gap-1.5">
-                <span class="text-base leading-none">${it.icon}</span>
-                <span class="truncate">${it.name}</span>
+              <div class="text-xs font-extrabold flex items-center gap-1.5 ${lockedByMoney ? 'text-slate-500 dark:text-slate-400' : ''}">
+                <span class="text-base leading-none ${lockedByMoney ? 'grayscale opacity-70' : ''}">${it.icon}</span>
+                <span class="truncate">${lockedByMoney ? '🔒 ' : ''}${it.name}</span>
               </div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${it.desc}</p>
             </div>
             <div class="text-right shrink-0">
-              <div class="text-xs font-display font-extrabold ${canAfford ? 'text-blue-600 dark:text-blue-400' : 'text-rose-500'}">${formatPE(it.price)}</div>
+              <div class="text-xs font-display font-extrabold ${canAfford ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}">${formatPE(it.price)}</div>
               <div class="text-[10px] text-slate-400">Revente : ${formatPE(resale)}</div>
             </div>
           </div>
-          <div class="flex items-center justify-between gap-2 pt-1">
+          ${lockedByMoney ? `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
+              <span>Manque ${formatPE(missingPE)}</span>
+              <span>${pctAvail} %</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-slate-400 to-blue-500" style="width:${pctAvail}%"></div>
+            </div>
+          </div>` : ''}
+          <div class="flex items-center justify-between gap-2 pt-0.5">
             <span class="text-[10px] font-semibold text-slate-400">${it.zoneLabel} · ${freeCompat.length} libre${freeCompat.length > 1 ? 's' : ''}</span>
             <div class="flex items-center gap-1.5">
               ${canBuy && !selSlot ? `<button type="button" onclick="window.quartierAutoPlace('${it.id}')" title="Acheter et poser automatiquement sur une parcelle libre" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition">Pose auto</button>` : ''}
@@ -3213,8 +3834,8 @@
                 class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
                   canBuy
                     ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:opacity-95 shadow-xs'
-                    : 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'
-                }">${btnLabel}</button>
+                    : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'
+                }">${lockedByMoney && !econ.isOverdraft ? '🔒 Trop cher' : btnLabel}</button>
             </div>
           </div>
         </div>
@@ -3290,7 +3911,7 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center justify-end gap-1.5">
-            ${(it && (it.category === 'voiture' || it.category === 'mer_air' || p.itemId === 'grande_roue' || p.itemId === 'montagne_russe')) ? `<button type="button" onclick="window.quartierDrivePlacement('${p.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white transition">${p.itemId === 'grande_roue' ? '🎡 Tour 360°' : (p.itemId === 'montagne_russe' ? '🎢 Embarquer' : (it.category === 'voiture' ? '🚗 Conduire' : (p.itemId === 'helicoptere' ? '🚁 Piloter' : '⛵ Naviguer')))}</button>` : ''}
+            ${(it && (it.category === 'voiture' || it.category === 'mer_air' || p.itemId === 'grande_roue' || p.itemId === 'montagne_russe')) ? `<button type="button" onclick="window.quartierDrivePlacement('${p.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white transition">${p.itemId === 'grande_roue' ? '🎡 Tour 360°' : (p.itemId === 'montagne_russe' ? '🎢 Embarquer' : (it.category === 'voiture' ? '🚗 Conduire' : (p.itemId === 'helicoptere' ? '🚁 Piloter' : (p.itemId === 'jet_prive' ? '✈️ Décoller' : '⛵ Naviguer'))))}</button>` : ''}
             <button type="button" onclick="window.quartierRotatePlacement('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition">↻ Pivoter</button>
             <button type="button" onclick="window.quartierStartMove('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 transition">↔ Déplacer</button>
             <button type="button" onclick="window.quartierSellPlacement('${p.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-500 hover:bg-rose-600 text-white transition">Vendre (-20 %)</button>
@@ -3452,6 +4073,8 @@
     if (qState.initialized) {
       rebuildTerrainExtensions();
       rebuildDailyTreasure();
+      rebuildQuartierSavingsTree();
+      updateMilestoneEventsVisibility();
       buildSlotPads();
       buildTrophyMeshes();
       checkGoalCelebrations();
@@ -3468,7 +4091,9 @@
   window.resizeQuartier3D = resizeQuartier3D;
   window.syncQuartierTheme = function () {
     applySceneAtmosphere();
+    rebuildQuartierSavingsTree();
   };
+  window._Q3D_rebuildSavingsTree = rebuildQuartierSavingsTree;
 
   window.quartierSetTab = function (tab) {
     qState.activeTab = tab;
@@ -3655,6 +4280,43 @@
     if (typeof showToast === 'function') showToast(`🪙 Indice : cherchez le coffre doré près de « ${sp.hint} » et cliquez dessus !`, 'info');
   };
 
+  function getBuildingColliders() {
+    const q = ensureQuartierState();
+    const list = [];
+    const solidDims = {
+      yourte: { hx: 2.3, hz: 2.3 },
+      studio: { hx: 2.0, hz: 1.9 },
+      studio_moderne: { hx: 2.4, hz: 2.1 },
+      maison: { hx: 2.4, hz: 2.2 },
+      immeuble: { hx: 2.9, hz: 2.6 },
+      villa: { hx: 3.1, hz: 2.3, offZ: -1.4 },
+      manoir: { hx: 3.8, hz: 2.4, offZ: -0.7 },
+      tour: { hx: 3.3, hz: 3.3 },
+      gratte_ciel: { hx: 3.9, hz: 3.7 },
+      cafe: { hx: 2.5, hz: 1.7, offZ: -1.1 },
+      grande_roue: { hx: 2.2, hz: 1.7 },
+      montagne_russe: { hx: 3.7, hz: 3.3 }
+    };
+    (q && q.placements ? q.placements : []).forEach(p => {
+      const dims = solidDims[p.itemId];
+      if (!dims) return;
+      const slot = getSlotById(p.slotId);
+      if (!slot) return;
+      const rot90 = ((Number(p.rotation) || 0) % 180) !== 0;
+      const hx = rot90 ? dims.hz : dims.hx;
+      const hz = rot90 ? dims.hx : dims.hz;
+      const cx = slot.x;
+      const cz = slot.z + (dims.offZ || 0);
+      list.push({ minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz, y: slot.y });
+    });
+    TROPHY_DEFS.forEach(tr => {
+      if (tr.id === 'arche') return;
+      list.push({ minX: tr.x - 2.1, maxX: tr.x + 2.1, minZ: tr.z - 2.1, maxZ: tr.z + 2.1, y: tr.y });
+    });
+    list.push({ minX: -14.4, maxX: -11.6, minZ: -3.4, maxZ: -0.6, y: 0.25 });
+    return list;
+  }
+
   window._Q3D = {
     getScene: () => scene,
     getCamera: () => camera,
@@ -3665,6 +4327,7 @@
     isZoneUnlocked,
     getCityStats,
     getDailyTreasurePos,
+    getBuildingColliders,
     getQuartierEconomy,
     formatPE,
     getCatalogItem,

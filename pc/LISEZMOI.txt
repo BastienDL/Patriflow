@@ -1,12 +1,12 @@
-PatriFlow v7.2.1 — Guide d'utilisation & Sauvegarde Disque Directe
+PatriFlow v7.4.0 — Guide d'utilisation & Sauvegarde Disque Directe
 ================================================================
 
-1. Décompressez "PatriFlow-v7.2.1" dans votre dossier Finance.
+1. Décompressez "PatriFlow-v7.4.0" dans votre dossier Finance.
 2. Ouvrez "index.html" dans Google Chrome ou Microsoft Edge.
 
 3. ACTIVER L'ÉCRITURE DIRECTE SUR VOTRE DISQUE (1 fichier JSON par utilisateur) :
    - Cliquez sur le bouton vert "Lier le dossier data/" en bas à gauche.
-   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v7.2.1".
+   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v7.4.0".
    - Autorisez la modification des fichiers lorsque le navigateur vous le demande.
    - Dès cet instant :
        * Chaque profil utilisateur possède son propre fichier (ex: data-<id10>.json).
@@ -78,7 +78,7 @@ PatriFlow v7.2.1 — Guide d'utilisation & Sauvegarde Disque Directe
    - Bouton "Installer l'app" intégré (installation 1 clic sur Android/PC + guide iPhone).
 
 12. COMMENT PARTAGER & INSTALLER PATRIFLOW SUR TÉLÉPHONE (GRATUIT EN 2 MIN) :
-   - Déposez simplement le dossier "PatriFlow-v7.2.1" sur Netlify Drop (https://app.netlify.com/drop)
+   - Déposez simplement le dossier "PatriFlow-v7.4.0" sur Netlify Drop (https://app.netlify.com/drop)
      ou sur GitHub Pages / Cloudflare Pages.
    - Les données de chaque utilisateur restent 100 % stockées sur SON appareil (zéro serveur).
    - Sur Android / Chrome / Edge : cliquez sur "Installer l'app" dans PatriFlow.
@@ -356,3 +356,46 @@ PatriFlow v7.2.1 — Guide d'utilisation & Sauvegarde Disque Directe
        * Coffre au trésor quotidien 3D (+2 000 P€) à trouver sur la côte, Arc-en-ciel 3D au-dessus
          de la baie dès que l'objectif d'épargne est atteint, et Feux d'artifice automatiques
          à chaque nouvel objectif patrimonial atteint.
+
+32. NOUVEAUTÉS V7.3.0 — QUARTIER PLUS VIVANT & RÉALISTE, JET PRIVÉ, EXPORT PDF 2 FORMATS & THÈME GIRLY :
+   - 5e thème « Girly » (épuré, rosé poudré & transparence glassmorphism) disponible partout :
+     menu des thèmes, assistant de création, graphiques, visite guidée et ambiance 3D rosée.
+   - Export PDF modernisé & coloré avec choix du format au clic sur « Dossier PDF » :
+       * Synthèse rapide (1 page colorée) : KPIs teintés, bandeau dégradé, badges perf/cash-flow.
+       * Dossier détaillé complet (multi-pages) : inventaire ligne par ligne de tous les actifs
+         de chaque enveloppe (ticker/ISIN, quantité, investi, PRU, cours, +/- value, taux visé),
+         fiches immobilières complètes, détail budgétaire par catégorie et suivi des objectifs.
+   - Mon Quartier Patrimonial 3D enrichi (30 biens au catalogue) :
+       * Terrains de loisirs vivants : enfants & joueurs animés sur l'aire de jeux, la pétanque,
+         le foot (avec ballon), le tennis (échange de balle), le basket et la piscine olympique !
+       * 8 nouveaux biens : Yourte bohème, Studio design + roof-top, Gratte-ciel iconique (Skyline),
+         Scooter rétro, Moto sportive, Jet Privé + Piste d'atterrissage (fixe au sol, vol 3D avec
+         traînées blanches), Terrain de basket et Grande piscine olympique à nageurs animés.
+       * Boutique #frustration : les biens trop chers restent visibles mais grisés avec cadenas,
+         montant manquant et barre de progression vers l'achat.
+       * Correctif collisions & relief : collisions solides contre tous les bâtiments en dur et
+         muret des Hauteurs (plus aucun personnage ne traverse les murs ou passe sous le sol)
+         + ombres 2048px et textures procédurales légères.
+
+33. NOUVEAUTÉS V7.4.0 — GAMIFICATION DE L'ÉPARGNE, ARBRE 3D, BUREAU DU MAIRE & ÉVÉNEMENTS DE PALIERS :
+   - Psychologie & réflexes d'épargne (Budget & Vue d'ensemble) :
+       * Série « Sans dépense superflue » (No-Spend Streak) : flamme comptant vos jours consécutifs
+         sans dépense dans vos catégories plaisir personnalisables, avec paliers récompensés à
+         3 j (+5k P€), 7 j (+15k P€) et 14 j (+40k P€).
+       * Mode « Fantôme » : compare votre taux d'épargne réel du mois à votre moyenne 3 mois
+         et à votre record personnel historique.
+       * Salle des Trophées & Badges d'Investisseur : album de 20 badges réels (Épargne, Budget,
+         Patrimoine, Immobilier, Revenus passifs, Objectifs, Quartier) récompensés en P€.
+   - L'Arbre de l'Épargne 3D (dans « Analyses & 3D » ET planté au centre du Quartier 3D) :
+       * Pousse en 5 stades au fil de vos mois d'épargne réels.
+       * Devient automatiquement un Cerisier rose en fleurs en thème Girly (ou au choix Auto/Chêne/Cerisier).
+       * Libère des pétales animés dès que votre taux d'épargne réel du mois atteint 15 % !
+   - Vie du Quartier 3D :
+       * Événements de paliers : Montgolfière PatriFlow dans le ciel, Dauphins sauteurs près de la
+         marina dès 90 % de bonheur, et Paquebot de croisière illuminé au large dès le niveau 4 / 50k€.
+       * Mini-quêtes personnalisées lancées par les 8 habitants PNJ (onglet Voisins & Mode Balade).
+       * Intérieur 3D visitable du « Bureau du Maire » : vue sur mer, mini Arbre de l'Épargne,
+         Mur d'Honneur affichant physiquement en 3D vos 20 badges débloqués, et déco personnalisable
+         (sols, murs, tapis) sauvegardée dans le profil.
+   - Finitions : sous-titre du Quartier synchronisé en direct avec le mode de difficulté (Noob/Easy/Hard)
+     et contraste renforcé des libellés sur cartes claires en thème Girly.

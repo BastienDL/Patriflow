@@ -1,9 +1,9 @@
 /* ============================================================================
- * PatriFlow v7.2.1 — Service Worker PWA (Cache hors-ligne & App Shell)
+ * PatriFlow v7.4.0 — Service Worker PWA (Cache hors-ligne & App Shell)
  * ============================================================================ */
 
-const CACHE_NAME = 'patriflow-shell-v7.2.1';
-const RUNTIME_CACHE = 'patriflow-cdn-v7.2.1';
+const CACHE_NAME = 'patriflow-shell-v7.4.0';
+const RUNTIME_CACHE = 'patriflow-cdn-v7.4.0';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -12,6 +12,7 @@ const APP_SHELL_ASSETS = [
   './app.js',
   './quartier3d.js',
   './quartier_life.js',
+  './gamification.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v7.2.1 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v7.4.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -1048,7 +1048,7 @@ html.fairground .pf-dp-pill {
 
 
 /* ==========================================================================
-   V7.2.1 : Mon Quartier Patrimonial (Ville Côtière 3D)
+   V7.4.0 : Mon Quartier Patrimonial (Ville Côtière 3D)
    ========================================================================== */
 #quartier-3d-canvas-wrap canvas {
   display: block;
@@ -1069,7 +1069,7 @@ html.fairground .pf-dp-pill {
 
 
 /* ==========================================================================
-   V7.2.1 Étape 2 : Mode Balade, Joystick tactile & HUD Vie / Famille
+   V7.4.0 Étape 2 : Mode Balade, Joystick tactile & HUD Vie / Famille
    ========================================================================== */
 #q-joystick-zone {
   width: 96px;
@@ -1100,7 +1100,7 @@ html.fairground .pf-dp-pill {
 
 
 /* ==========================================================================
-   V7.2.1 : Tiroir rétractable Quartier 3D, Plein écran, Photo, Contraste
+   V7.4.0 : Tiroir rétractable Quartier 3D, Plein écran, Photo, Contraste
             Fête Foraine & Drag & Drop des enveloppes Patrimoine
    ========================================================================== */
 
@@ -1185,4 +1185,140 @@ html.fairground #view-quartier .q-toolbar-btn:hover {
   outline: 2px dashed #38BDF8 !important;
   outline-offset: 2px;
   transform: translateY(-2px);
+}
+
+
+/* --- 5. GIRLY (épuré, rosé poudré & transparence glassmorphism) --- */
+html.girly {
+  --bg-page: #FFF1F6;
+  --bg-sidebar: rgba(255, 245, 249, 0.78);
+  --bg-card: rgba(255, 255, 255, 0.74);
+  --bg-subtle: rgba(252, 231, 243, 0.75);
+  --border-card: rgba(244, 114, 182, 0.34);
+  --text-primary: #3B0F2E;
+  --text-secondary: #701A55;
+  --text-muted: #9D4B7D;
+  --shadow-card: 0 10px 28px -6px rgba(236, 72, 153, 0.14), 0 2px 8px rgba(192, 132, 252, 0.08);
+  --shadow-card-hover: 0 16px 36px -6px rgba(236, 72, 153, 0.22), 0 4px 14px rgba(192, 132, 252, 0.14);
+}
+
+html.girly body::before {
+  background:
+    radial-gradient(circle at 12% 12%, rgba(244, 114, 182, 0.24), transparent 42%),
+    radial-gradient(circle at 86% 16%, rgba(192, 132, 252, 0.22), transparent 40%),
+    radial-gradient(circle at 78% 84%, rgba(251, 182, 206, 0.28), transparent 44%),
+    radial-gradient(circle at 18% 82%, rgba(253, 224, 244, 0.32), transparent 38%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Ccircle cx='38' cy='38' r='3' fill='%23F472B6' fill-opacity='0.24'/%3E%3Ccircle cx='138' cy='54' r='2.5' fill='%23C084FC' fill-opacity='0.26'/%3E%3Cpath d='M92 126 Q98 118 104 126 Q98 134 92 126 Z' fill='%23EC4899' fill-opacity='0.14'/%3E%3Cpath d='M144 140 L144 148 M140 144 L148 144' stroke='%23EC4899' stroke-opacity='0.22' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: auto, auto, auto, auto, 180px 180px;
+}
+
+html.girly aside,
+html.girly header {
+  background-color: rgba(255, 245, 250, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+  border-color: rgba(244, 114, 182, 0.28) !important;
+}
+
+html.girly .pf-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 241, 248, 0.70) 100%) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-color: rgba(244, 114, 182, 0.30) !important;
+}
+
+html.girly .pf-soft-panel {
+  background-color: rgba(255, 245, 250, 0.72) !important;
+  border-color: rgba(244, 114, 182, 0.24) !important;
+}
+
+html.girly .pf-hero-card {
+  background: linear-gradient(135deg, #DB2777 0%, #EC4899 52%, #C084FC 100%) !important;
+  box-shadow: 0 14px 32px -6px rgba(236, 72, 153, 0.42);
+}
+
+html.girly .nav-item:hover {
+  background-color: rgba(244, 114, 182, 0.14);
+  color: #BE185D;
+}
+
+html.girly .nav-item.active {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.18), rgba(192, 132, 252, 0.16));
+  color: #9D174D;
+  box-shadow: inset 3px 0 0 #EC4899;
+}
+
+html.girly .pf-input {
+  background-color: rgba(255, 255, 255, 0.82) !important;
+  border-color: rgba(244, 114, 182, 0.32) !important;
+  color: #3B0F2E !important;
+}
+
+html.girly .pf-input:focus {
+  border-color: #EC4899 !important;
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.20) !important;
+}
+
+html.girly .pf-pill-group {
+  background-color: rgba(252, 231, 243, 0.78) !important;
+  border: 1px solid rgba(244, 114, 182, 0.25);
+}
+
+html.girly .pf-pill-group .pill-btn.active {
+  background: linear-gradient(135deg, #EC4899, #C084FC) !important;
+  color: #FFFFFF !important;
+}
+
+html.girly .sim-tab-btn.active {
+  background: linear-gradient(135deg, #DB2777, #EC4899);
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.30);
+}
+
+html.girly .wizard-step-dot.active {
+  background: linear-gradient(135deg, #EC4899, #C084FC);
+}
+
+html.girly .mobile-nav-item.active {
+  color: #BE185D;
+}
+
+html.girly .mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.22), rgba(192, 132, 252, 0.18));
+}
+
+html.girly #btn-theme-toggle {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.20), rgba(192, 132, 252, 0.20));
+  color: #9D174D;
+  border: 1px solid rgba(236, 72, 153, 0.40);
+}
+
+html.girly #btn-header-profile {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.16), rgba(192, 132, 252, 0.16));
+  border-color: rgba(236, 72, 153, 0.38);
+}
+
+/* Force l'impression fidèle des couleurs & dégradés dans le Dossier PDF */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .print-page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+}
+
+
+/* V7.4.0 : Renfort de contraste des libellés secondaires sur cartes blanches en thème Girly */
+html.girly .text-slate-400 {
+  color: #8A3F6E !important;
+}
+html.girly .text-slate-500 {
+  color: #6E2354 !important;
+}
+html.girly .pf-hero-card .text-blue-100,
+html.girly .pf-hero-card .text-blue-100\/90 {
+  color: #FFF1F6 !important;
 }

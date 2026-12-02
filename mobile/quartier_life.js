@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.2.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v7.4.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -88,6 +88,8 @@
   ];
 
   const VEHICLE_SPECS = {
+    scooter: { kind: 'car', speed: 11.5, cruiseSpeed: 5.8, turn: 3.1, label: '🛵 Conduire le Scooter rétro', engineType: 'scooter' },
+    moto: { kind: 'car', speed: 22.0, cruiseSpeed: 9.6, turn: 3.2, label: '🏍️ Piloter la Moto sportive', sporty: true, engineType: 'sport' },
     citadine: { kind: 'car', speed: 12.5, cruiseSpeed: 6.2, turn: 2.6, label: 'Conduire la Citadine', engineType: 'city' },
     suv_elec: { kind: 'car', speed: 15.0, cruiseSpeed: 7.0, turn: 2.5, label: 'Conduire le SUV électrique', engineType: 'electric' },
     sportive_911: { kind: 'car', speed: 20.5, cruiseSpeed: 9.0, turn: 2.8, label: 'Conduire la Sportive 911', engineType: 'sport' },
@@ -96,11 +98,12 @@
     voilier: { kind: 'boat', speed: 11.5, cruiseSpeed: 3.4, turn: 1.7, label: 'Naviguer en Voilier', engineType: 'sail' },
     yacht: { kind: 'boat', speed: 13.0, cruiseSpeed: 3.0, turn: 1.4, label: 'Prendre la barre du Yacht', engineType: 'boat' },
     helicoptere: { kind: 'heli', speed: 22.0, cruiseSpeed: 7.5, turn: 2.2, label: "Piloter l'Hélicoptère", engineType: 'heli' },
+    jet_prive: { kind: 'jet', speed: 34.0, cruiseSpeed: 13.5, turn: 1.8, label: '✈️ Décoller en Jet Privé', engineType: 'jet' },
     grande_roue: { kind: 'ferris', speed: 0, cruiseSpeed: 0, turn: 0, label: '🎡 Monter dans la Grande Roue', engineType: 'ferris' },
     montagne_russe: { kind: 'coaster', speed: 0, cruiseSpeed: 0, turn: 0, label: '🎢 Embarquer dans le Grand Huit', engineType: 'coaster' }
   };
 
-  const FAMILY_HOUSING_IDS = ['maison', 'immeuble', 'villa', 'manoir', 'tour'];
+  const FAMILY_HOUSING_IDS = ['maison', 'immeuble', 'villa', 'manoir', 'tour', 'gratte_ciel', 'studio_moderne'];
 
   // Circuit routier fermé lisse (Cœur côtier : boucle Avenue Sud -> Rue Est -> Avenue Nord -> Rue Ouest)
   const ROAD_WAYPOINTS = [
@@ -242,6 +245,16 @@
           osc2.type = 'triangle';
           filt.type = 'lowpass';
           filt.frequency.value = 340;
+        } else if (engineType === 'jet') {
+          osc.type = 'sawtooth';
+          osc2.type = 'sine';
+          filt.type = 'bandpass';
+          filt.frequency.value = 520;
+        } else if (engineType === 'scooter') {
+          osc.type = 'triangle';
+          osc2.type = 'sawtooth';
+          filt.type = 'lowpass';
+          filt.frequency.value = 420;
         } else if (engineType === 'heli') {
           osc.type = 'triangle';
           osc2.type = 'sine';
@@ -294,6 +307,14 @@
       soundEngine.engineOsc.frequency.setTargetAtTime(55 + m * 65, now, 0.1);
       soundEngine.engineOsc2.frequency.setTargetAtTime(110 + m * 95, now, 0.1);
       soundEngine.engineGain.gain.setTargetAtTime(engineType === 'sail' ? (0.008 + m * 0.014) : (0.018 + m * 0.026), now, 0.1);
+    } else if (engineType === 'jet') {
+      soundEngine.engineOsc.frequency.setTargetAtTime(160 + m * 240, now, 0.12);
+      soundEngine.engineOsc2.frequency.setTargetAtTime(320 + m * 360, now, 0.12);
+      soundEngine.engineGain.gain.setTargetAtTime(0.020 + m * 0.025, now, 0.10);
+    } else if (engineType === 'scooter') {
+      soundEngine.engineOsc.frequency.setTargetAtTime(110 + m * 125, now, 0.08);
+      soundEngine.engineOsc2.frequency.setTargetAtTime(220 + m * 210, now, 0.08);
+      soundEngine.engineGain.gain.setTargetAtTime(0.016 + m * 0.020, now, 0.08);
     } else if (engineType === 'coaster') {
       const click = 0.018 + 0.014 * Math.abs(Math.sin(now * 19));
       soundEngine.engineOsc.frequency.setTargetAtTime(95 + Math.abs(Math.sin(now * 1.4)) * 90, now, 0.08);
@@ -1084,6 +1105,28 @@
     return Boolean(B && typeof B.isZoneUnlocked === 'function' && B.isZoneUnlocked(id));
   }
 
+  function isBlockedByBuilding(x, z, margin = 0.42) {
+    const B = getBridge();
+    if (!B || typeof B.getBuildingColliders !== 'function') return false;
+    const cols = B.getBuildingColliders();
+    for (let i = 0; i < cols.length; i++) {
+      const c = cols[i];
+      if (x >= c.minX - margin && x <= c.maxX + margin && z >= c.minZ - margin && z <= c.maxZ + margin) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function isOnNorthCliffWall(x, z) {
+    if (z < -12.6 && z > -15.6 && x > -29 && x < 29) {
+      const onWestRamp = (x >= -26.2 && x <= -20.8);
+      const onEastRamp = (x >= 20.8 && x <= 26.2);
+      if (!onWestRamp && !onEastRamp) return true;
+    }
+    return false;
+  }
+
   function getTerrainHeightAt(x, z) {
     const hasWest = isZoneOpen('ext_west');
     const hasNorth = isZoneOpen('ext_north');
@@ -1091,15 +1134,19 @@
     const minXLand = hasWest ? -51.0 : -29.0;
     const minZHill = hasNorth ? -42.0 : -29.5;
 
-    // Hauteurs panoramiques (+ Extension Nord)
-    if (z <= -13.2 && z >= minZHill && x >= -29 && x <= 29) {
-      if (z > -15.6) {
-        const f = Math.min(1, Math.max(0, (-13.2 - z) / 2.4));
+    if (x >= 36.2 && x <= 59.8 && z >= -28.6 && z <= -15.4) {
+      return 1.1;
+    }
+    if (x >= 40.4 && x <= 45.6 && z >= -16.4 && z <= -9.2) {
+      return 1.1;
+    }
+    if (z <= -13.0 && z >= minZHill && x >= -29 && x <= 29) {
+      if (z > -15.8) {
+        const f = Math.min(1, Math.max(0, (-13.0 - z) / 2.8));
         return 0.25 + f * (2.6 - 0.25);
       }
       return 2.6;
     }
-    // Cap Privé
     if (x >= 25.5 && x <= 47.5 && z >= -10.5 && z <= 13.5) {
       if (x < 28.0) {
         const f = Math.min(1, Math.max(0, (x - 25.5) / 2.5));
@@ -1107,7 +1154,6 @@
       }
       return 1.1;
     }
-    // Pont courbé + Île Privée Sud-Est
     if (hasIsland) {
       if (x >= 37.6 && x <= 42.4 && z >= 12.0 && z <= 21.6) {
         const f = Math.max(0, Math.min(1, (z - 12.2) / 9.0));
@@ -1117,7 +1163,6 @@
         return 1.1;
       }
     }
-    // Pontons en bois Marina & Plage
     if (z > 13.8 && z <= 28.5) {
       const onAccess = Math.abs(x - 1) < 2.2 && z <= 20.5;
       const onMainJetty = x >= -19.5 && x <= 26.5 && z >= 17.4 && z <= 20.4;
@@ -1130,7 +1175,6 @@
       if (z <= 17.2 && x >= minXLand && x <= 29) return 0.10;
       return -0.5;
     }
-    // Cœur côtier + Extension Ouest
     if (x >= minXLand && x <= 29 && z >= -13.5 && z <= 17.2) return 0.25;
     return -0.5;
   }
@@ -1138,19 +1182,25 @@
   function isWalkable(x, z) {
     const minX = isZoneOpen('ext_west') ? -50.5 : -28.5;
     const minZ = isZoneOpen('ext_north') ? -41.5 : -28.5;
-    const maxX = isZoneOpen('ext_island') ? 57.0 : 46.5;
+    const maxX = Math.max(59.4, isZoneOpen('ext_island') ? 57.0 : 46.5);
     const maxZ = isZoneOpen('ext_island') ? 40.5 : 28.2;
     if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
-    return getTerrainHeightAt(x, z) > -0.2;
+    if (isOnNorthCliffWall(x, z)) return false;
+    if (getTerrainHeightAt(x, z) <= -0.2) return false;
+    if (isBlockedByBuilding(x, z, 0.45)) return false;
+    return true;
   }
 
   function isDriveable(x, z) {
     const minX = isZoneOpen('ext_west') ? -50.0 : -27.0;
     const minZ = isZoneOpen('ext_north') ? -40.0 : -26.0;
-    const maxX = isZoneOpen('ext_island') ? 56.0 : 45.0;
+    const maxX = Math.max(58.5, isZoneOpen('ext_island') ? 56.0 : 45.0);
     const maxZ = isZoneOpen('ext_island') ? 39.5 : 13.8;
     if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
-    return getTerrainHeightAt(x, z) > 0.15;
+    if (isOnNorthCliffWall(x, z)) return false;
+    if (getTerrainHeightAt(x, z) <= 0.15) return false;
+    if (isBlockedByBuilding(x, z, 0.85)) return false;
+    return true;
   }
 
   function isSailable(x, z) {
@@ -1233,6 +1283,8 @@
         } else if (spec.kind === 'heli') {
           nextStates[p.id] = { kind: 'heli', angle: heliIdx * 2.0 };
           heliIdx++;
+        } else if (spec.kind === 'jet') {
+          nextStates[p.id] = { kind: 'jet', angle: 0.5 };
         }
       }
     });
@@ -1303,6 +1355,18 @@
         grp.position.set(hx, 14.5 + Math.sin(t * 1.8) * 0.45, hz);
         grp.rotation.y = Math.atan2(dx, dz);
         grp.rotation.x = 0.08;
+      } else if (spec.kind === 'jet') {
+        st.angle += 0.28 * dt;
+        const jx = 4 + Math.cos(st.angle) * 44;
+        const jz = 0 + Math.sin(st.angle) * 32;
+        const dx = -Math.sin(st.angle) * 44;
+        const dz = Math.cos(st.angle) * 32;
+        grp.position.set(jx, 21.5 + Math.sin(t * 1.4) * 0.6, jz);
+        grp.rotation.y = Math.atan2(dx, dz);
+        grp.rotation.z = -0.22;
+        if (Math.random() < 0.22) {
+          spawnVehicleSpark(jx, 21.5, jz, 0xF8FAFC);
+        }
       }
     });
   }
@@ -1315,7 +1379,7 @@
     const B = getBridge();
     if (!B) return { x: -4, y: 0.25, z: 6 };
     const q = B.ensureQuartierState();
-    const housingOrder = ['manoir', 'villa', 'tour', 'immeuble', 'maison', 'studio'];
+    const housingOrder = ['gratte_ciel', 'manoir', 'villa', 'tour', 'immeuble', 'maison', 'studio_moderne', 'studio', 'yourte'];
     for (const hId of housingOrder) {
       const pl = (q.placements || []).find(p => p.itemId === hId);
       if (pl) {
@@ -1370,8 +1434,8 @@
     const q = B.ensureQuartierState();
     let count = 4;
     (q.placements || []).forEach(p => {
-      if (p.itemId === 'immeuble' || p.itemId === 'tour') count += 2;
-      else if (['studio', 'maison', 'villa', 'manoir', 'cafe', 'parc', 'grande_roue', 'montagne_russe', 'aire_jeux'].includes(p.itemId)) count += 1;
+      if (p.itemId === 'immeuble' || p.itemId === 'tour' || p.itemId === 'gratte_ciel') count += 2;
+      else if (['studio', 'maison', 'villa', 'manoir', 'cafe', 'parc', 'yourte', 'studio_moderne', 'grande_roue', 'montagne_russe', 'aire_jeux', 'basket', 'piscine_olympique'].includes(p.itemId)) count += 1;
     });
     if (B && typeof B.getCityStats === 'function') {
       const cs = B.getCityStats();
@@ -1576,6 +1640,7 @@
       car: `Au volant : ${it ? it.name : pl.itemId} ! Utilisez ZQSD / Flèches ou le joystick.`,
       boat: `À la barre : ${it ? it.name : pl.itemId} ! Explorez toute la baie.`,
       heli: `Décollage en cours ! Survolez votre ville côtière en 3D.`,
+      jet: `✈️ Décollage en Jet Privé ! Survolez toute la côte à haute altitude !`,
       ferris: `🎡 Bienvenue à bord de la Grande Roue ! Profitez du panorama à 360° sur la côte.`,
       coaster: `🎢 Attachez vos ceintures ! Tour de Montagne Russe en cours !`
     };
@@ -1602,7 +1667,7 @@
       lifeRuntime.playerPos.x = Math.max(-18, Math.min(20, R.origX));
       lifeRuntime.playerPos.z = 19.0;
       lifeRuntime.playerPos.y = getTerrainHeightAt(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
-    } else if (R.kind === 'heli') {
+    } else if (R.kind === 'heli' || R.kind === 'jet') {
       lifeRuntime.playerPos.x = R.origX;
       lifeRuntime.playerPos.z = R.origZ + 4.0;
       lifeRuntime.playerPos.y = getTerrainHeightAt(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
@@ -1670,9 +1735,18 @@
     if (typeof saveState === 'function') saveState();
     const hearts = '❤️'.repeat(next) + '🤍'.repeat(3 - next);
     const happyBoost = B && typeof B.getCityStats === 'function' && B.getCityStats().happiness >= 80;
+    let extraQuest = '';
+    if (typeof window.getNpcMiniQuests === 'function') {
+      const mq = window.getNpcMiniQuests().find(x => x.npcId === npcId);
+      if (mq && !mq.claimed) {
+        extraQuest = mq.done
+          ? ` — 🎁 Quête « ${mq.title} » prête à réclamer dans Voisins !`
+          : ` — 📌 Mission : ${mq.desc}`;
+      }
+    }
     const quote = happyBoost ? `${def.quote} On adore vivre ici, quel bonheur ! ✨` : def.quote;
     if (typeof showToast === 'function') {
-      showToast(`${def.name} : « ${quote} » (${hearts})`, 'success');
+      showToast(`${def.name} : « ${quote} » (${hearts})${extraQuest}`, 'success');
     }
     if (B) B.renderQuartierHUD();
   }
@@ -1914,6 +1988,10 @@
       if (!lifeRuntime.playerGroup) rebuildPlayerAvatar();
       if (lifeRuntime.playerGroup) {
         lifeRuntime.playerGroup.visible = !lifeRuntime.riding;
+        if (!isWalkable(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z)) {
+          lifeRuntime.playerPos.x = 0;
+          lifeRuntime.playerPos.z = 11.4;
+        }
         lifeRuntime.playerPos.y = getTerrainHeightAt(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
         lifeRuntime.playerGroup.position.set(lifeRuntime.playerPos.x, lifeRuntime.playerPos.y, lifeRuntime.playerPos.z);
       }
@@ -2038,7 +2116,7 @@
       const grp = groups[p.id];
       if (!spec || !grp) return;
       const d = Math.hypot(grp.position.x - px, grp.position.z - pz);
-      const reach = (spec.kind === 'ferris' || spec.kind === 'coaster') ? 7.8 : (spec.kind === 'boat' ? 8.5 : (spec.kind === 'heli' ? 7.5 : 5.4));
+      const reach = (spec.kind === 'ferris' || spec.kind === 'coaster' || spec.kind === 'jet') ? 9.5 : (spec.kind === 'boat' ? 8.5 : (spec.kind === 'heli' ? 7.5 : 5.4));
       if (d <= reach && (!best || d < best.dist)) {
         best = { type: 'vehicle', id: p.id, label: spec.label, kind: spec.kind, dist: d };
       }
@@ -2064,6 +2142,13 @@
         };
       }
     });
+
+    // 3b. Entrée du Bureau du Maire (devant la résidence principale)
+    const homePt = getHomeAnchorPos();
+    const dHome = Math.hypot(homePt.x - px, homePt.z - pz);
+    if (dHome <= 4.2 && (!best || dHome < best.dist)) {
+      best = { type: 'office', id: 'mayor_office', label: '🏛️ Entrer dans le Bureau du Maire', dist: dHome };
+    }
 
     // 4. Coffre au trésor quotidien 3D
     if (B && typeof B.getDailyTreasurePos === 'function') {
@@ -2091,7 +2176,9 @@
     }
     const tgt = lifeRuntime.nearbyTarget;
     if (!tgt) return;
-    if (tgt.type === 'treasure') {
+    if (tgt.type === 'office') {
+      if (typeof window.openMayorOffice === 'function') window.openMayorOffice();
+    } else if (tgt.type === 'treasure') {
       if (typeof window.quartierClaimDailyTreasure === 'function') window.quartierClaimDailyTreasure();
     } else if (tgt.type === 'vehicle') {
       enterVehicle(tgt.id);
@@ -2152,7 +2239,7 @@
       if (lifeRuntime.riding) {
         interactBtn.classList.add('hidden');
         exitBtn.classList.remove('hidden');
-        const exitLabels = { car: '🅿️ Descendre de voiture', boat: '⚓ Accoster & Descendre', heli: '🛬 Atterrir sur l’hélipad', ferris: '🎡 Quitter la Grande Roue', coaster: '🎢 Quitter le Grand Huit' };
+        const exitLabels = { car: '🅿️ Descendre de voiture', boat: '⚓ Accoster & Descendre', heli: '🛬 Atterrir sur l’hélipad', jet: '🛬 Atterrir sur la piste', ferris: '🎡 Quitter la Grande Roue', coaster: '🎢 Quitter le Grand Huit' };
         exitBtn.textContent = exitLabels[lifeRuntime.riding.kind] || 'Descendre';
       } else {
         exitBtn.classList.add('hidden');
@@ -2334,6 +2421,18 @@
           lifeRuntime.playerPos.z = wp.z;
         }
         return;
+      } else if (R.kind === 'jet') {
+        R.altitude += (22.0 - R.altitude) * Math.min(1, dt * 2.2);
+        if (mag > 0.08) {
+          R.group.position.x = Math.max(-62, Math.min(68, R.group.position.x + worldDX * spec.speed * dt));
+          R.group.position.z = Math.max(-52, Math.min(62, R.group.position.z + worldDZ * spec.speed * dt));
+          R.group.rotation.y = Math.atan2(worldDX, worldDZ);
+          R.group.rotation.z = -ix * 0.28;
+          if (Math.random() < 0.45) spawnVehicleSpark(R.group.position.x, R.altitude, R.group.position.z, 0xFFFFFF);
+        } else {
+          R.group.rotation.z *= 0.92;
+        }
+        R.group.position.y = R.altitude + Math.sin(t * 2.0) * 0.3;
       } else if (R.kind === 'heli') {
         R.altitude += (14.5 - R.altitude) * Math.min(1, dt * 2.4);
         if (mag > 0.08) {
@@ -2438,7 +2537,7 @@
     if (!cam || !cc) return false;
 
     const R = lifeRuntime.riding;
-    const targetDist = R ? (R.kind === 'heli' ? 28 : (R.kind === 'ferris' ? 18 : (R.kind === 'coaster' ? 13 : (R.kind === 'boat' ? 20 : 15.5)))) : 12.5;
+    const targetDist = R ? (R.kind === 'jet' ? 34 : (R.kind === 'heli' ? 28 : (R.kind === 'ferris' ? 18 : (R.kind === 'coaster' ? 13 : (R.kind === 'boat' ? 20 : 15.5))))) : 12.5;
     const targetYOff = R ? (R.kind === 'heli' ? 1.5 : 1.7) : 1.9;
 
     cc.desiredTarget.x = lifeRuntime.playerPos.x;
@@ -2575,6 +2674,19 @@
         const canPropose = !L.spouse && hearts >= 3 && !econ.isOverdraft && econ.balancePE >= RING_COST_PE;
         const canGift = hearts < 3 && !econ.isOverdraft && econ.balancePE >= GIFT_COST_PE;
 
+        const mq = typeof window.getNpcMiniQuests === 'function'
+          ? window.getNpcMiniQuests().find(x => x.npcId === def.id)
+          : null;
+        const questBlock = mq ? `
+          <div class="p-2 rounded-lg text-[10px] border ${mq.claimed ? 'bg-emerald-50/50 dark:bg-emerald-500/10 border-emerald-300/40 text-emerald-700 dark:text-emerald-300' : (mq.done ? 'bg-amber-50/80 dark:bg-amber-500/15 border-amber-400/50' : 'bg-white/60 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-700/60')}">
+            <div class="flex items-center justify-between gap-1.5 font-bold">
+              <span>📌 ${mq.title}</span>
+              <span class="${mq.claimed ? 'text-emerald-500' : 'text-blue-600 dark:text-blue-400'}">${mq.claimed ? '✓ Terminée' : `+${B.formatPE(mq.reward)}`}</span>
+            </div>
+            <div class="text-slate-500 dark:text-slate-400 mt-0.5">${mq.desc}</div>
+            ${mq.done && !mq.claimed ? `<button type="button" onclick="window.claimNpcMiniQuest('${def.id}')" class="mt-1.5 w-full py-1 rounded-md text-[10px] font-extrabold bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs">🎁 Réclamer la récompense</button>` : ''}
+          </div>` : '';
+
         return `
           <div class="pf-soft-panel p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
             <div class="flex items-start justify-between gap-2">
@@ -2586,6 +2698,7 @@
                 <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">${def.bio}</p>
               </div>
             </div>
+            ${questBlock}
             <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
               <button type="button" onclick="window.quartierTalkNpc('${def.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-blue-50 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 hover:bg-blue-100 transition">💬 Discuter (Gratuit)</button>
               ${hearts < 3 ? `<button type="button" ${canGift ? '' : 'disabled'} onclick="window.quartierGiftNpc('${def.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${canGift ? 'bg-pink-50 dark:bg-pink-500/20 text-pink-700 dark:text-pink-300 hover:bg-pink-100' : 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'}">💐 Offrir (${B.formatPE(GIFT_COST_PE)})</button>` : ''}

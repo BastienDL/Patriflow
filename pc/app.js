@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.2.1 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v7.4.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "7.2.1",
+    "version": "7.4.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -437,7 +437,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '7.2.1';
+  parsed.meta.version = '7.4.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -513,6 +513,10 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (!['noob', 'easy', 'hard'].includes(parsed.quartier.difficulty)) parsed.quartier.difficulty = 'easy';
   if (!parsed.quartier.claimedQuests || typeof parsed.quartier.claimedQuests !== 'object') parsed.quartier.claimedQuests = {};
   if (!Array.isArray(parsed.quartier.celebratedGoalIds)) parsed.quartier.celebratedGoalIds = [];
+  if (!parsed.quartier.claimedBadges || typeof parsed.quartier.claimedBadges !== 'object') parsed.quartier.claimedBadges = {};
+  if (!parsed.quartier.claimedNoSpend || typeof parsed.quartier.claimedNoSpend !== 'object') parsed.quartier.claimedNoSpend = {};
+  if (!parsed.quartier.claimedNpcQuests || typeof parsed.quartier.claimedNpcQuests !== 'object') parsed.quartier.claimedNpcQuests = {};
+  if (!parsed.quartier.officeDecor || typeof parsed.quartier.officeDecor !== 'object') parsed.quartier.officeDecor = { floor: 'oak', wall: 'cream', rug: 'indigo', plant: 'bonsai' };
   if (!parsed.quartier.life || typeof parsed.quartier.life !== 'object') {
     parsed.quartier.life = {
       avatar: { name: parsed.meta.prenom || 'Moi', gender: 'homme', silhouette: 'classic', outfitStyle: 'pantalon', beard: false, skin: 'dore', hair: 'court', hairColor: 'chatain', topColor: 'bleu', bottomColor: 'noir' },
@@ -849,7 +853,7 @@ function showToast(message, type = 'success') {
 // 2. THÈME CLAIR / SOMBRE
 // ============================================================================
 
-const THEME_ORDER = ['dark', 'lagoon', 'jungle', 'fairground'];
+const THEME_ORDER = ['dark', 'lagoon', 'jungle', 'fairground', 'girly'];
 
 function isDarkMode() {
   return document.documentElement.classList.contains('dark') || document.documentElement.classList.contains('fairground');
@@ -867,7 +871,12 @@ function isFairgroundMode() {
   return document.documentElement.classList.contains('fairground');
 }
 
+function isGirlyMode() {
+  return document.documentElement.classList.contains('girly');
+}
+
 function getCurrentTheme() {
+  if (document.documentElement.classList.contains('girly')) return 'girly';
   if (document.documentElement.classList.contains('fairground')) return 'fairground';
   if (document.documentElement.classList.contains('jungle')) return 'jungle';
   if (document.documentElement.classList.contains('lagoon')) return 'lagoon';
@@ -883,6 +892,9 @@ function getChartThemeTokens() {
   }
   if (isJungleMode()) {
     return { text: '#14532D', textStrong: '#07291A', grid: 'rgba(5, 150, 105, 0.22)', cardBg: '#F6FCF7', primary: '#059669', accent: '#65A30D' };
+  }
+  if (isGirlyMode()) {
+    return { text: '#701A55', textStrong: '#3B0F2E', grid: 'rgba(236, 72, 153, 0.18)', cardBg: '#FFF7FA', primary: '#EC4899', accent: '#C084FC' };
   }
   if (isLagoonMode()) {
     return { text: '#0E4D6B', textStrong: '#06283D', grid: 'rgba(2, 132, 199, 0.20)', cardBg: '#F8FDFF', primary: '#0284C7', accent: '#0EA5E9' };
@@ -964,7 +976,8 @@ function triggerThemeEffect(level = 'major', originX = null, originY = null) {
   const palettes = {
     dark: { symbols: ['✦', '✧', '•'], glow: 'rgba(96, 165, 250, 0.75)', color: '#93C5FD' },
     lagoon: { symbols: ['🫧', '✦', '💧'], glow: 'rgba(14, 165, 233, 0.70)', color: '#38BDF8' },
-    jungle: { symbols: ['🌿', '✦', '🍃'], glow: 'rgba(16, 185, 129, 0.70)', color: '#34D399' }
+    jungle: { symbols: ['🌿', '✦', '🍃'], glow: 'rgba(16, 185, 129, 0.70)', color: '#34D399' },
+    girly: { symbols: ['🌸', '✨', '💖'], glow: 'rgba(236, 72, 153, 0.65)', color: '#F472B6' }
   };
   const cfg = palettes[theme] || palettes.dark;
   const container = document.createElement('div');
@@ -1033,7 +1046,8 @@ function selectThemeFromMenu(theme) {
     dark: 'Thème Obscur activé',
     lagoon: 'Thème Lagoon & Océan activé 🌊',
     jungle: 'Thème Jungle activé 🌿',
-    fairground: 'Thème Fête Foraine activé 🎡🎆'
+    fairground: 'Thème Fête Foraine activé 🎡🎆',
+    girly: 'Thème Girly rosé activé 🌸✨'
   };
   showToast(labels[theme] || 'Thème activé', 'info');
 }
@@ -1044,7 +1058,7 @@ function applyTheme(theme) {
   const iconEl = document.getElementById('theme-icon');
   const labelEl = document.getElementById('theme-label');
 
-  htmlEl.classList.remove('dark', 'lagoon', 'jungle', 'fairground');
+  htmlEl.classList.remove('dark', 'lagoon', 'jungle', 'fairground', 'girly');
 
   if (validTheme === 'dark') {
     htmlEl.classList.add('dark');
@@ -1062,6 +1076,10 @@ function applyTheme(theme) {
     htmlEl.classList.add('fairground');
     if (iconEl) iconEl.setAttribute('data-lucide', 'sparkles');
     if (labelEl) labelEl.textContent = 'Fête Foraine';
+  } else if (validTheme === 'girly') {
+    htmlEl.classList.add('girly');
+    if (iconEl) iconEl.setAttribute('data-lucide', 'flower-2');
+    if (labelEl) labelEl.textContent = 'Girly';
   }
   updateThemeDropdownChecks(validTheme);
   if (state && state.meta) {
@@ -1070,6 +1088,9 @@ function applyTheme(theme) {
   }
   if (typeof window.syncQuartierTheme === 'function') {
     window.syncQuartierTheme(validTheme);
+  }
+  if (typeof currentView !== 'undefined' && currentView === 'analyses' && typeof window.renderAnalysesSavingsTree === 'function') {
+    window.renderAnalysesSavingsTree();
   }
   lucide.createIcons();
 }
@@ -1817,6 +1838,7 @@ function setDashboardIncludeChecking(include) {
 }
 
 function renderDashboard() {
+  if (typeof window.renderDashboardGamificationSummary === 'function') window.renderDashboardGamificationSummary();
   const includeChecking = !isSimplifiedMode() && dashboardIncludeChecking;
   const pStats = getPatrimoineStats({ includeChecking });
   const bStats = getBudgetStats(selectedMonth);
@@ -3158,6 +3180,7 @@ function updateInlineExpected(type, encodedCat, value) {
 }
 
 function renderBudget() {
+  if (typeof window.renderBudgetGamificationStrip === 'function') window.renderBudgetGamificationStrip();
   const b = getBudgetStats(selectedMonth);
   const dark = isDarkMode();
 
@@ -3931,7 +3954,33 @@ function handleCsvImport(file) {
 /**
  * Génère la fiche "Dossier Bancaire" imprimable (PDF) et lance window.print().
  */
-function printBankDossier() {
+function openPdfChoiceModal() {
+  const modal = document.getElementById('modal-pdf-choice');
+  if (!modal) {
+    printBankDossier('summary');
+    return;
+  }
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  playFX('tab');
+  lucide.createIcons();
+}
+
+function closePdfChoiceModal() {
+  const modal = document.getElementById('modal-pdf-choice');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+}
+
+/**
+ * Génère le Dossier Patrimonial & Bancaire coloré imprimable (PDF) :
+ * - mode = 'summary'  : Synthèse rapide colorée (1 page)
+ * - mode = 'detailed' : Dossier détaillé complet (tous les actifs par enveloppe + immo détaillé + budget + objectifs)
+ */
+function printBankDossier(mode = 'summary') {
+  closePdfChoiceModal();
+  const isDetailed = mode === 'detailed';
   const pStats = getPatrimoineStats();
   const bStats = getBudgetStats(selectedMonth);
   const immoStats = getImmoTotals(selectedMonth, 'part');
@@ -3939,63 +3988,245 @@ function printBankDossier() {
   const todayStr = new Date().toLocaleDateString('fr-FR');
   const patBrut = pStats.totalActuel + immoStats.valeur;
   const patNet = patBrut - immoStats.dette;
+  const orderedPoches = sortPochesForDisplay(Object.values(pStats.poches));
 
-  const pochesRows = Object.values(pStats.poches)
-    .sort((a, b) => b.actuel - a.actuel)
-    .map(p => `<tr><td style="padding:6px 0;font-weight:600">${p.nom}</td><td style="text-align:right">${formatEuro(p.investi)}</td><td style="text-align:right;font-weight:700">${formatEuro(p.actuel)}</td><td style="text-align:right">${formatPct(p.perfPct)}</td></tr>`)
-    .join('');
+  const perfBadge = pct => {
+    const val = Number(pct) || 0;
+    const bg = val > 0.001 ? '#DCFCE7' : (val < -0.001 ? '#FFE4E6' : '#F1F5F9');
+    const col = val > 0.001 ? '#15803D' : (val < -0.001 ? '#BE123C' : '#475569');
+    return `<span style="display:inline-block;padding:2px 7px;border-radius:999px;background:${bg};color:${col};font-weight:700;font-size:11px;">${formatPct(val)}</span>`;
+  };
+
+  const pochesRows = orderedPoches.map(p => {
+    const share = pStats.totalActuel > 0 ? (p.actuel / pStats.totalActuel) * 100 : 0;
+    return `
+      <tr style="border-bottom:1px solid #F1F5F9;">
+        <td style="padding:7px 4px;font-weight:700;color:#0F172A;">
+          <span style="display:inline-block;width:9px;height:9px;border-radius:999px;background:${p.couleur || '#3B82F6'};margin-right:7px;"></span>${p.nom}
+          <span style="font-size:10px;color:#64748B;font-weight:500;margin-left:4px;">(${share.toFixed(1).replace('.', ',')} %)</span>
+        </td>
+        <td style="text-align:right;color:#475569;">${formatEuro(p.investi)}</td>
+        <td style="text-align:right;font-weight:800;color:#0F172A;">${formatEuro(p.actuel)}</td>
+        <td style="text-align:right;">${perfBadge(p.perfPct)}</td>
+      </tr>`;
+  }).join('');
 
   const immoRows = (state.immobilier || []).map(prop => {
     const m = getImmoPropertyMetrics(prop, selectedMonth);
-    return `<tr><td style="padding:6px 0;font-weight:600">${prop.nom} (${prop.quotePartPct}%)</td><td style="text-align:right">${formatEuroRound(m.myValeur)}</td><td style="text-align:right">${formatEuroRound(m.myDette)}</td><td style="text-align:right">${formatEuro(m.myLoyer)}/m</td><td style="text-align:right;font-weight:700">${m.myCashflow >= 0 ? '+' : ''}${formatEuro(m.myCashflow)}/m</td></tr>`;
+    const cfBg = m.myCashflow >= 0 ? '#DCFCE7' : '#FFE4E6';
+    const cfCol = m.myCashflow >= 0 ? '#15803D' : '#BE123C';
+    return `
+      <tr style="border-bottom:1px solid #F1F5F9;">
+        <td style="padding:7px 4px;font-weight:700;color:#0F172A;">${prop.nom} <span style="font-size:10px;color:#64748B;font-weight:600;">(${prop.quotePartPct} %)</span></td>
+        <td style="text-align:right;">${formatEuroRound(m.myValeur)}</td>
+        <td style="text-align:right;color:#BE123C;font-weight:600;">-${formatEuroRound(m.myDette)}</td>
+        <td style="text-align:right;color:#0369A1;font-weight:600;">${formatEuro(m.myLoyer)}/m</td>
+        <td style="text-align:right;"><span style="display:inline-block;padding:2px 7px;border-radius:999px;background:${cfBg};color:${cfCol};font-weight:700;font-size:11px;">${m.myCashflow >= 0 ? '+' : ''}${formatEuro(m.myCashflow)}/m</span></td>
+      </tr>`;
   }).join('');
 
-  document.getElementById('dossier-print-sheet').innerHTML = `
-    <div style="max-width:820px;margin:0 auto;padding:24px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #2563EB;padding-bottom:12px;margin-bottom:18px;">
-        <div>
-          <h1 style="font-size:22px;font-weight:800;margin:0;color:#0F172A;">Dossier Patrimonial & Bancaire</h1>
-          <p style="font-size:12px;color:#475569;margin:4px 0 0;">Profil : <strong>${profilNom}</strong> · Édité le ${todayStr} via PatriFlow v7.2.1</p>
+  let detailedHtml = '';
+  if (isDetailed) {
+    const envelopesDetailedBlocks = orderedPoches.map(p => {
+      const assets = (state.patrimoine[p.key] && Array.isArray(state.patrimoine[p.key].actifs)) ? state.patrimoine[p.key].actifs : [];
+      const rows = assets.length ? assets.map(a => {
+        const inv = Number(a.investi) || 0;
+        const act = Number(a.actuel) || 0;
+        const pv = act - inv;
+        const pct = inv > 0 ? (pv / inv) * 100 : 0;
+        const qty = Number(a.positions) || 0;
+        const pru = qty > 0 && inv > 0 ? inv / qty : 0;
+        const metaInfo = [a.ticker, a.isin, a.coingeckoId].filter(Boolean).join(' · ');
+        const rateLbl = a.tauxAttendu !== null && a.tauxAttendu !== undefined && a.tauxAttendu !== ''
+          ? `${Number(a.tauxAttendu).toFixed(1).replace('.', ',')} %`
+          : `${p.effectiveExpectedRate.toFixed(1).replace('.', ',')} %`;
+        return `
+          <tr style="border-bottom:1px solid #F1F5F9;">
+            <td style="padding:6px 4px;">
+              <div style="font-weight:700;color:#0F172A;">${a.nom}</div>
+              ${metaInfo ? `<div style="font-size:10px;color:#64748B;">${metaInfo}</div>` : ''}
+            </td>
+            <td style="text-align:right;color:#475569;">${qty > 0 ? qty.toLocaleString('fr-FR', { maximumFractionDigits: 4 }) : '—'}</td>
+            <td style="text-align:right;color:#475569;">${formatEuro(inv)}${pru > 0 ? `<div style="font-size:9px;color:#94A3B8;">PRU ${formatEuro(pru)}</div>` : ''}</td>
+            <td style="text-align:right;font-weight:700;color:#0F172A;">${formatEuro(act)}${Number(a.prixActuel) > 0 && qty > 0 ? `<div style="font-size:9px;color:#94A3B8;">Cours ${formatEuro(a.prixActuel)}</div>` : ''}</td>
+            <td style="text-align:right;">
+              <div style="font-weight:700;color:${pv >= 0 ? '#15803D' : '#BE123C'};">${pv >= 0 ? '+' : ''}${formatEuro(pv)}</div>
+              <div style="font-size:10px;color:#64748B;">${formatPct(pct)} · Visé ${rateLbl}</div>
+            </td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="5" style="padding:8px;color:#94A3B8;font-style:italic;">Aucun actif enregistré.</td></tr>';
+
+      return `
+        <div class="print-card" style="border-top:4px solid ${p.couleur || '#3B82F6'};">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div>
+              <span style="font-size:13px;font-weight:800;color:#0F172A;">${p.nom}</span>
+              <span style="margin-left:6px;padding:2px 7px;border-radius:999px;background:#F1F5F9;color:#475569;font-size:10px;font-weight:600;">${p.categorieRisque || 'Enveloppe'}</span>
+            </div>
+            <div style="text-align:right;font-size:12px;">
+              <strong style="color:#0F172A;">${formatEuro(p.actuel)}</strong>
+              <span style="margin-left:6px;">${perfBadge(p.perfPct)}</span>
+            </div>
+          </div>
+          <table style="width:100%;border-collapse:collapse;font-size:11px;">
+            <thead>
+              <tr style="border-bottom:1px solid #CBD5E1;color:#64748B;font-size:10px;text-transform:uppercase;">
+                <th style="text-align:left;padding-bottom:5px;">Actif / Support</th>
+                <th style="text-align:right;">Qté</th>
+                <th style="text-align:right;">Investi / PRU</th>
+                <th style="text-align:right;">Valeur / Cours</th>
+                <th style="text-align:right;">+/- Value & Taux</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>`;
+    }).join('');
+
+    const immoDetailedBlocks = (state.immobilier || []).map(prop => {
+      const m = getImmoPropertyMetrics(prop, selectedMonth);
+      const tenants = (prop.loyers || []).map(l => `${l.locataire || 'Locataire'} (${formatEuro(l.montant)})`).join(', ') || 'Aucun loyer';
+      return `
+        <div class="print-card" style="border-left:4px solid #0EA5E9;background:#F8FAFC;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div style="font-size:13px;font-weight:800;color:#0F172A;">${prop.nom} · ${prop.surface || 0} m² (${prop.quotePartPct} %)</div>
+            <div style="font-size:12px;font-weight:800;color:${m.myCashflow >= 0 ? '#15803D' : '#BE123C'};">Cash-flow : ${m.myCashflow >= 0 ? '+' : ''}${formatEuro(m.myCashflow)}/mois</div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:11px;margin-bottom:6px;">
+            <div><span style="color:#64748B;">Ma valeur :</span> <strong>${formatEuroRound(m.myValeur)}</strong></div>
+            <div><span style="color:#64748B;">Capital restant dû :</span> <strong style="color:#BE123C;">${formatEuroRound(m.myDette)}</strong></div>
+            <div><span style="color:#64748B;">Net immo :</span> <strong style="color:#15803D;">${formatEuroRound(m.myValeur - m.myDette)}</strong></div>
+            <div><span style="color:#64748B;">Crédit :</span> <strong>${prop.credit ? `${prop.credit.banque || ''} (${prop.credit.tauxAnnuel || 0} %)` : '—'}</strong></div>
+          </div>
+          <div style="font-size:11px;color:#475569;"><strong>Loyers :</strong> ${tenants} · <strong>Charges mensuelles (ma part) :</strong> ${formatEuro(m.myCharges)} · <strong>Mensualité (ma part) :</strong> ${formatEuro(m.myMensualite)}</div>
+        </div>`;
+    }).join('');
+
+    const expMap = typeof getMonthExpected === 'function' ? getMonthExpected(selectedMonth) : { depenses: {} };
+    const budgetCats = Array.from(new Set([
+      ...Object.keys(bStats.depensesParCat || {}),
+      ...Object.keys((expMap && expMap.depenses) || {})
+    ])).filter(c => Number((bStats.depensesParCat || {})[c] || 0) > 0 || Number(((expMap && expMap.depenses) || {})[c] || 0) > 0);
+
+    const budgetRows = budgetCats.map(cat => {
+      const real = Number((bStats.depensesParCat || {})[cat] || 0);
+      const exp = Number(((expMap && expMap.depenses) || {})[cat] || 0);
+      const diff = exp > 0 ? exp - real : 0;
+      const stColor = exp > 0 ? (real > exp + 0.005 ? '#BE123C' : (Math.abs(real - exp) <= 0.005 ? '#2563EB' : '#15803D')) : '#475569';
+      const stLabel = exp > 0 ? (real > exp + 0.005 ? 'Dépassé' : (Math.abs(real - exp) <= 0.005 ? 'Pile poil' : `Reste ${formatEuro(diff)}`)) : '—';
+      return `<tr style="border-bottom:1px solid #F1F5F9;"><td style="padding:5px 4px;font-weight:600;">${cat}</td><td style="text-align:right;">${exp > 0 ? formatEuro(exp) : '—'}</td><td style="text-align:right;font-weight:700;">${formatEuro(real)}</td><td style="text-align:right;font-weight:700;color:${stColor};">${stLabel}</td></tr>`;
+    }).join('');
+
+    const goalsRows = (state.objectifs || []).map(g => {
+      const pr = computeGoalProgress(g, pStats, bStats, immoStats);
+      const pct = Math.min(100, Math.max(0, pr ? pr.pct : 0));
+      return `
+        <tr style="border-bottom:1px solid #F1F5F9;">
+          <td style="padding:6px 4px;font-weight:700;">${g.nom}</td>
+          <td style="text-align:right;">${pr ? pr.currentText : '—'}</td>
+          <td style="text-align:right;font-weight:700;">${pr ? pr.targetText : '—'}</td>
+          <td style="text-align:right;font-weight:800;color:${pr && pr.reached ? '#15803D' : '#2563EB'};">${pct.toFixed(0)} % ${pr && pr.reached ? '✓' : ''}</td>
+        </tr>`;
+    }).join('');
+
+    detailedHtml = `
+      <div class="print-page-break" style="padding-top:10px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #6366F1;padding-bottom:8px;margin-bottom:14px;">
+          <h2 style="font-size:17px;font-weight:800;margin:0;color:#1E1B4B;">Inventaire Détaillé des Actifs Financiers</h2>
+          <span style="font-size:11px;color:#64748B;font-weight:600;">Rendement annuel visé : ${pStats.globalExpectedRate.toFixed(2).replace('.', ',')} % (+${formatEuroRound(pStats.globalExpectedAnnualGain)}/an)</span>
         </div>
-        <div style="text-align:right;">
-          <div style="font-size:11px;color:#64748B;">Patrimoine Net Total</div>
-          <div style="font-size:20px;font-weight:800;color:#2563EB;">${formatEuro(patNet)}</div>
+        ${envelopesDetailedBlocks}
+      </div>
+      ${immoDetailedBlocks ? `
+      <div style="margin-top:14px;">
+        <h2 style="font-size:15px;font-weight:800;margin:0 0 10px;color:#0C4A6E;">Fiches Immobilières Détaillées</h2>
+        ${immoDetailedBlocks}
+      </div>` : ''}
+      ${budgetRows ? `
+      <div class="print-card" style="border-top:4px solid #8B5CF6;">
+        <h2 style="font-size:14px;font-weight:800;margin:0 0 8px;color:#3B0764;">Détail Budgétaire par Catégorie (${formatMonthLabel(selectedMonth)})</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead><tr style="border-bottom:1px solid #CBD5E1;color:#64748B;font-size:10px;text-transform:uppercase;"><th style="text-align:left;padding-bottom:5px;">Catégorie</th><th style="text-align:right;">Attendu</th><th style="text-align:right;">Réel</th><th style="text-align:right;">Statut</th></tr></thead>
+          <tbody>${budgetRows}</tbody>
+        </table>
+      </div>` : ''}
+      ${goalsRows ? `
+      <div class="print-card" style="border-top:4px solid #10B981;">
+        <h2 style="font-size:14px;font-weight:800;margin:0 0 8px;color:#064E3B;">Suivi des Objectifs Patrimoniaux</h2>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <thead><tr style="border-bottom:1px solid #CBD5E1;color:#64748B;font-size:10px;text-transform:uppercase;"><th style="text-align:left;padding-bottom:5px;">Objectif</th><th style="text-align:right;">Actuel</th><th style="text-align:right;">Cible</th><th style="text-align:right;">Progression</th></tr></thead>
+          <tbody>${goalsRows}</tbody>
+        </table>
+      </div>` : ''}
+    `;
+  }
+
+  document.getElementById('dossier-print-sheet').innerHTML = `
+    <div style="max-width:840px;margin:0 auto;padding:22px;font-family:'Inter',sans-serif;color:#0F172A;">
+      <div style="background:linear-gradient(135deg,#1D4ED8 0%,#4F46E5 55%,#7C3AED 100%);color:#FFFFFF;border-radius:16px;padding:18px 22px;display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
+          <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v7.4.0</p>
+        </div>
+        <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
+          <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
+          <div style="font-size:21px;font-weight:800;color:#FFFFFF;">${formatEuro(patNet)}</div>
         </div>
       </div>
 
       <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px;">
-        <div class="print-card"><div style="font-size:10px;color:#64748B;">Patrimoine Brut</div><div style="font-size:15px;font-weight:800;">${formatEuroRound(patBrut)}</div></div>
-        <div class="print-card"><div style="font-size:10px;color:#64748B;">Actifs Financiers</div><div style="font-size:15px;font-weight:800;">${formatEuroRound(pStats.totalActuel)}</div></div>
-        <div class="print-card"><div style="font-size:10px;color:#64748B;">Dettes (Ma part)</div><div style="font-size:15px;font-weight:800;color:#E11D48;">-${formatEuroRound(immoStats.dette)}</div></div>
-        <div class="print-card"><div style="font-size:10px;color:#64748B;">Revenus (${formatMonthLabel(selectedMonth)})</div><div style="font-size:15px;font-weight:800;color:#059669;">${formatEuro(bStats.revenus)}</div></div>
+        <div class="print-card" style="margin:0;background:#EFF6FF;border-color:#BFDBFE;border-top:3px solid #2563EB;">
+          <div style="font-size:10px;color:#1D4ED8;font-weight:700;">Patrimoine Brut</div>
+          <div style="font-size:16px;font-weight:800;color:#0F172A;margin-top:3px;">${formatEuroRound(patBrut)}</div>
+        </div>
+        <div class="print-card" style="margin:0;background:#F5F3FF;border-color:#DDD6FE;border-top:3px solid #7C3AED;">
+          <div style="font-size:10px;color:#6D28D9;font-weight:700;">Actifs Financiers</div>
+          <div style="font-size:16px;font-weight:800;color:#0F172A;margin-top:3px;">${formatEuroRound(pStats.totalActuel)}</div>
+        </div>
+        <div class="print-card" style="margin:0;background:#FFF1F2;border-color:#FECDD3;border-top:3px solid #E11D48;">
+          <div style="font-size:10px;color:#BE123C;font-weight:700;">Dettes (Ma part)</div>
+          <div style="font-size:16px;font-weight:800;color:#E11D48;margin-top:3px;">-${formatEuroRound(immoStats.dette)}</div>
+        </div>
+        <div class="print-card" style="margin:0;background:#ECFDF5;border-color:#A7F3D0;border-top:3px solid #059669;">
+          <div style="font-size:10px;color:#047857;font-weight:700;">Revenus (${formatMonthLabel(selectedMonth)})</div>
+          <div style="font-size:16px;font-weight:800;color:#059669;margin-top:3px;">${formatEuro(bStats.revenus)}</div>
+        </div>
       </div>
 
-      <div class="print-card">
-        <h2 style="font-size:14px;font-weight:700;margin:0 0 8px;">Détail du Patrimoine Financier</h2>
+      <div class="print-card" style="border-top:4px solid #2563EB;">
+        <h2 style="font-size:14px;font-weight:800;margin:0 0 8px;color:#1E3A8A;">Synthèse du Patrimoine Financier</h2>
         <table style="width:100%;border-collapse:collapse;font-size:12px;">
-          <thead><tr style="border-bottom:1px solid #CBD5E1;color:#64748B;"><th style="text-align:left;padding-bottom:6px;">Enveloppe</th><th style="text-align:right;">Investi</th><th style="text-align:right;">Valeur actuelle</th><th style="text-align:right;">Perf.</th></tr></thead>
+          <thead><tr style="border-bottom:2px solid #E2E8F0;color:#64748B;font-size:10px;text-transform:uppercase;"><th style="text-align:left;padding-bottom:6px;">Enveloppe</th><th style="text-align:right;">Investi</th><th style="text-align:right;">Valeur actuelle</th><th style="text-align:right;">Perf.</th></tr></thead>
           <tbody>${pochesRows}</tbody>
         </table>
       </div>
 
       ${immoRows ? `
-      <div class="print-card">
-        <h2 style="font-size:14px;font-weight:700;margin:0 0 8px;">Patrimoine Immobilier (Quote-part)</h2>
+      <div class="print-card" style="border-top:4px solid #0EA5E9;">
+        <h2 style="font-size:14px;font-weight:800;margin:0 0 8px;color:#0C4A6E;">Patrimoine Immobilier (Quote-part)</h2>
         <table style="width:100%;border-collapse:collapse;font-size:12px;">
-          <thead><tr style="border-bottom:1px solid #CBD5E1;color:#64748B;"><th style="text-align:left;padding-bottom:6px;">Bien</th><th style="text-align:right;">Valeur</th><th style="text-align:right;">Restant dû</th><th style="text-align:right;">Loyers</th><th style="text-align:right;">Cash-flow</th></tr></thead>
+          <thead><tr style="border-bottom:2px solid #E2E8F0;color:#64748B;font-size:10px;text-transform:uppercase;"><th style="text-align:left;padding-bottom:6px;">Bien</th><th style="text-align:right;">Valeur</th><th style="text-align:right;">Restant dû</th><th style="text-align:right;">Loyers</th><th style="text-align:right;">Cash-flow</th></tr></thead>
           <tbody>${immoRows}</tbody>
         </table>
       </div>` : ''}
 
-      <div class="print-card">
-        <h2 style="font-size:14px;font-weight:700;margin:0 0 6px;">Synthèse Budgétaire (${formatMonthLabel(selectedMonth)})</h2>
-        <p style="font-size:12px;margin:0;">Revenus : <strong>${formatEuro(bStats.revenus)}</strong> · Dépenses : <strong>${formatEuro(bStats.depenses)}</strong> · Épargne mensuelle : <strong>${formatEuro(bStats.epargne)} (${bStats.tauxEpargne.toFixed(1)} %)</strong> · Solde compte courant attendu : <strong>${formatEuro(bStats.soldeAttendu)}</strong></p>
+      <div class="print-card" style="background:linear-gradient(90deg,#F8FAFC,#EEF2FF);border-color:#C7D2FE;border-top:4px solid #6366F1;">
+        <h2 style="font-size:14px;font-weight:800;margin:0 0 8px;color:#312E81;">Synthèse Budgétaire (${formatMonthLabel(selectedMonth)})</h2>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12px;">
+          <div><div style="font-size:10px;color:#64748B;">Revenus</div><strong style="color:#059669;">${formatEuro(bStats.revenus)}</strong></div>
+          <div><div style="font-size:10px;color:#64748B;">Dépenses</div><strong style="color:#E11D48;">${formatEuro(bStats.depenses)}</strong></div>
+          <div><div style="font-size:10px;color:#64748B;">Épargne mensuelle</div><strong style="color:#7C3AED;">${formatEuro(bStats.epargne)} (${bStats.tauxEpargneReel.toFixed(1)} %)</strong></div>
+          <div><div style="font-size:10px;color:#64748B;">Solde compte attendu</div><strong style="color:#1D4ED8;">${formatEuro(bStats.soldeAttendu)}</strong></div>
+        </div>
       </div>
+
+      ${detailedHtml}
     </div>
   `;
 
   playFX('success');
-  window.print();
+  setTimeout(() => window.print(), 120);
 }
 
 // ============================================================================
@@ -4003,6 +4234,7 @@ function printBankDossier() {
 // ============================================================================
 
 function renderAnalyses() {
+  if (typeof window.renderAnalysesSavingsTree === 'function') window.renderAnalysesSavingsTree();
   const pStats = getPatrimoineStats();
   const dark = isDarkMode();
   const tok = getChartThemeTokens();
@@ -6602,7 +6834,8 @@ function selectObTheme(theme) {
     dark: document.getElementById('ob-theme-dark'),
     lagoon: document.getElementById('ob-theme-lagoon'),
     jungle: document.getElementById('ob-theme-jungle'),
-    fairground: document.getElementById('ob-theme-fairground')
+    fairground: document.getElementById('ob-theme-fairground'),
+    girly: document.getElementById('ob-theme-girly')
   };
   Object.entries(btns).forEach(([key, btn]) => {
     if (!btn) return;
@@ -6611,6 +6844,7 @@ function selectObTheme(theme) {
       if (key === 'lagoon') btn.classList.add('border-sky-600', 'ring-2', 'ring-sky-400/40');
       else if (key === 'jungle') btn.classList.add('border-emerald-600', 'ring-2', 'ring-emerald-400/40');
       else if (key === 'fairground') btn.classList.add('border-yellow-300', 'ring-2', 'ring-pink-400/50');
+      else if (key === 'girly') btn.classList.add('border-pink-500', 'ring-2', 'ring-pink-400/50');
       else btn.classList.add('border-blue-500', 'ring-2', 'ring-blue-400/40');
     }
   });
@@ -6729,7 +6963,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '7.2.1',
+      version: '7.4.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -7365,7 +7599,8 @@ const DEMO_TOUR_STEPS = [
       spotlightDemoElement('#btn-theme-toggle', 140);
       demoStepSubTimers.push(setTimeout(() => { applyTheme('lagoon'); renderCurrentView(); }, 1800));
       demoStepSubTimers.push(setTimeout(() => { applyTheme('jungle'); renderCurrentView(); }, 3800));
-      demoStepSubTimers.push(setTimeout(() => { applyTheme('fairground'); renderCurrentView(); }, 5800));
+      demoStepSubTimers.push(setTimeout(() => { applyTheme('fairground'); renderCurrentView(); }, 5200));
+        demoStepSubTimers.push(setTimeout(() => { applyTheme('girly'); renderCurrentView(); }, 6800));
       demoStepSubTimers.push(setTimeout(() => {
         spotlightDemoElement('#btn-privacy-toggle', 140);
         applyPrivacyMode(true);
@@ -7570,7 +7805,7 @@ async function triggerPwaInstall() {
 
 function initPwaSupport() {
   // 1. Enregistrement du Service Worker uniquement en HTTP(S) (évite toute erreur en file://)
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.2.1.1')) {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.4.0.1')) {
     navigator.serviceWorker.register('./sw.js').catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
     });
@@ -7663,7 +7898,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Effets sonores ON/OFF + Dossier Bancaire PDF + Import CSV + Objectifs Patrimoniaux
   applySoundMode(state.meta.soundEnabled !== false);
   document.getElementById('btn-sound-toggle').addEventListener('click', toggleSoundMode);
-  document.getElementById('btn-print-dossier').addEventListener('click', printBankDossier);
+  document.getElementById('btn-print-dossier').addEventListener('click', openPdfChoiceModal);
 
   document.getElementById('input-import-csv').addEventListener('change', e => {
     const file = e.target.files[0];

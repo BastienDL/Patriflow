@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <title>PatriFlow v7.2.1 — Gestion de Patrimoine & Quartier 3D</title>
+  <title>PatriFlow v7.4.0 — Gestion de Patrimoine & Quartier 3D</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g1%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2338BDF8%27/%3E%3Cstop offset=%2750%25%27 stop-color=%27%23A855F7%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23EC4899%27/%3E%3C/linearGradient%3E%3ClinearGradient id=%27g2%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2310B981%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23F59E0B%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230F172A%27/%3E%3Cpath d=%27M18 48V24c0-7 5-12 13-12h4l-4-5 11 7-11 7 4-5h-4c-4 0-6 2-6 8v24h-7z%27 fill=%27url(%23g1)%27/%3E%3Cpath d=%27M32 48V33c0-5 4-9 10-9h4l-3-4 10 6-10 6 3-4h-4c-2 0-3 1-3 5v15h-7z%27 fill=%27url(%23g2)%27/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
@@ -69,7 +69,7 @@
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v7.2.1 · Quartier 3D & PWA</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v7.4.0 · Quartier 3D & PWA</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -252,6 +252,10 @@
               <span class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-gradient-to-r from-pink-500 to-amber-400"></span><span>Fête Foraine 🎡</span></span>
               <i data-lucide="check" class="theme-check-icon w-3.5 h-3.5 text-pink-500 hidden"></i>
             </button>
+            <button type="button" onclick="selectThemeFromMenu('girly')" data-theme-option="girly" class="theme-option-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition text-left">
+              <span class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-gradient-to-r from-pink-300 to-fuchsia-400 border border-pink-400"></span><span>Girly 🌸</span></span>
+              <i data-lucide="check" class="theme-check-icon w-3.5 h-3.5 text-pink-500 hidden"></i>
+            </button>
           </div>
         </div>
       </div>
@@ -263,6 +267,7 @@
       <!-- VUE 1 : VUE D'ENSEMBLE                                             -->
       <!-- ================================================================== -->
       <section id="view-dashboard" class="view-section space-y-6">
+        <div id="dashboard-gamif-bar"></div>
         <!-- ================================================================ -->
         <!-- MODE ULTRA SIMPLIFIÉ (Essentiel, zen et immédiat)                -->
         <!-- ================================================================ -->
@@ -736,6 +741,7 @@
             </div>
           </div>
         </div>
+        <div id="budget-gamification-strip"></div>
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div class="pf-card p-5 border-t-4 border-t-emerald-500">
             <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Total Revenus attendus</span>
@@ -949,6 +955,24 @@
       <!-- VUE 4 : ANALYSES & 3D DESIGN (Corrigée + Résumé Simulateur)        -->
       <!-- ================================================================== -->
       <section id="view-analyses" class="view-section hidden space-y-6">
+        <!-- Carte Vedette : L'Arbre de l'Épargne (3D interactif) -->
+        <div class="pf-card p-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+            <div class="lg:col-span-5 relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-sky-100/70 via-pink-50/40 to-emerald-50/70 dark:from-slate-900 dark:to-slate-950">
+              <div id="analyses-savings-tree-canvas" class="w-full h-[260px] sm:h-[290px]"></div>
+              <span class="pointer-events-none absolute bottom-2 left-3 text-[10px] font-bold text-slate-500 dark:text-slate-400 bg-white/70 dark:bg-slate-900/70 px-2 py-0.5 rounded-full">Glissez pour tourner · 3D</span>
+            </div>
+            <div class="lg:col-span-7 space-y-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-pink-500">Gamification · Croissance réelle</span>
+                <h2 class="text-lg font-display font-extrabold">L'Arbre de l'Épargne (3D)</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Pousse au fil de vos mois d'épargne réels, devient un Cerisier en fleurs en thème Girly, et libère des pétales animés dès 15 % d'épargne mensuelle.</p>
+              </div>
+              <div id="analyses-savings-tree-stats" class="space-y-3"></div>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="pf-card p-5">
             <div class="flex items-center justify-between mb-2">
@@ -1454,7 +1478,7 @@
       </section>
 
       <!-- ================================================================== -->
-      <!-- VUE 7 : MON QUARTIER PATRIMONIAL (VILLE CÔTIÈRE 3D · V7.2.1) -->
+      <!-- VUE 7 : MON QUARTIER PATRIMONIAL (VILLE CÔTIÈRE 3D · V7.4.0) -->
       <!-- ================================================================== -->
       <section id="view-quartier" class="view-section hidden space-y-5">
 
@@ -1516,7 +1540,11 @@
               </div>
             </div>
           </div>
-          <div id="q-city-treasure-hint" class="flex items-center"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="window.openMayorOffice()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-400/35 hover:bg-indigo-500/25 transition">🏛️ Bureau du Maire</button>
+            <button type="button" onclick="window.openBadgesHallModal()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-400/35 hover:bg-amber-500/25 transition">🏆 Badges</button>
+            <div id="q-city-treasure-hint" class="flex items-center"></div>
+          </div>
         </div>
 
         <!-- Scène 3D Grand Format (100 % largeur) + Tiroir de gestion rétractable à droite -->
@@ -1605,7 +1633,7 @@
           <!-- Aide commandes PC & Mobile -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
             <span id="q-controls-help-text"><strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un panneau « À vendre » · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.</span>
-            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V7.2.1 · Attractions, Difficulté & Gamification</span>
+            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V7.4.0 · Arbre de l'Épargne, Badges & Bureau du Maire</span>
           </div>
         </div>
       </section>
@@ -2012,6 +2040,9 @@
             </button>
             <button type="button" onclick="selectObTheme('fairground')" id="ob-theme-fairground" class="p-3.5 rounded-xl border-2 border-pink-400 bg-gradient-to-r from-fuchsia-950 via-purple-900 to-amber-900 text-yellow-200 text-xs font-bold flex items-center justify-center gap-2 transition">
               <i data-lucide="sparkles" class="w-4 h-4 text-pink-300"></i> 4. Fête Foraine 🎡
+            </button>
+            <button type="button" onclick="selectObTheme('girly')" id="ob-theme-girly" class="col-span-2 p-3.5 rounded-xl border-2 border-pink-300 bg-gradient-to-r from-pink-50 via-rose-100 to-fuchsia-100 text-pink-900 text-xs font-bold flex items-center justify-center gap-2 transition">
+              <i data-lucide="flower-2" class="w-4 h-4 text-pink-500"></i> 5. Girly 🌸 (Rosé & transparence)
             </button>
           </div>
         </div>
@@ -2627,6 +2658,96 @@
   </div>
 
   <!-- FEUILLE D'IMPRESSION DOSSIER BANCAIRE (visible uniquement lors de l'impression PDF) -->
+  
+
+  <!-- ====================================================================== -->
+  <!-- MODALE SALLE DES TROPHÉES & BADGES D'INVESTISSEUR (20 BADGES)          -->
+  <!-- ====================================================================== -->
+  <div id="modal-badges-hall" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4">
+    <div class="pf-card w-full max-w-4xl max-h-[88vh] p-5 sm:p-6 flex flex-col gap-4 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/70 dark:border-slate-700/70 pb-3">
+        <div>
+          <h3 class="text-lg font-display font-extrabold flex items-center gap-2">🏆 Salle des Trophées & Badges d'Investisseur</h3>
+          <p id="badges-hall-progress" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">0 / 20 badges débloqués</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-claim-all-badges" onclick="window.claimAllInvestorBadges()" class="hidden px-3 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-sm hover:opacity-95 transition">🎁 Tout réclamer</button>
+          <button type="button" onclick="window.closeBadgesHallModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="badges-hall-body" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 overflow-y-auto pr-1 flex-1"></div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="window.closeBadgesHallModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- MODALE INTÉRIEUR VISITABLE DU « BUREAU DU MAIRE » 3D                   -->
+  <!-- ====================================================================== -->
+  <div id="modal-mayor-office" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md items-center justify-center p-3 sm:p-5">
+    <div class="pf-card w-full max-w-5xl p-4 sm:p-5 space-y-3.5 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-base sm:text-lg font-display font-extrabold">🏛️ Bureau du Maire — Mur des Trophées & Déco 3D</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Vos vrais badges financiers brillent en or sur le mur du fond. Glissez dans la pièce pour admirer la vue mer et personnalisez la déco.</p>
+        </div>
+        <button type="button" onclick="window.closeMayorOffice()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm hover:opacity-95 transition">🚪 Sortir dans le quartier</button>
+      </div>
+
+      <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-slate-900">
+        <div id="mayor-office-3d-wrap" class="w-full h-[360px] sm:h-[450px]"></div>
+      </div>
+
+      <div id="mayor-office-decor-bar" class="pf-soft-panel p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70"></div>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- MODALE CHOIX FORMAT EXPORT PDF (SYNTHÈSE COLORÉE vs DÉTAILLÉ COMPLET) -->
+  <!-- ====================================================================== -->
+  <div id="modal-pdf-choice" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4">
+    <div class="pf-card w-full max-w-lg p-6 space-y-5 shadow-2xl">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-lg font-display font-extrabold">Exporter le Dossier PDF</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Choisissez le niveau de détail de votre dossier bancaire & patrimonial coloré.</p>
+        </div>
+        <button type="button" onclick="closePdfChoiceModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <button type="button" onclick="printBankDossier('summary')" class="text-left p-4 rounded-2xl border-2 border-blue-200 dark:border-blue-500/35 bg-blue-50/50 dark:bg-blue-500/10 hover:border-blue-500 transition space-y-2 group">
+          <div class="flex items-center justify-between">
+            <span class="p-2 rounded-xl bg-blue-600 text-white"><i data-lucide="file-text" class="w-4 h-4"></i></span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-500/25 text-blue-700 dark:text-blue-200">1 page</span>
+          </div>
+          <div class="text-sm font-extrabold">Synthèse rapide</div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Fiche bancaire colorée en une page : patrimoine brut/net, totaux par enveloppe, immobilier et budget du mois.</p>
+        </button>
+
+        <button type="button" onclick="printBankDossier('detailed')" class="text-left p-4 rounded-2xl border-2 border-violet-200 dark:border-violet-500/35 bg-violet-50/50 dark:bg-violet-500/10 hover:border-violet-500 transition space-y-2 group">
+          <div class="flex items-center justify-between">
+            <span class="p-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white"><i data-lucide="files" class="w-4 h-4"></i></span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-100 dark:bg-violet-500/25 text-violet-700 dark:text-violet-200">Complet</span>
+          </div>
+          <div class="text-sm font-extrabold">Dossier détaillé</div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">Inclut la synthèse + <strong>tous les actifs</strong> par enveloppe (ticker/ISIN, quantité, PRU, +/- value, taux), détail immo, budget & objectifs.</p>
+        </button>
+      </div>
+
+      <div class="flex justify-end">
+        <button type="button" onclick="closePdfChoiceModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Annuler</button>
+      </div>
+    </div>
+  </div>
+
   <div id="dossier-print-sheet"></div>
 
   <!-- LECTEUR FLOTTANT VISITE GUIDÉE AUTO-PILOTÉE (V6.0) -->
@@ -2676,7 +2797,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v7.2.1. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v7.4.0. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -2843,5 +2964,6 @@
   <script src="app.js"></script>
   <script src="quartier3d.js"></script>
   <script src="quartier_life.js"></script>
+  <script src="gamification.js"></script>
 </body>
 </html>
