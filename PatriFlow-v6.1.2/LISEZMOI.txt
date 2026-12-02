@@ -1,0 +1,253 @@
+PatriFlow v6.1.2 — Guide d'utilisation & Sauvegarde Disque Directe
+================================================================
+
+1. Décompressez "PatriFlow-v6.1.2" dans votre dossier Finance.
+2. Ouvrez "index.html" dans Google Chrome ou Microsoft Edge.
+
+3. ACTIVER L'ÉCRITURE DIRECTE SUR VOTRE DISQUE (1 fichier JSON par utilisateur) :
+   - Cliquez sur le bouton vert "Lier le dossier data/" en bas à gauche.
+   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v6.1.2".
+   - Autorisez la modification des fichiers lorsque le navigateur vous le demande.
+   - Dès cet instant :
+       * Chaque profil utilisateur possède son propre fichier (ex: data-<id10>.json).
+       * Toutes vos modifications sont automatiquement écrites en direct sur le disque.
+       * Chaque nouvel utilisateur créé génère automatiquement son propre fichier JSON.
+       * Les fichiers JSON déjà présents dans "data/" sont chargés automatiquement.
+
+4. PROFIL INITIAL PRÉ-CONFIGURÉ :
+   - Utilisateur : Votre profil personnel
+   - Mot de passe : défini lors de la création (double vérification)
+   - Fichier : data/data-<id10>.json
+
+5. NOUVEAUTÉ V4.5 — ONGLET SIMULATEURS :
+   - Simulateur d'intérêts composés (façon Finary) : capital initial (ou import en 1 clic
+     de votre patrimoine), versements périodiques, préréglages de rendement, graphique
+     empilé Capital / Versements / Intérêts et tableau annuel détaillé.
+   - Simulateur de crédit : montant, durée, taux nominal, assurance, mensualité détaillée,
+     coût total du crédit, graphique de répartition et tableau d'amortissement annuel.
+
+6. NOUVEAUTÉ V5 — ONGLET IMMOBILIER & VUE PATRIMOINE BRUT / NET :
+   - Nouvel onglet "Immobilier" : gestion multi-biens, quote-part (50% / 100%),
+     suivi des locataires/loyers, charges, frais d'acquisition, rentabilité brute/nette,
+     cash-flow mensuel et suivi automatique du capital restant dû.
+   - Vue d'ensemble : interrupteurs "Patrimoine Brut / Net" et "Avec Immo / Sans Immo".
+
+7. NOUVEAUTÉ V5.1 — BUDGET MENSUEL ERGONOMIQUE & 3D :
+   - Catégorie native "Épargne" (3e type d'opération) : le Taux d'épargne mensuel
+     est désormais calculé directement sur votre épargne réelle (Épargne / Revenus).
+   - Solde de début de mois modifiable en 1 clic + calcul du "Solde compte courant attendu"
+     (Solde début + Revenus - Dépenses - Épargne).
+   - Diagramme circulaire "Suivi & Plafonds" passé en Donut 3D design (façon Allocation 3D).
+   - Filtres rapides (Tous / Revenus / Dépenses / Épargne) et recherche dans le journal.
+
+8. NOUVEAUTÉS V5.2 — IDENTITÉ VISUELLE, SON & PILOTAGE AVANCÉ :
+   - Nouveau logo vectoriel "Option C — Flux & Équilibre" (sidebar + favicon).
+   - Micro-interactions sonores douces (Web Audio API 100% locale) au changement d'onglet,
+     ajout de revenu, dépense et épargne + bouton Son ON/OFF en haut à droite.
+   - Catégorie Épargne intégrée dans "Suivi & Plafonds" (Donut 3D + barre d'objectif positif).
+   - Vue Annuelle du Budget (bilan 12 mois) + Import CSV bancaire dans le journal.
+   - Objectifs patrimoniaux (Milestones) & Compteur de revenus passifs sur la Vue d'ensemble.
+   - Export "Dossier Bancaire (PDF)" imprimable en 1 clic.
+
+9. NOUVEAUTÉS V5.3 — ERGONOMIE & FLUIDITÉ AU QUOTIDIEN :
+   - Date par défaut intelligente : date du jour si mois en cours, 1er du mois sinon.
+   - Accordéon Patrimoine : toutes les enveloppes repliées par défaut en vue "Toutes les enveloppes",
+     et automatiquement dépliées lorsqu'on filtre une enveloppe précise.
+   - Saisie rapide : focus automatique sur le montant, bouton "Enregistrer + autre",
+     fermeture des modales via Échap ou clic extérieur.
+   - Pilotage du mois : mois courant automatique à l'ouverture, flèches ‹ / › autour du mois,
+     report automatique du solde de début de mois depuis le mois précédent.
+   - Sécurité & confort : catégorie native "Épargne" protégée ("Objectif €"),
+     modification + confirmation avant suppression des objectifs patrimoniaux,
+     boutons "Effacer (×)" dans les barres de recherche.
+
+10. NOUVEAUTÉS V6.0 — VISITE GUIDÉE AUTO-PILOTÉE (MODE DÉMO INTERACTIF) :
+   - Déclenchable à tout moment via le bouton "Visite guidée" en haut à droite,
+     depuis la barre latérale ou dès l'écran d'accueil pour un nouvel utilisateur.
+   - Parcourt automatiquement les 6 écrans clés (Vue d'ensemble Brut/Net, Patrimoine,
+     Immobilier, Budget 3D, Analyses 3D, Simulateurs, Thème sombre & Confidentialité)
+     sans jamais altérer les données personnelles du profil actif.
+   - Lecteur HUD flottant avec barre de progression, Pause/Reprendre, Précédent/Suivant
+     et création directe d'un profil personnel à la fin de la démonstration.
+
+11. NOUVEAUTÉS V6.1 — PWA & APPLICATION MOBILE RESPONSIVE :
+   - Manifest PWA (manifest.json), icônes haute définition (192x192, 512x512, Apple Touch)
+     et Service Worker (sw.js) pour fonctionner hors-ligne comme une vraie app native.
+   - Barre de navigation inférieure fixe sur smartphone (façon Finary / Bankin')
+     + adaptation tactile (safe-area iPhone, menus compacts, toasts et HUD décalés).
+   - Bouton "Installer l'app" intégré (installation 1 clic sur Android/PC + guide iPhone).
+
+12. COMMENT PARTAGER & INSTALLER PATRIFLOW SUR TÉLÉPHONE (GRATUIT EN 2 MIN) :
+   - Déposez simplement le dossier "PatriFlow-v6.1.2" sur Netlify Drop (https://app.netlify.com/drop)
+     ou sur GitHub Pages / Cloudflare Pages.
+   - Les données de chaque utilisateur restent 100 % stockées sur SON appareil (zéro serveur).
+   - Sur Android / Chrome / Edge : cliquez sur "Installer l'app" dans PatriFlow.
+   - Sur iPhone (Safari) : ouvrez le lien -> icône Partager -> "Sur l'écran d'accueil".
+
+13. VERSION VIERGE (SANS DONNÉES PERSONNELLES) :
+   - Aucune donnée personnelle ni mot de passe pré-rempli n'est embarqué.
+   - Au premier lancement, l'assistant de démarrage s'ouvre automatiquement :
+     * "Partir de zéro" : crée un profil vierge et personnalisé en 3 étapes.
+     * "Importer un JSON" : charge une sauvegarde existante.
+     * "Visite guidée (Démo)" : lance la démo auto-pilotée sur des données fictives
+       sans rien enregistrer de permanent.
+
+14. NOUVEAUTÉS V6.2 — IDENTIFIANT ALPHANUMÉRIQUE 10 CARACTÈRES & ÉDITION PROFIL :
+   - Chaque profil est identifié par un ID aléatoire de 10 caractères (chiffres & lettres,
+     ex: a8k3m9p2x7) : les fichiers JSON portent le nom data-<id10>.json et ne changent
+     plus si vous modifiez votre nom ou prénom.
+   - Édition complète du profil à tout moment : prénom, nom, âge, et mot de passe
+     (avec double saisie de confirmation lors du premier renseignement et possibilité de
+     le modifier ou le retirer ensuite).
+   - Migration automatique des anciens profils sans ID 10 caractères vers un ID unique.
+
+15. NOUVEAUTÉS V6.0.3 — EXPORT CSV, ALERTES DE SEUILS & MODE HORS-LIGNE :
+   - Nouvelle convention de versionnement : 6.0.X pour les évolutions incrémentales.
+   - Export CSV du Budget en 1 clic (format UTF-8 compatible Excel / Numbers / Google Sheets)
+     en complément de l'import CSV et de l'export/import JSON complet.
+   - Alertes intelligentes de seuils : bannière d'alerte automatique dans le Budget dès qu'un
+     plafond atteint 80 % (vigilance) ou 100 % (dépassé), et notification de célébration
+     lorsqu'un objectif patrimonial atteint 100 %.
+   - Mode Hors-ligne renforcé : Service Worker v6.0.3 avec mise en cache des bibliothèques
+     et badge « Hors-ligne » automatique dans l'en-tête si la connexion est coupée.
+
+16. NOUVEAUTÉS V6.0.4 — THÈME « JUNGLE LUMINEUSE » :
+   - Ajout d'un 3e thème visuel fun et coloré : « Jungle Lumineuse » (fond végétal frais
+     avec filigrane de feuilles tropicales, cartes blanches bordées d'émeraude, accents
+     mangue & corail, carte patrimoine émeraude-soleil).
+   - Cycle rapide Clair → Sombre → Jungle depuis le bouton Thème de l'en-tête et choix
+     direct dès la création d'un nouveau profil.
+   - Adaptation automatique des graphiques (ECharts & Highcharts 3D) aux couleurs du thème.
+
+17. NOUVEAUTÉS V6.0.5 — QUATUOR DE THÈMES (OBSCUR PAR DÉFAUT, LAGOON & OCÉAN, JUNGLE, ARCADE 80S) :
+   - Thème 1 par défaut : Obscur (mode sombre élégant).
+   - Thème 2 : Lagoon & Océan (remplace le thème clair, ambiance turquoise, vagues & corail).
+   - Thème 3 : Jungle (vert tropical renforcé avec feuillage plus dense).
+   - Thème 4 : Arcade 80s (ambiance synthwave violet/néon magenta, cyan & orange fluo).
+   - Cycle rapide sur les 4 thèmes depuis l'en-tête et sélection dès la création de profil.
+
+18. NOUVEAUTÉS V6.0.6 — THÈME « FÊTE FORAINE » AVEC FEUX D'ARTIFICE & LAGOON BLEU/MER RENFORCÉ :
+   - Remplacement d'Arcade 80s par le thème « Fête Foraine » (néons rose barbe à papa,
+     jaune guirlande, cyan électrique, étoiles & confettis).
+   - Effets visuels feu d'artifice déclenchés automatiquement lorsque vous remplissez ou
+     validez des informations en mode Fête Foraine.
+   - Thème « Lagoon & Océan » renforcé sur les nuances bleu océanique, turquoise et vagues.
+
+19. NOUVEAUTÉS V6.0.7 — MODE SIMPLIFIÉ / EXPERT, DÉMO POSÉE + SAISIE & BARRE MOBILE :
+   - Interrupteur Simplifié / Expert dans l'en-tête (mode Simplifié activé par défaut pour
+     alléger l'interface des nouveaux arrivants ; mode Expert pour révéler tous les outils).
+   - Barre de navigation mobile rehaussée et décalée vers la gauche pour éviter d'être
+     recouverte par le badge « Powered by Netlify » en bas à droite.
+   - Visite guidée allongée (~8 s par étape) avec démonstration concrète de saisie de
+     valeurs (ouverture de modale, remplissage progressif d'un montant, catégorie et note,
+     et calcul en direct).
+
+20. NOUVEAUTÉS V6.0.8 — BOUTON SIMPLIFIÉ/EXPERT CORRIGÉ, DÉFILEMENT DÉMO & BARRE MOBILE :
+   - Correction de la classe CSS sur le bouton Simplifié / Expert (clic fiable et bascule
+     visible immédiate entre Simplifié et Expert).
+   - Visite guidée : défilement automatique plus bas sur le contenu de chaque écran pour
+     éviter de rester bloqué sur l'en-tête.
+   - Barre mobile : meilleure répartition des 6 onglets dans l'espace disponible à gauche
+     du badge Netlify.
+
+21. NOUVEAUTÉS V6.0.9 — VRAI MODE « ULTRA SIMPLIFIÉ » & CORRECTION EXPERT :
+   - Écran d'accueil dédié au mode Simplifié : Patrimoine total, résumé du mois
+     (Revenus, Dépenses, Solde attendu, taux d'épargne), 2 gros boutons d'ajout rapide
+     (+ Opération / + Actif), 5 dernières opérations et enveloppes en un coup d'œil.
+   - Navigation allégée à 3 onglets essentiels (Accueil, Actifs, Budget) en mode Simplifié ;
+     bascule immédiate vers les 6 onglets complets (Immobilier, Analyses 3D, Simulateurs)
+     et tous les outils avancés (CSV, PDF, Plafonds, Cours temps réel) en mode Expert.
+   - Correction complète de l'initialisation du mode Simplifié/Expert au chargement et
+     suppression des anciens doublons d'attributs class HTML.
+
+22. NOUVEAUTÉS V6.0.10 — PRU, TAGS INVESTISSEMENT/PASSIF/BUDGET & OBJECTIFS AVANCÉS :
+   - Saisie des actifs : choix entre Montant total investi ou Prix moyen d'acquisition (PRU)
+     avec calcul automatique selon la quantité.
+   - Qualification des enveloppes : tag Investissement vs Précaution/Liquidités (modifiable
+     en 1 clic) pour un calcul juste du Capital Investi et de la performance sans dilution.
+   - Qualification des opérations Budget : tag Revenu passif (par catégorie et par opération),
+     tag Dépense (Fixe / Variable / Exceptionnelle) et option Neutre / Transfert interne.
+   - Objectifs Patrimoniaux v2 : multi-sélection libre d'enveloppes, mesure Valeur vs Capital
+     investi, objectifs Revenus passifs (€/mois ou % de couverture), Matelas de sécurité en
+     mois de dépenses moyennes, et date cible avec estimation de l'effort mensuel.
+   - Enregistrement automatique de l'historique patrimonial à chaque modification
+     (1 point propre par jour, sans doublon — suppression du bouton « Figer l'historique »).
+
+23. NOUVEAUTÉS V6.0.11 — COURS AUTO PAR ISIN, ÉDITION ENVELOPPES, MODÈLE HYBRIDE & BOUTON ACTU :
+   - Résolution automatique des cours boursiers via le code ISIN (ou ticker brut Trade Republic) :
+     PatriFlow interroge Yahoo Finance Search, privilégie les places européennes en EUR (.PA, .DE...)
+     et mémorise automatiquement le bon ticker sur votre actif.
+   - Enveloppes modifiables & supprimables (avec confirmation) : renommage, couleur, suivi des prix
+     et nature par défaut (Investissement vs Précaution).
+   - Modèle hybride Précaution / Investissement : règle par défaut sur l'enveloppe, avec possibilité
+     de forcer la nature au niveau de chaque actif (idéal pour les assurances-vie ou CTO mixtes).
+   - Bouton « Actualiser les cours » accessible en mode Simplifié ET Expert, et mis en avant
+     directement sur la carte Patrimoine de l'écran d'accueil.
+
+24. NOUVEAUTÉS V6.1.2 — BUDGET PRÉVISIONNEL, COMPTE COURANT SYNCHRONISÉ & EXPÉRIENCE PRO :
+   - Budget mensuel orienté gestion prévisionnelle (façon Bankin') :
+       * Cartouches "Total Revenus attendus", "Total Dépenses attendues",
+         "Solde compte courant prévisionnel en fin de mois" et "Taux d'épargne attendu"
+         avec affichage en grand du prévisionnel et en discret du réalisé en cours.
+       * Attendus mensuels par catégorie pour Revenus, Dépenses et Épargne, modifiables
+         directement dans les tableaux et dans la popin "Catégories & Plafonds".
+       * Réorganisation des catégories par glisser-déposer (souris PC & tactile mobile)
+         et renommage direct (double-clic PC / appui long mobile) avec propagation automatique.
+       * Mode Expert : mini-calculatrice de sous-charges + "Marge supplémentaire" par catégorie.
+       * Switch ergonomique [ En cours | Attendues ] au-dessus du Donut 3D des dépenses.
+       * Étiquettes précises : "Pile" à 100 % exact et "Dépassé" au dépassement strict (> 100 %).
+       * Popin "Dupliquer mois préc." à 3 choix : attendus seuls (prioritaire),
+         attendus + revenus & charges fixes, ou attendus + toutes les opérations.
+   - Cohérence globale : Revenus passifs, Objectifs patrimoniaux et Mode Simplifié alignés
+     sur le prévisionnel du mois en cours.
+   - Patrimoine détaillé & Vue d'ensemble :
+       * Pastille verte (cours mis à jour) ou rouge (cours introuvable) sur les actifs interrogés.
+       * Enveloppe native "Compte courant" avec liaison temps réel optionnelle au Budget mensuel.
+       * Sélecteur "Avec / Sans compte courant" (Sans par défaut, réservé au Mode Expert).
+   - Thèmes & Effets : menu déroulant de sélection directe des 4 thèmes, effets calibrés
+     (plus riches en Fête Foraine sur les actions majeures, discrets sur les actions mineures,
+     et micro-effets élégants sur Obscur, Lagoon et Jungle).
+
+25. NOUVEAUTÉS V6.1.2 — ÉCHELLE TEMPORELLE, COMPTES, RENDEMENT VISÉ & BIENVENUE :
+   - Évolution du patrimoine (Vue d'ensemble) : axe X passé à l'échelle temporelle réelle
+     (distance proportionnelle au nombre de jours écoulés) + sélecteur de zoom rapide
+     (1M, 3M, 6M, 1A, Tout).
+   - Ordre par défaut des enveloppes (Patrimoine) : Compte courant en 1er, Livrets Épargne
+     en 2e, puis les enveloppes d'investissement.
+   - Bouton & modale contextuelle « Ajouter un compte ou un actif » :
+       * Enveloppe d'investissement : Nom de l'actif, Ticker, ISIN/CoinGecko, Quantité, PRU/Investi.
+       * Enveloppe Précaution / Liquidités : Nom du compte, Montant / Solde (€) et Taux annuel
+         d'intérêts attendus (%) (champs boursiers masqués).
+   - Tableau allégé à 3 colonnes de données sur les enveloppes Précaution / Liquidités
+     (Nom du compte, Taux annuel attendu, Solde actuel & poids %) + calcul automatique des
+     intérêts annuels attendus (+ XXX €/an attendus), avec option d'inclusion dans les Revenus Passifs.
+   - Espérance de rendement annuel par enveloppe & Rendement annuel visé du patrimoine
+     (global & poche Investissements) affiché dans Vue d'ensemble et Patrimoine, et connectable
+     en 1 clic à la Projection Patrimoniale (Analyses & 3D) et au Simulateur d'intérêts composés.
+   - Passerelle Compte courant -> Budget mensuel : bouton « Reprendre Compte courant »
+     à côté de Solde début de mois.
+   - Nouveau datepicker élégant « Date cible » dans Objectifs Patrimoniaux (raccourcis
+     + 6 mois à + 10 ans, sélecteurs directs Mois/Année sur 30 ans et mini-calendrier).
+   - Pop-in de bienvenue quotidienne (1re ouverture du jour) avec rotation aléatoire
+     sans remise de 20 phrases encourageantes et accès direct à l'actualisation des cours.
+
+26. NOUVEAUTÉS V6.1.2 — LISIBILITÉ 4 THÈMES, IMMOBILIER PRO & BUDGET INTERACTIF :
+   - Ergonomie & lisibilité : tous les groupes d'interrupteurs (Brut/Net, Avec/Sans Immo,
+     Avec/Sans Cpt. courant, filtres Budget/Immobilier) bénéficient désormais d'un contraste
+     élevé sur les 4 thèmes (Obscur, Lagoon & Océan, Jungle et Fête Foraine).
+   - Onglet Immobilier :
+       * Périodicité choisissable (/mois, /trim., /an) sur les 4 postes de charges avec
+         équivalent mensuel affiché en direct.
+       * Calculatrice dédiée aux Charges annexes (chaque sous-poste avec sa propre périodicité).
+       * Co-propriété & Apport asymétrique : case « Bien détenu en co-propriété », saisie de
+         « Mon apport personnel » et « Apport global total » avec calcul automatique de l'apport
+         du co-propriétaire et recalcul exact de la part de crédit de chacun (rattrapage par le prêt).
+       * Nouveau sélecteur élégant « Début d'amortissement » (Mois/Année, raccourcis 1 clic, grille 12 mois).
+       * Graphiques modernisés : aires translucides + repère Aujourd'hui & croisement sur l'amortissement,
+         et Colonnes 3D Highcharts sur la Décomposition mensuelle (Loyers vs Charges).
+   - Onglet Budget mensuel :
+       * Colonne gauche rééquilibrée : grande jauge « Taux d'épargne attendu » plus élégante
+         + carte « Équilibre du mois » (Fixes / Variables / Épargne / Reste disponible) qui
+         s'affiche automatiquement lorsqu'il y a un déséquilibre de hauteur avec les dépenses.
+       * Journal des opérations : étiquettes colorées cliquables sur TYPE et CATÉGORIE pour
+         filtrer le tableau en 1 clic, avec barre de filtres actifs et sous-total dynamique.
