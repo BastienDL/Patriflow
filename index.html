@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PatriFlow — Redirection</title>
+  <script>
+    (function () {
+      const ua = navigator.userAgent || "";
+      const isMobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+      const isIpadOS = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+      const isTouchSmallScreen = window.innerWidth <= 900 && window.matchMedia("(pointer: coarse)").matches;
+
+      const target = (isMobileUA || isIpadOS || isTouchSmallScreen) ? "./mobile/" : "./pc/";
+      window.location.replace(target + window.location.search + window.location.hash);
+    })();
+  </script>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 24px;
+      text-align: center;
+    }
+    .card {
+      max-width: 360px;
+      width: 100%;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px 24px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+    }
+    p {
+      margin: 0 0 20px;
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+    a {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #fff;
+      background: #2563eb;
+    }
+    a.mobile {
+      background: #10b981;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>PatriFlow</h1>
+    <p>Redirection en cours… Choisissez votre version si la page ne s'ouvre pas automatiquement :</p>
+    <div class="actions">
+      <a href="./pc/">Version PC</a>
+      <a class="mobile" href="./mobile/">Version Mobile</a>
+    </div>
+  </div>
+</body>
+</html>
