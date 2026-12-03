@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.5.0 — Analyses Ludiques 3D (Cockpit Interactif)
+ * PatriFlow v7.5.1 — Analyses Ludiques 3D (Cockpit Interactif)
  * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + IntersectionObserver
  *   1. L'Arbre de l'Épargne 3D (Cerisier rose auto en floraison + paliers cliquables)
  *   2. Le Système Solaire du Patrimoine 3D (Planètes & Soleil cliquables + fiche actif)
@@ -206,13 +206,19 @@
       v.lastX = e.clientX;
     });
 
+    window.addEventListener('pointercancel', () => {
+      const v = a3d.views[key];
+      if (v) v.dragging = false;
+      cv.style.cursor = 'grab';
+    });
+
     window.addEventListener('pointerup', e => {
       const v = a3d.views[key];
       if (!v || !v.dragging) return;
       v.dragging = false;
       cv.style.cursor = 'grab';
       const dist = Math.hypot(e.clientX - (v.startX || 0), e.clientY - (v.startY || 0));
-      if (dist < 8 && typeof v.onPick === 'function' && a3d.raycaster && a3d.pointerVec) {
+      if (dist < 18 && typeof v.onPick === 'function' && a3d.raycaster && a3d.pointerVec) {
         const rect = cv.getBoundingClientRect();
         if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
           a3d.pointerVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1439,7 +1445,7 @@
   }
 
   // ==========================================================================
-  // 8. API PUBLIQUE V7.5.0
+  // 8. API PUBLIQUE V7.5.1
   // ==========================================================================
 
   window.setAnalysesViewMode = function (mode, shouldRender = true) {

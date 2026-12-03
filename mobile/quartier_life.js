@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.5.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v7.5.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -2227,19 +2227,20 @@
       }
     }
 
-    // 5. Mini-défis d'adresse (Pétanque / Basket)
+    // 5. Mini-défis sportifs d'adresse (Tennis / Football / Pétanque / Basket)
+    const sportPrompts = {
+      tennis: '🎾 Défi Service Ace (+1 500 P€)',
+      football: '⚽ Défi Penalty (+1 500 P€)',
+      petanque: '⚪ Défi Pétanque (+1 500 P€)',
+      basket: '🏀 Défi Lancer-Franc (+1 500 P€)'
+    };
     (q.placements || []).forEach(p => {
-      if (p.itemId !== 'petanque' && p.itemId !== 'basket') return;
+      if (!sportPrompts[p.itemId]) return;
       const grp = groups[p.id];
       if (!grp) return;
       const d = Math.hypot(grp.position.x - px, grp.position.z - pz);
-      if (d <= 5.5 && (!best || d < best.dist)) {
-        best = {
-          type: 'skill',
-          id: p.itemId,
-          label: p.itemId === 'petanque' ? '⚪ Défi Pétanque (+1 500 P€)' : '🏀 Défi Lancer-Franc (+1 500 P€)',
-          dist: d
-        };
+      if (d <= 6.2 && (!best || d < best.dist)) {
+        best = { type: 'skill', id: p.itemId, label: sportPrompts[p.itemId], dist: d };
       }
     });
 
@@ -2994,7 +2995,7 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V7.5.0
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V7.5.1
   // ==========================================================================
 
   function petCompanion(petId) {
@@ -3103,31 +3104,70 @@
     }
   }
 
+  const SKILL_CONFIGS = {
+    tennis: {
+      title: '🎾 Défi Tennis · Service Ace',
+      hint: 'Frappez quand le curseur passe dans la zone verte pour claquer un Ace !',
+      btn: '🎾 Servir !',
+      winTitle: '🎾 Jeu, set et Ace !',
+      history: '🎾 Ace parfait (Tennis)',
+      miss: '🎾 Balle dans le filet ! Retentez votre service !',
+      speed: 2.5
+    },
+    football: {
+      title: '⚽ Défi Football · Penalty',
+      hint: 'Tirez dans la zone verte pour loger le ballon en pleine lucarne !',
+      btn: '⚽ Tirer le penalty !',
+      winTitle: '⚽ BUUUT ! En pleine lucarne !',
+      history: '⚽ Penalty en lucarne (Football)',
+      miss: '⚽ Arrêt du gardien ! Retentez votre frappe !',
+      speed: 2.5
+    },
+    petanque: {
+      title: '⚪ Défi Pétanque · Carreau',
+      hint: 'Arrêtez le curseur dans la zone verte pour coller au cochonnet !',
+      btn: '⚪ Lancer la boule !',
+      winTitle: '⚪ Carreau parfait !',
+      history: '⚪ Carreau parfait (Pétanque)',
+      miss: '⚪ Un peu trop loin du cochonnet ! Réessayez !',
+      speed: 2.3
+    },
+    basket: {
+      title: '🏀 Défi Basket · Lancer-Franc',
+      hint: 'Tirez au moment où le curseur passe dans la zone verte !',
+      btn: '🏀 Tirer !',
+      winTitle: '🏀 Swish ! Panier réussi !',
+      history: '🏀 Panier parfait (Basket)',
+      miss: '🏀 Rebond sur l’arceau ! Retentez votre chance !',
+      speed: 2.4
+    }
+  };
+
   function openSkillChallenge(kind) {
     closeSkillChallenge();
-    const isPet = kind === 'petanque';
+    const cfg = SKILL_CONFIGS[kind] || SKILL_CONFIGS.petanque;
     const overlay = document.getElementById('q-skill-challenge-overlay');
     if (!overlay) return;
     lifeRuntime.skillChallenge = { kind, pos: 0, dir: 1, raf: null, active: true };
     overlay.classList.remove('hidden');
     overlay.innerHTML = `
       <div class="flex items-center justify-between">
-        <span class="text-xs font-extrabold text-amber-300">${isPet ? '⚪ Défi Pétanque' : '🏀 Défi Lancer-Franc'}</span>
+        <span class="text-xs font-extrabold text-amber-300">${cfg.title}</span>
         <button type="button" onclick="window.quartierCloseSkillChallenge()" class="text-slate-400 hover:text-white font-bold text-xs">✕</button>
       </div>
-      <p class="text-[11px] text-slate-300">${isPet ? 'Arrêtez le curseur dans la zone verte près du cochonnet !' : 'Tirez au moment où le curseur passe dans l’arceau vert !'}</p>
+      <p class="text-[11px] text-slate-300">${cfg.hint}</p>
       <div class="relative h-5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
-        <div class="absolute top-0 bottom-0 left-[41%] w-[18%] bg-emerald-500/70"></div>
+        <div class="absolute top-0 bottom-0 left-[40%] w-[20%] bg-emerald-500/75"></div>
         <div id="q-skill-cursor" class="absolute top-0 bottom-0 w-2 rounded-full bg-amber-300 shadow-lg" style="left:0%"></div>
       </div>
       <button type="button" onclick="window.quartierShootSkillChallenge()" class="w-full py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md hover:opacity-95 transition">
-        ${isPet ? '⚪ Lancer la boule !' : '🏀 Tirer !'}
+        ${cfg.btn}
       </button>
     `;
     const tick = () => {
       const sc = lifeRuntime.skillChallenge;
       if (!sc || !sc.active) return;
-      sc.pos += sc.dir * 2.4;
+      sc.pos += sc.dir * cfg.speed;
       if (sc.pos >= 96) { sc.pos = 96; sc.dir = -1; }
       if (sc.pos <= 0) { sc.pos = 0; sc.dir = 1; }
       const curEl = document.getElementById('q-skill-cursor');
@@ -3142,22 +3182,22 @@
     if (!sc || !sc.active) return;
     sc.active = false;
     if (sc.raf) cancelAnimationFrame(sc.raf);
-    const hit = sc.pos >= 39 && sc.pos <= 59;
-    const isPet = sc.kind === 'petanque';
+    const cfg = SKILL_CONFIGS[sc.kind] || SKILL_CONFIGS.petanque;
+    const hit = sc.pos >= 38 && sc.pos <= 60;
     const B = getBridge();
     if (hit) {
       const todayKey = `skill_${sc.kind}_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`;
       const awarded = B && typeof B.addChallengeRewardPE === 'function'
-        ? B.addChallengeRewardPE(1500, isPet ? '⚪ Carreau parfait (Pétanque)' : '🏀 Panier parfait (Basket)', todayKey)
+        ? B.addChallengeRewardPE(1500, cfg.history, todayKey)
         : false;
       launch3DFireworks(lifeRuntime.playerPos.x, lifeRuntime.playerPos.y + 1, lifeRuntime.playerPos.z, 1);
       if (typeof playFX === 'function') playFX('success');
       if (typeof showToast === 'function') {
-        showToast(`${isPet ? '⚪ Carreau parfait !' : '🏀 Swish ! Panier réussi !'} ${awarded ? '+1 500 P€ !' : '(Défi du jour déjà validé)'}`, 'success');
+        showToast(`${cfg.winTitle} ${awarded ? '+1 500 P€ !' : '(Défi du jour déjà validé)'}`, 'success');
       }
     } else {
       if (typeof playFX === 'function') playFX('tab');
-      if (typeof showToast === 'function') showToast(isPet ? '⚪ Un peu trop loin du cochonnet ! Réessayez !' : '🏀 Rebond sur l’arceau ! Retentez votre chance !', 'info');
+      if (typeof showToast === 'function') showToast(cfg.miss, 'info');
     }
     closeSkillChallenge();
   }
@@ -3313,6 +3353,20 @@
   };
   window.quartierStartRoadChallenge = startRoadChallenge;
   window.quartierStopRoadChallenge = () => stopRoadChallenge(false);
+  window.quartierPlaySportChallenge = function (kind, placementId) {
+    const B = getBridge();
+    if (B && placementId) {
+      const grp = B.getPlacementGroups()[placementId];
+      if (grp) {
+        lifeRuntime.playerPos.x = grp.position.x;
+        lifeRuntime.playerPos.z = grp.position.z + 3.2;
+        lifeRuntime.playerPos.y = getTerrainHeightAt(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
+      }
+      B.getQState().drawerOpen = false;
+    }
+    if (lifeRuntime.mode !== 'walk') setQuartierMode('walk');
+    openSkillChallenge(kind);
+  };
   window.quartierShootSkillChallenge = shootSkillChallenge;
   window.quartierCloseSkillChallenge = closeSkillChallenge;
 })();

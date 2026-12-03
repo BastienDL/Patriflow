@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.5.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v7.5.1 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -3918,6 +3918,8 @@
         const paid = Number(occ.paidPrice || (it ? it.price : 0));
         const refund = Math.round(paid * RESALE_RATIO);
         const isVeh = it && (it.category === 'voiture' || it.category === 'mer_air' || occ.itemId === 'grande_roue' || occ.itemId === 'montagne_russe');
+        const sportMap = { tennis: '🎾 Jouer au Tennis', football: '⚽ Tirer un Penalty', petanque: '⚪ Jouer à la Pétanque', basket: '🏀 Lancer-Franc' };
+        const sportLbl = sportMap[occ.itemId] || '';
         const isBuilding = it && it.category === 'logement';
         const hasSecondary = isBuilding || ['bateau_moteur', 'voilier', 'yacht', 'helicoptere'].includes(occ.itemId);
         const priLabel = isBuilding ? 'Façade' : (it && it.category === 'mer_air' ? 'Coque' : 'Couleur');
@@ -3944,6 +3946,7 @@
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 ${isVeh ? `<button type="button" onclick="window.quartierDrivePlacement('${occ.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold">${driveLbl}</button>` : ''}
+                ${sportLbl ? `<button type="button" onclick="window.quartierPlaySportChallenge('${occ.itemId}', '${occ.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold">${sportLbl}</button>` : ''}
                 <button type="button" onclick="window.quartierRotatePlacement('${occ.id}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">↻ Pivoter</button>
                 <button type="button" onclick="window.quartierStartMove('${occ.id}')" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">↔ Déplacer</button>
                 <button type="button" onclick="window.quartierSellPlacement('${occ.id}')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Vendre (+${formatPE(refund)})</button>
@@ -4174,6 +4177,7 @@
           </div>
           <div class="flex flex-wrap items-center justify-end gap-1.5">
             ${(it && (it.category === 'voiture' || it.category === 'mer_air' || p.itemId === 'grande_roue' || p.itemId === 'montagne_russe')) ? `<button type="button" onclick="window.quartierDrivePlacement('${p.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white transition">${p.itemId === 'grande_roue' ? '🎡 Tour 360°' : (p.itemId === 'montagne_russe' ? '🎢 Embarquer' : (p.itemId === 'moto' ? '🏍️ Piloter' : (p.itemId === 'scooter' ? '🛵 Conduire' : (it.category === 'voiture' ? '🚗 Conduire' : (p.itemId === 'helicoptere' ? '🚁 Piloter' : (p.itemId === 'jet_prive' ? '✈️ Décoller' : '⛵ Naviguer'))))))}</button>` : ''}
+            ${(['tennis', 'football', 'petanque', 'basket'].includes(p.itemId)) ? `<button type="button" onclick="window.quartierPlaySportChallenge('${p.itemId}', '${p.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white transition">${p.itemId === 'tennis' ? '🎾 Jouer' : (p.itemId === 'football' ? '⚽ Penalty' : (p.itemId === 'petanque' ? '⚪ Pétanque' : '🏀 Basket'))}</button>` : ''}
             <button type="button" onclick="window.quartierToggleOwnedCustomize('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${isExp ? 'bg-indigo-600 text-white' : 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'}">🎨 Style</button>
             <button type="button" onclick="window.quartierRotatePlacement('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition">↻</button>
             <button type="button" onclick="window.quartierStartMove('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 transition">↔ Déplacer</button>
