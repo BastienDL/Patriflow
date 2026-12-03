@@ -1,9 +1,9 @@
 /* ============================================================================
- * PatriFlow v7.4.1 — Service Worker PWA (Cache hors-ligne & App Shell)
+ * PatriFlow v7.5.0 — Service Worker PWA (Cache hors-ligne & App Shell)
  * ============================================================================ */
 
-const CACHE_NAME = 'patriflow-shell-v7.4.1';
-const RUNTIME_CACHE = 'patriflow-cdn-v7.4.1';
+const CACHE_NAME = 'patriflow-shell-v7.5.0';
+const RUNTIME_CACHE = 'patriflow-cdn-v7.5.0';
 
 const APP_SHELL_ASSETS = [
   './',

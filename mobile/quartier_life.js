@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.4.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v7.5.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -476,6 +476,10 @@
     nearbyTarget: null,
     lastNearbyKey: '',
     fireworkParticles: [],
+    boatWakeRings: [],
+    walkToolsOpen: false,
+    roadChallenge: null,
+    skillChallenge: null,
     familySubTab: 'avatar',
     selectedNpcId: null
   };
@@ -1076,6 +1080,41 @@
     lifeRuntime.fireworkParticles.push(m);
   }
 
+  function spawnBoatWakeRing(x, z) {
+    const B = getBridge();
+    const scene = B ? B.getScene() : null;
+    if (!scene || lifeRuntime.boatWakeRings.length > 16) return;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(0.45, 0.055, 5, 14),
+      smoothMat(0xE0F2FE, { emissive: 0xBAE6FD, emissiveIntensity: 0.45, transparent: true, opacity: 0.72 })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.set(x, -0.44, z);
+    ring.userData.life = 1.0;
+    scene.add(ring);
+    lifeRuntime.boatWakeRings.push(ring);
+  }
+
+  function spawnPetHearts(x, y, z) {
+    const B = getBridge();
+    const scene = B ? B.getScene() : null;
+    if (!scene) return;
+    for (let i = 0; i < 6; i++) {
+      const h = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.16, 0),
+        smoothMat(0xEC4899, { emissive: 0xF43F5E, emissiveIntensity: 0.9, transparent: true, opacity: 0.95 })
+      );
+      h.position.set(x + (Math.random() - 0.5) * 0.6, y + 0.55 + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6);
+      h.userData.vx = (Math.random() - 0.5) * 0.6;
+      h.userData.vy = 2.0 + Math.random() * 0.9;
+      h.userData.vz = (Math.random() - 0.5) * 0.6;
+      h.userData.noGravity = true;
+      h.userData.life = 1.1;
+      scene.add(h);
+      lifeRuntime.fireworkParticles.push(h);
+    }
+  }
+
   function updateFireworkParticles(dt) {
     const B = getBridge();
     const scene = B ? B.getScene() : null;
@@ -1090,8 +1129,20 @@
         m.position.x += m.userData.vx * dt;
         m.position.y += m.userData.vy * dt;
         m.position.z += m.userData.vz * dt;
-        m.userData.vy -= 5.8 * dt;
-        m.scale.setScalar(Math.max(0.1, m.userData.life * 0.75));
+        if (!m.userData.noGravity) m.userData.vy -= 5.8 * dt;
+        m.scale.setScalar(Math.max(0.1, m.userData.life * 0.8));
+      }
+    }
+    for (let i = lifeRuntime.boatWakeRings.length - 1; i >= 0; i--) {
+      const r = lifeRuntime.boatWakeRings[i];
+      r.userData.life -= dt * 0.95;
+      if (r.userData.life <= 0) {
+        scene.remove(r);
+        lifeRuntime.boatWakeRings.splice(i, 1);
+      } else {
+        const s = 1 + (1 - r.userData.life) * 2.8;
+        r.scale.set(s, s, 1);
+        if (r.material) r.material.opacity = r.userData.life * 0.68;
       }
     }
   }
@@ -1626,7 +1677,14 @@
       altitude: grp.position.y
     };
 
-    if (lifeRuntime.playerGroup) lifeRuntime.playerGroup.visible = false;
+    const isTwoWheeler = pl.itemId === 'moto' || pl.itemId === 'scooter';
+    if (lifeRuntime.playerGroup) {
+      lifeRuntime.playerGroup.visible = isTwoWheeler;
+      if (isTwoWheeler) lifeRuntime.playerGroup.scale.setScalar(0.84);
+    }
+    if ((spec.kind === 'heli' || spec.kind === 'jet') && typeof B.setAerialExposure === 'function') {
+      B.setAerialExposure(0.66);
+    }
     lifeRuntime.playerPos.x = grp.position.x;
     lifeRuntime.playerPos.y = grp.position.y;
     lifeRuntime.playerPos.z = grp.position.z;
@@ -1636,8 +1694,12 @@
     updateVehicleEngineSound(spec.engineType, 0.15);
     if (typeof playFX === 'function') playFX('success');
     const it = B.getCatalogItem(pl.itemId);
+    const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    const ctrlHint = isTouch ? 'Utilisez le joystick tactile.' : 'Utilisez ZQSD / Flèches ou le joystick.';
     const msgMap = {
-      car: `Au volant : ${it ? it.name : pl.itemId} ! Utilisez ZQSD / Flèches ou le joystick.`,
+      car: isTwoWheeler
+        ? `En selle : ${it ? it.name : pl.itemId} ! ${ctrlHint}`
+        : `Au volant : ${it ? it.name : pl.itemId} ! ${ctrlHint}`,
       boat: `À la barre : ${it ? it.name : pl.itemId} ! Explorez toute la baie.`,
       heli: `Décollage en cours ! Survolez votre ville côtière en 3D.`,
       jet: `✈️ Décollage en Jet Privé ! Survolez toute la côte à haute altitude !`,
@@ -1679,8 +1741,11 @@
       lifeRuntime.playerPos.y = getTerrainHeightAt(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
     }
 
+    if (B && typeof B.setAerialExposure === 'function') B.setAerialExposure(1.0);
+    stopRoadChallenge(false);
     lifeRuntime.riding = null;
     if (lifeRuntime.playerGroup) {
+      lifeRuntime.playerGroup.scale.setScalar(1.0);
       lifeRuntime.playerGroup.position.set(lifeRuntime.playerPos.x, lifeRuntime.playerPos.y, lifeRuntime.playerPos.z);
       lifeRuntime.playerGroup.visible = (lifeRuntime.mode === 'walk');
     }
@@ -1976,6 +2041,14 @@
       exitVehicle();
     }
     lifeRuntime.mode = valid;
+    lifeRuntime.walkToolsOpen = false;
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('q-walk-active', valid === 'walk');
+    }
+    if (valid !== 'walk') {
+      stopRoadChallenge(false);
+      closeSkillChallenge();
+    }
 
     const pads = B.getSlotMeshes();
     Object.values(pads).forEach(pad => {
@@ -2154,6 +2227,45 @@
       }
     }
 
+    // 5. Mini-défis d'adresse (Pétanque / Basket)
+    (q.placements || []).forEach(p => {
+      if (p.itemId !== 'petanque' && p.itemId !== 'basket') return;
+      const grp = groups[p.id];
+      if (!grp) return;
+      const d = Math.hypot(grp.position.x - px, grp.position.z - pz);
+      if (d <= 5.5 && (!best || d < best.dist)) {
+        best = {
+          type: 'skill',
+          id: p.itemId,
+          label: p.itemId === 'petanque' ? '⚪ Défi Pétanque (+1 500 P€)' : '🏀 Défi Lancer-Franc (+1 500 P€)',
+          dist: d
+        };
+      }
+    });
+
+    // 6. Caresser son chien ou son chat
+    lifeRuntime.petEntities.forEach(pe => {
+      const d = Math.hypot(pe.pos.x - px, pe.pos.z - pz);
+      if (d <= 3.0 && (!best || d < best.dist)) {
+        best = {
+          type: 'pet',
+          id: pe.id,
+          label: pe.isCat ? '🐱 Caresser le chat' : '🐶 Caresser le chien',
+          dist: d
+        };
+      }
+    });
+
+    // 7. Lire la plaque d'un Trophée à proximité
+    if (B && typeof B.getTrophiesStatus === 'function') {
+      B.getTrophiesStatus().forEach(tr => {
+        const d = Math.hypot(tr.x - px, tr.z - pz);
+        if (d <= 5.2 && (!best || d < best.dist)) {
+          best = { type: 'trophy', id: tr.id, label: `🏆 Lire : ${tr.name}`, dist: d };
+        }
+      });
+    }
+
     lifeRuntime.nearbyTarget = best;
     const key = best ? `${best.type}:${best.id}:${best.label}` : '';
     if (key !== lifeRuntime.lastNearbyKey) {
@@ -2173,7 +2285,25 @@
       if (typeof window.quartierClaimDailyTreasure === 'function') window.quartierClaimDailyTreasure();
     } else if (tgt.type === 'vehicle') {
       enterVehicle(tgt.id);
+    } else if (tgt.type === 'skill') {
+      openSkillChallenge(tgt.id);
+    } else if (tgt.type === 'pet') {
+      petCompanion(tgt.id);
+    } else if (tgt.type === 'trophy') {
+      const B = getBridge();
+      const tr = B && typeof B.getTrophiesStatus === 'function' ? B.getTrophiesStatus().find(t => t.id === tgt.id) : null;
+      if (tr && typeof showToast === 'function') {
+        showToast(`🏆 ${tr.name} (${tr.levelName}) — ${tr.envelopeLabel} : ${tr.tierLabel}`, 'info');
+      }
+      if (typeof playFX === 'function') playFX('tab');
     } else if (tgt.type === 'npc' || tgt.type === 'spouse') {
+      if (typeof window.getNpcMiniQuests === 'function' && typeof window.claimNpcMiniQuest === 'function') {
+        const mq = window.getNpcMiniQuests().find(x => x.npcId === tgt.id);
+        if (mq && mq.done && !mq.claimed) {
+          window.claimNpcMiniQuest(tgt.id);
+          return;
+        }
+      }
       talkToNpc(tgt.id);
       const B = getBridge();
       if (B) {
@@ -2186,12 +2316,17 @@
 
   function updateWalkHUD() {
     const isWalk = lifeRuntime.mode === 'walk';
+    const isTouch = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth < 1024;
     const btnArch = document.getElementById('q-mode-btn-architect');
     const btnWalk = document.getElementById('q-mode-btn-walk');
     const presetBar = document.getElementById('q-camera-presets-bar');
+    const secRow = document.getElementById('q-secondary-tools-row');
+    const walkToolsBtn = document.getElementById('q-btn-walk-tools-toggle');
     const walkHud = document.getElementById('q-walk-hud');
     const interactBtn = document.getElementById('q-walk-interact-btn');
     const exitBtn = document.getElementById('q-walk-exit-btn');
+    const raceStartBtn = document.getElementById('q-race-start-btn');
+    const raceHud = document.getElementById('q-race-hud');
     const helpTxt = document.getElementById('q-controls-help-text');
     const trafficBtn = document.getElementById('q-btn-traffic-toggle');
     const ambientBtn = document.getElementById('q-btn-ambient-toggle');
@@ -2199,11 +2334,15 @@
     if (btnArch) btnArch.classList.toggle('active', !isWalk);
     if (btnWalk) btnWalk.classList.toggle('active', isWalk);
     if (presetBar) presetBar.classList.toggle('hidden', isWalk);
+    if (walkToolsBtn) walkToolsBtn.classList.toggle('hidden', !isWalk);
+    if (secRow) secRow.classList.toggle('hidden', isWalk && !lifeRuntime.walkToolsOpen);
     if (walkHud) walkHud.classList.toggle('hidden', !isWalk);
 
     if (trafficBtn) {
-      trafficBtn.textContent = lifeRuntime.trafficEnabled ? '🚗 Trafic : Actif' : '🅿️ Véhicules : Garés';
-      trafficBtn.className = `px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
+      trafficBtn.innerHTML = lifeRuntime.trafficEnabled
+        ? '🚗 <span class="hidden sm:inline">Trafic</span>'
+        : '🅿️ <span class="hidden sm:inline">Garés</span>';
+      trafficBtn.className = `q-toolbar-btn px-2 py-1 rounded-xl text-[11px] font-bold transition shrink-0 ${
         lifeRuntime.trafficEnabled
           ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-500/35'
           : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700'
@@ -2212,8 +2351,8 @@
 
     if (ambientBtn) {
       const on = isGlobalSoundAllowed();
-      ambientBtn.textContent = on ? '🔊 Ambiance' : '🔇 Muet';
-      ambientBtn.className = `px-2.5 py-1.5 rounded-xl text-[11px] font-bold transition ${
+      ambientBtn.innerHTML = on ? '🔊' : '🔇';
+      ambientBtn.className = `q-toolbar-btn px-2 py-1 rounded-xl text-[11px] font-bold transition shrink-0 ${
         on
           ? 'bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-300/60 dark:border-sky-500/35'
           : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700'
@@ -2221,22 +2360,41 @@
     }
 
     if (helpTxt) {
-      helpTxt.innerHTML = isWalk
-        ? '<strong>Mode Balade :</strong> ZQSD / Flèches ou joystick · Glissez pour orienter la caméra · <strong>E</strong> (ou bouton) pour conduire / discuter · <strong>Espace</strong> pour sauter.'
-        : '<strong>Mode Architecte :</strong> cliquez sur une parcelle ou un bien · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.';
+      if (isTouch) {
+        helpTxt.innerHTML = isWalk
+          ? '<strong>Balade tactile :</strong> joystick pour avancer · glissez sur l’écran pour orienter la caméra · approchez vos véhicules, voisins, animaux ou terrains.'
+          : '<strong>Mode Architecte :</strong> touchez une parcelle, un bien ou un trophée · glissez pour pivoter · pincez pour zoomer.';
+      } else {
+        helpTxt.innerHTML = isWalk
+          ? '<strong>Mode Balade :</strong> ZQSD / Flèches ou joystick · Glissez pour orienter la caméra · <strong>E</strong> pour interagir · <strong>Espace</strong> pour sauter.'
+          : '<strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un trophée · Glissez pour pivoter · Molette pour zoomer · Clic droit pour déplacer.';
+      }
+    }
+
+    if (raceStartBtn && raceHud) {
+      const inRoadVehicle = Boolean(isWalk && lifeRuntime.riding && lifeRuntime.riding.kind === 'car');
+      raceStartBtn.classList.toggle('hidden', !inRoadVehicle || Boolean(lifeRuntime.roadChallenge));
+      raceHud.classList.toggle('hidden', !lifeRuntime.roadChallenge);
     }
 
     if (interactBtn && exitBtn) {
       if (lifeRuntime.riding) {
         interactBtn.classList.add('hidden');
         exitBtn.classList.remove('hidden');
-        const exitLabels = { car: '🅿️ Descendre de voiture', boat: '⚓ Accoster & Descendre', heli: '🛬 Atterrir sur l’hélipad', jet: '🛬 Atterrir sur la piste', ferris: '🎡 Quitter la Grande Roue', coaster: '🎢 Quitter le Grand Huit' };
-        exitBtn.textContent = exitLabels[lifeRuntime.riding.kind] || 'Descendre';
+        const R = lifeRuntime.riding;
+        let exitLabel = 'Descendre';
+        if (R.itemId === 'moto') exitLabel = '🏍️ Descendre de moto';
+        else if (R.itemId === 'scooter') exitLabel = '🛵 Descendre du scooter';
+        else {
+          const exitLabels = { car: '🅿️ Descendre de voiture', boat: '⚓ Accoster & Descendre', heli: '🛬 Atterrir sur l’hélipad', jet: '🛬 Atterrir sur la piste', ferris: '🎡 Quitter la Grande Roue', coaster: '🎢 Quitter le Grand Huit' };
+          exitLabel = exitLabels[R.kind] || 'Descendre';
+        }
+        exitBtn.textContent = exitLabel;
       } else {
         exitBtn.classList.add('hidden');
         if (lifeRuntime.nearbyTarget) {
           interactBtn.classList.remove('hidden');
-          interactBtn.textContent = `${lifeRuntime.nearbyTarget.label} [E]`;
+          interactBtn.textContent = isTouch ? lifeRuntime.nearbyTarget.label : `${lifeRuntime.nearbyTarget.label} [E]`;
         } else {
           interactBtn.classList.add('hidden');
         }
@@ -2365,6 +2523,18 @@
     });
 
     lifeRuntime.petEntities.forEach(pe => {
+      if (!pe.isCat && lifeRuntime.mode === 'walk' && lifeRuntime.riding && lifeRuntime.riding.kind === 'boat') {
+        const boatGrp = lifeRuntime.riding.group;
+        const rot = boatGrp.rotation.y;
+        const bx = boatGrp.position.x + Math.sin(rot) * 1.15;
+        const bz = boatGrp.position.z + Math.cos(rot) * 1.15;
+        pe.pos.x = bx;
+        pe.pos.z = bz;
+        pe.mesh.position.set(bx, boatGrp.position.y + 0.85, bz);
+        pe.mesh.rotation.y = rot;
+        if (pe.mesh.userData && pe.mesh.userData.tail) pe.mesh.userData.tail.rotation.z = Math.sin(t * 14) * 0.45;
+        return;
+      }
       const angleOff = pe.idx * 1.25;
       const followWalk = (lifeRuntime.mode === 'walk' && !lifeRuntime.riding);
       const baseX = followWalk ? lifeRuntime.playerPos.x : home.x;
@@ -2444,8 +2614,10 @@
             R.group.position.z = nz;
           }
           R.group.rotation.y = Math.atan2(worldDX, worldDZ);
-          if (Math.random() < 0.35) {
-            spawnVehicleSpark(R.group.position.x, -0.35, R.group.position.z, 0xE0F2FE);
+          if (Math.random() < 0.28) {
+            const backX = R.group.position.x - Math.sin(R.group.rotation.y) * 2.1;
+            const backZ = R.group.position.z - Math.cos(R.group.rotation.y) * 2.1;
+            spawnBoatWakeRing(backX, backZ);
           }
         }
         R.group.position.y = -0.30 + Math.sin(t * 2.6) * 0.10;
@@ -2469,6 +2641,14 @@
       lifeRuntime.playerPos.x = R.group.position.x;
       lifeRuntime.playerPos.y = R.group.position.y;
       lifeRuntime.playerPos.z = R.group.position.z;
+      if (lifeRuntime.playerGroup && (R.itemId === 'moto' || R.itemId === 'scooter')) {
+        lifeRuntime.playerGroup.visible = true;
+        lifeRuntime.playerGroup.position.set(R.group.position.x, R.group.position.y + 0.36, R.group.position.z);
+        lifeRuntime.playerGroup.rotation.y = R.group.rotation.y + Math.PI / 2;
+      }
+      if (lifeRuntime.roadChallenge && R.kind === 'car') {
+        updateRoadChallenge(dt);
+      }
     } else {
       stopVehicleEngineSound();
       const walkSpeed = 8.4;
@@ -2570,7 +2750,7 @@
       <button type="button" onclick="window.quartierSetFamilySubTab('${t.id}')"
         class="flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold transition ${
           lifeRuntime.familySubTab === t.id
-            ? 'bg-indigo-600 text-white shadow-xs'
+            ? 'q-fam-subtab-active bg-indigo-600 text-white shadow-xs'
             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
         }">${t.label}</button>
     `).join('');
@@ -2596,7 +2776,7 @@
       `).join('');
 
       innerHtml = `
-        <div class="space-y-3 max-h-[405px] overflow-y-auto pr-1">
+        <div class="space-y-3 overflow-y-auto pr-1">
           <div class="pf-soft-panel p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Prénom de l'avatar</label>
@@ -2812,6 +2992,184 @@
   // 13. HOOKS & API PUBLIQUE
   // ==========================================================================
 
+
+  // ==========================================================================
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V7.5.0
+  // ==========================================================================
+
+  function petCompanion(petId) {
+    const pe = lifeRuntime.petEntities.find(p => p.id === petId) || lifeRuntime.petEntities[0];
+    if (!pe) return;
+    spawnPetHearts(pe.pos.x, pe.mesh.position.y + 0.25, pe.pos.z);
+    if (typeof playFX === 'function') playFX('success');
+    if (typeof showToast === 'function') {
+      showToast(pe.isCat ? '🐱 Ronronnements ! Votre chat adore vos caresses 💕' : '🐶 Ouaf ! Votre chien remue la queue de bonheur 💕', 'success');
+    }
+  }
+
+  const RACE_CHECKPOINTS = [
+    { name: 'Corniche Est', x: 21.5, z: 9.4 },
+    { name: 'Avenue Nord-Est', x: 21.5, z: -12.6 },
+    { name: 'Avenue Nord-Ouest', x: -21.5, z: -12.6 },
+    { name: 'Arrivée Promenade', x: -16.0, z: 9.4 }
+  ];
+
+  function createRaceGateMesh(x, z) {
+    const B = getBridge();
+    const scene = B ? B.getScene() : null;
+    if (!scene || typeof THREE === 'undefined') return null;
+    const g = new THREE.Group();
+    g.position.set(x, 0.35, z);
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(2.6, 0.16, 8, 22),
+      smoothMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.95, transparent: true, opacity: 0.88 })
+    );
+    ring.position.y = 2.4;
+    g.add(ring);
+    scene.add(g);
+    return g;
+  }
+
+  function startRoadChallenge() {
+    if (!lifeRuntime.riding || lifeRuntime.riding.kind !== 'car') return;
+    stopRoadChallenge(false);
+    const cp0 = RACE_CHECKPOINTS[0];
+    lifeRuntime.roadChallenge = {
+      startTime: performance.now(),
+      cpIndex: 0,
+      gateMesh: createRaceGateMesh(cp0.x, cp0.z)
+    };
+    if (typeof playFX === 'function') playFX('success');
+    if (typeof showToast === 'function') showToast('🏁 Chrono lancé ! Passez les 4 anneaux dorés autour de la boucle côtière !', 'info');
+    updateWalkHUD();
+    updateRoadChallenge(0);
+  }
+
+  function stopRoadChallenge(keepToast = false) {
+    const rc = lifeRuntime.roadChallenge;
+    if (rc && rc.gateMesh) {
+      const B = getBridge();
+      const scene = B ? B.getScene() : null;
+      if (scene) scene.remove(rc.gateMesh);
+    }
+    lifeRuntime.roadChallenge = null;
+    if (!keepToast) updateWalkHUD();
+  }
+
+  function updateRoadChallenge(dt) {
+    const rc = lifeRuntime.roadChallenge;
+    const R = lifeRuntime.riding;
+    if (!rc || !R) return;
+    const elapsed = (performance.now() - rc.startTime) / 1000;
+    const cp = RACE_CHECKPOINTS[rc.cpIndex];
+    const hud = document.getElementById('q-race-hud');
+    const B = getBridge();
+    const q = B ? B.ensureQuartierState() : null;
+    const best = (q && q.records && q.records.bestLapSec) ? Number(q.records.bestLapSec) : null;
+
+    if (rc.gateMesh) rc.gateMesh.rotation.y += dt * 1.8;
+
+    if (hud) {
+      hud.innerHTML = `<span>⏱️ ${elapsed.toFixed(1)}s</span><span class="text-amber-300">· Porte ${rc.cpIndex + 1}/${RACE_CHECKPOINTS.length} (${cp.name})</span>${best ? `<span class="text-emerald-300 text-[10px]">Record ${best.toFixed(1)}s</span>` : ''}<button type="button" onclick="window.quartierStopRoadChallenge()" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px]">✕</button>`;
+    }
+
+    const dist = Math.hypot(R.group.position.x - cp.x, R.group.position.z - cp.z);
+    if (dist <= 4.4) {
+      if (typeof playFX === 'function') playFX('tab');
+      const scene = B ? B.getScene() : null;
+      if (rc.gateMesh && scene) scene.remove(rc.gateMesh);
+      rc.cpIndex++;
+      if (rc.cpIndex >= RACE_CHECKPOINTS.length) {
+        const finalSec = Number(elapsed.toFixed(2));
+        const isNewRecord = !best || finalSec < best;
+        if (q && isNewRecord) {
+          q.records.bestLapSec = finalSec;
+          if (typeof saveState === 'function') saveState();
+        }
+        const reward = isNewRecord ? 3000 : 1000;
+        const awarded = B && typeof B.addChallengeRewardPE === 'function'
+          ? B.addChallengeRewardPE(reward, `🏁 Chrono Boucle Côtière (${finalSec.toFixed(1)}s)`, isNewRecord ? `lap_${Math.floor(finalSec * 10)}` : `lap_day_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`)
+          : false;
+        launch3DFireworks(R.group.position.x, R.group.position.y + 2, R.group.position.z, 2);
+        if (typeof playFX === 'function') playFX('success');
+        if (typeof showToast === 'function') {
+          showToast(`🏆 Tour bouclé en ${finalSec.toFixed(1)}s ! ${isNewRecord ? 'Nouveau record personnel ! ' : ''}${awarded ? `+${B.formatPE(reward)} !` : ''}`, 'success');
+        }
+        stopRoadChallenge(false);
+      } else {
+        const nextCp = RACE_CHECKPOINTS[rc.cpIndex];
+        rc.gateMesh = createRaceGateMesh(nextCp.x, nextCp.z);
+      }
+    }
+  }
+
+  function openSkillChallenge(kind) {
+    closeSkillChallenge();
+    const isPet = kind === 'petanque';
+    const overlay = document.getElementById('q-skill-challenge-overlay');
+    if (!overlay) return;
+    lifeRuntime.skillChallenge = { kind, pos: 0, dir: 1, raf: null, active: true };
+    overlay.classList.remove('hidden');
+    overlay.innerHTML = `
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-extrabold text-amber-300">${isPet ? '⚪ Défi Pétanque' : '🏀 Défi Lancer-Franc'}</span>
+        <button type="button" onclick="window.quartierCloseSkillChallenge()" class="text-slate-400 hover:text-white font-bold text-xs">✕</button>
+      </div>
+      <p class="text-[11px] text-slate-300">${isPet ? 'Arrêtez le curseur dans la zone verte près du cochonnet !' : 'Tirez au moment où le curseur passe dans l’arceau vert !'}</p>
+      <div class="relative h-5 rounded-full bg-slate-800 overflow-hidden border border-slate-700">
+        <div class="absolute top-0 bottom-0 left-[41%] w-[18%] bg-emerald-500/70"></div>
+        <div id="q-skill-cursor" class="absolute top-0 bottom-0 w-2 rounded-full bg-amber-300 shadow-lg" style="left:0%"></div>
+      </div>
+      <button type="button" onclick="window.quartierShootSkillChallenge()" class="w-full py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-500 to-teal-600 text-white shadow-md hover:opacity-95 transition">
+        ${isPet ? '⚪ Lancer la boule !' : '🏀 Tirer !'}
+      </button>
+    `;
+    const tick = () => {
+      const sc = lifeRuntime.skillChallenge;
+      if (!sc || !sc.active) return;
+      sc.pos += sc.dir * 2.4;
+      if (sc.pos >= 96) { sc.pos = 96; sc.dir = -1; }
+      if (sc.pos <= 0) { sc.pos = 0; sc.dir = 1; }
+      const curEl = document.getElementById('q-skill-cursor');
+      if (curEl) curEl.style.left = `${sc.pos}%`;
+      sc.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
+  function shootSkillChallenge() {
+    const sc = lifeRuntime.skillChallenge;
+    if (!sc || !sc.active) return;
+    sc.active = false;
+    if (sc.raf) cancelAnimationFrame(sc.raf);
+    const hit = sc.pos >= 39 && sc.pos <= 59;
+    const isPet = sc.kind === 'petanque';
+    const B = getBridge();
+    if (hit) {
+      const todayKey = `skill_${sc.kind}_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`;
+      const awarded = B && typeof B.addChallengeRewardPE === 'function'
+        ? B.addChallengeRewardPE(1500, isPet ? '⚪ Carreau parfait (Pétanque)' : '🏀 Panier parfait (Basket)', todayKey)
+        : false;
+      launch3DFireworks(lifeRuntime.playerPos.x, lifeRuntime.playerPos.y + 1, lifeRuntime.playerPos.z, 1);
+      if (typeof playFX === 'function') playFX('success');
+      if (typeof showToast === 'function') {
+        showToast(`${isPet ? '⚪ Carreau parfait !' : '🏀 Swish ! Panier réussi !'} ${awarded ? '+1 500 P€ !' : '(Défi du jour déjà validé)'}`, 'success');
+      }
+    } else {
+      if (typeof playFX === 'function') playFX('tab');
+      if (typeof showToast === 'function') showToast(isPet ? '⚪ Un peu trop loin du cochonnet ! Réessayez !' : '🏀 Rebond sur l’arceau ! Retentez votre chance !', 'info');
+    }
+    closeSkillChallenge();
+  }
+
+  function closeSkillChallenge() {
+    const sc = lifeRuntime.skillChallenge;
+    if (sc && sc.raf) cancelAnimationFrame(sc.raf);
+    lifeRuntime.skillChallenge = null;
+    const overlay = document.getElementById('q-skill-challenge-overlay');
+    if (overlay) overlay.classList.add('hidden');
+  }
+
   window._Q3D_onEnterView = function () {
     soundEngine.activeInView = true;
     ensureLifeData();
@@ -2828,6 +3186,7 @@
     stopVehicleEngineSound();
     lifeRuntime.keys = {};
     lifeRuntime.joyVec = { x: 0, y: 0 };
+    if (typeof document !== 'undefined') document.documentElement.classList.remove('q-walk-active');
   };
 
   window._Q3D_getMode = () => lifeRuntime.mode;
@@ -2947,4 +3306,13 @@
   window.quartierToggleSpouseFollow = toggleSpouseFollow;
   window._Q3D_launchFireworks = launch3DFireworks;
   window._Q3D_playWeddingBells = playWeddingBellsFX;
+  window.quartierToggleWalkTools = function () {
+    lifeRuntime.walkToolsOpen = !lifeRuntime.walkToolsOpen;
+    if (typeof playFX === 'function') playFX('tab');
+    updateWalkHUD();
+  };
+  window.quartierStartRoadChallenge = startRoadChallenge;
+  window.quartierStopRoadChallenge = () => stopRoadChallenge(false);
+  window.quartierShootSkillChallenge = shootSkillChallenge;
+  window.quartierCloseSkillChallenge = closeSkillChallenge;
 })();

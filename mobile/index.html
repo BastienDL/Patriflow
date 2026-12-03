@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <title>PatriFlow v7.4.1 — Gestion de Patrimoine & Quartier 3D</title>
+  <title>PatriFlow v7.5.0 — Gestion de Patrimoine & Quartier 3D</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g1%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2338BDF8%27/%3E%3Cstop offset=%2750%25%27 stop-color=%27%23A855F7%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23EC4899%27/%3E%3C/linearGradient%3E%3ClinearGradient id=%27g2%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2310B981%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23F59E0B%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230F172A%27/%3E%3Cpath d=%27M18 48V24c0-7 5-12 13-12h4l-4-5 11 7-11 7 4-5h-4c-4 0-6 2-6 8v24h-7z%27 fill=%27url(%23g1)%27/%3E%3Cpath d=%27M32 48V33c0-5 4-9 10-9h4l-3-4 10 6-10 6 3-4h-4c-2 0-3 1-3 5v15h-7z%27 fill=%27url(%23g2)%27/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
@@ -69,7 +69,7 @@
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v7.4.1 · Quartier 3D & PWA</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v7.5.0 · Quartier 3D & PWA</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -160,7 +160,7 @@
   <main class="flex-1 flex flex-col min-w-0">
 
     <!-- En-tête supérieur fixe -->
-    <header class="bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 sticky top-0 z-20 px-4 sm:px-6 py-3 sm:py-3.5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+    <header id="pf-main-header" class="bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 relative lg:sticky lg:top-0 z-20 px-4 sm:px-6 py-2.5 sm:py-3.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
       <div>
         <h1 id="page-title" class="text-xl font-display font-extrabold">Vue d'ensemble</h1>
         <p id="page-subtitle" class="text-xs text-slate-500 dark:text-slate-400">Pilotage global de votre patrimoine et cash-flow</p>
@@ -978,104 +978,145 @@
           </div>
         </div>
 
-        <!-- PANNEAU B (MASQUÉ PAR DÉFAUT) : LES 6 EXPÉRIENCES 3D LUDIQUES -->
-        <div id="analyses-ludic-panel" class="hidden space-y-6">
+        <!-- PANNEAU B (MASQUÉ PAR DÉFAUT) : EXPÉRIENCES 3D LUDIQUES INTERACTIVES V7.5.0 -->
+        <div id="analyses-ludic-panel" class="hidden space-y-5">
+          <!-- Mini-sommaire en pilules pour accès rapide sur mobile & PC -->
+          <div id="an3d-quick-nav" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <button type="button" onclick="window.scrollToAnalyses3DCard('an3d-card-tree')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold bg-pink-50 dark:bg-pink-500/15 text-pink-700 dark:text-pink-300 border border-pink-200/70 dark:border-pink-500/30 hover:opacity-90 transition">🌳 Arbre</button>
+            <button type="button" onclick="window.scrollToAnalyses3DCard('an3d-card-solar')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/30 hover:opacity-90 transition">🪐 Solaire</button>
+            <button type="button" onclick="window.scrollToAnalyses3DCard('an3d-card-vessels')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold bg-cyan-50 dark:bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-200/70 dark:border-cyan-500/30 hover:opacity-90 transition">💧 Vases</button>
+            <button type="button" onclick="window.scrollToAnalyses3DCard('an3d-card-summit')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/30 hover:opacity-90 transition">🏔️ Sommet</button>
+            <button type="button" onclick="window.scrollToAnalyses3DCard('an3d-card-balance')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold bg-violet-50 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-200/70 dark:border-violet-500/30 hover:opacity-90 transition">⚖️ Balance</button>
+            <button type="button" onclick="window.scrollToAnalyses3DCard('an3d-card-snowball')" class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200/70 dark:border-blue-500/30 hover:opacity-90 transition">❄️ Boule de neige</button>
+          </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             <!-- 1. L'Arbre de l'Épargne 3D -->
-            <div class="pf-card p-4 sm:p-5 space-y-3">
+            <div id="an3d-card-tree" class="pf-card p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h2 class="text-base font-display font-extrabold">🌳 L'Arbre de l'Épargne (3D)</h2>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Pousse au fil des mois · Cerisier & pétales animés dès 15 % d’épargne</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Pousse au fil des mois · Cerisier rose & pétales animés dès 15 % d’épargne</p>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 dark:bg-pink-500/15 text-pink-600 dark:text-pink-300">Croissance</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 dark:bg-pink-500/15 text-pink-600 dark:text-pink-300 shrink-0">Croissance</span>
               </div>
               <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-sky-100/70 via-pink-50/40 to-emerald-50/70 dark:from-slate-900 dark:to-slate-950">
                 <canvas id="an3d-tree-canvas" class="w-full h-[250px] block"></canvas>
-                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez pour tourner</span>
+                <div class="absolute top-2 right-2 flex items-center gap-1 z-10">
+                  <button type="button" id="an3d-pause-tree" onclick="window.toggleAnalyses3DPause('tree')" title="Mettre en pause ou reprendre la rotation" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⏸</button>
+                  <button type="button" onclick="window.resetAnalyses3DView('tree')" title="Recentrer la caméra" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⌖</button>
+                </div>
+                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez · Touchez l’arbre</span>
               </div>
               <div id="an3d-tree-stats" class="space-y-2.5"></div>
             </div>
 
             <!-- 2. Le Système Solaire du Patrimoine 3D -->
-            <div class="pf-card p-4 sm:p-5 space-y-3">
+            <div id="an3d-card-solar" class="pf-card p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h2 class="text-base font-display font-extrabold">🪐 Système Solaire du Patrimoine</h2>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Soleil Net au centre · Planètes en orbite selon Poids, Risque & Perf</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Soleil Net au centre · Touchez une planète ou son étiquette pour inspecter</p>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300">Allocation</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-300 shrink-0">Allocation</span>
               </div>
               <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-slate-950">
-                <canvas id="an3d-solar-canvas" class="w-full h-[250px] block"></canvas>
-                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-300 bg-slate-900/80 px-2 py-0.5 rounded-full">Glissez pour tourner</span>
+                <canvas id="an3d-solar-canvas" class="w-full h-[265px] block"></canvas>
+                <div class="absolute top-2 right-2 flex items-center gap-1 z-10">
+                  <button type="button" id="an3d-pause-solar" onclick="window.toggleAnalyses3DPause('solar')" title="Mettre en pause ou reprendre la rotation" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-slate-900/80 text-slate-200 hover:bg-slate-800 border border-slate-700/80">⏸</button>
+                  <button type="button" onclick="window.resetAnalyses3DView('solar')" title="Recentrer la caméra" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-slate-900/80 text-slate-200 hover:bg-slate-800 border border-slate-700/80">⌖</button>
+                </div>
+                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-300 bg-slate-900/80 px-2 py-0.5 rounded-full">Glissez · Touchez une planète</span>
               </div>
               <div id="an3d-solar-stats" class="space-y-2.5"></div>
             </div>
 
             <!-- 3. Les Vases Communicants 3D (Château d'Eau du Cash-Flow) -->
-            <div class="pf-card p-4 sm:p-5 space-y-3">
+            <div id="an3d-card-vessels" class="pf-card p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
-                <div>
-                  <h2 class="text-base font-display font-extrabold">💧 Vases Communicants du Cash-Flow</h2>
+                <div class="min-w-0">
+                  <h2 class="text-base font-display font-extrabold">💧 Vases Communicants du <span class="whitespace-nowrap">Cash&#8209;Flow</span></h2>
                   <p class="text-[11px] text-slate-500 dark:text-slate-400">Revenus → Dépenses + Matelas 6 mois → Débordement Investissements</p>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 dark:bg-cyan-500/15 text-cyan-600 dark:text-cyan-300">Flux réels</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 dark:bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 shrink-0">Flux réels</span>
               </div>
               <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-slate-100 to-cyan-50/60 dark:from-slate-900 dark:to-slate-950">
-                <canvas id="an3d-vessels-canvas" class="w-full h-[250px] block"></canvas>
-                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez pour tourner</span>
+                <canvas id="an3d-vessels-canvas" class="w-full h-[265px] block"></canvas>
+                <div class="absolute top-2 right-2 flex items-center gap-1 z-10">
+                  <button type="button" id="an3d-pause-vessels" onclick="window.toggleAnalyses3DPause('vessels')" title="Mettre en pause ou reprendre la rotation" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⏸</button>
+                  <button type="button" onclick="window.resetAnalyses3DView('vessels')" title="Recentrer la caméra" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⌖</button>
+                </div>
+                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez · Touchez une cuve</span>
               </div>
               <div id="an3d-vessels-stats" class="space-y-2.5"></div>
             </div>
 
             <!-- 4. L'Ascension du Sommet 3D (Cap Indépendance) -->
-            <div class="pf-card p-4 sm:p-5 space-y-3">
+            <div id="an3d-card-summit" class="pf-card p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h2 class="text-base font-display font-extrabold">🏔️ L'Ascension du Sommet (3D)</h2>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Votre altitude réelle vers l’indépendance patrimoniale & financière</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Votre altitude réelle · Touchez un camp de base pour voir le délai estimé</p>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">Objectifs</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 shrink-0">Objectifs</span>
               </div>
               <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-sky-200/70 to-indigo-100/50 dark:from-slate-900 dark:to-indigo-950">
-                <canvas id="an3d-summit-canvas" class="w-full h-[250px] block"></canvas>
-                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez pour tourner</span>
+                <canvas id="an3d-summit-canvas" class="w-full h-[255px] block"></canvas>
+                <div class="absolute top-2 right-2 flex items-center gap-1 z-10">
+                  <button type="button" id="an3d-pause-summit" onclick="window.toggleAnalyses3DPause('summit')" title="Mettre en pause ou reprendre la rotation" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⏸</button>
+                  <button type="button" onclick="window.resetAnalyses3DView('summit')" title="Recentrer la caméra" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⌖</button>
+                </div>
+                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez · Touchez un camp</span>
               </div>
               <div id="an3d-summit-stats" class="space-y-2.5"></div>
             </div>
 
             <!-- 5. La Balance 3D d'Équilibre Patrimonial -->
-            <div class="pf-card p-4 sm:p-5 space-y-3">
+            <div id="an3d-card-balance" class="pf-card p-4 sm:p-5 space-y-3 lg:col-span-2">
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h2 class="text-base font-display font-extrabold">⚖️ Balance d'Équilibre Patrimonial</h2>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Compare en direct Actifs vs Dettes ou Sécurité vs Dynamisme</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Compare en direct Actifs vs Dettes ou Sécurité vs Dynamisme · Touchez un plateau</p>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-300">Équilibre</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-300 shrink-0">Équilibre</span>
               </div>
               <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-amber-50/70 to-slate-100/70 dark:from-slate-900 dark:to-slate-950">
-                <canvas id="an3d-balance-canvas" class="w-full h-[250px] block"></canvas>
-                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez pour tourner</span>
+                <canvas id="an3d-balance-canvas" class="w-full h-[255px] block"></canvas>
+                <div class="absolute top-2 right-2 flex items-center gap-1 z-10">
+                  <button type="button" id="an3d-pause-balance" onclick="window.toggleAnalyses3DPause('balance')" title="Mettre en pause ou reprendre la rotation" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⏸</button>
+                  <button type="button" onclick="window.resetAnalyses3DView('balance')" title="Recentrer la caméra" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⌖</button>
+                </div>
+                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez · Touchez un plateau</span>
               </div>
               <div id="an3d-balance-stats" class="space-y-2.5"></div>
             </div>
 
-            <!-- 6. La Boule de Neige 3D des Intérêts Composés -->
-            <div class="pf-card p-4 sm:p-5 space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <h2 class="text-base font-display font-extrabold">❄️ Boule de Neige Intérêts Composés</h2>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Cœur bleu (capital versé) + enveloppe verte (intérêts générés)</p>
+            <!-- 6. La Boule de Neige 3D des Intérêts Composés (Repliée par défaut en v7.5.0) -->
+            <div id="an3d-card-snowball" class="pf-card overflow-hidden border border-slate-200/70 dark:border-slate-700/70 lg:col-span-2">
+              <button type="button" onclick="window.toggleAnalysesSnowballFold()" class="w-full p-4 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-sm sm:text-base font-display font-extrabold">❄️ Boule de Neige Intérêts Composés</h2>
+                    <span id="an3d-snowball-summary-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300">Projection optionnelle</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Analyse repliée par défaut · Dépliez pour simuler l’effet boule de neige en 3D</p>
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300">Projection</span>
+                <span id="an3d-snowball-fold-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
+                  <span>Déplier</span><span>▾</span>
+                </span>
+              </button>
+              <div id="an3d-snowball-body" class="hidden p-4 sm:p-5 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 space-y-3">
+                <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-sky-100/80 to-blue-50/60 dark:from-slate-900 dark:to-sky-950">
+                  <canvas id="an3d-snowball-canvas" class="w-full h-[245px] block"></canvas>
+                <div class="absolute top-2 right-2 flex items-center gap-1 z-10">
+                  <button type="button" id="an3d-pause-snowball" onclick="window.toggleAnalyses3DPause('snowball')" title="Mettre en pause ou reprendre la rotation" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⏸</button>
+                  <button type="button" onclick="window.resetAnalyses3DView('snowball')" title="Recentrer la caméra" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⌖</button>
+                </div>
+                  <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez pour tourner</span>
+                </div>
+                <div id="an3d-snowball-stats" class="space-y-2.5"></div>
               </div>
-              <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-sky-100/80 to-blue-50/60 dark:from-slate-900 dark:to-sky-950">
-                <canvas id="an3d-snowball-canvas" class="w-full h-[250px] block"></canvas>
-                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez pour tourner</span>
-              </div>
-              <div id="an3d-snowball-stats" class="space-y-2.5"></div>
             </div>
 
           </div>
@@ -1589,7 +1630,7 @@
       </section>
 
       <!-- ================================================================== -->
-      <!-- VUE 7 : MON QUARTIER PATRIMONIAL (VILLE CÔTIÈRE 3D · V7.4.1) -->
+      <!-- VUE 7 : MON QUARTIER PATRIMONIAL (VILLE CÔTIÈRE 3D · V7.5.0) -->
       <!-- ================================================================== -->
       <section id="view-quartier" class="view-section hidden space-y-5">
 
@@ -1660,34 +1701,46 @@
         <!-- Scène 3D Grand Format (100 % largeur) + Tiroir de gestion rétractable à droite -->
         <div id="q-stage-card" class="pf-card p-3 sm:p-4 space-y-3 relative overflow-hidden">
 
-          <!-- Barre de contrôle unifiée : Architecte / Balade, Caméras, Trafic, Lumière, Ambiance, Photo, Plein écran & Tiroir -->
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-1.5">
-              <div class="pf-pill-group inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold">
-                <button type="button" id="q-mode-btn-architect" onclick="window.quartierSetMode('architect')" class="pill-btn active px-3 py-1 rounded-lg transition">🏗️ Architecte</button>
-                <button type="button" id="q-mode-btn-walk" onclick="window.quartierSetMode('walk')" class="pill-btn px-3 py-1 rounded-lg transition">🚶 Balade 3D</button>
+          <!-- Barre de contrôle unifiée & compacte V7.5.0 -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <div class="pf-pill-group inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold">
+                  <button type="button" id="q-mode-btn-architect" onclick="window.quartierSetMode('architect')" class="pill-btn active px-2.5 sm:px-3 py-1 rounded-lg transition">🏗️ Architecte</button>
+                  <button type="button" id="q-mode-btn-walk" onclick="window.quartierSetMode('walk')" class="pill-btn px-2.5 sm:px-3 py-1 rounded-lg transition">🚶 Balade 3D</button>
+                </div>
+                <button type="button" id="q-btn-walk-tools-toggle" onclick="window.quartierToggleWalkTools()" title="Afficher ou masquer les options d'ambiance" class="hidden q-toolbar-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 transition">⚙️ Options</button>
               </div>
-              <div id="q-camera-presets-bar" class="pf-pill-group inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">
-                <button type="button" onclick="window.quartierSetCameraPreset('overview')" class="pill-btn active px-2 py-1 rounded-lg transition">Globale</button>
-                <button type="button" onclick="window.quartierSetCameraPreset('marina')" class="pill-btn px-2 py-1 rounded-lg transition">Marina</button>
-                <button type="button" onclick="window.quartierSetCameraPreset('centre')" class="pill-btn px-2 py-1 rounded-lg transition">Centre</button>
-                <button type="button" onclick="window.quartierSetCameraPreset('hauteurs')" class="pill-btn px-2 py-1 rounded-lg transition">Hauteurs</button>
-                <button type="button" onclick="window.quartierSetCameraPreset('cap')" class="pill-btn px-2 py-1 rounded-lg transition">Cap / Île</button>
+
+              <div class="flex items-center gap-1.5">
+                <span id="q-zoom-group" class="inline-flex items-center rounded-xl overflow-hidden border border-slate-200/80 dark:border-slate-700/80 shrink-0">
+                  <button type="button" onclick="window.quartierZoomCamera(0.84)" title="Zoomer" class="q-toolbar-btn px-2.5 py-1.5 text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-blue-50 dark:hover:bg-blue-500/20 transition border-r border-slate-200/70 dark:border-slate-700/70">+</button>
+                  <button type="button" onclick="window.quartierZoomCamera(1.18)" title="Dézoomer" class="q-toolbar-btn px-2.5 py-1.5 text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-blue-50 dark:hover:bg-blue-500/20 transition">−</button>
+                </span>
+                <button type="button" id="q-btn-drawer-toggle" onclick="window.quartierToggleDrawer()" title="Ouvrir ou replier le panneau de gestion (Boutique, Biens, Famille, Trophées, Bonus)" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 shadow-sm transition shrink-0">
+                  <span>🛠️ Gérer</span>
+                  <span id="q-drawer-bonus-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500 text-white">+</span>
+                </button>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" id="q-btn-traffic-toggle" onclick="window.quartierToggleTraffic()" title="Activer ou garer la circulation autonome des véhicules" class="q-toolbar-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-500/35 transition">🚗 Trafic : Actif</button>
-              <button type="button" id="q-btn-light-toggle" onclick="window.quartierCycleLightMode()" title="Changer l'ambiance lumineuse (Auto / Jour / Coucher de soleil / Nuit)" class="q-toolbar-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/60 dark:border-amber-500/35 transition">🌓 Auto</button>
-              <button type="button" id="q-btn-ambient-toggle" onclick="window.quartierToggleAmbient()" title="Activer ou couper l'ambiance sonore 3D" class="q-toolbar-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-300/60 dark:border-sky-500/35 transition">🔊 Ambiance</button>
-              <button type="button" onclick="window.quartierTakePhoto()" title="Prendre une carte postale PNG du quartier (sans boutons)" class="q-toolbar-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-500/20 transition">📷</button>
-              <button type="button" onclick="window.quartierToggleFullscreen()" title="Afficher la ville 3D en plein écran" class="q-toolbar-btn px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-500/20 transition">⛶</button>
-              <button type="button" onclick="window.quartierZoomCamera(0.84)" title="Zoomer" class="q-toolbar-btn px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-blue-50 dark:hover:bg-blue-500/20 transition">+</button>
-              <button type="button" onclick="window.quartierZoomCamera(1.18)" title="Dézoomer" class="q-toolbar-btn px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-blue-50 dark:hover:bg-blue-500/20 transition">−</button>
-              <button type="button" id="q-btn-drawer-toggle" onclick="window.quartierToggleDrawer()" title="Ouvrir ou replier le panneau de gestion (Boutique, Biens, Famille, Trophées, Bonus)" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 shadow-sm transition">
-                <span>🛠️ Gérer</span>
-                <span id="q-drawer-bonus-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500 text-white">+</span>
-              </button>
+            <!-- Rangée secondaire (caméras + ambiance compactée sur une ligne) -->
+            <div id="q-secondary-tools-row" class="flex flex-wrap items-center justify-between gap-1.5">
+              <div id="q-camera-presets-bar" class="pf-pill-group inline-flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[10px] sm:text-[11px] font-bold overflow-x-auto max-w-full no-scrollbar">
+                <button type="button" onclick="window.quartierSetCameraPreset('overview')" class="pill-btn active px-2 py-1 rounded-lg transition shrink-0">Globale</button>
+                <button type="button" onclick="window.quartierSetCameraPreset('marina')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">Marina</button>
+                <button type="button" onclick="window.quartierSetCameraPreset('centre')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">Centre</button>
+                <button type="button" onclick="window.quartierSetCameraPreset('hauteurs')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">Hauteurs</button>
+                <button type="button" onclick="window.quartierSetCameraPreset('cap')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">Cap / Île</button>
+              </div>
+
+              <div class="inline-flex items-center gap-1 flex-nowrap overflow-x-auto max-w-full no-scrollbar">
+                <button type="button" id="q-btn-traffic-toggle" onclick="window.quartierToggleTraffic()" title="Activer ou garer la circulation autonome des véhicules" class="q-toolbar-btn px-2 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-500/35 transition shrink-0">🚗 <span class="hidden sm:inline">Trafic</span></button>
+                <button type="button" id="q-btn-light-toggle" onclick="window.quartierCycleLightMode()" title="Changer l'ambiance lumineuse (Auto / Jour / Coucher de soleil / Nuit)" class="q-toolbar-btn px-2 py-1 rounded-xl text-[11px] font-bold bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/60 dark:border-amber-500/35 transition shrink-0">🌓 <span class="hidden sm:inline">Auto</span></button>
+                <button type="button" id="q-btn-ambient-toggle" onclick="window.quartierToggleAmbient()" title="Activer ou couper l'ambiance sonore 3D" class="q-toolbar-btn px-2 py-1 rounded-xl text-[11px] font-bold bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-300/60 dark:border-sky-500/35 transition shrink-0">🔊</button>
+                <button type="button" onclick="window.quartierTakePhoto()" title="Prendre une carte postale PNG du quartier (sans boutons)" class="q-toolbar-btn px-2 py-1 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-500/20 transition shrink-0">📷</button>
+                <button type="button" onclick="window.quartierToggleFullscreen()" title="Afficher la ville 3D en plein écran" class="q-toolbar-btn px-2 py-1 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-500/20 transition shrink-0">⛶</button>
+              </div>
             </div>
           </div>
 
@@ -1701,20 +1754,25 @@
             <!-- Barre d'action contextuelle flottante (Mode Architecte : couleurs, conduite, pivoter, vendre, terrains) -->
             <div id="q-canvas-action-bar" class="hidden absolute bottom-3 left-3 right-3 sm:max-w-2xl p-2.5 rounded-xl bg-slate-950/90 backdrop-blur-md border border-slate-700/80 text-white shadow-2xl z-20"></div>
 
-            <!-- HUD Mode Balade : Joystick tactile virtuel + Boutons Conduire / Interagir -->
+            <!-- HUD Mode Balade : Chrono, Mini-Défis, Joystick tactile virtuel + Boutons Conduire / Interagir -->
             <div id="q-walk-hud" class="hidden pointer-events-none absolute inset-0 z-10">
+              <div id="q-walk-top-banner" class="pointer-events-auto absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div id="q-race-hud" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-amber-400/50 text-white text-xs font-extrabold shadow-lg"></div>
+                <button type="button" id="q-race-start-btn" onclick="window.quartierStartRoadChallenge()" class="hidden px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-white bg-gradient-to-r from-amber-500 to-orange-600 shadow-lg border border-white/25 hover:opacity-95 transition">⏱️ Chrono Boucle Côtière</button>
+              </div>
+              <div id="q-skill-challenge-overlay" class="hidden pointer-events-auto absolute inset-x-3 top-1/2 -translate-y-1/2 max-w-xs mx-auto p-4 rounded-2xl bg-slate-950/92 backdrop-blur-md border border-indigo-400/50 text-white shadow-2xl space-y-3"></div>
               <div class="pointer-events-auto absolute bottom-3 left-3">
                 <div id="q-joystick-zone" title="Glissez pour déplacer votre personnage ou véhicule">
                   <div id="q-joystick-knob"></div>
                 </div>
               </div>
-              <div class="pointer-events-auto absolute bottom-4 right-3 flex flex-col items-end gap-2">
+              <div class="pointer-events-auto absolute bottom-4 right-3 flex flex-col items-end gap-2 max-w-[65%]">
                 <button type="button" id="q-walk-interact-btn" onclick="window.quartierWalkInteract()"
-                  class="hidden px-4 py-2.5 rounded-2xl text-xs font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600 shadow-xl border border-white/25 hover:opacity-95 transition">
-                  Interagir [E]
+                  class="hidden px-3.5 py-2.5 rounded-2xl text-xs font-extrabold text-white bg-gradient-to-r from-emerald-500 to-teal-600 shadow-xl border border-white/25 hover:opacity-95 transition text-right">
+                  Interagir
                 </button>
                 <button type="button" id="q-walk-exit-btn" onclick="window.quartierExitVehicle()"
-                  class="hidden px-4 py-2.5 rounded-2xl text-xs font-extrabold text-white bg-gradient-to-r from-rose-500 to-orange-500 shadow-xl border border-white/25 hover:opacity-95 transition">
+                  class="hidden px-3.5 py-2.5 rounded-2xl text-xs font-extrabold text-white bg-gradient-to-r from-rose-500 to-orange-500 shadow-xl border border-white/25 hover:opacity-95 transition">
                   Descendre
                 </button>
               </div>
@@ -1743,7 +1801,7 @@
           <!-- Aide commandes PC & Mobile -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
             <span id="q-controls-help-text"><strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un panneau « À vendre » · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.</span>
-            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V7.4.1 · Station Vivante, Badges & Analyses 3D</span>
+            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V7.5.0 · Cockpit 3D Interactif & Quartier Personnalisable</span>
           </div>
         </div>
       </section>
@@ -2886,7 +2944,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v7.4.1. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v7.5.0. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
