@@ -1,3 +1,20 @@
+================================================================================
+PatriFlow v8.0.0 (Étape 1) — Modèles 3D Kenney (.glb), Qualité GPU & Lanceur PC
+================================================================================
+Nouveautés de cette Étape 1 (v8.0.0) :
+- Pack 3D Kenney (CC0) intégré dans assets/glb/ (20 modèles autonomes : personnages
+  articulés avec animations squelettiques idle/walk/drive, véhicules à roues
+  mobiles, logements évolutifs, bateaux/yachts, arbres et rochers).
+- Bascule instantanée "Kenney 3D / Classique" dans la barre du Quartier 3D.
+- Sélecteur de qualité graphique "Éco / Standard / Ultra" (adapté mobile & PC).
+- Repli 100 % automatique vers le rendu Classique en cas d'ouverture directe en
+  file:// ou hors-ligne sans cache.
+- Lanceur local PC Git-friendly : double-cliquez sur Lancer_PatriFlow.bat
+  (Windows) ou Lancer_PatriFlow.command (macOS/Linux) pour ouvrir en local avec
+  les modèles 3D .glb actifs (aucune installation requise sur Windows).
+- Sur GitHub Pages (https://bastiendl.github.io/Patriflow/), les modèles .glb
+  se chargent automatiquement sans lanceur et sont mis en cache PWA (sw.js).
+
 PatriFlow v7.6.2 — Guide d'utilisation & Sauvegarde Disque Directe
 ================================================================
 

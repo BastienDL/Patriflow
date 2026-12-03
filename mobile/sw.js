@@ -1,19 +1,40 @@
 /* ============================================================================
- * PatriFlow v7.6.2 — Service Worker PWA (Cache hors-ligne & Anti-cache périmé)
+ * PatriFlow v8.0.0 — Service Worker PWA (Cache hors-ligne & Anti-cache périmé)
  * ============================================================================ */
 
-const CACHE_NAME = 'patriflow-shell-v7.6.2';
-const RUNTIME_CACHE = 'patriflow-cdn-v7.6.2';
+const CACHE_NAME = 'patriflow-shell-v8.0.0';
+const RUNTIME_CACHE = 'patriflow-cdn-v8.0.0';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
-  './style.css?v=7.6.2',
-  './app.js?v=7.6.2',
-  './quartier3d.js?v=7.6.2',
-  './quartier_life.js?v=7.6.2',
-  './gamification.js?v=7.6.2',
-  './analyses3d.js?v=7.6.2',
+  './style.css?v=8.0.0',
+  './app.js?v=8.0.0',
+  './assets_loader_v8.js?v=8.0.0',
+  './quartier3d.js?v=8.0.0',
+  './assets/glb/boat_motor.glb?v=8.0.0',
+  './assets/glb/boat_sail.glb?v=8.0.0',
+  './assets/glb/boat_yacht.glb?v=8.0.0',
+  './assets/glb/car_sedan.glb?v=8.0.0',
+  './assets/glb/car_sport.glb?v=8.0.0',
+  './assets/glb/car_supercar.glb?v=8.0.0',
+  './assets/glb/car_suv.glb?v=8.0.0',
+  './assets/glb/char_female_a.glb?v=8.0.0',
+  './assets/glb/char_female_b.glb?v=8.0.0',
+  './assets/glb/char_male_a.glb?v=8.0.0',
+  './assets/glb/char_male_b.glb?v=8.0.0',
+  './assets/glb/house_maison.glb?v=8.0.0',
+  './assets/glb/house_manoir.glb?v=8.0.0',
+  './assets/glb/house_studio.glb?v=8.0.0',
+  './assets/glb/house_studio_mod.glb?v=8.0.0',
+  './assets/glb/house_villa.glb?v=8.0.0',
+  './assets/glb/rock_large.glb?v=8.0.0',
+  './assets/glb/tree_oak.glb?v=8.0.0',
+  './assets/glb/tree_palm.glb?v=8.0.0',
+  './assets/glb/tree_pine.glb?v=8.0.0',
+  './quartier_life.js?v=8.0.0',
+  './gamification.js?v=8.0.0',
+  './analyses3d.js?v=8.0.0',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
