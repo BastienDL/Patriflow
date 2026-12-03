@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.6.0 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
+ * PatriFlow v7.5.1 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
  * - Mode Simplifié : 100 % absent des onglets sérieux (Vue d'ensemble & Budget)
  * - Mode Expert : replié par défaut dans l'accordéon discret
  *   « Lien avec mon quartier patrimonial 3D »
@@ -392,30 +392,6 @@
     });
   }
 
-  let _gamBarkTex = null;
-  function getBarkTexture() {
-    if (_gamBarkTex || typeof document === 'undefined') return _gamBarkTex;
-    const c = document.createElement('canvas');
-    c.width = 128; c.height = 128;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#78350F';
-    ctx.fillRect(0, 0, 128, 128);
-    for (let x = 0; x < 128; x += 6) {
-      ctx.fillStyle = (x % 12 === 0) ? 'rgba(30, 15, 5, 0.32)' : 'rgba(217, 155, 102, 0.16)';
-      ctx.fillRect(x, 0, 3, 128);
-    }
-    for (let y = 0; y < 128; y += 18) {
-      ctx.fillStyle = 'rgba(20, 10, 4, 0.18)';
-      ctx.fillRect((y * 3) % 110, y, 14, 2);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 3);
-    _gamBarkTex = tex;
-    return tex;
-  }
-
   function buildSavingsTreeMesh(metrics, scale = 1.0) {
     const g = new THREE.Group();
     const st = Math.max(1, Math.min(5, metrics.stage || 1));
@@ -423,37 +399,17 @@
     const flowering = Boolean(metrics.isFlowering);
 
     const mound = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.75 * scale, 2.2 * scale, 0.42 * scale, 16),
-      smoothMat(sakura ? 0x34D399 : 0x22C55E, { roughness: 0.88 })
+      new THREE.CylinderGeometry(1.75 * scale, 2.2 * scale, 0.42 * scale, 14),
+      smoothMat(sakura ? 0x34D399 : 0x22C55E, { roughness: 0.92 })
     );
     mound.position.y = 0.21 * scale;
     mound.receiveShadow = true;
     g.add(mound);
 
-    // Petits galets & touffes d'herbe stylisés sur le tertre
-    const pebbleM = smoothMat(0x94A3B8, { roughness: 0.78 });
-    const tuftM = smoothMat(sakura ? 0x10B981 : 0x15803D, { roughness: 0.82 });
-    [[-1.1, 0.40, 0.75, 0.16], [1.25, 0.40, 0.55, 0.13], [-0.55, 0.40, -1.15, 0.14]].forEach(([px, py, pz, pr]) => {
-      const peb = new THREE.Mesh(new THREE.DodecahedronGeometry(pr * scale, 0), pebbleM);
-      peb.scale.set(1.3, 0.65, 1.0);
-      peb.position.set(px * scale, py * scale, pz * scale);
-      g.add(peb);
-    });
-    [[0.85, 0.46, 1.05], [-1.25, 0.46, -0.45], [0.35, 0.46, -1.25]].forEach(([tx, ty, tz]) => {
-      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.16 * scale, 0.34 * scale, 6), tuftM);
-      tuft.position.set(tx * scale, ty * scale, tz * scale);
-      g.add(tuft);
-    });
-
     const trunkH = (1.1 + st * 0.72) * scale;
     const trunkRBot = (0.14 + st * 0.085) * scale;
     const trunkRTop = (0.08 + st * 0.05) * scale;
-    const barkMat = new THREE.MeshStandardMaterial({
-      color: sakura ? 0x8D5B4C : 0x9A5B25,
-      map: getBarkTexture(),
-      roughness: 0.84,
-      metalness: 0.04
-    });
+    const barkMat = smoothMat(sakura ? 0x6B4423 : 0x78350F, { roughness: 0.88 });
 
     const trunk = new THREE.Mesh(new THREE.CylinderGeometry(trunkRTop, trunkRBot, trunkH, 14), barkMat);
     trunk.position.y = 0.35 * scale + trunkH / 2;

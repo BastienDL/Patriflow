@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.6.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v7.5.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -560,53 +560,44 @@
   // ==========================================================================
 
   function addRoundedLimb(parent, rTop, rBot, len, color, skinColor, isArm, isShort) {
-    const limbMat = smoothMat(color, { roughness: 0.62 });
-    const skinMat = smoothMat(skinColor, { roughness: 0.60 });
-    const half = len * 0.5;
-    const rMid = (rTop + rBot) * 0.5;
+    const limbMat = smoothMat(color, { roughness: 0.65 });
+    const skinMat = smoothMat(skinColor, { roughness: 0.62 });
 
-    // Épaule ou Hanche
+    // Articulation sphérique en haut
     const joint = new THREE.Mesh(new THREE.SphereGeometry(rTop, 12, 10), limbMat);
     joint.castShadow = true;
     parent.add(joint);
 
-    // Segment supérieur (bras / cuisse)
-    const upper = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rMid, half, 12), limbMat);
-    upper.position.y = -half / 2;
-    upper.castShadow = true;
-    parent.add(upper);
-
-    // Pivot articulé Coude / Genou
-    const lowerPivot = new THREE.Group();
-    lowerPivot.position.set(0, -half, 0);
-    const lowerMat = (isShort && !isArm) ? skinMat : limbMat;
-    const midJoint = new THREE.Mesh(new THREE.SphereGeometry(rMid * 0.98, 10, 8), lowerMat);
-    const lower = new THREE.Mesh(new THREE.CylinderGeometry(rMid * 0.96, rBot, half, 12), lowerMat);
-    lower.position.y = -half / 2;
-    lower.castShadow = true;
-    lowerPivot.add(midJoint, lower);
-
-    if (isArm) {
-      // Poignet + main articulée
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.12, 12, 10), skinMat);
-      hand.scale.set(0.95, 1.15, 0.85);
-      hand.position.y = -half - 0.035;
-      hand.castShadow = true;
-      lowerPivot.add(hand);
+    if (isShort && !isArm) {
+      // Short en haut + mollet peau en bas
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rTop * 0.96, len * 0.48, 12), limbMat);
+      upper.position.y = -len * 0.24;
+      upper.castShadow = true;
+      const lower = new THREE.Mesh(new THREE.CylinderGeometry(rBot * 1.02, rBot, len * 0.52, 12), skinMat);
+      lower.position.y = -len * 0.72;
+      lower.castShadow = true;
+      parent.add(upper, lower);
     } else {
-      // Basket bicolore (tige + semelle blanche stylisée)
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.24, 12, 10), smoothMat(0x1E293B, { roughness: 0.42 }));
-      shoe.scale.set(1.0, 0.62, 1.52);
-      shoe.position.set(0, -half - 0.025, 0.065);
-      shoe.castShadow = true;
-      const sole = new THREE.Mesh(new THREE.CylinderGeometry(rBot * 1.18, rBot * 1.22, 0.04, 12), smoothMat(0xF8FAFC, { roughness: 0.5 }));
-      sole.scale.set(1.0, 1.0, 1.48);
-      sole.position.set(0, -half - 0.055, 0.065);
-      lowerPivot.add(shoe, sole);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 12), limbMat);
+      shaft.position.y = -len / 2;
+      shaft.castShadow = true;
+      parent.add(shaft);
     }
 
-    parent.add(lowerPivot);
-    parent.userData.lowerPivot = lowerPivot;
+    if (isArm) {
+      // Main ronde
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.08, 12, 10), skinMat);
+      hand.position.y = -len - 0.04;
+      hand.castShadow = true;
+      parent.add(hand);
+    } else {
+      // Basket / chaussure arrondie
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.25, 12, 10), smoothMat(0x1E293B, { roughness: 0.45 }));
+      shoe.scale.set(1.0, 0.65, 1.48);
+      shoe.position.set(0, -len - 0.03, 0.06);
+      shoe.castShadow = true;
+      parent.add(shoe);
+    }
   }
 
   function buildCharacterMesh(opts) {
@@ -679,13 +670,10 @@
     }
     g.add(torso);
 
-    // Col de tenue & cou lisse
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.028, 8, 16), smoothMat(0xF8FAFC, { roughness: 0.55 }));
-    collar.rotation.x = Math.PI / 2;
-    collar.position.set(0, 1.43, 0.02);
+    // Cou lisse
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.16, 12), skinM);
     neck.position.set(0, 1.50, 0);
-    g.add(collar, neck);
+    g.add(neck);
 
     // 3. Bras arrondis (pivots aux épaules)
     const armX = chestR * 1.15 + 0.06;
@@ -724,10 +712,7 @@
       head.add(eye);
       const shine = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), eyeShineM);
       shine.position.set(ex + 0.012, 0.044, 0.286);
-      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.015, 0.02), hairM);
-      brow.position.set(ex, 0.082, 0.264);
-      brow.rotation.z = ex < 0 ? 0.10 : -0.10;
-      head.add(shine, brow);
+      head.add(shine);
       const blush = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), blushM);
       blush.scale.set(1.2, 0.65, 0.4);
       blush.position.set(ex * 1.45, -0.04, 0.242);
@@ -861,33 +846,15 @@
     return g;
   }
 
-  function animateCharacterLimbs(group, phase, isMoving, isRidingBike = false) {
+  function animateCharacterLimbs(group, phase, isMoving) {
     if (!group || !group.userData || !group.userData.parts) return;
     const p = group.userData.parts;
-    if (isRidingBike) {
-      // Posture assise naturelle en selle : genoux pliés sur les cale-pieds, mains vers le guidon
-      p.leftLeg.rotation.x = -0.78;
-      p.rightLeg.rotation.x = -0.78;
-      if (p.leftLeg.userData.lowerPivot) p.leftLeg.userData.lowerPivot.rotation.x = 0.95;
-      if (p.rightLeg.userData.lowerPivot) p.rightLeg.userData.lowerPivot.rotation.x = 0.95;
-      p.leftArm.rotation.x = -0.68;
-      p.rightArm.rotation.x = -0.68;
-      if (p.leftArm.userData.lowerPivot) p.leftArm.userData.lowerPivot.rotation.x = -0.35;
-      if (p.rightArm.userData.lowerPivot) p.rightArm.userData.lowerPivot.rotation.x = -0.35;
-      if (p.torso) p.torso.position.y = 1.10;
-      if (group.userData.playerMarker) group.userData.playerMarker.rotation.y += 0.04;
-      return;
-    }
-    const amp = isMoving ? 0.60 : 0.025;
+    const amp = isMoving ? 0.62 : 0.025;
     const s = Math.sin(phase);
     p.leftLeg.rotation.x = s * amp;
     p.rightLeg.rotation.x = -s * amp;
-    if (p.leftLeg.userData.lowerPivot) p.leftLeg.userData.lowerPivot.rotation.x = isMoving ? Math.max(0, -s) * 0.55 : 0.03;
-    if (p.rightLeg.userData.lowerPivot) p.rightLeg.userData.lowerPivot.rotation.x = isMoving ? Math.max(0, s) * 0.55 : 0.03;
-    p.leftArm.rotation.x = -s * amp * 0.80;
-    p.rightArm.rotation.x = s * amp * 0.80;
-    if (p.leftArm.userData.lowerPivot) p.leftArm.userData.lowerPivot.rotation.x = isMoving ? -0.22 - Math.max(0, s) * 0.25 : -0.10;
-    if (p.rightArm.userData.lowerPivot) p.rightArm.userData.lowerPivot.rotation.x = isMoving ? -0.22 - Math.max(0, -s) * 0.25 : -0.10;
+    p.leftArm.rotation.x = -s * amp * 0.82;
+    p.rightArm.rotation.x = s * amp * 0.82;
     if (p.torso) {
       p.torso.position.y = 1.12 + (isMoving ? Math.abs(Math.cos(phase)) * 0.035 : 0);
     }
@@ -2677,9 +2644,8 @@
       lifeRuntime.playerPos.z = R.group.position.z;
       if (lifeRuntime.playerGroup && (R.itemId === 'moto' || R.itemId === 'scooter')) {
         lifeRuntime.playerGroup.visible = true;
-        lifeRuntime.playerGroup.position.set(R.group.position.x, R.group.position.y + 0.22, R.group.position.z);
+        lifeRuntime.playerGroup.position.set(R.group.position.x, R.group.position.y + 0.36, R.group.position.z);
         lifeRuntime.playerGroup.rotation.y = R.group.rotation.y + Math.PI / 2;
-        animateCharacterLimbs(lifeRuntime.playerGroup, 0, false, true);
       }
       if (lifeRuntime.roadChallenge && R.kind === 'car') {
         updateRoadChallenge(dt);
@@ -3029,7 +2995,7 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V7.6.0
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V7.5.1
   // ==========================================================================
 
   function petCompanion(petId) {
