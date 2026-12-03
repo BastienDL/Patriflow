@@ -1,4 +1,25 @@
 ================================================================================
+PatriFlow v8.0.0 (Étape 2) — Eau Physique GLSL, Ciel Atmosphérique & PBR 512px
+================================================================================
+Nouveautés de cette Étape 2 (v8.0.0 — visuals_v8.js) :
+- Eau physique GLSL réfléchissante : ondes multi-directions, effet Fresnel
+  (turquoise près de la plage -> reflets du ciel à l'horizon), piste lumineuse
+  solaire/lunaire en temps réel et écume côtière dynamique autour des plages,
+  du Cap Privé, du Phare et de l'Île Privée.
+- Dôme céleste atmosphérique GLSL : diffusion Rayleigh/Mie, disque solaire/lunaire
+  avec halo doré au coucher du soleil, voile de cirrus doux, étoiles nocturnes
+  et carte d'environnement dynamique (les carrosseries et yachts reflètent
+  réellement l'ambiance Jour / Coucher de soleil / Nuit).
+- Textures PBR haute définition (512×512) avec Normal Maps (filtre Sobel) et
+  Roughness Maps sur le bitume des routes, les pavés de la promenade, le sable
+  ondulé, les pelouses, la falaise en pierre stratifiée et les pontons en bois.
+- Ombres de contact au sol (Ambient Occlusion douce) sous chaque maison,
+  voiture, personnage et arbre + halos lumineux chaleureux sur les lampadaires
+  la nuit et au coucher du soleil.
+- Adaptation automatique Éco / Standard / Ultra pour préserver la fluidité sur
+  smartphone tout en sublimant le rendu sur PC.
+
+================================================================================
 PatriFlow v8.0.0 (Étape 1) — Modèles 3D Kenney (.glb), Qualité GPU & Lanceur PC
 ================================================================================
 Nouveautés de cette Étape 1 (v8.0.0) :

@@ -612,7 +612,10 @@
   function buildCharacterMesh(opts) {
     if (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.isKenneyActive()) {
       const km = window.PatriFlowAssetsV8.buildCharacter(opts);
-      if (km) return km;
+      if (km) {
+        if (window.PatriFlowVisualsV8) window.PatriFlowVisualsV8.attachContactShadow(km, 0.92, 0.92, 0.025, 0.56);
+        return km;
+      }
     }
     const g = new THREE.Group();
     const scale = opts.scale || 1.0;
@@ -860,6 +863,9 @@
     }
 
     g.add(head);
+    if (window.PatriFlowVisualsV8) {
+      window.PatriFlowVisualsV8.attachContactShadow(g, 0.88, 0.88, 0.025, 0.54);
+    }
     g.scale.setScalar(scale);
     g.userData.parts = { leftLeg, rightLeg, leftArm, rightArm, head, torso };
     return g;

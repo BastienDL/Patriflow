@@ -1105,9 +1105,12 @@
   }
 
   function mat(color, opts = {}) {
-    return new THREE.MeshStandardMaterial({
+    const cfg = {
       color,
       map: opts.map || null,
+      normalMap: opts.normalMap || null,
+      roughnessMap: opts.roughnessMap || null,
+      bumpMap: opts.bumpMap || null,
       roughness: opts.roughness !== undefined ? opts.roughness : 0.68,
       metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
       envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.55,
@@ -1116,7 +1119,10 @@
       emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0,
       transparent: Boolean(opts.transparent),
       opacity: opts.opacity !== undefined ? opts.opacity : 1
-    });
+    };
+    if (opts.normalScale) cfg.normalScale = opts.normalScale;
+    if (opts.bumpScale !== undefined) cfg.bumpScale = opts.bumpScale;
+    return new THREE.MeshStandardMaterial(cfg);
   }
 
   function addBox(parent, w, h, d, color, x, y, z, opts = {}) {
@@ -1173,7 +1179,10 @@
   function createPalmTree(x, y, z, scale = 1) {
     if (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.isKenneyActive()) {
       const km = window.PatriFlowAssetsV8.buildTree('palm', x, y, z, scale);
-      if (km) return km;
+      if (km) {
+        if (window.PatriFlowVisualsV8) window.PatriFlowVisualsV8.attachContactShadow(km, 2.2 * scale, 2.2 * scale, 0.03, 0.44);
+        return km;
+      }
     }
     const g = new THREE.Group();
     g.position.set(x, y, z);
@@ -1222,7 +1231,10 @@
     if (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.isKenneyActive()) {
       const kind = (Math.abs(Math.round(x + z)) % 2 === 0) ? 'oak' : 'pine';
       const km = window.PatriFlowAssetsV8.buildTree(kind, x, y, z, scale);
-      if (km) return km;
+      if (km) {
+        if (window.PatriFlowVisualsV8) window.PatriFlowVisualsV8.attachContactShadow(km, 2.3 * scale, 2.3 * scale, 0.03, 0.46);
+        return km;
+      }
     }
     const g = new THREE.Group();
     g.position.set(x, y, z);
@@ -1259,6 +1271,9 @@
     bulb.position.set(0, 2.75, 0);
     bulb.userData.isLampBulb = true;
     g.add(bulb);
+    if (window.PatriFlowVisualsV8) {
+      window.PatriFlowVisualsV8.attachLampHalo(g, 0, 2.76, 0, 2.5);
+    }
     nightLights.push(bulb);
     return g;
   }
@@ -1444,51 +1459,79 @@
     envGroup.name = 'coastal_environment';
     coastalEnvGroup = envGroup;
 
-    // 1. Mer animée (grand plan subdivisé)
-    const seaGeo = new THREE.PlaneGeometry(240, 200, 36, 28);
-    seaGeo.rotateX(-Math.PI / 2);
-    const posAttr = seaGeo.attributes.position;
-    seaBaseY = new Float32Array(posAttr.count);
-    for (let i = 0; i < posAttr.count; i++) {
-      seaBaseY[i] = posAttr.getY(i);
+    const V8 = window.PatriFlowVisualsV8 || null;
+    if (V8 && typeof V8.resetLampHalos === 'function') V8.resetLampHalos();
+
+    // 0. Dôme céleste atmosphérique physique (Étape 2 v8.0.0)
+    if (V8 && typeof V8.createAtmosphericSkyDome === 'function') {
+      const skyDome = V8.createAtmosphericSkyDome();
+      if (skyDome) envGroup.add(skyDome);
     }
-    const rippleTex = getProceduralTexture('water_ripples');
-    const seaMat = new THREE.MeshStandardMaterial({
-      color: 0x0EA5E9,
-      bumpMap: rippleTex || null,
-      bumpScale: 0.08,
-      roughness: 0.20,
-      metalness: 0.34,
-      envMapIntensity: 1.05,
-      flatShading: true,
-      transparent: true,
-      opacity: 0.92
-    });
-    seaMesh = new THREE.Mesh(seaGeo, seaMat);
-    seaMesh.position.set(4, -0.55, 22);
-    seaMesh.receiveShadow = true;
-    envGroup.add(seaMesh);
+
+    // 1. Eau physique GLSL réfléchissante (Fresnel, soleil, écume côtière)
+    if (V8 && typeof V8.createPhysicalSeaMesh === 'function') {
+      seaMesh = V8.createPhysicalSeaMesh();
+      seaBaseY = null;
+      envGroup.add(seaMesh);
+    } else {
+      const seaGeo = new THREE.PlaneGeometry(240, 200, 36, 28);
+      seaGeo.rotateX(-Math.PI / 2);
+      const posAttr = seaGeo.attributes.position;
+      seaBaseY = new Float32Array(posAttr.count);
+      for (let i = 0; i < posAttr.count; i++) seaBaseY[i] = posAttr.getY(i);
+      const rippleTex = getProceduralTexture('water_ripples');
+      const seaMat = new THREE.MeshStandardMaterial({
+        color: 0x0EA5E9,
+        bumpMap: rippleTex || null,
+        bumpScale: 0.08,
+        roughness: 0.20,
+        metalness: 0.34,
+        envMapIntensity: 1.05,
+        flatShading: true,
+        transparent: true,
+        opacity: 0.92
+      });
+      seaMesh = new THREE.Mesh(seaGeo, seaMat);
+      seaMesh.position.set(4, -0.55, 22);
+      seaMesh.receiveShadow = true;
+      envGroup.add(seaMesh);
+    }
 
     // Fond marin profond sous la mer
-    const seabed = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), mat(0x0369A1, { roughness: 1 }));
+    const seabed = new THREE.Mesh(new THREE.PlaneGeometry(280, 240), mat(0x0369A1, { roughness: 1 }));
     seabed.rotation.x = -Math.PI / 2;
     seabed.position.set(4, -2.2, 22);
     envGroup.add(seabed);
 
-    // 2. Plage de sable doré (Front de mer Sud)
-    addBox(envGroup, 62, 0.5, 11, 0xFDE68A, 0, -0.15, 14.5, { map: getProceduralTexture('sand_grain'), roughness: 0.90 });
-    // Promenade côtière pavée
-    addBox(envGroup, 56, 0.35, 3.2, 0xE2E8F0, 0, 0.08, 12.2, { map: getProceduralTexture('paving'), roughness: 0.78 });
+    // Helper PBR 512×512 (Albedo + Normal Map + Roughness Map)
+    const pbrOpts = (kind, rx, ry, extra) => {
+      const pack = V8 && V8.getPBRSet ? V8.getPBRSet(kind, renderer, rx, ry) : null;
+      if (pack) {
+        return Object.assign({
+          map: pack.map,
+          normalMap: pack.normalMap,
+          normalScale: pack.normalScale,
+          roughnessMap: pack.roughnessMap,
+          flatShading: false
+        }, extra || {});
+      }
+      return Object.assign({ map: getProceduralTexture(kind) }, extra || {});
+    };
 
-    // 3. Cœur côtier (Plateau central herbeux nuancé)
-    const mainLand = addBox(envGroup, 58, 1.2, 27, 0x4ADE80, 0, -0.4, -2.5, { map: getProceduralTexture('grass_rich'), roughness: 0.86 });
+    // 2. Plage de sable doré PBR (ondulations éoliennes en Normal Map)
+    addBox(envGroup, 62, 0.5, 11, 0xFFF3C4, 0, -0.15, 14.5, pbrOpts('sand_grain', 10, 2, { roughness: 0.88 }));
+    // Promenade côtière pavée PBR (dalles biseautées en relief)
+    addBox(envGroup, 56, 0.35, 3.2, 0xF8FAFC, 0, 0.08, 12.2, pbrOpts('paving', 18, 1, { roughness: 0.72 }));
+
+    // 3. Cœur côtier (Plateau central herbeux PBR)
+    const mainLand = addBox(envGroup, 58, 1.2, 27, 0x4ADE80, 0, -0.4, -2.5, pbrOpts('grass_rich', 8, 4, { roughness: 0.86 }));
     mainLand.userData.isGrass = true;
 
-    // 4. Hauteurs panoramiques (Plateau surélevé Nord)
-    const hillBase = addBox(envGroup, 58, 3.6, 17, 0x22C55E, 0, 0.75, -21.5, { map: getProceduralTexture('grass_rich'), roughness: 0.88 });
+    // 4. Hauteurs panoramiques (Plateau surélevé Nord PBR)
+    const hillBase = addBox(envGroup, 58, 3.6, 17, 0x22C55E, 0, 0.75, -21.5, pbrOpts('grass_rich', 8, 3, { roughness: 0.88 }));
     hillBase.userData.isGrass = true;
-    // Falaise / muret de soutènement
-    addBox(envGroup, 58, 2.3, 1.2, 0x94A3B8, 0, 1.15, -13.2, { roughness: 0.9 });
+    // Falaise / muret de soutènement en pierre stratifiée PBR
+    addBox(envGroup, 58, 2.3, 1.2, 0xCBD5E1, 0, 1.15, -13.2, pbrOpts('stone_cliff', 14, 1, { roughness: 0.90 }));
     // Rampe d'accès douce vers les Hauteurs
     const ramp = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.3, 6.2), mat(0x475569, { roughness: 0.85 }));
     ramp.position.set(-23.5, 1.35, -13.4);
@@ -1530,14 +1573,15 @@
     nwBelv.receiveShadow = true;
     envGroup.add(nwBelv);
 
-    // 6. Boucle routière côtière texturée asphalte
-    const roadColor = 0x334155;
-    const asphTex = getProceduralTexture('asphalt');
-    addBox(envGroup, 50, 0.08, 3.4, roadColor, 0, 0.22, 9.4, { map: asphTex, roughness: 0.82, castShadow: false });
-    addBox(envGroup, 50, 0.08, 3.4, roadColor, 0, 0.22, -12.6, { map: asphTex, roughness: 0.82, castShadow: false });
-    addBox(envGroup, 3.4, 0.08, 25.4, roadColor, -24, 0.22, -1.6, { map: asphTex, roughness: 0.82, castShadow: false });
-    addBox(envGroup, 3.4, 0.08, 25.4, roadColor, 24, 0.22, -1.6, { map: asphTex, roughness: 0.82, castShadow: false });
-    addBox(envGroup, 3.2, 0.08, 22, roadColor, 0, 0.22, -1.6, { map: asphTex, roughness: 0.82, castShadow: false });
+    // 6. Boucle routière côtière PBR (bitume haute définition + Normal Map)
+    const roadColor = 0xFFFFFF;
+    const roadOptsH = pbrOpts('asphalt', 14, 1, { roughness: 0.82, castShadow: false });
+    const roadOptsV = pbrOpts('asphalt', 1, 8, { roughness: 0.82, castShadow: false });
+    addBox(envGroup, 50, 0.08, 3.4, roadColor, 0, 0.22, 9.4, roadOptsH);
+    addBox(envGroup, 50, 0.08, 3.4, roadColor, 0, 0.22, -12.6, roadOptsH);
+    addBox(envGroup, 3.4, 0.08, 25.4, roadColor, -24, 0.22, -1.6, roadOptsV);
+    addBox(envGroup, 3.4, 0.08, 25.4, roadColor, 24, 0.22, -1.6, roadOptsV);
+    addBox(envGroup, 3.2, 0.08, 22, roadColor, 0, 0.22, -1.6, roadOptsV);
     // Ponton/Route d'accès au Cap Privé
     const capeRoad = new THREE.Mesh(new THREE.BoxGeometry(6, 0.22, 3.2), mat(roadColor));
     capeRoad.position.set(25.5, 0.62, 1.5);
@@ -1561,17 +1605,18 @@
     dashInst.instanceMatrix.needsUpdate = true;
     envGroup.add(dashInst);
 
-    // 7. Marina en bois (jetée principale + 3 pontons + quai yacht)
-    const wood = 0xB45309;
-    addBox(envGroup, 38, 0.3, 2.2, wood, 1, 0.02, 18.8); // Jetée transversale
-    addBox(envGroup, 2.6, 0.3, 4.8, wood, 1, 0.05, 16.4); // Accès plage -> marina
+    // 7. Marina en bois PBR (planches veinées + Normal Map)
+    const woodH = pbrOpts('wood_planks', 10, 1, { roughness: 0.72 });
+    const woodV = pbrOpts('wood_planks', 1, 4, { roughness: 0.72 });
+    addBox(envGroup, 38, 0.3, 2.2, 0xFFFFFF, 1, 0.02, 18.8, woodH); // Jetée transversale
+    addBox(envGroup, 2.6, 0.3, 4.8, 0xFFFFFF, 1, 0.05, 16.4, woodV); // Accès plage -> marina
     [-18, -9.5, 1.5, 12.5].forEach(px => {
-      addBox(envGroup, 1.3, 0.28, 9.5, wood, px, 0.0, 23.5);
+      addBox(envGroup, 1.3, 0.28, 9.5, 0xFFFFFF, px, 0.0, 23.5, woodV);
       // Petits bollards blancs/rouges
       addCyl(envGroup, 0.18, 0.2, 0.7, 6, 0xF8FAFC, px, 0.45, 28.0);
     });
     // Grande jetée Yacht
-    addBox(envGroup, 12, 0.35, 2.4, 0x92400E, 20, 0.04, 21.0);
+    addBox(envGroup, 12, 0.35, 2.4, 0xE2C59B, 20, 0.04, 21.0, pbrOpts('wood_planks', 4, 1, { roughness: 0.70 }));
 
     // 8. Végétation côtière & lampadaires (reconstructible à chaud en v8.0.0)
     rebuildTerrainTrees();
@@ -3264,6 +3309,16 @@
           child.userData.placementId = p.id;
         }
       });
+      if (window.PatriFlowVisualsV8 && slot.type !== 'water' && slot.type !== 'yacht') {
+        const isCar = slot.type === 'car';
+        window.PatriFlowVisualsV8.attachContactShadow(
+          meshGroup,
+          isCar ? 3.5 : null,
+          isCar ? 2.1 : null,
+          isCar ? 0.02 : 0.025,
+          isCar ? 0.62 : 0.48
+        );
+      }
       scene.add(meshGroup);
       placementGroups[p.id] = meshGroup;
     });
@@ -3376,7 +3431,12 @@
       hemiLight.intensity = qState.baseHemiInt * (0.3 + 0.7 * ae);
     }
     if (seaMesh) {
-      seaMesh.material.color.setHex(overdraft ? 0x334155 : cfg.sea);
+      if (!seaMesh.userData.isPhysicalWater && seaMesh.material && seaMesh.material.color) {
+        seaMesh.material.color.setHex(overdraft ? 0x334155 : cfg.sea);
+      }
+    }
+    if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.syncAtmosphere === 'function') {
+      window.PatriFlowVisualsV8.syncAtmosphere(scene, sunLight, cfg, overdraft, theme, lm);
     }
     if (starsPoints) {
       starsPoints.visible = !overdraft && cfg.stars;
@@ -3739,7 +3799,11 @@
 
     updateCameraTransform();
 
-    // Vagues douces sur la mer
+    // Eau physique GLSL & ciel atmosphérique (Étape 2 v8.0.0)
+    if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.updateSea === 'function') {
+      window.PatriFlowVisualsV8.updateSea(t, sunLight);
+    }
+    // Vagues douces sur la mer (repli classique si shader inactif)
     if (seaMesh && seaBaseY) {
       const pos = seaMesh.geometry.attributes.position;
       for (let i = 0; i < pos.count; i++) {
@@ -4712,6 +4776,7 @@
     if (typeof playFX === 'function') playFX('tab');
     if (renderer) {
       window.PatriFlowAssetsV8.applyQualityToRenderer(renderer, sunLight, scene);
+      applySceneAtmosphere();
       resizeQuartier3D();
     }
     renderQuartierHUD();
