@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.2.0 — Moteur Visuel PBR, Eau Physique & Ciel Atmosphérique
+ * PatriFlow v8.3.0 — Moteur Visuel PBR, Eau Physique & Ciel Atmosphérique
  * ============================================================================
  * - Eau physique GLSL réfléchissante (ondes multi-directions, Fresnel, reflet
  *   solaire/lunaire temps réel, écume côtière dynamique, brouillard intégré)
@@ -394,7 +394,13 @@
     '  float dWest  = length(p - vec2(-31.0, 16.0)) - 6.8;',
     '  float dIsle  = shoreBoxDist(p, vec2(45.0, 30.0), vec2(12.5, 9.5));',
     '  float dCirc  = shoreBoxDist(p, vec2(-64.0, -35.0), vec2(28.0, 21.0));',
-    '  float dCoast = min(min(min(dBeach, dCape), min(dWest, dIsle)), dCirc);',
+    '  float dGolf  = shoreBoxDist(p, vec2(30.0, -78.0), vec2(28.0, 18.0));',
+    '  float dBankW = shoreBoxDist(p, vec2(-123.0, -26.0), vec2(7.2, 42.0));',
+    '  float dBankN = shoreBoxDist(p, vec2(-66.0, -91.0), vec2(62.0, 11.0));',
+    '  float dBankE = shoreBoxDist(p, vec2(94.0, -30.0), vec2(8.0, 46.0));',
+    '  float dC1 = min(min(dBeach, dCape), min(dWest, dIsle));',
+    '  float dC2 = min(min(dCirc, dGolf), min(dBankW, min(dBankN, dBankE)));',
+    '  float dCoast = min(dC1, dC2);',
     '',
     '  // Mélange profondeur -> turquoise côtier',
     '  float shallowMask = 1.0 - smoothstep(-0.5, 11.5, dCoast);',
@@ -440,7 +446,7 @@
     const qId = getQualityId();
     const segW = qId === 'eco' ? 32 : (qId === 'ultra' ? 76 : 56);
     const segH = qId === 'eco' ? 24 : (qId === 'ultra' ? 60 : 44);
-    const geo = new THREE.PlaneGeometry(340, 280, segW, segH);
+    const geo = new THREE.PlaneGeometry(440, 380, segW, segH);
     geo.rotateX(-Math.PI / 2);
 
     const mat = new THREE.ShaderMaterial({
@@ -459,14 +465,14 @@
         uSunColor: { value: new THREE.Color(0xFFFBEB) },
         uSunDir: { value: new THREE.Vector3(0.45, 0.68, 0.35).normalize() },
         uFogColor: { value: new THREE.Color(0xBAE6FD) },
-        uFogNear: { value: 108.0 },
-        uFogFar: { value: 245.0 },
+        uFogNear: { value: 155.0 },
+        uFogFar: { value: 365.0 },
         uNightFactor: { value: 0.0 }
       }
     });
 
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(-10, -0.52, 10);
+    mesh.position.set(-12, -0.52, -16);
     mesh.userData.isPhysicalWater = true;
     mesh.renderOrder = 1;
     _seaMeshRef = mesh;
@@ -568,7 +574,7 @@
   ].join('\n');
 
   function createAtmosphericSkyDome() {
-    const geo = new THREE.SphereGeometry(310, 32, 20);
+    const geo = new THREE.SphereGeometry(395, 32, 20);
     const mat = new THREE.ShaderMaterial({
       vertexShader: SKY_VERT,
       fragmentShader: SKY_FRAG,

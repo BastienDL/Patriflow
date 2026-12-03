@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.2.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v8.3.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -84,7 +84,7 @@
     { id: 'piscine_olympique', name: 'Grande piscine olympique', category: 'cadre', price: 480000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🏊', desc: 'Bassin 6 couloirs avec lignes d’eau, plongeoir et nageurs animés.' },
     { id: 'grande_roue', name: 'Grande roue panoramique', category: 'cadre', price: 1800000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🎡', desc: 'Roue illuminée animée — embarquez dans une nacelle vue 360° !' },
     { id: 'jardin_zen', name: 'Jardin Japonais Zen (Torii & Koï)', category: 'cadre', price: 165000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '⛩️', desc: 'Portail Torii vermillon, pont courbé, bassin turquoise et cerisiers.' },
-    { id: 'mini_golf', name: 'Parcours de Golf & Club-House', category: 'cadre', price: 240000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '⛳', desc: 'Green vallonné, bunker de sable, étang et drapeau au vent.' },
+    { id: 'mini_golf', name: 'Mini-Golf Ludique (Moulin & Défi)', category: 'cadre', price: 160000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '⛳', desc: 'Moulin à vent animé, pont de bois, joueur qui putte & défi d’adresse !' },
     { id: 'observatoire', name: 'Observatoire Astronomique', category: 'cadre', price: 1450000, slotTypes: ['hill', 'cape', 'land'], zoneLabel: 'Hauteurs / Cap', icon: '🔭', desc: 'Coupole blanche rotative et télescope pointé vers les étoiles.' },
     { id: 'montagne_russe', name: 'Montagne russe (Grand huit)', category: 'cadre', price: 4200000, slotTypes: ['hill', 'cape', 'land'], zoneLabel: 'Tout terrain', icon: '🎢', desc: 'Circuit ondulé 3D et wagon lancé à pleine vitesse — embarquez à bord !' }
   ];
@@ -149,7 +149,10 @@
     { id: 'car_c1', extId: 'ext_circuit', type: 'car', zone: 'Grand Circuit', label: 'Stand Paddock #1', x: -76, y: 0.26, z: -27.2, w: 4.4, d: 2.8 },
     { id: 'car_c2', extId: 'ext_circuit', type: 'car', zone: 'Grand Circuit', label: 'Stand Paddock #2', x: -67, y: 0.26, z: -27.2, w: 4.4, d: 2.8 },
     { id: 'car_c3', extId: 'ext_circuit', type: 'car', zone: 'Grand Circuit', label: 'Stand Paddock #3', x: -58, y: 0.26, z: -27.2, w: 4.4, d: 2.8 },
-    { id: 'car_c4', extId: 'ext_circuit', type: 'car', zone: 'Grand Circuit', label: 'Stand Paddock #4', x: -49, y: 0.26, z: -27.2, w: 4.4, d: 2.8 }
+    { id: 'car_c4', extId: 'ext_circuit', type: 'car', zone: 'Grand Circuit', label: 'Stand Paddock #4', x: -49, y: 0.26, z: -27.2, w: 4.4, d: 2.8 },
+
+    // Extension Nord-Est — Grand Golf & Country Club (1 seul emplacement : Héliport VIP)
+    { id: 'heli_2', extId: 'ext_golf', type: 'heli', zone: 'Grand Golf', label: 'Héliport du Country Club', x: 49, y: 1.1, z: -69, w: 7.5, d: 7.5 }
   ];
 
   const TERRAIN_EXTENSIONS = [
@@ -182,6 +185,16 @@
       desc: 'Énorme circuit de course avec vibreurs, tribune, paddock, chrono Grand Prix & +4 places véhicules terrestres !',
       signPos: [-64, 1.0, -35],
       focus: [-64, 1.2, -35, 62]
+    },
+    {
+      id: 'ext_golf',
+      name: 'Grand Golf & Country Club (Rive du Fleuve)',
+      price: 4500000,
+      icon: '⛳',
+      zoneLabel: 'Grand Golf',
+      desc: 'Immense parcours 3 trous vivant avec Club-House, lac, golfeurs & voiturettes animées, viaduc sur le fleuve & +1 Héliport VIP !',
+      signPos: [30, 1.2, -74],
+      focus: [30, 1.8, -76, 62]
     },
     {
       id: 'ext_island',
@@ -272,7 +285,8 @@
     centre: { target: [0, 0.5, -1], radius: 36, theta: 0.45, phi: 0.95 },
     hauteurs: { target: [0, 2.5, -24], radius: 42, theta: 0.55, phi: 0.96 },
     cap: { target: [39, 1.2, 10], radius: 44, theta: 0.68, phi: 0.95 },
-    circuit: { target: [-64, 1.0, -35], radius: 58, theta: 0.42, phi: 0.88 }
+    circuit: { target: [-64, 1.0, -35], radius: 58, theta: 0.42, phi: 0.88 },
+    golf: { target: [30, 1.8, -76], radius: 58, theta: 0.48, phi: 0.88 }
   };
 
   // ==========================================================================
@@ -1491,7 +1505,7 @@
     const V8 = window.PatriFlowVisualsV8 || null;
     if (V8 && typeof V8.resetLampHalos === 'function') V8.resetLampHalos();
 
-    // 0. Dôme céleste atmosphérique physique (Étape 2 v8.2.0)
+    // 0. Dôme céleste atmosphérique physique (Étape 2 v8.3.0)
     if (V8 && typeof V8.createAtmosphericSkyDome === 'function') {
       const skyDome = V8.createAtmosphericSkyDome();
       if (skyDome) envGroup.add(skyDome);
@@ -1527,9 +1541,9 @@
     }
 
     // Fond marin profond sous la mer
-    const seabed = new THREE.Mesh(new THREE.PlaneGeometry(340, 280), mat(0x0369A1, { roughness: 1 }));
+    const seabed = new THREE.Mesh(new THREE.PlaneGeometry(440, 380), mat(0x0369A1, { roughness: 1 }));
     seabed.rotation.x = -Math.PI / 2;
-    seabed.position.set(-10, -2.2, 10);
+    seabed.position.set(-12, -2.2, -16);
     envGroup.add(seabed);
 
     // Helper PBR 512×512 (Albedo + Normal Map + Roughness Map)
@@ -1647,14 +1661,76 @@
     // Grande jetée Yacht
     addBox(envGroup, 12, 0.35, 2.4, 0xE2C59B, 20, 0.04, 21.0, pbrOpts('wood_planks', 4, 1, { roughness: 0.70 }));
 
-    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v8.2.0)
+    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v8.3.0)
     rebuildTerrainTrees();
 
     [-20, -10, 0, 10, 20].forEach(lx => {
       envGroup.add(createStreetLamp(lx, 0.22, 11.4));
     });
 
-    // 9. Guirlandes festives (visibles surtout en thème Fête Foraine)
+    // 8b. GRAND FLEUVE NORD & LES 2 ESTUAIRES (Rives naturelles + Bouées flottantes)
+    const riverCliffOpts = pbrOpts('stone_cliff', 10, 1, { roughness: 0.90 });
+    const riverGrassOpts = pbrOpts('grass_rich', 8, 3, { roughness: 0.88 });
+
+    // Rive Ouest (encadre l'Estuaire Ouest — Entrée du Fleuve)
+    const bankW = addBox(envGroup, 14, 3.0, 84, 0x16A34A, -123, 0.45, -26, riverGrassOpts);
+    bankW.userData.isGrass = true;
+    addBox(envGroup, 1.4, 2.2, 82, 0x94A3B8, -116.2, 0.1, -26, riverCliffOpts);
+    // Rive Nord-Ouest (berge boisée du Grand Fleuve derrière le Circuit & les Hauteurs)
+    const bankNW = addBox(envGroup, 124, 3.4, 22, 0x15803D, -66, 0.65, -91, riverGrassOpts);
+    bankNW.userData.isGrass = true;
+    addBox(envGroup, 122, 2.4, 1.4, 0x94A3B8, -66, 0.2, -80.2, riverCliffOpts);
+    // Rive Nord-Est lointaine (au-delà du futur Grand Golf)
+    const bankNE = addBox(envGroup, 40, 3.4, 26, 0x15803D, 82, 0.65, -89, riverGrassOpts);
+    bankNE.userData.isGrass = true;
+    addBox(envGroup, 38, 2.4, 1.4, 0x94A3B8, 82, 0.2, -76.2, riverCliffOpts);
+    // Rive Est (encadre l'Estuaire Est — Sortie vers la mer)
+    const bankE = addBox(envGroup, 16, 3.0, 92, 0x16A34A, 94, 0.45, -30, riverGrassOpts);
+    bankE.userData.isGrass = true;
+    addBox(envGroup, 1.4, 2.2, 90, 0x94A3B8, 86.2, 0.1, -30, riverCliffOpts);
+
+    // Collines boisées, pins et rochers pittoresques le long des rives du fleuve
+    [
+      [-123, 1.9, 10, 1.35], [-122, 1.9, -12, 1.5], [-124, 1.9, -36, 1.45], [-121, 1.9, -58, 1.4],
+      [-108, 2.3, -86, 1.5], [-84, 2.3, -85, 1.6], [-56, 2.3, -86, 1.55], [-28, 2.3, -85, 1.45], [-10, 2.3, -86, 1.4],
+      [74, 2.3, -84, 1.5], [91, 2.3, -82, 1.4],
+      [94, 1.9, -52, 1.5], [93, 1.9, -24, 1.45], [95, 1.9, 4, 1.35]
+    ].forEach(([tx, ty, tz, ts]) => envGroup.add(createPineTree(tx, ty, tz, ts)));
+
+    [[-116, -0.1, 16, 2.6], [-116, -0.1, -66, 2.8], [86, -0.1, 16, 2.6], [86, -0.1, -72, 2.8], [-10, -0.1, -79, 2.4]].forEach(([rx, ry, rz, rs]) => {
+      const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), mat(0x64748B, { roughness: 0.94 }));
+      rk.position.set(rx, ry, rz);
+      rk.scale.set(1.3, 0.72, 1.15);
+      envGroup.add(rk);
+    });
+
+    // Bouées flottantes de balisage maritime (Rouge bâbord / Verte tribord) aux 2 Estuaires
+    const makeChannelBuoy = (bx, bz, colHex) => {
+      const bg = new THREE.Group();
+      bg.position.set(bx, -0.35, bz);
+      const floatBase = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.68, 0.45, 10), smoothMat(colHex, { roughness: 0.45 }));
+      floatBase.position.y = 0.15;
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.24, 1.35, 8), smoothMat(colHex, { roughness: 0.4 }));
+      mast.position.y = 0.92;
+      const topLight = new THREE.Mesh(
+        new THREE.SphereGeometry(0.20, 8, 8),
+        smoothMat(colHex, { emissive: colHex, emissiveIntensity: 0.95 })
+      );
+      topLight.position.y = 1.65;
+      bg.add(floatBase, mast, topLight);
+      bg.userData.buoyBob = { baseY: -0.35, phase: bx * 0.2 + bz * 0.15 };
+      animatedObjects.push(bg);
+      return bg;
+    };
+    // Estuaire Ouest (Entrée du Fleuve) & Estuaire Est (Sortie vers la mer)
+    [
+      [-113, 18, 0xEF4444], [-95, 18, 0x10B981],
+      [-113, -12, 0xEF4444], [-95, -12, 0x10B981],
+      [64, -22, 0xEF4444], [83, -22, 0x10B981],
+      [64, 14, 0xEF4444], [83, 14, 0x10B981]
+    ].forEach(([bx, bz, c]) => envGroup.add(makeChannelBuoy(bx, bz, c)));
+
+        // 9. Guirlandes festives (visibles surtout en thème Fête Foraine)
     fairgroundLights = [];
     const fgColors = [0xEC4899, 0xFACC15, 0x22D3EE, 0xA855F7, 0xFB923C];
     for (let i = 0; i < 16; i++) {
@@ -2763,22 +2839,65 @@
       sak.castShadow = true;
       g.add(sak);
     } else if (itemId === 'mini_golf') {
+      // Mini-Golf Ludique animé : piste bordée bois, moulin rotatif, pont, bassin, joueur & balle animée
       addBox(g, 7.2, 0.18, 6.8, 0x22C55E, 0, 0.09, 0);
-      const green = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.45, 0.24, 18), smoothMat(0x4ADE80, { roughness: 0.78 }));
-      green.scale.set(1.25, 1, 0.88);
-      green.position.set(-0.5, 0.20, 0.6);
-      const bunker = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.14, 14), smoothMat(0xFDE68A, { roughness: 0.92 }));
-      bunker.position.set(1.85, 0.16, 1.6);
-      const lake = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.15, 0.12, 14), smoothMat(0x0EA5E9, { roughness: 0.18, metalness: 0.25 }));
-      lake.position.set(-2.1, 0.15, -1.5);
-      addCyl(g, 0.03, 0.03, 2.1, 6, 0xF8FAFC, -0.5, 1.25, 0.6);
-      addBox(g, 0.72, 0.42, 0.05, parseColorNum(customColor, 0xEF4444), -0.14, 2.08, 0.6);
-      addBox(g, 2.4, 1.5, 1.8, 0xFFFBEB, 1.9, 0.92, -1.8);
-      const chRoof = new THREE.Mesh(new THREE.ConeGeometry(1.85, 0.95, 4), smoothMat(secCol(0x0F766E)));
-      chRoof.position.set(1.9, 2.12, -1.8);
-      chRoof.rotation.y = Math.PI / 4;
-      chRoof.castShadow = true;
-      g.add(green, bunker, lake, chRoof);
+      // Piste verte sinueuse encadrée de bordures bois
+      addBox(g, 5.2, 0.14, 1.8, 0x4ADE80, -0.3, 0.20, 1.35);
+      addBox(g, 5.4, 0.24, 0.14, 0xB45309, -0.3, 0.25, 2.28);
+      addBox(g, 5.4, 0.24, 0.14, 0xB45309, -0.3, 0.25, 0.42);
+      // Green circulaire d'arrivée + trou noir + drapeau coloré
+      const green = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.65, 0.16, 18), smoothMat(0x4ADE80, { roughness: 0.75 }));
+      green.position.set(1.75, 0.20, 1.35);
+      const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 12), smoothMat(0x0F172A));
+      hole.position.set(2.05, 0.28, 1.35);
+      addCyl(g, 0.03, 0.03, 1.95, 6, 0xF8FAFC, 2.05, 1.22, 1.35);
+      addBox(g, 0.68, 0.38, 0.05, parseColorNum(customColor, 0xEF4444), 2.38, 1.98, 1.35);
+      // Petit bassin turquoise & bunker de sable
+      const lake = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.12, 0.12, 14), smoothMat(0x06B6D4, { emissive: 0x0891B2, emissiveIntensity: 0.25, roughness: 0.16 }));
+      lake.position.set(-2.1, 0.16, -1.65);
+      const bunker = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.92, 0.12, 14), smoothMat(0xFDE68A, { roughness: 0.92 }));
+      bunker.position.set(0.2, 0.16, -1.85);
+      // Moulin à vent rouge & blanc aux pales rotatives
+      const millCol = parseColorNum(customColor, 0xDC2626);
+      const millTower = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.66, 1.85, 10), smoothMat(millCol, { roughness: 0.55 }));
+      millTower.position.set(0.2, 1.12, 1.35);
+      millTower.castShadow = true;
+      const millRoof = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.65, 10), smoothMat(secCol(0x1E293B)));
+      millRoof.position.set(0.2, 2.35, 1.35);
+      const bladesGrp = new THREE.Group();
+      bladesGrp.position.set(0.2, 1.78, 1.84);
+      const bladeM = smoothMat(0xF8FAFC, { roughness: 0.45 });
+      for (let bi = 0; bi < 4; bi++) {
+        const bl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.15, 0.05), bladeM);
+        bl.position.set(Math.sin(bi * Math.PI / 2) * 0.55, Math.cos(bi * Math.PI / 2) * 0.55, 0);
+        bl.rotation.z = -bi * Math.PI / 2;
+        bladesGrp.add(bl);
+      }
+      bladesGrp.userData.windmillSpin = 1.65;
+      animatedObjects.push(bladesGrp);
+      // Arche ludique jaune + petit kiosque d'accueil
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.10, 8, 16, Math.PI), smoothMat(0xFACC15, { roughness: 0.4 }));
+      arch.position.set(-1.35, 0.25, 1.35);
+      arch.rotation.y = Math.PI / 2;
+      addBox(g, 1.9, 1.35, 1.5, 0xFFFBEB, 2.15, 0.85, -1.85);
+      const kRoof = new THREE.Mesh(new THREE.ConeGeometry(1.48, 0.78, 4), smoothMat(secCol(0x0F766E)));
+      kRoof.position.set(2.15, 1.90, -1.85);
+      kRoof.rotation.y = Math.PI / 4;
+      // Joueur animé qui putte + balle blanche qui roule vers le trou
+      const golfer = createMiniActivityPerson(0x2563EB, 0xE8B48A, 0.78);
+      golfer.position.set(-2.35, 0.28, 1.75);
+      golfer.rotation.y = Math.PI / 2;
+      const putter = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.78, 6), smoothMat(0xCBD5E1, { metalness: 0.7 }));
+      putter.position.set(0.02, -0.34, 0.18);
+      putter.rotation.x = 0.35;
+      if (golfer.userData.miniLimbs && golfer.userData.miniLimbs.rArm) golfer.userData.miniLimbs.rArm.add(putter);
+      golfer.userData.sportPlayer = { mode: 'throw', speed: 2.2, phase: 0.4 };
+      animatedObjects.push(golfer);
+      const golfBall = new THREE.Mesh(new THREE.SphereGeometry(0.095, 8, 8), smoothMat(0xFFFFFF, { emissive: 0xF8FAFC, emissiveIntensity: 0.35 }));
+      golfBall.position.set(-2.0, 0.34, 1.35);
+      golfBall.userData.golfArcBall = { x0: -2.05, z0: 1.35, x1: 2.02, z1: 1.35, baseY: 0.34, arcH: 0.22, speed: 0.52, phase: 0 };
+      animatedObjects.push(golfBall);
+      g.add(green, hole, lake, bunker, millTower, millRoof, bladesGrp, arch, kRoof, golfer, golfBall);
     } else if (itemId === 'observatoire') {
       addBox(g, 6.8, 0.24, 6.4, 0x334155, 0, 0.12, 0);
       const baseCol = parseColorNum(customColor, 0xF8FAFC);
@@ -3349,6 +3468,193 @@
       extSignMeshes.ext_circuit = signC;
     }
 
+    // 5. EXTENSION NORD-EST — GRAND GOLF & COUNTRY CLUB (Rive du Fleuve + Viaduc + 1 Héliport VIP)
+    if (isZoneUnlocked('ext_golf')) {
+      const V8 = window.PatriFlowVisualsV8 || null;
+      const gPbr = (kind, rx, ry, extra) => {
+        const pk = V8 && V8.getPBRSet ? V8.getPBRSet(kind, renderer, rx, ry) : null;
+        return pk ? Object.assign({ map: pk.map, normalMap: pk.normalMap, normalScale: pk.normalScale, roughnessMap: pk.roughnessMap, flatShading: false }, extra || {}) : (extra || {});
+      };
+
+      // Grand domaine verdoyant vallonné surplombant le Grand Fleuve (56m x 36m, y = 1.1)
+      const golfBase = addBox(extensionsGroup, 56, 2.2, 36, 0x22C55E, 30, -0.05, -78, gPbr('grass_rich', 8, 5, { roughness: 0.86 }));
+      golfBase.userData.isGrass = true;
+      // Falaise de soutènement en pierre côté fleuve (Sud)
+      addBox(extensionsGroup, 56, 2.0, 1.2, 0x94A3B8, 30, 0.1, -60.2, gPbr('stone_cliff', 14, 1, { roughness: 0.90 }));
+
+      // GRAND VIADUC EN ARCHE HAUTE AU-DESSUS DU FLEUVE (x = 42, z = -28.6 -> -60.6, apex y = 9.3m)
+      // Permet à TOUS les bateaux (Voilier, Yacht, Méga-Yacht) de naviguer librement dessous !
+      const vSteps = 18;
+      for (let i = 0; i <= vSteps; i++) {
+        const f = i / vSteps;
+        const vz = -28.6 - f * 32.0;
+        const vy = 1.1 + Math.sin(f * Math.PI) * 8.2;
+        const slope = Math.cos(f * Math.PI) * (8.2 * Math.PI / 32.0);
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.36, 2.05), smoothMat(0xE2E8F0, { roughness: 0.72 }));
+        seg.position.set(42.0, vy, vz);
+        seg.rotation.x = Math.atan(slope);
+        seg.castShadow = true;
+        seg.receiveShadow = true;
+        extensionsGroup.add(seg);
+        // Parapets dorés / blancs latéraux
+        [-2.35, 2.35].forEach(rx => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.95, 6), smoothMat(0xF8FAFC));
+          post.position.set(42.0 + rx, vy + 0.55, vz);
+          extensionsGroup.add(post);
+        });
+      }
+      // 2 piles massives sur les rives (en dehors du chenal navigable !)
+      [-31.5, -57.7].forEach(pz => {
+        addBox(extensionsGroup, 5.2, 4.2, 1.8, 0x64748B, 42.0, 1.1, pz);
+      });
+
+      // Fairways tondus en bandes vertes alternées (Parcours 3 Trous)
+      const fwTex = getProceduralTexture('grass_stripes');
+      addBox(extensionsGroup, 26, 0.10, 7.6, 0x4ADE80, 18, 1.12, -68, { map: fwTex, roughness: 0.80, castShadow: false });
+      addBox(extensionsGroup, 9.2, 0.10, 22, 0x4ADE80, 12, 1.12, -79, { map: fwTex, roughness: 0.80, castShadow: false });
+      addBox(extensionsGroup, 34, 0.10, 8.2, 0x4ADE80, 31, 1.12, -88, { map: fwTex, roughness: 0.80, castShadow: false });
+
+      // 3 Greens surélevés + Trous + Drapeaux colorés au vent
+      const golfGreens = [
+        { x: 11, z: -68, col: 0xEF4444, r: 3.4 },
+        { x: 14, z: -88, col: 0xFACC15, r: 3.6 },
+        { x: 45, z: -88, col: 0x38BDF8, r: 3.8 }
+      ];
+      golfGreens.forEach(gr => {
+        const gPad = new THREE.Mesh(new THREE.CylinderGeometry(gr.r, gr.r + 0.35, 0.24, 22), smoothMat(0x86EFAC, { roughness: 0.72 }));
+        gPad.position.set(gr.x, 1.22, gr.z);
+        gPad.receiveShadow = true;
+        const hole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 10), smoothMat(0x0F172A));
+        hole.position.set(gr.x, 1.35, gr.z);
+        addCyl(extensionsGroup, 0.04, 0.04, 2.75, 6, 0xF8FAFC, gr.x, 2.65, gr.z);
+        addBox(extensionsGroup, 0.95, 0.52, 0.06, gr.col, gr.x + 0.48, 3.72, gr.z);
+        extensionsGroup.add(gPad, hole);
+      });
+
+      // 4 Bunkers de sable doré sculptés
+      [[17, -64.5, 2.0], [7, -75, 2.2], [23, -91.5, 2.5], [40, -83.5, 2.1]].forEach(([bx, bz, br]) => {
+        const bk = new THREE.Mesh(new THREE.CylinderGeometry(br, br + 0.25, 0.14, 14), smoothMat(0xFDE68A, { roughness: 0.92 }));
+        bk.scale.set(1.3, 1, 0.82);
+        bk.position.set(bx, 1.14, bz);
+        extensionsGroup.add(bk);
+      });
+
+      // Grand Lac central du Golf + Passerelle en bois courbée
+      const gLake = new THREE.Mesh(
+        new THREE.CylinderGeometry(5.6, 5.8, 0.16, 24),
+        smoothMat(0x06B6D4, { emissive: 0x0891B2, emissiveIntensity: 0.28, roughness: 0.14, metalness: 0.28 })
+      );
+      gLake.scale.set(1.42, 1, 0.85);
+      gLake.position.set(28, 1.12, -79.5);
+      extensionsGroup.add(gLake);
+      for (let bi = -3; bi <= 3; bi++) {
+        const py = 1.28 + (1 - (bi * bi) / 11) * 0.72;
+        addBox(extensionsGroup, 1.45, 0.14, 2.1, 0xB45309, 28 + bi * 1.4, py, -79.5);
+      }
+
+      // CLUB-HOUSE VIP PANORAMIQUE (x = 34, z = -66)
+      addBox(extensionsGroup, 11.5, 0.24, 7.6, 0xE2E8F0, 34, 1.18, -66.5);
+      addBox(extensionsGroup, 8.8, 3.2, 5.2, 0xFFFBEB, 34, 2.85, -67.2);
+      const chRoof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 2.2, 4), smoothMat(0x0F766E, { roughness: 0.65 }));
+      chRoof.position.set(34, 5.5, -67.2);
+      chRoof.rotation.y = Math.PI / 4;
+      chRoof.castShadow = true;
+      extensionsGroup.add(chRoof);
+      addBox(extensionsGroup, 6.4, 2.1, 0.16, 0x38BDF8, 34, 2.75, -64.55, { isWindow: true, metalness: 0.55, roughness: 0.14 });
+      // Colonnes & parasols sur la terrasse vue fleuve
+      [-3.8, -1.3, 1.3, 3.8].forEach(cx => {
+        addCyl(extensionsGroup, 0.12, 0.14, 2.9, 8, 0xF8FAFC, 34 + cx, 2.7, -63.2);
+      });
+      [[29.5, -63.6, 0x10B981], [38.5, -63.6, 0xF59E0B]].forEach(([px, pz, pc]) => {
+        addCyl(extensionsGroup, 0.05, 0.05, 2.1, 6, 0x475569, px, 2.3, pz);
+        const umb = new THREE.Mesh(new THREE.SphereGeometry(1.15, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.42), smoothMat(pc));
+        umb.position.set(px, 3.15, pz);
+        extensionsGroup.add(umb);
+      });
+
+      // 4 GOLFEURS PNJ ANIMÉS + BALLES QUI VOLENT EN ARC PARABOLIQUE !
+      const golfersDefs = [
+        { x: 24, z: -68, rot: -Math.PI / 2, shirt: 0x2563EB, skin: 0xE8B48A, tx: 11, tz: -68 },
+        { x: 11.5, z: -77, rot: Math.PI, shirt: 0xEC4899, skin: 0xFCD5B5, tx: 14, tz: -88 },
+        { x: 31, z: -88, rot: Math.PI / 2, shirt: 0x10B981, skin: 0xC68652, tx: 45, tz: -88 },
+        { x: 43, z: -86.5, rot: 0.4, shirt: 0xF59E0B, skin: 0xE8B48A, tx: 45, tz: -88 }
+      ];
+      golfersDefs.forEach((gd, idx) => {
+        const gp = createMiniActivityPerson(gd.shirt, gd.skin, 0.85);
+        gp.position.set(gd.x, 1.24, gd.z);
+        gp.rotation.y = gd.rot;
+        const club = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.95, 6), smoothMat(0xE2E8F0, { metalness: 0.75 }));
+        club.position.set(0.02, -0.40, 0.20);
+        club.rotation.x = 0.4;
+        if (gp.userData.miniLimbs && gp.userData.miniLimbs.rArm) gp.userData.miniLimbs.rArm.add(club);
+        gp.userData.sportPlayer = { mode: 'throw', speed: 1.9 + idx * 0.25, phase: idx * 1.4 };
+        gp.userData._fromExt = true;
+        animatedObjects.push(gp);
+        extensionsGroup.add(gp);
+
+        // Balle blanche qui file en arc vers le green cible
+        const gBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), smoothMat(0xFFFFFF, { emissive: 0xF8FAFC, emissiveIntensity: 0.45 }));
+        gBall.userData.golfArcBall = {
+          x0: gd.x, z0: gd.z, x1: gd.tx, z1: gd.tz,
+          baseY: 1.32, arcH: idx === 3 ? 0.45 : 3.2, speed: 0.34 + idx * 0.05, phase: idx * 0.25
+        };
+        gBall.userData._fromExt = true;
+        animatedObjects.push(gBall);
+        extensionsGroup.add(gBall);
+      });
+
+      // 2 VOITURETTES DE GOLF ANIMÉES QUI CIRCULENT SUR LE PARCOURS !
+      const cartCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(38, 1.25, -62.5),
+        new THREE.Vector3(22, 1.25, -62.5),
+        new THREE.Vector3(6, 1.25, -66),
+        new THREE.Vector3(6, 1.25, -92),
+        new THREE.Vector3(28, 1.25, -93.5),
+        new THREE.Vector3(53, 1.25, -92),
+        new THREE.Vector3(54, 1.25, -78),
+        new THREE.Vector3(41, 1.25, -75)
+      ], true, 'catmullrom', 0.4);
+
+      const makeGolfCart = (bodyHex) => {
+        const cg = new THREE.Group();
+        addBox(cg, 1.15, 0.42, 2.05, bodyHex, 0, 0.38, 0);
+        addBox(cg, 1.05, 0.38, 0.65, 0xFFFBEB, 0, 0.72, -0.15);
+        // Toit blanc de voiturette + 4 montants + sac de clubs à l'arrière
+        addBox(cg, 1.18, 0.10, 1.75, 0xF8FAFC, 0, 1.48, -0.05);
+        [[-0.50, 0.68], [0.50, 0.68], [-0.50, -0.78], [0.50, -0.78]].forEach(([px, pz]) => {
+          addCyl(cg, 0.035, 0.035, 0.95, 6, 0xCBD5E1, px, 1.02, pz);
+        });
+        addCyl(cg, 0.16, 0.16, 0.65, 8, 0x1E293B, 0.25, 0.78, -0.85);
+        [[-0.58, 0.65], [0.58, 0.65], [-0.58, -0.65], [0.58, -0.65]].forEach(([wx, wz]) => {
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 10), smoothMat(0x0F172A));
+          wh.rotation.z = Math.PI / 2;
+          wh.position.set(wx, 0.22, wz);
+          cg.add(wh);
+        });
+        return cg;
+      };
+      [0xF8FAFC, 0x10B981].forEach((cHex, ci) => {
+        const cart = makeGolfCart(cHex);
+        cart.userData.golfCartCurve = cartCurve;
+        cart.userData.golfCartU = ci * 0.5;
+        cart.userData._fromExt = true;
+        animatedObjects.push(cart);
+        extensionsGroup.add(cart);
+      });
+
+      // Bosquets de pins, palmiers & lampadaires nocturnes sur le Country Club
+      [[5, 1.1, -63, 1.1], [5, 1.1, -83, 1.25], [20, 1.1, -94, 1.2], [38, 1.1, -94, 1.15], [55, 1.1, -92, 1.2], [55, 1.1, -63, 1.05]].forEach(([tx, ty, tz, ts]) => {
+        extensionsGroup.add(createPineTree(tx, ty, tz, ts));
+      });
+      [[27, 1.1, -62.5], [40, 1.1, -62.5], [16, 1.1, -93.5], [46, 1.1, -93.5]].forEach(([lx, ly, lz]) => {
+        extensionsGroup.add(createStreetLamp(lx, ly, lz));
+      });
+    } else {
+      const signG = createForSaleSign(TERRAIN_EXTENSIONS.find(e => e.id === 'ext_golf'));
+      extensionsGroup.add(signG);
+      extSignMeshes.ext_golf = signG;
+    }
+
     scene.add(extensionsGroup);
   }
 
@@ -3725,7 +4031,7 @@
     const skyHex = overdraft ? 0x475569 : cfg.sky;
     const fogHex = overdraft ? 0x64748B : cfg.fog;
     scene.background = new THREE.Color(skyHex);
-    scene.fog = new THREE.Fog(fogHex, 108, 245);
+    scene.fog = new THREE.Fog(fogHex, 155, 365);
 
     qState.baseSunInt = overdraft ? 0.55 : cfg.sunInt;
     qState.baseHemiInt = overdraft ? 0.62 : cfg.hemiInt;
@@ -4012,7 +4318,7 @@
       const w = Math.max(300, container.clientWidth || 640);
       const h = Math.max(320, container.clientHeight || 480);
 
-      camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 440);
+      camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 620);
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
       const isMobGpu = window.innerWidth < 1024;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -4046,11 +4352,11 @@
       sunLight.shadow.mapSize.height = shSize;
       sunLight.shadow.bias = -0.0004;
       sunLight.shadow.camera.near = 10;
-      sunLight.shadow.camera.far = 210;
-      sunLight.shadow.camera.left = -102;
-      sunLight.shadow.camera.right = 78;
-      sunLight.shadow.camera.top = 78;
-      sunLight.shadow.camera.bottom = -78;
+      sunLight.shadow.camera.far = 280;
+      sunLight.shadow.camera.left = -132;
+      sunLight.shadow.camera.right = 108;
+      sunLight.shadow.camera.top = 118;
+      sunLight.shadow.camera.bottom = -85;
       scene.add(sunLight);
 
       if (window.PatriFlowAssetsV8) {
@@ -4108,7 +4414,7 @@
 
     updateCameraTransform();
 
-    // Eau physique GLSL & ciel atmosphérique (Étape 2 v8.2.0)
+    // Eau physique GLSL & ciel atmosphérique (Étape 2 v8.3.0)
     if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.updateSea === 'function') {
       window.PatriFlowVisualsV8.updateSea(t, sunLight);
     }
@@ -4211,6 +4517,31 @@
         obj.position.x = bb.x + Math.sin(t * 1.4) * 0.6;
         obj.position.z = bb.z + Math.cos(t * 1.4) * 0.4;
         obj.position.y = bb.baseY + Math.abs(Math.sin(t * bb.speed)) * bb.amp;
+      }
+      if (obj.userData.windmillSpin) {
+        obj.rotation.z -= obj.userData.windmillSpin * 0.016;
+      }
+      if (obj.userData.buoyBob) {
+        const b = obj.userData.buoyBob;
+        obj.position.y = b.baseY + Math.sin(t * 2.3 + b.phase) * 0.14;
+        obj.rotation.z = Math.sin(t * 1.7 + b.phase) * 0.11;
+      }
+      if (obj.userData.golfArcBall) {
+        const gb = obj.userData.golfArcBall;
+        const u = ((t * gb.speed + gb.phase) % 1.45);
+        const f = Math.min(1, u);
+        obj.position.x = gb.x0 + (gb.x1 - gb.x0) * f;
+        obj.position.z = gb.z0 + (gb.z1 - gb.z0) * f;
+        obj.position.y = gb.baseY + Math.sin(f * Math.PI) * gb.arcH;
+        obj.visible = u <= 1.25;
+      }
+      if (obj.userData.golfCartCurve) {
+        obj.userData.golfCartU = (obj.userData.golfCartU + 0.032 * 0.016) % 1;
+        const u = obj.userData.golfCartU;
+        const pos = obj.userData.golfCartCurve.getPointAt(u);
+        const nxt = obj.userData.golfCartCurve.getPointAt((u + 0.015) % 1);
+        obj.position.copy(pos);
+        obj.rotation.y = Math.atan2(nxt.x - pos.x, nxt.z - pos.z);
       }
     });
 

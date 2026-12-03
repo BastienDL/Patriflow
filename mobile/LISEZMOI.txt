@@ -1,4 +1,34 @@
 ================================================================================
+PatriFlow v8.3.0 — Le Grand Fleuve & 2 Estuaires, Extension Grand Golf & Mini-Golf
+================================================================================
+Nouveautés de la v8.3.0 :
+
+1. LE GRAND FLEUVE & LES 2 ESTUAIRES (TOUR COMPLET DE LA VILLE EN BATEAU !)
+   - Toute la ville devient une île côtière entourée par la mer au Sud et un
+     Grand Fleuve navigable au Nord, encadré par des rives boisées et balisé
+     par des bouées flottantes rouge & verte aux 2 estuaires (Estuaire Ouest
+     en entrée, Estuaire Est en sortie).
+   - Navigation libre 360° autour de la ville (y compris sous le grand Viaduc
+     en arche haute du Golf, qui laisse passer Voiliers, Yachts et Méga-Yacht).
+   - Trafic nautique autonome sur le Grand Tour du Fleuve + nouveau défi
+     "⛵ Chrono Tour du Fleuve" (6 portes dorées, record dédié & +4 000 P€).
+
+2. NOUVELLE EXTENSION : GRAND GOLF & COUNTRY CLUB (+1 HÉLIPORT VIP UNIQUEMENT)
+   - Immense domaine de 56m x 36m sur la Rive Nord-Est du fleuve (4 500 000 P€)
+     relié à l'Aérodrome/Cap Privé par un grand Viaduc panoramique en arche haute.
+   - Parcours 3 trous vivant : fairways tondus en bandes, 3 greens surélevés &
+     drapeaux, 4 bunkers, lac central avec passerelle en bois, Club-House VIP
+     illuminé, 4 golfeurs animés (avec balles qui s'envolent en arc !) et
+     2 voiturettes de golf circulant en continu.
+   - 1 seul emplacement constructible : "Héliport du Country Club" (heli_2),
+     sans aucune autre place. Nouveau bouton caméra "⛳ Golf" + Défi Trou-en-Un.
+
+3. MINI-GOLF LUDIQUE ANIMÉ (PARCELLE DE POCHE)
+   - Refonte complète du Mini-Golf achetable (160 000 P€) : moulin à vent aux
+     pales rotatives, arche colorée, piste bordée bois, joueur animé qui putte,
+     balle en mouvement & Défi Mini-Golf (+1 500 P€) en Balade 3D.
+
+================================================================================
 PatriFlow v8.2.0 — Grand Circuit Automobile, Ponton Île Privée & +11 Biens 3D
 ================================================================================
 Nouveautés de la v8.2.0 :

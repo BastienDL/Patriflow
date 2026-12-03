@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.2.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v8.3.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -1526,7 +1526,20 @@
     const hasNorth = isZoneOpen('ext_north');
     const hasIsland = isZoneOpen('ext_island');
     const hasCircuit = isZoneOpen('ext_circuit');
+    const hasGolf = isZoneOpen('ext_golf');
     const minXLand = hasWest ? -51.0 : -29.0;
+
+    if (hasGolf) {
+      // Grand Viaduc en arche haute au-dessus du fleuve (x = 42, z = -28.6 .. -60.6)
+      if (x >= 39.2 && x <= 44.8 && z >= -60.8 && z <= -28.4) {
+        const f = Math.max(0, Math.min(1, (-28.6 - z) / 32.0));
+        return 1.1 + Math.sin(f * Math.PI) * 8.2;
+      }
+      // Domaine Grand Golf & Country Club (Rive Nord-Est du Fleuve)
+      if (x >= 2.0 && x <= 58.0 && z >= -96.0 && z <= -60.0) {
+        return 1.1;
+      }
+    }
 
     if (hasCircuit) {
       if (x >= -92.0 && x <= -36.0 && z >= -56.0 && z <= -14.0) return 0.25;
@@ -1584,8 +1597,9 @@
 
   function isWalkable(x, z) {
     const hasCirc = isZoneOpen('ext_circuit');
+    const hasGolf = isZoneOpen('ext_golf');
     const minX = hasCirc ? -91.2 : (isZoneOpen('ext_west') ? -50.5 : -28.5);
-    const minZ = hasCirc ? -55.2 : (isZoneOpen('ext_north') ? -41.5 : -28.5);
+    const minZ = hasGolf ? -95.2 : (hasCirc ? -55.2 : (isZoneOpen('ext_north') ? -41.5 : -28.5));
     const maxX = Math.max(59.4, isZoneOpen('ext_island') ? 57.0 : 46.5);
     const maxZ = isZoneOpen('ext_island') ? 43.6 : 28.2;
     if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
@@ -1597,8 +1611,9 @@
 
   function isDriveable(x, z) {
     const hasCirc = isZoneOpen('ext_circuit');
+    const hasGolf = isZoneOpen('ext_golf');
     const minX = hasCirc ? -90.8 : (isZoneOpen('ext_west') ? -50.0 : -27.0);
-    const minZ = hasCirc ? -54.8 : (isZoneOpen('ext_north') ? -40.0 : -26.0);
+    const minZ = hasGolf ? -94.5 : (hasCirc ? -54.8 : (isZoneOpen('ext_north') ? -40.0 : -26.0));
     const maxX = Math.max(58.5, isZoneOpen('ext_island') ? 56.0 : 45.0);
     const maxZ = isZoneOpen('ext_island') ? 39.5 : 13.8;
     if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
@@ -1609,12 +1624,65 @@
   }
 
   function isSailable(x, z) {
-    if (x < -52 || x > 62 || z < 20.5 || z > 62) return false;
-    // Éviter le Cap Privé (Est)
-    if (x > 24 && z < 16) return false;
-    // Éviter le cœur de l'Île Privée si débloquée
-    if (isZoneOpen('ext_island') && x > 34 && x < 56 && z > 22 && z < 38) return false;
+    // Grande enveloppe navigable : Mer Sud + Estuaire Ouest + Grand Fleuve Nord + Estuaire Est
+    if (x < -114.0 || x > 84.5 || z < -78.0 || z > 66.0) return false;
+
+    // 1. Exclure les rives extérieures du Grand Fleuve (Ouest, Nord, Est)
+    if (x < -114.5 && z < 17.5) return false;
+    if (z < -78.2 && x < -3.0) return false;
+    if (z < -74.5 && x > 61.0) return false;
+    if (x > 84.2 && z < 17.0) return false;
+
+    // 2. Exclure les terres fermes du cœur de ville (Plage, Cœur côtier, Hauteurs, Cap, Aérodrome)
+    if (x > -30.5 && x < 30.5 && z > -31.0 && z < 20.5) return false; // Cœur + Hauteurs + Plage
+    if (x > 23.0 && x < 49.5 && z > -12.0 && z < 14.5) return false;  // Cap Privé
+    if (x > 34.5 && x < 61.2 && z > -30.0 && z < -14.0) return false; // Aérodrome Privé
+    if (Math.hypot(x - (-31), z - 16) < 8.2) return false;            // Pointe du Phare
+    if (Math.hypot(x - (-29), z - (-16)) < 6.8) return false;         // Belvédère Monolithe
+
+    // 3. Exclure les extensions terrestres débloquées (les bateaux contournent proprement !)
+    if (isZoneOpen('ext_west') && x > -52.5 && x < -28.0 && z > -16.5 && z < 20.5) return false;
+    if (isZoneOpen('ext_north') && x > -30.5 && x < 30.5 && z > -43.5 && z < -28.0) return false;
+    if (isZoneOpen('ext_circuit') && x > -93.5 && x < -34.5 && z > -57.5 && z < -12.5) return false;
+    if (isZoneOpen('ext_island') && x > 31.5 && x < 59.0 && z > 19.0 && z < 41.8) return false;
+    if (isZoneOpen('ext_golf') && x > 0.5 && x < 59.5 && z > -97.0 && z < -58.8) return false;
+
     return true;
+  }
+
+  const RIVER_LOOP_WAYPOINTS = [
+    { x: 10, z: 44 }, { x: -45, z: 44 }, { x: -88, z: 34 },
+    { x: -104, z: 16 }, { x: -104, z: -28 }, { x: -102, z: -66 },
+    { x: -54, z: -68 }, { x: -10, z: -58 }, { x: 28, z: -50 },
+    { x: 72, z: -46 }, { x: 74, z: -8 }, { x: 74, z: 24 },
+    { x: 66, z: 48 }, { x: 35, z: 52 }
+  ];
+
+  function sampleRiverLoop(u) {
+    const pts = RIVER_LOOP_WAYPOINTS;
+    const n = pts.length;
+    const segLens = [];
+    let totalLen = 0;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      const l = Math.hypot(b.x - a.x, b.z - a.z);
+      segLens.push(l);
+      totalLen += l;
+    }
+    let d = (((u % 1) + 1) % 1) * totalLen;
+    for (let i = 0; i < n; i++) {
+      if (d <= segLens[i] || i === n - 1) {
+        const a = pts[i], b = pts[(i + 1) % n];
+        const f = segLens[i] > 0 ? d / segLens[i] : 0;
+        return {
+          x: a.x + (b.x - a.x) * f,
+          z: a.z + (b.z - a.z) * f,
+          angle: Math.atan2(b.x - a.x, b.z - a.z)
+        };
+      }
+      d -= segLens[i];
+    }
+    return { x: 10, z: 44, angle: -Math.PI / 2 };
   }
 
   // ==========================================================================
@@ -1724,7 +1792,7 @@
           nextStates[p.id] = { kind: 'car', progress: (carIdx * 0.23) % 1 };
           carIdx++;
         } else if (spec.kind === 'boat') {
-          nextStates[p.id] = { kind: 'boat', angle: boatIdx * 1.9, radiusX: 20 + boatIdx * 4.5, radiusZ: 7.5 + boatIdx * 2.2 };
+          nextStates[p.id] = { kind: 'boat', progress: (boatIdx * 0.27) % 1, angle: boatIdx * 1.9, radiusX: 20 + boatIdx * 4.5, radiusZ: 7.5 + boatIdx * 2.2 };
           boatIdx++;
         } else if (spec.kind === 'heli') {
           nextStates[p.id] = { kind: 'heli', angle: heliIdx * 2.0 };
@@ -1786,16 +1854,18 @@
         grp.rotation.z = 0;
         spinVehicleWheels(grp, spec.cruiseSpeed * dt * 2.1);
       } else if (spec.kind === 'boat') {
-        st.angle += (spec.cruiseSpeed / Math.max(12, st.radiusX)) * dt;
-        const bx = 2 + Math.cos(st.angle) * st.radiusX;
-        const bz = 36 + Math.sin(st.angle) * st.radiusZ;
-        const dx = -Math.sin(st.angle) * st.radiusX;
-        const dz = Math.cos(st.angle) * st.radiusZ;
-        grp.position.set(bx, -0.32 + Math.sin(t * 2.2 + st.angle) * 0.08, bz);
-        grp.rotation.y = Math.atan2(dx, dz);
-        grp.rotation.z = Math.sin(t * 1.6 + st.angle) * 0.035;
-        if (Math.random() < 0.08) {
-          spawnVehicleSpark(bx, -0.38, bz, 0xE0F2FE);
+        // Grand tour nautique complet autour de la ville par les 2 estuaires et le Grand Fleuve (~520 m)
+        if (typeof st.progress !== 'number') st.progress = 0;
+        st.progress = (st.progress + ((spec.cruiseSpeed * 2.2) / 520) * dt) % 1;
+        const pose = sampleRiverLoop(st.progress);
+        grp.position.set(pose.x, -0.32 + Math.sin(t * 2.2 + st.progress * 20) * 0.08, pose.z);
+        let bDiff = pose.angle - grp.rotation.y;
+        while (bDiff > Math.PI) bDiff -= Math.PI * 2;
+        while (bDiff < -Math.PI) bDiff += Math.PI * 2;
+        grp.rotation.y += bDiff * Math.min(1, dt * 4.5);
+        grp.rotation.z = Math.sin(t * 1.6 + st.progress * 18) * 0.035;
+        if (Math.random() < 0.12) {
+          spawnVehicleSpark(pose.x, -0.36, pose.z, 0xE0F2FE);
         }
       } else if (spec.kind === 'heli') {
         st.angle += 0.24 * dt;
@@ -2140,8 +2210,13 @@
       lifeRuntime.playerPos.z = Math.min(13.2, R.origZ + 4.4);
       lifeRuntime.playerPos.y = getTerrainHeightAt(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
     } else if (R.kind === 'boat') {
-      lifeRuntime.playerPos.x = Math.max(-18, Math.min(20, R.origX));
-      lifeRuntime.playerPos.z = 19.0;
+      if (isZoneOpen('ext_island') && R.group.position.x > 30 && R.group.position.z > 20) {
+        lifeRuntime.playerPos.x = 46.0;
+        lifeRuntime.playerPos.z = 39.4;
+      } else {
+        lifeRuntime.playerPos.x = Math.max(-18, Math.min(20, R.origX));
+        lifeRuntime.playerPos.z = 19.0;
+      }
       lifeRuntime.playerPos.y = getTerrainHeightAt(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
     } else if (R.kind === 'heli' || R.kind === 'jet') {
       lifeRuntime.playerPos.x = R.origX;
@@ -2646,8 +2721,15 @@
       tennis: '🎾 Défi Service Ace (+1 500 P€)',
       football: '⚽ Défi Penalty (+1 500 P€)',
       petanque: '⚪ Défi Pétanque (+1 500 P€)',
-      basket: '🏀 Défi Lancer-Franc (+1 500 P€)'
+      basket: '🏀 Défi Lancer-Franc (+1 500 P€)',
+      mini_golf: '⛳ Défi Mini-Golf (+1 500 P€)'
     };
+    if (isZoneOpen('ext_golf')) {
+      const dg = Math.hypot(11 - px, -68 - pz);
+      if (dg <= 7.2 && (!best || dg < best.dist)) {
+        best = { type: 'skill', id: 'golf', label: '⛳ Défi Grand Golf · Trou-en-Un (+1 500 P€)', dist: dg };
+      }
+    }
     (q.placements || []).forEach(p => {
       if (!sportPrompts[p.itemId]) return;
       const grp = groups[p.id];
@@ -2787,12 +2869,16 @@
     }
 
     if (raceStartBtn && raceHud) {
-      const inRoadVehicle = Boolean(isWalk && lifeRuntime.riding && lifeRuntime.riding.kind === 'car');
-      if (inRoadVehicle && !lifeRuntime.roadChallenge) {
-        const inCircuit = isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
-        raceStartBtn.textContent = inCircuit ? '🏁 Chrono Grand Prix (Circuit)' : '⏱️ Chrono Boucle Côtière';
+      const inChronoVehicle = Boolean(isWalk && lifeRuntime.riding && (lifeRuntime.riding.kind === 'car' || lifeRuntime.riding.kind === 'boat'));
+      if (inChronoVehicle && !lifeRuntime.roadChallenge) {
+        if (lifeRuntime.riding.kind === 'boat') {
+          raceStartBtn.textContent = '⛵ Chrono Tour du Fleuve';
+        } else {
+          const inCircuit = isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
+          raceStartBtn.textContent = inCircuit ? '🏁 Chrono Grand Prix (Circuit)' : '⏱️ Chrono Boucle Côtière';
+        }
       }
-      raceStartBtn.classList.toggle('hidden', !inRoadVehicle || Boolean(lifeRuntime.roadChallenge));
+      raceStartBtn.classList.toggle('hidden', !inChronoVehicle || Boolean(lifeRuntime.roadChallenge));
       raceHud.classList.toggle('hidden', !lifeRuntime.roadChallenge);
     }
 
@@ -3017,8 +3103,8 @@
       } else if (R.kind === 'jet') {
         R.altitude += (22.0 - R.altitude) * Math.min(1, dt * 2.2);
         if (mag > 0.08) {
-          R.group.position.x = Math.max(-62, Math.min(68, R.group.position.x + worldDX * spec.speed * dt));
-          R.group.position.z = Math.max(-52, Math.min(62, R.group.position.z + worldDZ * spec.speed * dt));
+          R.group.position.x = Math.max(-118, Math.min(96, R.group.position.x + worldDX * spec.speed * dt));
+          R.group.position.z = Math.max(-104, Math.min(68, R.group.position.z + worldDZ * spec.speed * dt));
           R.group.rotation.y = Math.atan2(worldDX, worldDZ);
           R.group.rotation.z = -ix * 0.28;
           if (Math.random() < 0.45) spawnVehicleSpark(R.group.position.x, R.altitude, R.group.position.z, 0xFFFFFF);
@@ -3029,8 +3115,8 @@
       } else if (R.kind === 'heli') {
         R.altitude += (14.5 - R.altitude) * Math.min(1, dt * 2.4);
         if (mag > 0.08) {
-          R.group.position.x = Math.max(-42, Math.min(52, R.group.position.x + worldDX * spec.speed * dt));
-          R.group.position.z = Math.max(-36, Math.min(50, R.group.position.z + worldDZ * spec.speed * dt));
+          R.group.position.x = Math.max(-108, Math.min(84, R.group.position.x + worldDX * spec.speed * dt));
+          R.group.position.z = Math.max(-96, Math.min(62, R.group.position.z + worldDZ * spec.speed * dt));
           R.group.rotation.y = Math.atan2(worldDX, worldDZ);
           R.group.rotation.x = 0.14;
         } else {
@@ -3087,10 +3173,10 @@
         lifeRuntime.playerGroup.rotation.y = R.group.rotation.y + Math.PI / 2;
         animateCharacterLimbs(lifeRuntime.playerGroup, 0, false, true);
       }
-      if (R.kind === 'car') {
+      if (R.kind === 'car' || R.kind === 'boat') {
         if (lifeRuntime.roadChallenge) {
           updateRoadChallenge(dt);
-        } else {
+        } else if (R.kind === 'car') {
           const rBtn = document.getElementById('q-race-start-btn');
           if (rBtn && !rBtn.classList.contains('hidden')) {
             const onCirc = isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
@@ -3485,7 +3571,7 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V8.2.0
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V8.3.0
   // ==========================================================================
 
   function petCompanion(petId) {
@@ -3515,6 +3601,15 @@
     { name: 'Ligne d’Arrivée GP', x: -62.0, z: -20.0 }
   ];
 
+  const RIVER_CHECKPOINTS = [
+    { name: 'Estuaire Ouest (Entrée)', x: -104.0, z: 10.0 },
+    { name: 'Méandre Nord-Ouest', x: -102.0, z: -58.0 },
+    { name: 'Grand Fleuve Nord', x: -34.0, z: -64.0 },
+    { name: 'Passage du Viaduc', x: 34.0, z: -49.0 },
+    { name: 'Estuaire Est (Sortie)', x: 74.0, z: 12.0 },
+    { name: 'Arrivée Baie & Marina', x: 6.0, z: 42.0 }
+  ];
+
   function createRaceGateMesh(x, z) {
     const B = getBridge();
     const scene = B ? B.getScene() : null;
@@ -3532,12 +3627,14 @@
   }
 
   function startRoadChallenge() {
-    if (!lifeRuntime.riding || lifeRuntime.riding.kind !== 'car') return;
+    if (!lifeRuntime.riding || (lifeRuntime.riding.kind !== 'car' && lifeRuntime.riding.kind !== 'boat')) return;
     stopRoadChallenge(false);
-    const isCircuitRace = isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
-    const cps = isCircuitRace ? CIRCUIT_CHECKPOINTS : RACE_CHECKPOINTS;
+    const isRiverRace = lifeRuntime.riding.kind === 'boat';
+    const isCircuitRace = !isRiverRace && isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
+    const cps = isRiverRace ? RIVER_CHECKPOINTS : (isCircuitRace ? CIRCUIT_CHECKPOINTS : RACE_CHECKPOINTS);
     const cp0 = cps[0];
     lifeRuntime.roadChallenge = {
+      isRiver: isRiverRace,
       isCircuit: isCircuitRace,
       checkpoints: cps,
       startTime: performance.now(),
@@ -3546,9 +3643,11 @@
     };
     if (typeof playFX === 'function') playFX('success');
     if (typeof showToast === 'function') {
-      showToast(isCircuitRace
-        ? '🏁 Chrono Grand Prix lancé ! Enchaînez les 6 portes dorées du circuit !'
-        : '🏁 Chrono lancé ! Passez les 4 anneaux dorés autour de la boucle côtière !', 'info');
+      showToast(isRiverRace
+        ? '⛵ Chrono Tour du Fleuve lancé ! Entrez par l’Estuaire Ouest et faites le tour complet !'
+        : (isCircuitRace
+          ? '🏁 Chrono Grand Prix lancé ! Enchaînez les 6 portes dorées du circuit !'
+          : '🏁 Chrono lancé ! Passez les 4 anneaux dorés autour de la boucle côtière !'), 'info');
     }
     updateWalkHUD();
     updateRoadChallenge(0);
@@ -3575,17 +3674,19 @@
     const hud = document.getElementById('q-race-hud');
     const B = getBridge();
     const q = B ? B.ensureQuartierState() : null;
-    const recKey = rc.isCircuit ? 'bestCircuitLapSec' : 'bestLapSec';
+    const recKey = rc.isRiver ? 'bestBoatLapSec' : (rc.isCircuit ? 'bestCircuitLapSec' : 'bestLapSec');
     const best = (q && q.records && q.records[recKey]) ? Number(q.records[recKey]) : null;
 
     if (rc.gateMesh) rc.gateMesh.rotation.y += dt * 1.8;
 
     if (hud) {
-      hud.innerHTML = `<span>${rc.isCircuit ? '🏁' : '⏱️'} ${elapsed.toFixed(1)}s</span><span class="text-amber-300">· Porte ${rc.cpIndex + 1}/${cps.length} (${cp.name})</span>${best ? `<span class="text-emerald-300 text-[10px]">Record ${best.toFixed(1)}s</span>` : ''}<button type="button" onclick="window.quartierStopRoadChallenge()" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px]">✕</button>`;
+      const iconC = rc.isRiver ? '⛵' : (rc.isCircuit ? '🏁' : '⏱️');
+      hud.innerHTML = `<span>${iconC} ${elapsed.toFixed(1)}s</span><span class="text-amber-300">· Porte ${rc.cpIndex + 1}/${cps.length} (${cp.name})</span>${best ? `<span class="text-emerald-300 text-[10px]">Record ${best.toFixed(1)}s</span>` : ''}<button type="button" onclick="window.quartierStopRoadChallenge()" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px]">✕</button>`;
     }
 
     const dist = Math.hypot(R.group.position.x - cp.x, R.group.position.z - cp.z);
-    if (dist <= 4.8) {
+    const gateRadius = rc.isRiver ? 7.5 : 4.8;
+    if (dist <= gateRadius) {
       if (typeof playFX === 'function') playFX('tab');
       const scene = B ? B.getScene() : null;
       if (rc.gateMesh && scene) scene.remove(rc.gateMesh);
@@ -3597,8 +3698,8 @@
           q.records[recKey] = finalSec;
           if (typeof saveState === 'function') saveState();
         }
-        const reward = rc.isCircuit ? (isNewRecord ? 4000 : 1500) : (isNewRecord ? 3000 : 1000);
-        const raceTitle = rc.isCircuit ? 'Chrono Grand Prix' : 'Chrono Boucle Côtière';
+        const reward = (rc.isCircuit || rc.isRiver) ? (isNewRecord ? 4000 : 1500) : (isNewRecord ? 3000 : 1000);
+        const raceTitle = rc.isRiver ? 'Tour du Fleuve' : (rc.isCircuit ? 'Chrono Grand Prix' : 'Chrono Boucle Côtière');
         const awarded = B && typeof B.addChallengeRewardPE === 'function'
           ? B.addChallengeRewardPE(reward, `🏁 ${raceTitle} (${finalSec.toFixed(1)}s)`, isNewRecord ? `${recKey}_${Math.floor(finalSec * 10)}` : `${recKey}_day_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`)
           : false;
@@ -3651,6 +3752,24 @@
       history: '🏀 Panier parfait (Basket)',
       miss: '🏀 Rebond sur l’arceau ! Retentez votre chance !',
       speed: 2.4
+    },
+    mini_golf: {
+      title: '⛳ Défi Mini-Golf · Putting',
+      hint: 'Putter au bon moment dans la zone verte pour franchir le moulin !',
+      btn: '⛳ Putter !',
+      winTitle: '⛳ Birdie ! Balle en plein dans le trou !',
+      history: '⛳ Birdie parfait (Mini-Golf)',
+      miss: '⛳ La balle frôle le trou ! Retentez votre putt !',
+      speed: 2.35
+    },
+    golf: {
+      title: '⛳ Défi Grand Golf · Trou-en-Un',
+      hint: 'Déclenchez votre swing dans la zone verte pour réussir un Eagle !',
+      btn: '⛳ Swinguer !',
+      winTitle: '⛳ TROU-EN-UN ! Ovation au Country Club !',
+      history: '⛳ Trou-en-Un (Grand Golf)',
+      miss: '⛳ Dans le bunker ! Retentez votre swing !',
+      speed: 2.55
     }
   };
 

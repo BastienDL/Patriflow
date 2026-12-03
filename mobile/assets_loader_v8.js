@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.2.0 — Moteur d'Assets 3D Kenney (.glb) & Qualité GPU
+ * PatriFlow v8.3.0 — Moteur d'Assets 3D Kenney (.glb) & Qualité GPU
  * ============================================================================
  * - Charge et met en cache les 20 modèles .glb autonomes (CC0 Kenney)
  * - Clonage squelettique complet (SkinnedMesh) pour AnimationMixer multi-acteurs
@@ -342,7 +342,7 @@
 
     entries.forEach(function (pair) {
       const key = pair[0];
-      const url = pair[1] + '?v=8.2.0';
+      const url = pair[1] + '?v=8.3.0';
       loader.load(
         url,
         function (gltf) {
