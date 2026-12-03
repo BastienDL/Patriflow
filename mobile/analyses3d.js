@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.0.0 — Analyses Ludiques 3D (Fresnel GLSL, Heightmap, PBR & Lingots 3D)
+ * PatriFlow v8.1.0 — Analyses Ludiques 3D (Arbre Centenaire 7 Stades, Fresnel, Heightmap, Lingots)
  * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + ACESFilmic + EnvMap
  *   1. L'Arbre de l'Épargne 3D (Écorce striée, cerisier rose auto & paliers cliquables)
  *   2. Le Système Solaire du Patrimoine 3D (Planètes texturées, Soleil solaire & fiche actif)
@@ -34,6 +34,7 @@
     selectedSummitIdx: null,
     selectedBalanceSide: null,
     treeStagesOpen: false,
+    treePreviewStage: null,
     pausedViews: {},
     visibleCanvases: new Set(),
     observer: null,
@@ -195,11 +196,118 @@
     return tex;
   }
 
-  function getA3DQualityId() {
+  function getA3DQuality() {
     if (window.PatriFlowAssetsV8 && typeof window.PatriFlowAssetsV8.getQuality === 'function') {
       return window.PatriFlowAssetsV8.getQuality();
     }
-    return 'standard';
+    return window.innerWidth < 768 ? 'standard' : 'ultra';
+  }
+
+  function buildSobelNormalTex(sourceTex, strength = 2.0) {
+    if (!sourceTex || !sourceTex.image || typeof document === 'undefined' || getA3DQuality() === 'eco') return null;
+    const key = '_nm_' + (sourceTex.uuid || '') + '_' + strength;
+    if (a3d.texCache[key]) return a3d.texCache[key];
+    const srcCanvas = sourceTex.image;
+    const w = srcCanvas.width || 256;
+    const h = srcCanvas.height || 256;
+    const sCtx = srcCanvas.getContext ? srcCanvas.getContext('2d') : null;
+    if (!sCtx) return null;
+    const srcData = sCtx.getImageData(0, 0, w, h).data;
+    const lum = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      lum[i] = (srcData[i * 4] * 0.299 + srcData[i * 4 + 1] * 0.587 + srcData[i * 4 + 2] * 0.114) / 255;
+    }
+    const outC = document.createElement('canvas');
+    outC.width = w;
+    outC.height = h;
+    const oCtx = outC.getContext('2d');
+    const oImg = oCtx.createImageData(w, h);
+    const od = oImg.data;
+    for (let y = 0; y < h; y++) {
+      const ym = (y - 1 + h) % h;
+      const yp = (y + 1) % h;
+      for (let x = 0; x < w; x++) {
+        const xm = (x - 1 + w) % w;
+        const xp = (x + 1) % w;
+        const dx = (lum[ym * w + xp] + 2 * lum[y * w + xp] + lum[yp * w + xp] - lum[ym * w + xm] - 2 * lum[y * w + xm] - lum[yp * w + xm]) * strength;
+        const dy = (lum[yp * w + xm] + 2 * lum[yp * w + x] + lum[yp * w + xp] - lum[ym * w + xm] - 2 * lum[ym * w + x] - lum[ym * w + xp]) * strength;
+        const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+        const idx = (y * w + x) * 4;
+        od[idx]     = Math.round(((-dx * inv) * 0.5 + 0.5) * 255);
+        od[idx + 1] = Math.round(((-dy * inv) * 0.5 + 0.5) * 255);
+        od[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+        od[idx + 3] = 255;
+      }
+    }
+    oCtx.putImageData(oImg, 0, 0);
+    const nt = new THREE.CanvasTexture(outC);
+    nt.wrapS = THREE.RepeatWrapping;
+    nt.wrapT = THREE.RepeatWrapping;
+    nt.needsUpdate = true;
+    a3d.texCache[key] = nt;
+    return nt;
+  }
+
+  const FRESNEL_VERT = [
+    'varying vec3 vNormW;',
+    'varying vec3 vViewW;',
+    'void main() {',
+    '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+    '  vNormW = normalize(mat3(modelMatrix) * normal);',
+    '  vViewW = normalize(cameraPosition - wp.xyz);',
+    '  gl_Position = projectionMatrix * viewMatrix * wp;',
+    '}'
+  ].join('\n');
+
+  const FRESNEL_FRAG = [
+    'uniform vec3 uColor;',
+    'uniform float uPower;',
+    'uniform float uOpacity;',
+    'varying vec3 vNormW;',
+    'varying vec3 vViewW;',
+    'void main() {',
+    '  float ndv = clamp(abs(dot(normalize(vNormW), normalize(vViewW))), 0.0, 1.0);',
+    '  float rim = pow(1.0 - ndv, uPower);',
+    '  gl_FragColor = vec4(uColor, rim * uOpacity);',
+    '}'
+  ].join('\n');
+
+  function createFresnelMat(colorHex, power = 2.4, opacity = 0.78, additive = true) {
+    return new THREE.ShaderMaterial({
+      vertexShader: FRESNEL_VERT,
+      fragmentShader: FRESNEL_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      side: THREE.FrontSide,
+      uniforms: {
+        uColor: { value: new THREE.Color(colorHex) },
+        uPower: { value: power },
+        uOpacity: { value: opacity }
+      }
+    });
+  }
+
+  let _ingotGeoCache = null;
+  function getBeveledIngotGeo() {
+    if (_ingotGeoCache) return _ingotGeoCache;
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.22, -0.09);
+    shape.lineTo(0.22, -0.09);
+    shape.lineTo(0.16, 0.09);
+    shape.lineTo(-0.16, 0.09);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.78,
+      bevelEnabled: true,
+      bevelThickness: 0.045,
+      bevelSize: 0.032,
+      bevelSegments: 3
+    });
+    geo.translate(0, 0, -0.39);
+    geo.computeVertexNormals();
+    _ingotGeoCache = geo;
+    return geo;
   }
 
   function sMat(color, opts = {}) {
@@ -210,7 +318,7 @@
       roughnessMap: opts.roughnessMap || null,
       roughness: opts.roughness !== undefined ? opts.roughness : 0.42,
       metalness: opts.metalness !== undefined ? opts.metalness : 0.14,
-      envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.82,
+      envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.85,
       flatShading: Boolean(opts.flatShading),
       vertexColors: Boolean(opts.vertexColors),
       emissive: opts.emissive !== undefined ? opts.emissive : 0x000000,
@@ -222,138 +330,15 @@
     return new THREE.MeshStandardMaterial(cfg);
   }
 
-  // Shader GLSL Fresnel atmosphérique / cristallin v8.0.0 (Planètes & Boule de Neige)
-  const FRESNEL_VERT = [
-    'varying vec3 vNormalW;',
-    'varying vec3 vViewDir;',
-    'void main() {',
-    '  vec4 wp = modelMatrix * vec4(position, 1.0);',
-    '  vNormalW = normalize(mat3(modelMatrix) * normal);',
-    '  vViewDir = normalize(cameraPosition - wp.xyz);',
-    '  gl_Position = projectionMatrix * viewMatrix * wp;',
-    '}'
-  ].join('\n');
-
-  const FRESNEL_FRAG = [
-    'uniform vec3 uColor;',
-    'uniform float uPower;',
-    'uniform float uIntensity;',
-    'varying vec3 vNormalW;',
-    'varying vec3 vViewDir;',
-    'void main() {',
-    '  float ndv = clamp(dot(normalize(vNormalW), normalize(vViewDir)), 0.0, 1.0);',
-    '  float rim = pow(1.0 - ndv, uPower) * uIntensity;',
-    '  gl_FragColor = vec4(uColor, clamp(rim, 0.0, 0.92));',
-    '}'
-  ].join('\n');
-
-  function makeFresnelGlowMat(hexCol, power = 2.6, intensity = 0.85) {
-    return new THREE.ShaderMaterial({
-      vertexShader: FRESNEL_VERT,
-      fragmentShader: FRESNEL_FRAG,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.FrontSide,
-      uniforms: {
-        uColor: { value: new THREE.Color(hexCol) },
-        uPower: { value: power },
-        uIntensity: { value: intensity }
-      }
-    });
-  }
-
-  // Géométrie de lingot d'or trapézoïdal chanfreiné v8.0.0 (Balance 3D)
-  let _ingotGeoCache = null;
-  function getChamferedIngotGeo() {
-    if (_ingotGeoCache) return _ingotGeoCache;
-    const sh = new THREE.Shape();
-    sh.moveTo(-0.22, -0.085);
-    sh.lineTo(0.22, -0.085);
-    sh.lineTo(0.16, 0.085);
-    sh.lineTo(-0.16, 0.085);
-    sh.closePath();
-    const g = new THREE.ExtrudeGeometry(sh, {
-      depth: 0.78,
-      bevelEnabled: true,
-      bevelThickness: 0.032,
-      bevelSize: 0.025,
-      bevelSegments: 2
-    });
-    g.center();
-    _ingotGeoCache = g;
-    return g;
-  }
-
-  // Montagne procédurale sculptée par carte d'élévation (Heightmap) + neige sur pentes douces
-  function buildHeightmapMountainGeo(radius, maxH, segs) {
-    const geo = new THREE.PlaneGeometry(radius * 2, radius * 2, segs, segs);
-    geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
-    const count = pos.count;
-    const colors = new Float32Array(count * 3);
-
-    const hAt = (x, z) => {
-      const r = Math.hypot(x, z);
-      const nr = r / radius;
-      if (nr >= 1.0) return 0;
-      const mainCone = Math.pow(Math.max(0, 1 - nr), 1.38) * maxH;
-      const westPeak = Math.exp(-((x + 2.15) * (x + 2.15) + (z + 1.05) * (z + 1.05)) * 0.48) * (maxH * 0.48);
-      const eastPeak = Math.exp(-((x - 2.15) * (x - 2.15) + (z + 1.25) * (z + 1.25)) * 0.52) * (maxH * 0.42);
-      const ang = Math.atan2(z, x);
-      const ridges = (Math.abs(Math.sin(ang * 5.0 + nr * 2.4)) * 0.36 + Math.sin(x * 1.45) * Math.cos(z * 1.45) * 0.22 + Math.sin(x * 3.1 - z * 2.6) * 0.09) * Math.max(0, 1 - nr * 0.92);
-      const edgeMask = Math.min(1, Math.max(0, (1.0 - nr) * 3.8));
-      return Math.max(0, (mainCone + westPeak + eastPeak + ridges) * edgeMask);
-    };
-
-    for (let i = 0; i < count; i++) {
-      const x = pos.getX(i);
-      const z = pos.getZ(i);
-      pos.setY(i, hAt(x, z));
-    }
-    geo.computeVertexNormals();
-
-    const norm = geo.attributes.normal;
-    const cGrass = new THREE.Color(0x15803D);
-    const cForest = new THREE.Color(0x166534);
-    const cRock = new THREE.Color(0x475569);
-    const cSlate = new THREE.Color(0x64748B);
-    const cSnow = new THREE.Color(0xF8FAFC);
-    const tmp = new THREE.Color();
-
-    for (let i = 0; i < count; i++) {
-      const y = pos.getY(i);
-      const ny = norm.getY(i);
-      const altF = y / maxH;
-      if (altF < 0.14) {
-        tmp.copy(cGrass).lerp(cForest, altF / 0.14);
-      } else if (altF < 0.56) {
-        const t = (altF - 0.14) / 0.42;
-        tmp.copy(cForest).lerp(ny < 0.78 ? cRock : cSlate, Math.min(1, t * 1.35));
-      } else {
-        const snowBias = (altF - 0.56) * 2.3 + (ny - 0.68) * 1.25;
-        const snowFactor = Math.max(0, Math.min(1, snowBias));
-        tmp.copy(ny < 0.72 ? cRock : cSlate).lerp(cSnow, snowFactor);
-      }
-      colors[i * 3] = tmp.r;
-      colors[i * 3 + 1] = tmp.g;
-      colors[i * 3 + 2] = tmp.b;
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    return { geo, hAt };
-  }
-
   function glassPhysMat(color, opacity = 0.26) {
     if (typeof THREE.MeshPhysicalMaterial === 'function') {
       return new THREE.MeshPhysicalMaterial({
         color,
-        roughness: 0.06,
-        metalness: 0.04,
-        ior: 1.48,
-        reflectivity: 0.92,
+        roughness: 0.08,
+        metalness: 0.05,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.04,
-        envMapIntensity: 1.38,
+        clearcoatRoughness: 0.06,
+        envMapIntensity: 1.15,
         transparent: true,
         opacity,
         depthWrite: false
@@ -451,9 +436,11 @@
     if (typeof THREE === 'undefined') return false;
     try {
       a3d.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
-      const qProf = (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.getQualityProfile) ? window.PatriFlowAssetsV8.getQualityProfile() : null;
-      a3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qProf ? qProf.maxPixelRatio : 1.5));
-      a3d.renderer.shadowMap.enabled = qProf ? qProf.shadows : (window.innerWidth >= 768);
+      const qp = (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.getQualityProfile)
+        ? window.PatriFlowAssetsV8.getQualityProfile()
+        : { maxPixelRatio: 1.5, shadows: window.innerWidth >= 768 };
+      a3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qp.maxPixelRatio));
+      a3d.renderer.shadowMap.enabled = Boolean(qp.shadows);
       a3d.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       if (THREE.sRGBEncoding) a3d.renderer.outputEncoding = THREE.sRGBEncoding;
       if (THREE.ACESFilmicToneMapping) {
@@ -573,48 +560,79 @@
   function buildTreeView() {
     const m = typeof window.getSavingsTreeMetrics === 'function'
       ? window.getSavingsTreeMetrics()
-      : { stage: 2, stageLabel: 'Arbrisseau', monthsWithSavings: 1, currentRate: 0, totalSavedAllTime: 0, isFlowering: false, isSakura: false, treeStyle: 'auto' };
+      : { stage: 1, maxStage: 7, stageLabel: 'La Petite Tige', monthsWithSavings: 0, currentRate: 0, totalSavedAllTime: 0, isFlowering: false, isSakura: false, isSequoia: false, species: 'oak', treeStyle: 'auto' };
 
-    const stagesDef = [
-      { s: 1, label: 'Jeune pousse', req: 'Départ (0 mois)' },
-      { s: 2, label: 'Arbrisseau prometteur', req: '1 mois épargné' },
-      { s: 3, label: 'Bel Arbre Vigoureux', req: '3 mois ou 2 000 € cumulés' },
-      { s: 4, label: 'Grand Arbre en Fleurs', req: '5 mois ou 5 000 € cumulés' },
-      { s: 5, label: 'Arbre Patrimonial Majestueux', req: '8 mois ou 10 000 € cumulés' }
+    const stagesDef = (Array.isArray(m.stagesDef) && m.stagesDef.length === 7) ? m.stagesDef : [
+      { s: 1, label: 'La Petite Tige', months: 0, euros: 0, req: 'Départ (0 mois)' },
+      { s: 2, label: 'Jeune Pousse', months: 1, euros: 250, req: '1 mois ou 250 €' },
+      { s: 3, label: 'Arbrisseau Vigoureux', months: 3, euros: 1000, req: '3 mois ou 1 000 €' },
+      { s: 4, label: 'Jeune Arbre', months: 6, euros: 2500, req: '6 mois ou 2 500 €' },
+      { s: 5, label: 'Grand Arbre Florissant', months: 9, euros: 7500, req: '9 mois ou 7 500 €' },
+      { s: 6, label: 'Vénérable Ancêtre', months: 12, euros: 20000, req: '12 mois ou 20 000 €' },
+      { s: 7, label: 'Arbre Centenaire Légendaire', months: 18, euros: 50000, req: '18 mois ou 50 000 €' }
     ];
 
-    const nextStageReq = m.stage < 5 ? (() => {
-      if (m.stage === 1) return 'Enregistrez votre 1er mois d’épargne positive pour passer au Stade 2.';
-      if (m.stage === 2) return `Encore ${Math.max(0, 3 - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, 2000 - m.totalSavedAllTime))} cumulés pour le Stade 3.`;
-      if (m.stage === 3) return `Encore ${Math.max(0, 5 - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, 5000 - m.totalSavedAllTime))} cumulés pour le Stade 4.`;
-      return `Encore ${Math.max(0, 8 - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, 10000 - m.totalSavedAllTime))} cumulés pour le Stade 5/5 !`;
-    })() : '🌟 Stade maximal 5/5 atteint ! Votre arbre patrimonial est à son apogée.';
+    const isPreview = a3d.treePreviewStage !== null && a3d.treePreviewStage >= 1 && a3d.treePreviewStage <= 7;
+    const dispStage = isPreview ? a3d.treePreviewStage : m.stage;
+    const dispDef = stagesDef[dispStage - 1] || stagesDef[0];
+
+    const nextStageReq = m.stage < 7 ? (() => {
+      const nxt = stagesDef[m.stage];
+      if (!nxt) return '';
+      if (m.stage === 1) return `Encore 1 mois épargné ou ${eurR(Math.max(0, nxt.euros - m.totalSavedAllTime))} cumulés pour le Stade 2 (${nxt.label}).`;
+      const remM = Math.max(0, nxt.months - m.monthsWithSavings);
+      const remE = Math.max(0, nxt.euros - m.totalSavedAllTime);
+      return `Encore ${remM} mois épargné(s) ou ${eurR(remE)} cumulés pour le Stade ${nxt.s}/7 (${nxt.label}) !`;
+    })() : '👑 Stade maximal 7/7 atteint ! Votre Arbre Centenaire est légendaire.';
+
+    const spIcon = m.isSequoia ? '🌲' : (m.isSakura ? '🌸' : '🌳');
 
     const infoEl = document.getElementById('an3d-tree-stats');
     if (infoEl) {
       const styleBtns = [
         { id: 'auto', label: 'Auto' },
         { id: 'oak', label: '🌳 Chêne' },
-        { id: 'sakura', label: '🌸 Cerisier' }
+        { id: 'sakura', label: '🌸 Cerisier' },
+        { id: 'sequoia', label: '🌲 Séquoia' }
       ].map(b => `
         <button type="button" onclick="window.setSavingsTreeStyle('${b.id}')"
-          class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition ${m.treeStyle === b.id ? 'bg-pink-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${b.label}</button>
+          class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition ${m.treeStyle === b.id ? 'bg-pink-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${b.label}</button>
       `).join('');
+
+      const stageQuickBar = stagesDef.map(st => {
+        const reached = m.stage >= st.s;
+        const active = dispStage === st.s;
+        const isReal = m.stage === st.s;
+        return `<button type="button" onclick="window.previewAnalysesTreeStage(${st.s})" title="Aperçu Stade ${st.s} · ${st.label} (${st.req})"
+          class="flex-1 py-1 rounded-lg text-[10px] font-extrabold transition cursor-pointer ${
+            active
+              ? (isPreview && !isReal ? 'bg-amber-500 text-white shadow-xs ring-2 ring-amber-300/60' : 'bg-emerald-600 text-white shadow-xs')
+              : (reached ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-200')
+          }">${st.s}${isReal ? '★' : ''}</button>`;
+      }).join('');
+
+      const previewBanner = isPreview && a3d.treePreviewStage !== m.stage ? `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[10px]">
+          <span class="font-bold text-amber-700 dark:text-amber-300">👁️ Aperçu : Stade ${dispStage}/7 · ${dispDef.label}</span>
+          <button type="button" onclick="window.resetAnalysesTreePreview()" class="px-2 py-0.5 rounded-lg bg-amber-500 text-white font-extrabold hover:opacity-90 shrink-0">Revenir à mon stade (${m.stage}/7)</button>
+        </div>
+      ` : '';
 
       const stageDetailHtml = a3d.treeStagesOpen ? `
         <div class="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-pink-300/50 dark:border-pink-500/30 space-y-2 text-[11px]">
           <div class="flex items-center justify-between">
-            <span class="font-extrabold text-pink-600 dark:text-pink-300">🌱 Paliers de croissance de l’Arbre</span>
+            <span class="font-extrabold text-pink-600 dark:text-pink-300">🌱 Les 7 stades de l’Arbre Centenaire (cliquez pour prévisualiser)</span>
             <button type="button" onclick="window.toggleAnalysesTreeStages()" class="text-slate-400 hover:text-slate-200 font-bold">✕</button>
           </div>
           <div class="space-y-1">
             ${stagesDef.map(st => {
               const ok = m.stage >= st.s;
               const cur = m.stage === st.s;
-              return `<div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg ${cur ? 'bg-pink-500/15 border border-pink-400/40 font-bold' : ''}">
-                <span class="${ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}">${ok ? '✓' : '○'} Stade ${st.s} · ${st.label}</span>
+              const viewing = dispStage === st.s;
+              return `<button type="button" onclick="window.previewAnalysesTreeStage(${st.s})" class="w-full text-left flex items-center justify-between gap-2 px-2 py-1 rounded-lg transition cursor-pointer ${viewing ? 'bg-indigo-500/15 border border-indigo-400/50 font-bold' : (cur ? 'bg-emerald-500/15 border border-emerald-400/40 font-bold' : 'hover:bg-slate-200/50 dark:hover:bg-slate-700/40')}">
+                <span class="${ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}">${ok ? '✓' : '○'} Stade ${st.s} · ${st.label}${cur ? ' (Actuel)' : ''}</span>
                 <span class="text-[10px] text-slate-400 shrink-0">${st.req}</span>
-              </div>`;
+              </button>`;
             }).join('')}
           </div>
           <p class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-300 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">${nextStageReq}</p>
@@ -623,12 +641,20 @@
 
       infoEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" onclick="window.toggleAnalysesTreeStages()" title="Voir les paliers de croissance"
+          <button type="button" onclick="window.toggleAnalysesTreeStages()" title="Voir et prévisualiser les 7 stades de croissance"
             class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold transition hover:opacity-90 cursor-pointer ${m.isFlowering ? 'bg-pink-100 dark:bg-pink-500/20 text-pink-700 dark:text-pink-300 ring-1 ring-pink-400/40' : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-400/40'}">
-            ${m.isSakura ? '🌸' : '🌳'} Stade ${m.stage}/5 · ${m.stageLabel} <span class="opacity-70 ml-0.5">${a3d.treeStagesOpen ? '▴' : '▾'}</span>
+            ${spIcon} Stade ${m.stage}/7 · ${m.stageLabel} <span class="opacity-70 ml-0.5">${a3d.treeStagesOpen ? '▴' : '▾'}</span>
           </button>
-          <div class="flex items-center gap-1">${styleBtns}</div>
+          <div class="flex flex-wrap items-center gap-1">${styleBtns}</div>
         </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+            <span>Aperçu direct des 7 stades (★ = votre stade réel)</span>
+            <span>${dispDef.label}</span>
+          </div>
+          <div class="flex items-center gap-1">${stageQuickBar}</div>
+        </div>
+        ${previewBanner}
         ${stageDetailHtml}
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60"><div class="text-[10px] text-slate-500 dark:text-slate-400">Mois épargnés</div><div class="text-sm font-display font-extrabold">${m.monthsWithSavings}</div></div>
@@ -636,55 +662,74 @@
           <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60"><div class="text-[10px] text-slate-500 dark:text-slate-400">Épargné cumulé</div><div class="text-xs font-display font-extrabold pf-secret">${eurR(m.totalSavedAllTime)}</div></div>
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-          ${m.isFlowering ? '✨ <strong>Floraison active !</strong> Taux ≥ 15 % ce mois-ci : cerisier rose & pétales animés.' : '🎯 Atteignez <strong>15 % d’épargne réelle</strong> ce mois pour déclencher la floraison !'}
+          ${m.isFlowering ? '✨ <strong>Floraison active !</strong> Taux ≥ 15 % ce mois-ci : fleurs lumineuses & pétales animés.' : '🎯 Atteignez <strong>15 % d’épargne réelle</strong> ce mois pour déclencher la floraison !'}
         </p>
       `;
     }
 
     if (!a3d.webglReady) return;
-    const base = createBaseScene([0, 4.6, 10.6], [0, 2.7, 0]);
+    const camByStage = {
+      1: { pos: [0, 1.55, 3.65], look: [0, 0.55, 0], pedR: 1.75 },
+      2: { pos: [0, 2.15, 5.15], look: [0, 0.95, 0], pedR: 2.15 },
+      3: { pos: [0, 3.00, 7.10], look: [0, 1.65, 0], pedR: 2.75 },
+      4: { pos: [0, 3.95, 9.20], look: [0, 2.25, 0], pedR: 3.35 },
+      5: { pos: [0, 4.80, 11.20], look: [0, 2.75, 0], pedR: 3.95 },
+      6: { pos: [0, 5.55, 13.00], look: [0, 3.25, 0], pedR: 4.35 },
+      7: { pos: [0, 6.40, 14.90], look: [0, 3.70, 0], pedR: 4.85 }
+    };
+    const camCfg = camByStage[dispStage] || camByStage[4];
+    const base = createBaseScene(camCfg.pos, camCfg.look);
+
     const V8 = window.PatriFlowVisualsV8 || null;
-    const grassPbr = (V8 && V8.getPBRSet) ? V8.getPBRSet('grass_rich', a3d.renderer, 2, 2) : null;
-    const stonePbr = (V8 && V8.getPBRSet) ? V8.getPBRSet('stone_cliff', a3d.renderer, 3, 1) : null;
+    const grassPBR = V8 && V8.getPBRSet ? V8.getPBRSet('grass_rich', a3d.renderer, 2, 2) : null;
+    const stonePBR = V8 && V8.getPBRSet ? V8.getPBRSet('stone_cliff', a3d.renderer, 3, 1) : null;
+    const pr = camCfg.pedR;
+
     const stoneRim = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.85, 4.15, 0.30, 28),
-      sMat(0x64748B, stonePbr ? { map: stonePbr.map, normalMap: stonePbr.normalMap, normalScale: stonePbr.normalScale, roughness: 0.78, metalness: 0.12 } : { roughness: 0.72, metalness: 0.25 })
+      new THREE.CylinderGeometry(pr, pr + 0.30, 0.32, 32),
+      sMat(0x475569, stonePBR ? { map: stonePBR.map, normalMap: stonePBR.normalMap, normalScale: stonePBR.normalScale, roughness: 0.76, metalness: 0.18 } : { roughness: 0.72, metalness: 0.25 })
     );
     stoneRim.position.y = -0.18;
-    const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(3.84, 0.045, 8, 32), sMat(0xF59E0B, { metalness: 0.84, roughness: 0.20, envMapIntensity: 1.2 }));
+    const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(pr, 0.045, 8, 40), sMat(0xF59E0B, { metalness: 0.84, roughness: 0.20, envMapIntensity: 1.25 }));
     goldTrim.rotation.x = Math.PI / 2;
-    goldTrim.position.y = -0.03;
+    goldTrim.position.y = -0.02;
     const grassTop = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.65, 3.72, 0.14, 28),
-      sMat(0x22C55E, grassPbr ? { map: grassPbr.map, normalMap: grassPbr.normalMap, normalScale: grassPbr.normalScale, roughness: 0.85 } : { roughness: 0.88 })
+      new THREE.CylinderGeometry(pr - 0.14, pr - 0.08, 0.16, 32),
+      sMat(dispStage <= 2 ? 0x15803D : 0x22C55E, grassPBR ? { map: grassPBR.map, normalMap: grassPBR.normalMap, normalScale: grassPBR.normalScale, roughness: 0.86 } : { roughness: 0.88 })
     );
     grassTop.position.y = -0.02;
     grassTop.receiveShadow = true;
     base.root.add(stoneRim, goldTrim, grassTop);
 
-    // Lucioles dorées flottantes autour de l'arbre (v8.0.0)
-    const fireflies = [];
-    const ffMat = sMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 1.15 });
-    const ffCount = getA3DQualityId() === 'eco' ? 6 : 12;
-    for (let i = 0; i < ffCount; i++) {
-      const ff = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), ffMat);
-      const fa = (i / ffCount) * Math.PI * 2;
-      const fr = 1.6 + (i % 3) * 0.65;
-      const fy = 0.8 + (i % 4) * 0.85;
-      ff.position.set(Math.cos(fa) * fr, fy, Math.sin(fa) * fr);
-      base.root.add(ff);
-      fireflies.push({ mesh: ff, a: fa, r: fr, baseY: fy, sp: 0.35 + (i % 3) * 0.14 });
-    }
-
     let treeMesh = null;
     if (typeof window.buildSavingsTreeMesh === 'function') {
-      treeMesh = window.buildSavingsTreeMesh(m, 1.0);
+      const dispMetrics = Object.assign({}, m, {
+        stage: dispStage,
+        stageLabel: dispDef.label,
+        isFlowering: m.isFlowering || (isPreview && dispStage >= 5)
+      });
+      treeMesh = window.buildSavingsTreeMesh(dispMetrics, 1.0);
       treeMesh.userData.pickKey = 'tree';
       treeMesh.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = 'tree'; });
-      if (V8 && typeof V8.attachContactShadow === 'function') {
-        V8.attachContactShadow(treeMesh, 3.6, 3.6, 0.06, 0.48);
+      if (V8 && V8.attachContactShadow) {
+        V8.attachContactShadow(treeMesh, pr * 1.45, pr * 1.45, 0.07, 0.45);
       }
       base.root.add(treeMesh);
+    }
+
+    const fireflies = [];
+    const ffCount = dispStage <= 2 ? 5 : (getA3DQuality() === 'eco' ? 7 : (dispStage >= 6 ? 18 : 12));
+    const ffCol = m.isSakura ? 0xF472B6 : 0xFDE047;
+    const ffMat = sMat(ffCol, { emissive: ffCol, emissiveIntensity: 1.0, transparent: true, opacity: 0.88 });
+    const topRef = (treeMesh && treeMesh.userData && treeMesh.userData.canopyTopY) ? treeMesh.userData.canopyTopY : (1.2 + dispStage * 0.7);
+    for (let i = 0; i < ffCount; i++) {
+      const ff = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), ffMat);
+      const ang = (i / ffCount) * Math.PI * 2;
+      const rad = pr * (0.45 + (i % 3) * 0.22);
+      const baseY = 0.55 + ((i % 5) / 5) * Math.max(0.8, topRef * 0.9);
+      ff.position.set(Math.cos(ang) * rad, baseY, Math.sin(ang) * rad);
+      base.root.add(ff);
+      fireflies.push({ mesh: ff, ang, rad, baseY, spd: 0.42 + (i % 3) * 0.16 });
     }
 
     const prevYaw = a3d.views.tree ? a3d.views.tree.yaw : 0.4;
@@ -698,17 +743,15 @@
       pickables: treeMesh ? [treeMesh] : [],
       onPick() { window.toggleAnalysesTreeStages(); },
       update(dt, t) {
-        if (!this.dragging && !a3d.pausedViews.tree) this.yaw += dt * 0.26;
+        if (!this.dragging && !a3d.pausedViews.tree) this.yaw += dt * 0.24;
         this.root.rotation.y = this.yaw;
+        fireflies.forEach((f, idx) => {
+          f.ang += dt * f.spd;
+          f.mesh.position.set(Math.cos(f.ang) * f.rad, f.baseY + Math.sin(t * 2.2 + idx) * 0.24, Math.sin(f.ang) * f.rad);
+        });
         if (treeMesh && typeof window.animateSavingsTreePetals === 'function') {
           window.animateSavingsTreePetals(treeMesh, dt, t);
         }
-        fireflies.forEach((f, idx) => {
-          f.a += dt * f.sp;
-          f.mesh.position.x = Math.cos(f.a) * f.r;
-          f.mesh.position.z = Math.sin(f.a) * f.r;
-          f.mesh.position.y = f.baseY + Math.sin(t * 2.1 + idx) * 0.28;
-        });
       }
     };
     syncPauseBtn('tree');
@@ -877,51 +920,58 @@
     const camScale = Math.max(1.0, (maxOrbit + 1.4) / 7.2);
     const base = createBaseScene([0, 10.2 * camScale, 15.8 * camScale], [0, 0, 0], 0x050914);
 
-    const starPos = new Float32Array(160 * 3);
-    for (let i = 0; i < 160; i++) {
-      starPos[i * 3] = (Math.random() - 0.5) * 48;
-      starPos[i * 3 + 1] = (Math.random() - 0.5) * 28;
-      starPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
+    const qMode = getA3DQuality();
+    const starCount = qMode === 'eco' ? 140 : 280;
+    const starPos = new Float32Array(starCount * 3);
+    const starCol = new Float32Array(starCount * 3);
+    const starPal = [new THREE.Color(0xF8FAFC), new THREE.Color(0xBAE6FD), new THREE.Color(0xFEF08A), new THREE.Color(0xC4B5FD)];
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 56;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 32;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 56;
+      const sc = starPal[i % starPal.length];
+      starCol[i * 3] = sc.r;
+      starCol[i * 3 + 1] = sc.g;
+      starCol[i * 3 + 2] = sc.b;
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    base.scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xE2E8F0, size: 0.14 })));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+    base.scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ vertexColors: true, size: 0.16, transparent: true, opacity: 0.9 })));
 
-    // Soleil central texturé à couronne lumineuse
+    const sunTex = getProcTex('sun_surface');
     const sun = new THREE.Mesh(
-      new THREE.SphereGeometry(1.30, 20, 18),
-      sMat(0xFDE047, { map: getProcTex('sun_surface'), emissive: 0xF59E0B, emissiveIntensity: selKey === 'sun' ? 1.15 : 0.78, roughness: 0.3 })
+      new THREE.SphereGeometry(1.30, 28, 22),
+      sMat(0xFDE047, { map: sunTex, normalMap: buildSobelNormalTex(sunTex, 1.4), emissive: 0xF59E0B, emissiveIntensity: selKey === 'sun' ? 1.25 : 0.88, roughness: 0.28 })
     );
     sun.userData.pickKey = 'sun';
     const corona = new THREE.Mesh(
-      new THREE.SphereGeometry(1.68, 22, 18),
-      makeFresnelGlowMat(0xF59E0B, 2.0, selKey === 'sun' ? 1.15 : 0.85)
+      new THREE.SphereGeometry(1.74, 24, 18),
+      createFresnelMat(0xFBBF24, 1.85, selKey === 'sun' ? 0.95 : 0.72, true)
     );
     corona.userData.pickKey = 'sun';
-    const sunPtLight = new THREE.PointLight(0xFDE68A, 1.45, 34, 1.2);
-    sunPtLight.position.set(0, 0, 0);
+    const sunPtLight = new THREE.PointLight(0xFDE68A, 1.25, 32, 1.4);
     base.root.add(sun, corona, sunPtLight);
 
-    // Ceinture d'astéroïdes 3D instanciée (1 seul draw call GPU — v8.0.0)
-    const astCount = getA3DQualityId() === 'eco' ? 40 : 95;
+    const beltCount = qMode === 'eco' ? 45 : (qMode === 'ultra' ? 110 : 75);
+    const beltRadius = Math.max(4.6, maxOrbit + 0.95);
     const astGeo = new THREE.DodecahedronGeometry(0.085, 0);
     const astMat = sMat(0x94A3B8, { roughness: 0.85, metalness: 0.22, flatShading: true });
-    const asteroidBelt = new THREE.InstancedMesh(astGeo, astMat, astCount);
+    const astBelt = new THREE.InstancedMesh(astGeo, astMat, beltCount);
     const astDummy = new THREE.Object3D();
-    const beltR = Math.max(3.6, maxOrbit + 0.85);
-    for (let ai = 0; ai < astCount; ai++) {
-      const aa = (ai / astCount) * Math.PI * 2 + (Math.sin(ai * 7.3) * 0.12);
-      const ar = beltR + (Math.sin(ai * 19.7) * 0.55);
-      const ay = Math.cos(ai * 13.1) * 0.24;
-      astDummy.position.set(Math.cos(aa) * ar, ay, Math.sin(aa) * ar);
-      astDummy.rotation.set(ai * 0.7, ai * 1.1, ai * 0.4);
-      const sc = 0.55 + ((ai * 37) % 10) * 0.085;
-      astDummy.scale.set(sc * 1.2, sc * 0.85, sc);
+    for (let i = 0; i < beltCount; i++) {
+      const a = (i / beltCount) * Math.PI * 2 + (Math.sin(i * 17.3) * 0.25);
+      const rOff = beltRadius + ((i * 37) % 100) / 100 * 1.15 - 0.55;
+      const yOff = (((i * 53) % 100) / 100 - 0.5) * 0.55;
+      astDummy.position.set(Math.cos(a) * rOff, yOff, Math.sin(a) * rOff);
+      astDummy.rotation.set(i * 0.7, i * 1.1, i * 0.4);
+      const sc = 0.55 + ((i * 29) % 100) / 100 * 1.15;
+      astDummy.scale.set(sc * 1.2, sc * 0.75, sc);
       astDummy.updateMatrix();
-      asteroidBelt.setMatrixAt(ai, astDummy.matrix);
+      astBelt.setMatrixAt(i, astDummy.matrix);
     }
-    asteroidBelt.instanceMatrix.needsUpdate = true;
-    base.root.add(asteroidBelt);
+    astBelt.instanceMatrix.needsUpdate = true;
+    base.root.add(astBelt);
 
     const pickables = [sun, corona];
     const prevAngles = (a3d.views.solar && a3d.views.solar.angles) ? a3d.views.solar.angles : {};
@@ -960,17 +1010,20 @@
         pTex = getProcTex('planet_gold'); pRough = 0.22; pMetal = 0.65;
       }
 
+      const pNorm = buildSobelNormalTex(pTex, b.key === 'immobilier' ? 2.6 : 1.6);
       const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(pRad, 22, 18),
-        sMat(pCol, { map: pTex, roughness: pRough, metalness: pMetal, emissive: isSelected ? pCol : 0x000000, emissiveIntensity: isSelected ? 0.42 : 0.08 })
+        new THREE.SphereGeometry(pRad, 24, 20),
+        sMat(pCol, { map: pTex, normalMap: pNorm, normalScale: new THREE.Vector2(0.75, 0.75), roughness: pRough, metalness: pMetal, emissive: isSelected ? pCol : 0x000000, emissiveIntensity: isSelected ? 0.42 : 0.06 })
       );
       sphere.userData.pickKey = b.key;
-      const atmo = new THREE.Mesh(
-        new THREE.SphereGeometry(pRad * 1.12, 18, 14),
-        makeFresnelGlowMat(pCol, 2.5, isSelected ? 1.05 : 0.72)
+      pGrp.add(sphere);
+
+      const atmoShell = new THREE.Mesh(
+        new THREE.SphereGeometry(pRad * 1.16, 20, 16),
+        createFresnelMat(pCol, 2.6, isSelected ? 0.95 : 0.62, true)
       );
-      atmo.userData.pickKey = b.key;
-      pGrp.add(sphere, atmo);
+      atmoShell.userData.pickKey = b.key;
+      pGrp.add(atmoShell);
 
       const hitSphere = new THREE.Mesh(
         new THREE.SphereGeometry(Math.max(0.68, pRad * 1.45), 8, 8),
@@ -1034,8 +1087,8 @@
         if (!this.dragging && !freeze) this.yaw += dt * 0.10;
         this.root.rotation.y = this.yaw;
         sun.rotation.y += dt * 0.35;
-        corona.scale.setScalar(1 + Math.sin(t * 2.2) * 0.055);
-        if (asteroidBelt && !a3d.pausedViews.solar) asteroidBelt.rotation.y += dt * 0.06;
+        if (astBelt && !a3d.pausedViews.solar) astBelt.rotation.y += dt * 0.055;
+        corona.scale.setScalar(1 + Math.sin(t * 2.2) * 0.05);
         const speedFactor = a3d.pausedViews.solar ? 0 : (a3d.selectedSolarKey ? 0.08 : 1);
         planetObjs.forEach(p => {
           p.ang += p.speed * dt * speedFactor;
@@ -1136,9 +1189,10 @@
     const ringM = sMat(0xCBD5E1, { metalness: 0.85, roughness: 0.16, envMapIntensity: 1.1 });
     const gradRingM = sMat(0xF8FAFC, { transparent: true, opacity: 0.35, roughness: 0.15 });
 
+    const marbleTexV = getProcTex('marble_vein');
     const deckBase = new THREE.Mesh(
       new THREE.CylinderGeometry(5.55, 5.85, 0.30, 32),
-      sMat(0x0F172A, { map: getProcTex('marble_vein'), metalness: 0.45, roughness: 0.28 })
+      sMat(0x0F172A, { map: marbleTexV, normalMap: buildSobelNormalTex(marbleTexV, 1.8), normalScale: new THREE.Vector2(0.55, 0.55), metalness: 0.48, roughness: 0.24, envMapIntensity: 1.15 })
     );
     deckBase.scale.set(1.06, 1, 0.56);
     deckBase.position.set(0, -0.18, 0);
@@ -1159,8 +1213,17 @@
       tg.position.set(x, y, 0);
       tg.userData.pickKey = key;
 
-      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 22, 1, true), glassM);
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28, 1, true), glassM);
       cyl.position.y = h / 2;
+      const fresnelCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(r * 1.015, r * 1.015, h, 28, 1, true),
+        createFresnelMat(isSel ? liquidCol : 0xBAE6FD, 2.1, isSel ? 0.85 : 0.48, true)
+      );
+      fresnelCyl.position.y = h / 2;
+      tg.add(fresnelCyl);
+      if (window.PatriFlowVisualsV8 && window.PatriFlowVisualsV8.attachContactShadow && y <= 0.05) {
+        window.PatriFlowVisualsV8.attachContactShadow(tg, r * 2.55, r * 2.55, 0.02, 0.46);
+      }
       const topRim = new THREE.Mesh(
         new THREE.TorusGeometry(r, isSel ? 0.08 : 0.055, 8, 24),
         isSel ? sMat(liquidCol, { emissive: liquidCol, emissiveIntensity: 0.9 }) : ringM
@@ -1184,16 +1247,10 @@
         sMat(liquidCol, { emissive: liquidCol, emissiveIntensity: isSel ? 0.45 : 0.24, roughness: 0.14, metalness: 0.1, transparent: true, opacity: 0.88 })
       );
       liq.position.y = 0.13 + fh / 2;
-      const surf = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 24), sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.68, roughness: 0.1, transparent: true, opacity: 0.62 }));
+      const surf = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 20), sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.65, transparent: true, opacity: 0.58 }));
       surf.rotation.x = -Math.PI / 2;
       surf.position.y = 0.14 + fh;
-      const meniscus = new THREE.Mesh(new THREE.TorusGeometry(r * 0.86, 0.032, 6, 24), sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.9, transparent: true, opacity: 0.72 }));
-      meniscus.rotation.x = Math.PI / 2;
-      meniscus.position.y = 0.14 + fh;
-      tg.add(liq, surf, meniscus);
-      if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.attachContactShadow === 'function' && y < 0.5) {
-        window.PatriFlowVisualsV8.attachContactShadow(tg, r * 2.55, r * 2.55, 0.01, 0.45);
-      }
+      tg.add(liq, surf);
 
       const bMat = sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.7, transparent: true, opacity: 0.78 });
       for (let i = 0; i < 4; i++) {
@@ -1225,8 +1282,13 @@
 
     const addPipe = (pts, col) => {
       const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2] || 0)));
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.09, 8, false), glassPhysMat(0xE2E8F0, 0.36));
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.095, 10, false), glassPhysMat(0xE2E8F0, 0.40));
       base.root.add(tube);
+      [pts[0], pts[pts.length - 1]].forEach(ep => {
+        const flange = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), ringM);
+        flange.position.set(ep[0], ep[1], ep[2] || 0);
+        base.root.add(flange);
+      });
       const drops = [];
       for (let i = 0; i < 4; i++) {
         const dr = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), sMat(col, { emissive: col, emissiveIntensity: 0.95 }));
@@ -1375,58 +1437,100 @@
 
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 5.2, 11.6], [0, 2.5, 0]);
-    const V8s = window.PatriFlowVisualsV8 || null;
-    const rockPbr = (V8s && V8s.getPBRSet) ? V8s.getPBRSet('stone_cliff', a3d.renderer, 4, 4) : null;
-    const grassPbrS = (V8s && V8s.getPBRSet) ? V8s.getPBRSet('grass_rich', a3d.renderer, 3, 3) : null;
-    const baseDisc = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.75, 5.15, 0.34, 28),
-      sMat(0x16A34A, grassPbrS ? { map: grassPbrS.map, normalMap: grassPbrS.normalMap, normalScale: grassPbrS.normalScale, roughness: 0.86 } : { roughness: 0.88 })
-    );
-    baseDisc.position.y = -0.17;
-    baseDisc.receiveShadow = true;
+    const rockTex = getProcTex('rock_strata');
+    const rockNorm = buildSobelNormalTex(rockTex, 2.8);
+    const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(4.75, 5.15, 0.34, 28), sMat(0x1E293B, { roughness: 0.82, metalness: 0.18 }));
+    baseDisc.position.y = -0.18;
+    const goldBaseRim = new THREE.Mesh(new THREE.TorusGeometry(4.74, 0.045, 6, 36), sMat(0xF59E0B, { metalness: 0.8, roughness: 0.22 }));
+    goldBaseRim.rotation.x = Math.PI / 2;
+    goldBaseRim.position.y = -0.01;
+    base.root.add(baseDisc, goldBaseRim);
 
-    // Montagne sculptée par carte d'élévation (Heightmap) + neige sur les pentes douces (v8.0.0)
-    const mtnSegs = getA3DQualityId() === 'eco' ? 28 : 44;
-    const { geo: hmGeo, hAt: mtnHAt } = buildHeightmapMountainGeo(4.45, 5.75, mtnSegs);
-    const mtnMat = sMat(0xFFFFFF, {
-      vertexColors: true,
-      normalMap: rockPbr ? rockPbr.normalMap : null,
-      normalScale: rockPbr ? rockPbr.normalScale : undefined,
-      roughness: 0.78,
-      metalness: 0.06,
-      flatShading: false
-    });
-    const mtn = new THREE.Mesh(hmGeo, mtnMat);
+    const sampleMountainH = (x, z) => {
+      const r = Math.hypot(x, z);
+      const tR = Math.max(0, 1 - r / 4.65);
+      if (tR <= 0) return 0;
+      const ang = Math.atan2(z, x);
+      const mainCone = Math.pow(tR, 1.12) * 5.45;
+      const ridges = (Math.sin(ang * 4 + r * 0.9) * 0.28 + Math.cos(ang * 7 - r * 1.35) * 0.15) * tR * (1 - tR * 0.55);
+      const subW = Math.exp(-((x + 2.15) * (x + 2.15) + (z + 1.05) * (z + 1.05)) / 1.8) * 1.95;
+      const subE = Math.exp(-((x - 2.1) * (x - 2.1) + (z + 1.35) * (z + 1.35)) / 1.55) * 1.55;
+      const crag = (Math.sin(x * 2.7 + z * 1.9) * Math.cos(z * 2.4 - x * 1.4)) * 0.16 * tR;
+      return Math.max(0, mainCone + ridges + subW + subE + crag);
+    };
+
+    const segs = getA3DQuality() === 'eco' ? 32 : 48;
+    const mtnGeo = new THREE.PlaneGeometry(9.3, 9.3, segs, segs);
+    mtnGeo.rotateX(-Math.PI / 2);
+    const posA = mtnGeo.attributes.position;
+    for (let i = 0; i < posA.count; i++) {
+      const vx = posA.getX(i);
+      const vz = posA.getZ(i);
+      const r = Math.hypot(vx, vz);
+      if (r > 4.65) {
+        const s = 4.65 / r;
+        posA.setX(i, vx * s);
+        posA.setZ(i, vz * s);
+        posA.setY(i, 0);
+      } else {
+        posA.setY(i, sampleMountainH(vx, vz));
+      }
+    }
+    mtnGeo.computeVertexNormals();
+    const normA = mtnGeo.attributes.normal;
+    const colorsA = new Float32Array(posA.count * 3);
+    const colGrass = new THREE.Color(0x16A34A);
+    const colScree = new THREE.Color(0x64748B);
+    const colCliff = new THREE.Color(0x334155);
+    const colSnow = new THREE.Color(0xF8FAFC);
+    const tmpC = new THREE.Color();
+
+    for (let i = 0; i < posA.count; i++) {
+      const y = posA.getY(i);
+      const ny = normA.getY(i);
+      if (y < 0.72) {
+        tmpC.copy(colGrass).lerp(colScree, Math.max(0, (y - 0.25) / 0.55));
+      } else if (y > 3.15 && ny > 0.52) {
+        const snowMix = Math.min(1, (y - 3.15) / 0.95) * Math.min(1, (ny - 0.45) / 0.28);
+        tmpC.copy(colScree).lerp(colSnow, snowMix);
+      } else {
+        tmpC.copy(colCliff).lerp(colScree, Math.max(0, Math.min(1, (ny - 0.35) / 0.45)));
+      }
+      colorsA[i * 3] = tmpC.r;
+      colorsA[i * 3 + 1] = tmpC.g;
+      colorsA[i * 3 + 2] = tmpC.b;
+    }
+    mtnGeo.setAttribute('color', new THREE.BufferAttribute(colorsA, 3));
+
+    const mtn = new THREE.Mesh(
+      mtnGeo,
+      sMat(0xFFFFFF, { map: rockTex, normalMap: rockNorm, normalScale: new THREE.Vector2(0.85, 0.85), vertexColors: true, roughness: 0.78, metalness: 0.06, flatShading: false })
+    );
     mtn.receiveShadow = true;
     mtn.castShadow = true;
-    base.root.add(baseDisc, mtn);
+    base.root.add(mtn);
 
-    // Sapins alpins au pied de la montagne (Kenney .glb si chargé, sinon repli stylisé)
-    [[-3.6, 1.8, 0.32], [-3.1, 2.6, 0.26], [3.5, 1.9, 0.30], [2.9, 2.8, 0.25], [0.4, 3.8, 0.28]].forEach(([tx, tz, ts]) => {
-      const ty = Math.max(0.02, mtnHAt(tx, tz) - 0.04);
-      let pine = null;
-      if (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.isKenneyActive()) {
-        pine = window.PatriFlowAssetsV8.buildTree('pine', tx, ty, tz, ts);
-      }
-      if (!pine) {
-        pine = new THREE.Group();
-        pine.position.set(tx, ty, tz);
-        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.24, 6), sMat(0x78350F, { roughness: 0.9 }));
-        tr.position.y = 0.12;
-        const fo = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.65, 8), sMat(0x166534, { roughness: 0.8 }));
-        fo.position.y = 0.50;
-        pine.add(tr, fo);
-      }
-      base.root.add(pine);
+    const pineLeafM = sMat(0x15803D, { roughness: 0.75 });
+    const pineTrunkM = sMat(0x78350F, { roughness: 0.88 });
+    [[-3.6, 1.5], [-3.2, 2.3], [3.5, 1.6], [3.1, -2.5], [-1.8, 3.6], [1.4, 3.7], [-3.8, -1.1]].forEach(([tx, tz], k) => {
+      const ty = sampleMountainH(tx, tz);
+      const tg = new THREE.Group();
+      tg.position.set(tx, ty, tz);
+      const s = 0.75 + (k % 3) * 0.16;
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * s, 0.06 * s, 0.22 * s, 6), pineTrunkM);
+      tr.position.y = 0.11 * s;
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.24 * s, 0.52 * s, 7), pineLeafM);
+      c1.position.y = 0.42 * s;
+      tg.add(tr, c1);
+      base.root.add(tg);
     });
 
-    // Anneau de brume légère à mi-hauteur
     const mistRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.85, 0.24, 6, 28),
+      new THREE.TorusGeometry(2.95, 0.22, 8, 36),
       sMat(0xE0F2FE, { transparent: true, opacity: 0.24, roughness: 0.9 })
     );
     mistRing.rotation.x = Math.PI / 2;
-    mistRing.position.y = 2.45;
+    mistRing.position.y = 2.55;
     base.root.add(mistRing);
 
     const pathPts = [];
@@ -1436,7 +1540,7 @@
       const rad = (1 - f * 0.90) * 3.95;
       const px = Math.cos(ang) * rad;
       const pz = Math.sin(ang) * rad;
-      const py = Math.max(0.18 + f * 5.25, mtnHAt(px, pz) + 0.14);
+      const py = Math.max(0.14 + f * 5.2, sampleMountainH(px, pz) + 0.14);
       pathPts.push(new THREE.Vector3(px, py, pz));
     }
     const trailCurve = new THREE.CatmullRomCurve3(pathPts);
@@ -1595,7 +1699,8 @@
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 4.3, 11.4], [0, 2.55, 0]);
     const goldM = sMat(0xF59E0B, { metalness: 0.86, roughness: 0.18, envMapIntensity: 1.15 });
-    const marbleM = sMat(0x0F172A, { map: getProcTex('marble_vein'), metalness: 0.35, roughness: 0.32 });
+    const marbleTexB = getProcTex('marble_vein');
+    const marbleM = sMat(0x0F172A, { map: marbleTexB, normalMap: buildSobelNormalTex(marbleTexB, 2.0), normalScale: new THREE.Vector2(0.6, 0.6), metalness: 0.42, roughness: 0.24, envMapIntensity: 1.15 });
 
     const socle = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.85, 0.45, 22), marbleM);
     socle.position.y = 0.22;
@@ -1607,9 +1712,6 @@
     const finial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), goldM);
     finial.position.y = 4.55;
     base.root.add(socle, socleRing, pillar, finial);
-    if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.attachContactShadow === 'function') {
-      window.PatriFlowVisualsV8.attachContactShadow(base.root, 4.4, 4.4, 0.01, 0.45);
-    }
 
     const beamGrp = new THREE.Group();
     beamGrp.position.y = 4.35;
@@ -1634,44 +1736,37 @@
       plate.position.y = -1.85;
       panGrp.add(plate);
 
-      // Vrais lingots chanfreinés en trapèze 3D + piles de pièces striées (v8.0.0)
       const layers = Math.max(1, Math.min(7, Math.round(ratio * 8)));
-      const ingotGeo = getChamferedIngotGeo();
+      const ingotGeo = getBeveledIngotGeo();
       const ingotMat = sMat(weightCol, {
         emissive: weightCol,
         emissiveIntensity: isSel ? 0.52 : 0.18,
         roughness: 0.18,
         metalness: 0.78,
-        envMapIntensity: 1.28
+        envMapIntensity: 1.25
       });
-      const coinMat = sMat(0xFACC15, {
-        emissive: 0xCA8A04,
-        emissiveIntensity: 0.18,
-        roughness: 0.20,
-        metalness: 0.86,
-        envMapIntensity: 1.3
-      });
-      const layerH = 0.215;
+      const coinMat = sMat(0xFACC15, { metalness: 0.88, roughness: 0.16, envMapIntensity: 1.3 });
+      const layerH = 0.22;
       for (let lv = 0; lv < layers; lv++) {
-        const yPos = -1.78 + lv * layerH + layerH / 2;
+        const yPos = -1.76 + lv * layerH + layerH / 2;
         const twist = (lv % 2) * (Math.PI / 2);
         [-0.27, 0.27].forEach(off => {
           const barM = new THREE.Mesh(ingotGeo, ingotMat);
           barM.position.set(Math.cos(twist) * off, yPos, Math.sin(twist) * off);
           barM.rotation.y = twist;
-          barM.castShadow = true;
           panGrp.add(barM);
         });
       }
       const coinCount = Math.max(2, Math.min(6, layers + 1));
-      [[-0.72, 0.32], [0.70, -0.28]].forEach(([cx, cz], ci) => {
-        for (let k = 0; k < Math.max(1, coinCount - ci); k++) {
+      [-0.64, 0.64].forEach((cx, ci) => {
+        const cnt = Math.max(2, coinCount - ci);
+        for (let k = 0; k < cnt; k++) {
           const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.055, 16), coinMat);
-          coin.position.set(cx, -1.75 + k * 0.06, cz);
+          coin.position.set(cx, -1.75 + k * 0.06, 0.34);
           panGrp.add(coin);
         }
       });
-      const topY = -1.78 + layers * layerH;
+      const topY = -1.76 + layers * layerH;
 
       const sp = makeLabelSprite(shortLabel, `${Math.round(ratio * 100)} %`, cssCol, 2.85);
       sp.position.set(0, topY + 0.74, 0.18);
@@ -1777,16 +1872,24 @@
 
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 4.4, 10.6], [0, 2.0, 0]);
+    const frostTex = getProcTex('snow_frost');
+    const frostNorm = buildSobelNormalTex(frostTex, 2.0);
     const ramp = new THREE.Mesh(
       new THREE.BoxGeometry(8.5, 0.32, 3.8),
-      sMat(0x7DD3FC, { map: getProcTex('snow_frost'), roughness: 0.38, metalness: 0.15, transparent: true, opacity: 0.68 })
+      sMat(0xBAE6FD, { map: frostTex, normalMap: frostNorm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.28, metalness: 0.18, transparent: true, opacity: 0.78 })
     );
     ramp.rotation.z = -0.22;
     ramp.position.set(0, 0.5, 0);
-    const rampRim = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.12, 3.9), sMat(0x1E293B, { roughness: 0.6 }));
+    const rampRim = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.12, 3.9), sMat(0x0F172A, { roughness: 0.45, metalness: 0.35 }));
     rampRim.rotation.z = -0.22;
     rampRim.position.set(0, 0.32, 0);
-    base.root.add(ramp, rampRim);
+    const trailMark = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.04, 1.35),
+      sMat(0xE0F2FE, { emissive: 0x7DD3FC, emissiveIntensity: 0.28, transparent: true, opacity: 0.58 })
+    );
+    trailMark.rotation.z = -0.22;
+    trailMark.position.set(-1.6, 1.02, 0);
+    base.root.add(ramp, rampRim, trailMark);
 
     const outerR = Math.min(2.2, Math.max(0.85, 0.72 + Math.log10(Math.max(1000, bal) / 1000) * 0.54));
     const coreRatio = bal > 0 ? Math.cbrt(Math.max(0.05, contrib / bal)) : 0.9;
@@ -1795,9 +1898,9 @@
     const ballGrp = new THREE.Group();
     ballGrp.position.set(0.6, 0.68 + outerR, 0);
     ballGrp.add(
-      new THREE.Mesh(new THREE.IcosahedronGeometry(coreR, 1), sMat(0x2563EB, { emissive: 0x1D4ED8, emissiveIntensity: 0.55, roughness: 0.18, metalness: 0.45, flatShading: true })),
+      new THREE.Mesh(new THREE.IcosahedronGeometry(coreR, 1), sMat(0x2563EB, { emissive: 0x1D4ED8, emissiveIntensity: 0.55, roughness: 0.18, metalness: 0.48, flatShading: true })),
       new THREE.Mesh(new THREE.SphereGeometry(outerR, 26, 22), glassPhysMat(0x34D399, 0.34)),
-      new THREE.Mesh(new THREE.SphereGeometry(outerR * 1.045, 24, 18), makeFresnelGlowMat(0x6EE7B7, 2.3, 0.92)),
+      new THREE.Mesh(new THREE.SphereGeometry(outerR * 1.04, 24, 20), createFresnelMat(0x6EE7B7, 2.2, 0.82, true)),
       new THREE.Mesh(new THREE.TorusGeometry(outerR * 0.99, 0.045, 8, 28), sMat(0xFFFFFF, { emissive: 0xE0F2FE, emissiveIntensity: 0.55, transparent: true, opacity: 0.82 }))
     );
     base.root.add(ballGrp);
@@ -2022,5 +2125,26 @@
   window.updateSnowballParam = function (field, val) {
     a3d.snowball[field] = Number(val);
     buildSnowballView();
+  };
+  window.previewAnalysesTreeStage = function (stageNum) {
+    const n = Math.max(1, Math.min(7, Number(stageNum) || 1));
+    const m = typeof window.getSavingsTreeMetrics === 'function' ? window.getSavingsTreeMetrics() : null;
+    a3d.treePreviewStage = (m && n === m.stage) ? null : n;
+    if (typeof playFX === 'function') playFX('tab');
+    buildTreeView();
+  };
+  window.resetAnalysesTreePreview = function () {
+    a3d.treePreviewStage = null;
+    if (typeof playFX === 'function') playFX('tab');
+    buildTreeView();
+  };
+  window.refreshAnalyses3DQuality = function () {
+    if (!a3d.renderer) return;
+    const qp = (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.getQualityProfile)
+      ? window.PatriFlowAssetsV8.getQualityProfile()
+      : { maxPixelRatio: 1.5, shadows: window.innerWidth >= 768 };
+    a3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qp.maxPixelRatio));
+    a3d.renderer.shadowMap.enabled = Boolean(qp.shadows);
+    if (a3d.mode === 'ludic') renderAnalysesLudic3D();
   };
 })();

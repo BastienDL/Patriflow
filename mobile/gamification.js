@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.6.2 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
+ * PatriFlow v8.1.0 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
  * - Mode Simplifié : 100 % absent des onglets sérieux (Vue d'ensemble & Budget)
  * - Mode Expert : replié par défaut dans l'accordéon discret
  *   « Lien avec mon quartier patrimonial 3D »
@@ -105,6 +105,16 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
 
+  const SAVINGS_TREE_STAGES = [
+    { s: 1, label: 'La Petite Tige', months: 0, euros: 0, req: 'Départ (0 mois)' },
+    { s: 2, label: 'Jeune Pousse', months: 1, euros: 250, req: '1 mois ou 250 €' },
+    { s: 3, label: 'Arbrisseau Vigoureux', months: 3, euros: 1000, req: '3 mois ou 1 000 €' },
+    { s: 4, label: 'Jeune Arbre', months: 6, euros: 2500, req: '6 mois ou 2 500 €' },
+    { s: 5, label: 'Grand Arbre Florissant', months: 9, euros: 7500, req: '9 mois ou 7 500 €' },
+    { s: 6, label: 'Vénérable Ancêtre', months: 12, euros: 20000, req: '12 mois ou 20 000 €' },
+    { s: 7, label: 'Arbre Centenaire Légendaire', months: 18, euros: 50000, req: '18 mois ou 50 000 €' }
+  ];
+
   function getSavingsTreeMetrics() {
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : (typeof getCurrentMonthStr === 'function' ? getCurrentMonthStr() : '2026-12');
     const months = getDistinctBudgetMonths();
@@ -135,27 +145,28 @@
     const currentRate = Number(curB.revenus || 0) > 0 ? Number(curB.tauxEpargneReel || 0) : 0;
     const isFlowering = currentRate >= 15;
 
-    let stage = 1;
-    let stageLabel = 'Jeune pousse';
-    if (monthsWithSavings >= 8 || totalSavedAllTime >= 10000) {
-      stage = 5; stageLabel = 'Arbre Patrimonial Majestueux';
-    } else if (monthsWithSavings >= 5 || totalSavedAllTime >= 5000) {
-      stage = 4; stageLabel = 'Grand Arbre en Fleurs';
-    } else if (monthsWithSavings >= 3 || totalSavedAllTime >= 2000) {
-      stage = 3; stageLabel = 'Bel Arbre Vigoureux';
-    } else if (monthsWithSavings >= 1) {
-      stage = 2; stageLabel = 'Arbrisseau prometteur';
+    let stageObj = SAVINGS_TREE_STAGES[0];
+    for (let i = SAVINGS_TREE_STAGES.length - 1; i >= 1; i--) {
+      const stDef = SAVINGS_TREE_STAGES[i];
+      if (monthsWithSavings >= stDef.months || totalSavedAllTime >= stDef.euros) {
+        stageObj = stDef;
+        break;
+      }
     }
 
     const q = ensureGamifState();
     const theme = typeof getCurrentTheme === 'function' ? getCurrentTheme() : 'dark';
-    const pref = (q && q.treeStyle) ? q.treeStyle : 'auto';
-    const isSakura = pref === 'sakura' || (pref === 'auto' && (theme === 'girly' || isFlowering));
+    const pref = (q && ['auto', 'oak', 'sakura', 'sequoia'].includes(q.treeStyle)) ? q.treeStyle : 'auto';
+    const species = pref === 'auto' ? ((theme === 'girly' || isFlowering) ? 'sakura' : 'oak') : pref;
+    const isSakura = species === 'sakura';
+    const isSequoia = species === 'sequoia';
 
     return {
       monthStr: mStr,
-      stage,
-      stageLabel,
+      stage: stageObj.s,
+      maxStage: 7,
+      stageLabel: stageObj.label,
+      stagesDef: SAVINGS_TREE_STAGES,
       monthsWithSavings,
       monthsAbove15,
       streakMonths,
@@ -164,6 +175,8 @@
       currentSaved: Number(curB.epargne || 0),
       isFlowering,
       isSakura,
+      isSequoia,
+      species,
       treeStyle: pref
     };
   }
@@ -392,180 +405,778 @@
     });
   }
 
-  let _gamBarkTex = null;
-  function getBarkTexture() {
-    if (_gamBarkTex || typeof document === 'undefined') return _gamBarkTex;
+  const _gamBarkCache = {};
+  let _gamLeafGeo = null;
+  let _gamHaloTex = null;
+
+  function treeRand(seed) {
+    const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function getBarkPBR(species) {
+    const key = species || 'oak';
+    if (_gamBarkCache[key] || typeof document === 'undefined' || typeof THREE === 'undefined') {
+      return _gamBarkCache[key] || { map: null, normalMap: null };
+    }
+    const size = 256;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const d = img.data;
+    const hBuf = new Float32Array(size * size);
+
+    const pal = key === 'sequoia'
+      ? { r: 146, g: 64, b: 36, vr: 32, vg: 18, vb: 12 }
+      : (key === 'sakura'
+        ? { r: 92, g: 60, b: 56, vr: 22, vg: 16, vb: 16 }
+        : { r: 112, g: 72, b: 40, vr: 28, vg: 20, vb: 14 });
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const u = x / size;
+        const v = y / size;
+        const ridge = Math.sin(u * Math.PI * 22 + Math.sin(v * Math.PI * 6) * 1.4) * 0.5 + 0.5;
+        const fine = Math.sin(u * Math.PI * 56 + v * 10) * 0.5 + 0.5;
+        const grain = treeRand(x * 0.7 + y * 13.3);
+        const lenticel = (key === 'sakura' && (y % 22 < 2) && ((x + y * 5) % 44 < 16)) ? -0.35 : 0;
+        const h = Math.max(0, Math.min(1, ridge * 0.58 + fine * 0.24 + grain * 0.18 + lenticel));
+        hBuf[y * size + x] = h;
+        const f = (h - 0.5) * 2.0;
+        const idx = (y * size + x) * 4;
+        d[idx]     = Math.max(15, Math.min(240, Math.round(pal.r + f * pal.vr)));
+        d[idx + 1] = Math.max(12, Math.min(220, Math.round(pal.g + f * pal.vg)));
+        d[idx + 2] = Math.max(10, Math.min(200, Math.round(pal.b + f * pal.vb)));
+        d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    const nc = document.createElement('canvas');
+    nc.width = size; nc.height = size;
+    const nctx = nc.getContext('2d');
+    const nimg = nctx.createImageData(size, size);
+    const nd = nimg.data;
+    const str = 3.2;
+    for (let y = 0; y < size; y++) {
+      const ym = (y - 1 + size) % size;
+      const yp = (y + 1) % size;
+      for (let x = 0; x < size; x++) {
+        const xm = (x - 1 + size) % size;
+        const xp = (x + 1) % size;
+        const dx = (hBuf[ym * size + xp] + 2 * hBuf[y * size + xp] + hBuf[yp * size + xp] - hBuf[ym * size + xm] - 2 * hBuf[y * size + xm] - hBuf[yp * size + xm]) * str;
+        const dy = (hBuf[yp * size + xm] + 2 * hBuf[yp * size + x] + hBuf[yp * size + xp] - hBuf[ym * size + xm] - 2 * hBuf[ym * size + x] - hBuf[ym * size + xp]) * str;
+        const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+        const idx = (y * size + x) * 4;
+        nd[idx]     = Math.round(((-dx * inv) * 0.5 + 0.5) * 255);
+        nd[idx + 1] = Math.round(((-dy * inv) * 0.5 + 0.5) * 255);
+        nd[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+        nd[idx + 3] = 255;
+      }
+    }
+    nctx.putImageData(nimg, 0, 0);
+
+    const map = new THREE.CanvasTexture(c);
+    map.wrapS = THREE.RepeatWrapping;
+    map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(2, 3);
+    if (THREE.sRGBEncoding) map.encoding = THREE.sRGBEncoding;
+
+    const normalMap = new THREE.CanvasTexture(nc);
+    normalMap.wrapS = THREE.RepeatWrapping;
+    normalMap.wrapT = THREE.RepeatWrapping;
+    normalMap.repeat.set(2, 3);
+
+    const pack = { map, normalMap };
+    _gamBarkCache[key] = pack;
+    return pack;
+  }
+
+  function getTreeHaloTexture() {
+    if (_gamHaloTex || typeof document === 'undefined' || typeof THREE === 'undefined') return _gamHaloTex;
     const c = document.createElement('canvas');
     c.width = 128; c.height = 128;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#78350F';
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
+    g.addColorStop(0.0, 'rgba(254, 249, 195, 0.96)');
+    g.addColorStop(0.32, 'rgba(250, 204, 21, 0.48)');
+    g.addColorStop(0.68, 'rgba(245, 158, 11, 0.14)');
+    g.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, 128, 128);
-    for (let x = 0; x < 128; x += 6) {
-      ctx.fillStyle = (x % 12 === 0) ? 'rgba(30, 15, 5, 0.32)' : 'rgba(217, 155, 102, 0.16)';
-      ctx.fillRect(x, 0, 3, 128);
-    }
-    for (let y = 0; y < 128; y += 18) {
-      ctx.fillStyle = 'rgba(20, 10, 4, 0.18)';
-      ctx.fillRect((y * 3) % 110, y, 14, 2);
-    }
     const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 3);
-    _gamBarkTex = tex;
+    tex.needsUpdate = true;
+    _gamHaloTex = tex;
     return tex;
+  }
+
+  function getSculptedLeafGeo() {
+    if (_gamLeafGeo) return _gamLeafGeo;
+    const shape = new THREE.Shape();
+    shape.moveTo(0, 0);
+    shape.bezierCurveTo(0.24, 0.14, 0.28, 0.56, 0, 0.92);
+    shape.bezierCurveTo(-0.28, 0.56, -0.24, 0.14, 0, 0);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.022,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.008,
+      bevelSegments: 2,
+      curveSegments: 10
+    });
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      const arch = Math.sin(vy * Math.PI * 0.95) * 0.085 - vy * vy * 0.11;
+      const vFold = Math.abs(vx) * 0.16;
+      pos.setZ(i, vz + arch + vFold);
+    }
+    geo.computeVertexNormals();
+    _gamLeafGeo = geo;
+    return geo;
+  }
+
+  function buildTaperedBranchMesh(points, rStart, rEnd, tSegs, rSegs, material, fluteAmp = 0) {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const frames = curve.computeFrenetFrames(tSegs, false);
+    const ringVerts = rSegs + 1;
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    const p = new THREE.Vector3();
+    const normal = new THREE.Vector3();
+
+    for (let i = 0; i <= tSegs; i++) {
+      const t = i / tSegs;
+      curve.getPointAt(t, p);
+      const flare = t < 0.22 ? Math.pow(1 - t / 0.22, 2) * rStart * 0.34 : 0;
+      const baseR = rStart * (1 - t) + rEnd * t + flare;
+      const N = frames.normals[i];
+      const B = frames.binormals[i];
+      for (let j = 0; j <= rSegs; j++) {
+        const u = j / rSegs;
+        const theta = u * Math.PI * 2;
+        const flute = fluteAmp > 0 ? Math.sin(theta * 5 + t * 2.5) * fluteAmp * (1 - t) * baseR : 0;
+        const rad = Math.max(0.006, baseR + flute);
+        const sinT = Math.sin(theta);
+        const cosT = -Math.cos(theta);
+        normal.set(
+          cosT * N.x + sinT * B.x,
+          cosT * N.y + sinT * B.y,
+          cosT * N.z + sinT * B.z
+        ).normalize();
+        positions.push(p.x + rad * normal.x, p.y + rad * normal.y, p.z + rad * normal.z);
+        uvs.push(u, t * 2.5);
+      }
+    }
+    for (let i = 0; i < tSegs; i++) {
+      for (let j = 0; j < rSegs; j++) {
+        const a = i * ringVerts + j;
+        const b = (i + 1) * ringVerts + j;
+        const c = (i + 1) * ringVerts + (j + 1);
+        const d = i * ringVerts + (j + 1);
+        indices.push(a, b, d, b, c, d);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  function makeOrganicFoliageCloud(rx, ry, rz, material, seed) {
+    const geo = new THREE.IcosahedronGeometry(1, 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i);
+      const vy = pos.getY(i);
+      const vz = pos.getZ(i);
+      const n = Math.sin(vx * 3.4 + seed) * Math.cos(vy * 3.8 - seed * 0.7) * Math.sin(vz * 3.2 + seed * 1.3);
+      const disp = 1.0 + n * 0.16;
+      pos.setXYZ(i, vx * rx * disp, vy * ry * disp, vz * rz * disp);
+    }
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, material);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  }
+
+  function createHangingLantern(scale) {
+    const lg = new THREE.Group();
+    const ironM = smoothMat(0x1E293B, { metalness: 0.75, roughness: 0.32 });
+    const goldM = smoothMat(0xF59E0B, { metalness: 0.82, roughness: 0.22 });
+    const glowM = smoothMat(0xFEF08A, { emissive: 0xFBBF24, emissiveIntensity: 1.35, roughness: 0.18 });
+
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012 * scale, 0.012 * scale, 0.34 * scale, 6), ironM);
+    cord.position.y = -0.17 * scale;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.14 * scale, 0.10 * scale, 6), goldM);
+    cap.position.y = -0.35 * scale;
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.095 * scale, 0.08 * scale, 0.19 * scale, 6), glowM);
+    core.position.y = -0.47 * scale;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * scale, 0.05 * scale, 0.05 * scale, 6), goldM);
+    base.position.y = -0.58 * scale;
+    lg.add(cord, cap, core, base);
+
+    const hTex = getTreeHaloTexture();
+    if (hTex) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hTex, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false }));
+      sp.position.y = -0.47 * scale;
+      sp.scale.set(0.85 * scale, 0.85 * scale, 1);
+      lg.add(sp);
+    }
+    return lg;
+  }
+
+  function createButterflyMesh(colorHex, scale) {
+    const bg = new THREE.Group();
+    const wMat = smoothMat(colorHex, { emissive: colorHex, emissiveIntensity: 0.35, side: THREE.DoubleSide, roughness: 0.4 });
+    const wingGeo = new THREE.CircleGeometry(0.11 * scale, 8);
+    const leftW = new THREE.Group();
+    const lwM = new THREE.Mesh(wingGeo, wMat);
+    lwM.position.set(-0.08 * scale, 0, 0);
+    lwM.scale.set(1.25, 0.85, 1);
+    leftW.add(lwM);
+    const rightW = new THREE.Group();
+    const rwM = new THREE.Mesh(wingGeo, wMat);
+    rwM.position.set(0.08 * scale, 0, 0);
+    rwM.scale.set(1.25, 0.85, 1);
+    rightW.add(rwM);
+    bg.add(leftW, rightW);
+    bg.userData.leftWing = leftW;
+    bg.userData.rightWing = rightW;
+    return bg;
+  }
+
+  function createSoaringBirdMesh(scale) {
+    const bg = new THREE.Group();
+    const birdM = smoothMat(0xF8FAFC, { emissive: 0xBAE6FD, emissiveIntensity: 0.25, roughness: 0.45 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.065 * scale, 8, 6), birdM);
+    body.scale.set(0.75, 0.65, 2.0);
+    bg.add(body);
+    const lw = new THREE.Group();
+    const lwm = new THREE.Mesh(new THREE.BoxGeometry(0.28 * scale, 0.02 * scale, 0.11 * scale), birdM);
+    lwm.position.set(-0.14 * scale, 0, 0);
+    lw.add(lwm);
+    const rw = new THREE.Group();
+    const rwm = new THREE.Mesh(new THREE.BoxGeometry(0.28 * scale, 0.02 * scale, 0.11 * scale), birdM);
+    rwm.position.set(0.14 * scale, 0, 0);
+    rw.add(rwm);
+    bg.add(lw, rw);
+    bg.userData.leftWing = lw;
+    bg.userData.rightWing = rw;
+    return bg;
   }
 
   function buildSavingsTreeMesh(metrics, scale = 1.0) {
     const g = new THREE.Group();
-    const st = Math.max(1, Math.min(5, metrics.stage || 1));
-    const sakura = Boolean(metrics.isSakura);
-    const flowering = Boolean(metrics.isFlowering);
+    const st = Math.max(1, Math.min(7, Number(metrics && metrics.stage) || 1));
+    const species = (metrics && metrics.species) || (metrics && metrics.isSakura ? 'sakura' : 'oak');
+    const sakura = species === 'sakura';
+    const sequoia = species === 'sequoia';
+    const flowering = Boolean(metrics && metrics.isFlowering);
 
+    const swayPivot = new THREE.Group();
+    g.add(swayPivot);
+
+    const moundRTop = (0.72 + st * 0.24) * scale;
+    const moundRBot = (0.98 + st * 0.29) * scale;
+    const moundH = (0.24 + st * 0.045) * scale;
+    const moundCol = st <= 2 ? 0x6B4F35 : (sakura ? 0x22C55E : (sequoia ? 0x166534 : 0x16A34A));
     const mound = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.75 * scale, 2.2 * scale, 0.42 * scale, 16),
-      smoothMat(sakura ? 0x34D399 : 0x22C55E, { roughness: 0.88 })
+      new THREE.CylinderGeometry(moundRTop, moundRBot, moundH, 24),
+      smoothMat(moundCol, { roughness: 0.90 })
     );
-    mound.position.y = 0.21 * scale;
+    mound.position.y = moundH * 0.5;
     mound.receiveShadow = true;
     g.add(mound);
 
-    // Petits galets & touffes d'herbe stylisés sur le tertre
-    const pebbleM = smoothMat(0x94A3B8, { roughness: 0.78 });
-    const tuftM = smoothMat(sakura ? 0x10B981 : 0x15803D, { roughness: 0.82 });
-    [[-1.1, 0.40, 0.75, 0.16], [1.25, 0.40, 0.55, 0.13], [-0.55, 0.40, -1.15, 0.14]].forEach(([px, py, pz, pr]) => {
-      const peb = new THREE.Mesh(new THREE.DodecahedronGeometry(pr * scale, 0), pebbleM);
-      peb.scale.set(1.3, 0.65, 1.0);
-      peb.position.set(px * scale, py * scale, pz * scale);
-      g.add(peb);
-    });
-    [[0.85, 0.46, 1.05], [-1.25, 0.46, -0.45], [0.35, 0.46, -1.25]].forEach(([tx, ty, tz]) => {
-      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.16 * scale, 0.34 * scale, 6), tuftM);
-      tuft.position.set(tx * scale, ty * scale, tz * scale);
-      g.add(tuft);
-    });
-
-    const trunkH = (1.1 + st * 0.72) * scale;
-    const trunkRBot = (0.14 + st * 0.085) * scale;
-    const trunkRTop = (0.08 + st * 0.05) * scale;
-    const barkMat = new THREE.MeshStandardMaterial({
-      color: sakura ? 0x8D5B4C : 0x9A5B25,
-      map: getBarkTexture(),
-      roughness: 0.84,
-      metalness: 0.04
-    });
-
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(trunkRTop, trunkRBot, trunkH, 14), barkMat);
-    trunk.position.y = 0.35 * scale + trunkH / 2;
-    trunk.castShadow = true;
-    g.add(trunk);
-
-    if (st >= 3) {
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2 + 0.3;
-        const root = new THREE.Mesh(new THREE.CylinderGeometry(trunkRBot * 0.28, trunkRBot * 0.45, 0.85 * scale, 8), barkMat);
-        root.position.set(Math.cos(a) * trunkRBot * 0.9, 0.52 * scale, Math.sin(a) * trunkRBot * 0.9);
-        root.rotation.z = -Math.cos(a) * 0.65;
-        root.rotation.x = Math.sin(a) * 0.65;
-        g.add(root);
-      }
-    }
-
-    const topY = 0.35 * scale + trunkH;
-    const branchCount = st >= 4 ? 5 : (st >= 2 ? 3 : 0);
-    const branchEnds = [{ x: 0, y: topY + 0.35 * scale, z: 0, r: (0.65 + st * 0.22) * scale }];
-    for (let i = 0; i < branchCount; i++) {
-      const a = (i / branchCount) * Math.PI * 2;
-      const bLen = (0.7 + st * 0.24) * scale;
-      const br = new THREE.Mesh(new THREE.CylinderGeometry(trunkRTop * 0.45, trunkRTop * 0.72, bLen, 10), barkMat);
-      const bx = Math.cos(a) * bLen * 0.42;
-      const bz = Math.sin(a) * bLen * 0.42;
-      const by = topY - 0.15 * scale + bLen * 0.28;
-      br.position.set(bx, by, bz);
-      br.rotation.z = -Math.cos(a) * 0.68;
-      br.rotation.x = Math.sin(a) * 0.68;
-      br.castShadow = true;
-      g.add(br);
-      branchEnds.push({
-        x: Math.cos(a) * bLen * 0.85,
-        y: topY + bLen * 0.52,
-        z: Math.sin(a) * bLen * 0.85,
-        r: (0.48 + st * 0.16) * scale
-      });
-    }
-
-    const leafColors = sakura
-      ? [0xF9A8D4, 0xF472B6, 0xFBCFE8]
-      : [0x15803D, 0x22C55E, 0x4ADE80];
-    branchEnds.forEach((pt, idx) => {
-      const col = leafColors[idx % leafColors.length];
-      const puff = new THREE.Mesh(
-        new THREE.SphereGeometry(pt.r, 12, 10),
-        smoothMat(col, {
-          roughness: 0.58,
-          emissive: sakura && flowering ? 0xEC4899 : (flowering ? 0x16A34A : 0x000000),
-          emissiveIntensity: flowering ? 0.12 : 0
-        })
+    if (st <= 2) {
+      const soilCap = new THREE.Mesh(
+        new THREE.SphereGeometry(moundRTop * 0.62, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.45),
+        smoothMat(0x5C4033, { roughness: 0.95 })
       );
-      puff.scale.set(1.12, 0.86, 1.08);
-      puff.position.set(pt.x, pt.y, pt.z);
-      puff.castShadow = true;
-      g.add(puff);
+      soilCap.scale.set(1, 0.35, 1);
+      soilCap.position.y = moundH * 0.94;
+      g.add(soilCap);
+    }
 
-      if (flowering && st >= 2) {
-        const flCol = sakura ? 0xFFF1F2 : 0xFDE047;
-        const flMat = smoothMat(flCol, { emissive: flCol, emissiveIntensity: 0.45 });
-        for (let f = 0; f < 4; f++) {
-          const fa = (f / 4) * Math.PI * 2 + idx;
-          const bl = new THREE.Mesh(new THREE.SphereGeometry(0.11 * scale, 8, 8), flMat);
-          bl.position.set(
-            pt.x + Math.cos(fa) * pt.r * 0.92,
-            pt.y + (Math.sin(fa * 2) * 0.35) * pt.r,
-            pt.z + Math.sin(fa) * pt.r * 0.92
-          );
-          g.add(bl);
-        }
+    const baseY = moundH * 0.96;
+
+    const rockCount = st <= 2 ? 3 : (st >= 6 ? 8 : 5);
+    const rockM = smoothMat(st >= 6 ? 0x64748B : 0x94A3B8, { roughness: 0.85, flatShading: true });
+    for (let i = 0; i < rockCount; i++) {
+      const a = (i / rockCount) * Math.PI * 2 + 0.35;
+      const dist = moundRTop * (0.62 + treeRand(i + st * 7) * 0.30);
+      const rSz = (0.07 + st * 0.025 + treeRand(i * 3) * 0.06) * scale;
+      const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(rSz, 0), rockM);
+      rk.scale.set(1.35, 0.62, 1.05);
+      rk.position.set(Math.cos(a) * dist, baseY + rSz * 0.2, Math.sin(a) * dist);
+      rk.rotation.y = a;
+      g.add(rk);
+    }
+
+    if (st >= 2) {
+      const tuftCount = Math.min(14, st * 2);
+      const tuftM = smoothMat(sakura ? 0x10B981 : 0x15803D, { roughness: 0.82 });
+      for (let i = 0; i < tuftCount; i++) {
+        const a = (i / tuftCount) * Math.PI * 2 + 0.15;
+        const dist = moundRTop * (0.48 + treeRand(i * 5 + 2) * 0.44);
+        const h = (0.14 + treeRand(i * 11) * 0.16) * scale;
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.065 * scale, h, 5), tuftM);
+        tuft.position.set(Math.cos(a) * dist, baseY + h * 0.45, Math.sin(a) * dist);
+        tuft.rotation.z = (treeRand(i) - 0.5) * 0.35;
+        g.add(tuft);
       }
+    }
+
+    if (st >= 5) {
+      const wfCols = sakura ? [0xF9A8D4, 0xFFF1F2, 0xFDE047] : [0xFDE047, 0xF472B6, 0xE0F2FE];
+      for (let i = 0; i < (st >= 7 ? 14 : 9); i++) {
+        const a = treeRand(i * 19 + 4) * Math.PI * 2;
+        const dist = moundRTop * (0.42 + treeRand(i * 23) * 0.48);
+        const fc = wfCols[i % wfCols.length];
+        const fl = new THREE.Mesh(new THREE.SphereGeometry(0.055 * scale, 6, 6), smoothMat(fc, { emissive: fc, emissiveIntensity: 0.35 }));
+        fl.position.set(Math.cos(a) * dist, baseY + 0.06 * scale, Math.sin(a) * dist);
+        g.add(fl);
+      }
+    }
+    if (st >= 6) {
+      const capM = smoothMat(0xEF4444, { roughness: 0.55 });
+      const stemM = smoothMat(0xFEF3C7, { roughness: 0.78 });
+      for (let i = 0; i < 4; i++) {
+        const a = i * 1.65 + 0.8;
+        const dist = moundRTop * 0.52;
+        const ms = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * scale, 0.032 * scale, 0.11 * scale, 6), stemM);
+        ms.position.set(Math.cos(a) * dist, baseY + 0.055 * scale, Math.sin(a) * dist);
+        const mc = new THREE.Mesh(new THREE.SphereGeometry(0.072 * scale, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), capM);
+        mc.position.set(Math.cos(a) * dist, baseY + 0.105 * scale, Math.sin(a) * dist);
+        g.add(ms, mc);
+      }
+    }
+
+    const barkPack = getBarkPBR(species);
+    const barkMat = new THREE.MeshStandardMaterial({
+      color: 0xFFFFFF,
+      map: barkPack.map,
+      normalMap: barkPack.normalMap,
+      normalScale: new THREE.Vector2(0.9, 0.9),
+      roughness: 0.86,
+      metalness: 0.03
     });
+
+    const leafPalette = sakura
+      ? [0xDB2777, 0xF472B6, 0xF9A8D4, 0xFFF1F2]
+      : (sequoia
+        ? [0x064E3B, 0x065F46, 0x15803D, 0x22C55E]
+        : [0x14532D, 0x15803D, 0x22C55E, 0x4ADE80]);
+    const leafMats = leafPalette.map((col, idx) => smoothMat(col, {
+      roughness: idx === 3 ? 0.48 : 0.62,
+      emissive: sakura && flowering ? 0xEC4899 : (flowering && idx >= 2 ? 0x15803D : 0x000000),
+      emissiveIntensity: flowering ? (sakura ? 0.16 : 0.08) : 0
+    }));
 
     const petals = [];
-    if (flowering) {
+    const lanterns = [];
+    const butterflies = [];
+    const birds = [];
+    let canopyTopY = baseY + 1.0 * scale;
+
+    if (st === 1) {
+      const stemMat = smoothMat(0x22C55E, { roughness: 0.52 });
+      const stemPts = [
+        new THREE.Vector3(0, baseY - 0.02 * scale, 0),
+        new THREE.Vector3(0.03 * scale, baseY + 0.24 * scale, 0.01 * scale),
+        new THREE.Vector3(0.07 * scale, baseY + 0.48 * scale, 0.02 * scale),
+        new THREE.Vector3(0.04 * scale, baseY + 0.66 * scale, 0.01 * scale)
+      ];
+      swayPivot.add(buildTaperedBranchMesh(stemPts, 0.036 * scale, 0.016 * scale, 10, 8, stemMat));
+
+      const leafGeo = getSculptedLeafGeo();
+      const leafCol = sakura ? 0xF472B6 : (sequoia ? 0x15803D : 0x4ADE80);
+      const mainLeaf = new THREE.Mesh(leafGeo, smoothMat(leafCol, { roughness: 0.42, emissive: leafCol, emissiveIntensity: 0.12 }));
+      mainLeaf.scale.setScalar(0.56 * scale);
+      mainLeaf.position.set(0.04 * scale, baseY + 0.62 * scale, 0.01 * scale);
+      mainLeaf.rotation.set(0.45, 0.25, -0.78);
+      mainLeaf.castShadow = true;
+      swayPivot.add(mainLeaf);
+
+      const babyLeaf = new THREE.Mesh(leafGeo, smoothMat(0x86EFAC, { roughness: 0.45 }));
+      babyLeaf.scale.setScalar(0.24 * scale);
+      babyLeaf.position.set(0.05 * scale, baseY + 0.45 * scale, 0.01 * scale);
+      babyLeaf.rotation.set(-0.25, -0.4, 0.85);
+      swayPivot.add(babyLeaf);
+
+      const dew = new THREE.Mesh(new THREE.SphereGeometry(0.026 * scale, 8, 8), smoothMat(0xE0F2FE, { emissive: 0x38BDF8, emissiveIntensity: 0.6, roughness: 0.08, metalness: 0.3 }));
+      dew.position.set(0.22 * scale, baseY + 0.74 * scale, 0.07 * scale);
+      swayPivot.add(dew);
+      canopyTopY = baseY + 0.95 * scale;
+    } else if (st === 2) {
+      const youngBark = smoothMat(0x65A30D, { roughness: 0.68 });
+      const stemPts = [
+        new THREE.Vector3(0, baseY - 0.02 * scale, 0),
+        new THREE.Vector3(0.05 * scale, baseY + 0.42 * scale, 0.03 * scale),
+        new THREE.Vector3(-0.04 * scale, baseY + 0.86 * scale, -0.02 * scale),
+        new THREE.Vector3(0.02 * scale, baseY + 1.24 * scale, 0.01 * scale)
+      ];
+      swayPivot.add(buildTaperedBranchMesh(stemPts, 0.068 * scale, 0.024 * scale, 12, 8, youngBark));
+
+      const leafGeo = getSculptedLeafGeo();
+      const twigs = [
+        { p: [0.02, 0.56, 0.02], end: [0.36, 0.86, 0.14] },
+        { p: [-0.02, 0.78, -0.01], end: [-0.34, 1.08, -0.14] },
+        { p: [0.01, 0.98, 0.0], end: [0.16, 1.24, -0.26] }
+      ];
+      twigs.forEach((tw, idx) => {
+        swayPivot.add(buildTaperedBranchMesh([
+          new THREE.Vector3(tw.p[0] * scale, baseY + tw.p[1] * scale, tw.p[2] * scale),
+          new THREE.Vector3(tw.end[0] * scale, baseY + tw.end[1] * scale, tw.end[2] * scale)
+        ], 0.026 * scale, 0.012 * scale, 6, 6, youngBark));
+
+        for (let k = 0; k < 2; k++) {
+          const lf = new THREE.Mesh(leafGeo, leafMats[(idx + k + 1) % leafMats.length]);
+          lf.scale.setScalar((0.36 + k * 0.08) * scale);
+          lf.position.set(tw.end[0] * scale, baseY + tw.end[1] * scale, tw.end[2] * scale);
+          lf.rotation.set(0.35 + k * 0.3, idx * 2.1 + k * 1.4, (k === 0 ? -0.65 : 0.55));
+          swayPivot.add(lf);
+        }
+      });
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2;
+        const lf = new THREE.Mesh(leafGeo, leafMats[2 + (k % 2)]);
+        lf.scale.setScalar(0.42 * scale);
+        lf.position.set(0.02 * scale, baseY + 1.22 * scale, 0.01 * scale);
+        lf.rotation.set(0.48, a, -0.42);
+        swayPivot.add(lf);
+      }
+      canopyTopY = baseY + 1.65 * scale;
+    } else {
+      const trunkHeights = { 3: 1.65, 4: 2.25, 5: 2.85, 6: 3.45, 7: 4.15 };
+      const trunkRads = { 3: 0.14, 4: 0.22, 5: 0.31, 6: 0.44, 7: 0.58 };
+      const tH = (trunkHeights[st] || 2.5) * (sequoia ? 1.18 : 1.0) * scale;
+      const rBot = (trunkRads[st] || 0.25) * (sequoia ? 1.08 : 1.0) * scale;
+      const rTop = rBot * (sequoia ? 0.18 : 0.42);
+
+      const twist = sakura ? 0.34 : (sequoia ? 0.07 : 0.16);
+      const trunkPts = [
+        new THREE.Vector3(0, baseY - 0.05 * scale, 0),
+        new THREE.Vector3(twist * 0.45 * scale, baseY + tH * 0.33, twist * 0.28 * scale),
+        new THREE.Vector3(-twist * 0.38 * scale, baseY + tH * 0.68, twist * 0.36 * scale),
+        new THREE.Vector3(twist * 0.15 * scale, baseY + tH, -twist * 0.12 * scale)
+      ];
+      swayPivot.add(buildTaperedBranchMesh(trunkPts, rBot, rTop, 16, 12, barkMat, st >= 6 ? 0.16 : 0.06));
+
+      if (st >= 4) {
+        const rootCount = st === 4 ? 4 : (st === 5 ? 5 : (st === 6 ? 6 : 7));
+        for (let i = 0; i < rootCount; i++) {
+          const a = (i / rootCount) * Math.PI * 2 + treeRand(i + 11) * 0.3;
+          const rLen = (0.55 + (st - 3) * 0.32) * scale;
+          const rPts = [
+            new THREE.Vector3(Math.cos(a) * rBot * 0.45, baseY + (0.28 + (st - 4) * 0.16) * scale, Math.sin(a) * rBot * 0.45),
+            new THREE.Vector3(Math.cos(a) * (rBot * 0.85 + rLen * 0.48), baseY + 0.18 * scale, Math.sin(a) * (rBot * 0.85 + rLen * 0.48)),
+            new THREE.Vector3(Math.cos(a) * (rBot * 0.85 + rLen), baseY - 0.03 * scale, Math.sin(a) * (rBot * 0.85 + rLen))
+          ];
+          swayPivot.add(buildTaperedBranchMesh(rPts, rBot * 0.46, rBot * 0.10, 8, 7, barkMat));
+        }
+      }
+
+      const crownCenterX = trunkPts[3].x;
+      const crownCenterZ = trunkPts[3].z;
+      const topY = baseY + tH;
+
+      if (sequoia) {
+        const tiers = st === 3 ? 3 : (st === 4 ? 4 : (st === 5 ? 5 : (st === 6 ? 6 : 8)));
+        const startY = baseY + tH * 0.32;
+        const spireH = tH * 0.92;
+        canopyTopY = startY + spireH + 0.75 * scale;
+
+        swayPivot.add(buildTaperedBranchMesh([
+          trunkPts[3].clone(),
+          new THREE.Vector3(0, startY + spireH * 0.92, 0)
+        ], rTop, 0.03 * scale, 6, 7, barkMat));
+
+        for (let ti = 0; ti < tiers; ti++) {
+          const frac = ti / Math.max(1, tiers - 1);
+          const ty = startY + frac * spireH;
+          const tierR = (1.15 + (st - 2) * 0.34) * (1 - frac * 0.72) * scale;
+          const bCount = Math.max(4, Math.round(7 - frac * 3));
+          for (let bi = 0; bi < bCount; bi++) {
+            const a = (bi / bCount) * Math.PI * 2 + ti * 0.65;
+            const bx = Math.cos(a) * tierR;
+            const bz = Math.sin(a) * tierR;
+            const droop = (1 - frac) * 0.24 * scale;
+            swayPivot.add(buildTaperedBranchMesh([
+              new THREE.Vector3(0, ty + 0.12 * scale, 0),
+              new THREE.Vector3(bx * 0.55, ty - droop * 0.4, bz * 0.55),
+              new THREE.Vector3(bx * 0.92, ty - droop, bz * 0.92)
+            ], rTop * (0.95 - frac * 0.55), 0.025 * scale, 6, 6, barkMat));
+
+            const cMat = leafMats[Math.min(3, Math.floor(frac * 2.5) + (bi % 2))];
+            const cl = makeOrganicFoliageCloud(tierR * 0.52, (0.28 + (1 - frac) * 0.16) * scale, tierR * 0.46, cMat, ti * 13 + bi * 5);
+            cl.position.set(bx * 0.74, ty - droop * 0.35 + 0.10 * scale, bz * 0.74);
+            swayPivot.add(cl);
+
+            if (ti === 0 && ((st === 6 && bi === 0) || (st === 7 && bi % 2 === 0 && lanterns.length < 3))) {
+              const lan = createHangingLantern(scale);
+              lan.position.set(bx * 0.72, ty - droop * 0.65, bz * 0.72);
+              swayPivot.add(lan);
+              lanterns.push({ mesh: lan, phase: bi * 1.9 });
+            }
+          }
+          const midCl = makeOrganicFoliageCloud(tierR * 0.62, 0.34 * scale, tierR * 0.62, leafMats[Math.min(3, Math.floor(frac * 3))], ti * 29);
+          midCl.position.set(0, ty + 0.16 * scale, 0);
+          swayPivot.add(midCl);
+        }
+        const apex = makeOrganicFoliageCloud(0.42 * scale, 0.75 * scale, 0.42 * scale, leafMats[3], 99);
+        apex.position.set(0, startY + spireH + 0.25 * scale, 0);
+        swayPivot.add(apex);
+      } else {
+        const mainBranches = st === 3 ? 3 : (st === 4 ? 5 : (st === 5 ? 6 : (st === 6 ? 7 : 8)));
+        const bSpan = (0.85 + (st - 2) * 0.44) * (sakura ? 1.12 : 1.0) * scale;
+        const bRise = (0.55 + (st - 2) * 0.24) * scale;
+        const cloudAnchors = [];
+
+        for (let i = 0; i < mainBranches; i++) {
+          const a = (i / mainBranches) * Math.PI * 2 + treeRand(i + st * 3) * 0.32;
+          const lenF = 0.84 + treeRand(i * 7 + 5) * 0.32;
+          const rStart = rTop * (0.72 + treeRand(i * 11) * 0.16);
+          const originY = topY - (0.28 + (i % 3) * 0.18) * scale;
+          const midR = bSpan * 0.52 * lenF;
+          const endR = bSpan * lenF;
+          const midY = originY + bRise * 0.58;
+          const endY = originY + bRise * (0.85 + (i % 2) * 0.28);
+
+          const p0 = new THREE.Vector3(crownCenterX * 0.6, originY, crownCenterZ * 0.6);
+          const p1 = new THREE.Vector3(crownCenterX + Math.cos(a) * midR, midY, crownCenterZ + Math.sin(a) * midR);
+          const p2 = new THREE.Vector3(crownCenterX + Math.cos(a) * endR, endY, crownCenterZ + Math.sin(a) * endR);
+          swayPivot.add(buildTaperedBranchMesh([p0, p1, p2], rStart, rStart * 0.28, 10, 8, barkMat));
+
+          cloudAnchors.push({ x: p2.x, y: p2.y + 0.16 * scale, z: p2.z, r: (0.48 + (st - 2) * 0.17) * scale, tier: 1, seed: i * 17 });
+
+          if (st >= 4) {
+            const subCount = st >= 6 ? 2 : 1;
+            for (let s = 0; s < subCount; s++) {
+              const sa = a + (s === 0 ? 0.52 : -0.52);
+              const subEnd = new THREE.Vector3(
+                p1.x + Math.cos(sa) * bSpan * 0.48,
+                p1.y + bRise * (0.55 + s * 0.25),
+                p1.z + Math.sin(sa) * bSpan * 0.48
+              );
+              swayPivot.add(buildTaperedBranchMesh([p1.clone(), subEnd], rStart * 0.48, rStart * 0.14, 6, 6, barkMat));
+              cloudAnchors.push({ x: subEnd.x, y: subEnd.y + 0.12 * scale, z: subEnd.z, r: (0.38 + (st - 3) * 0.13) * scale, tier: 2, seed: i * 31 + s * 13 });
+            }
+          }
+
+          if ((st === 6 && i === 0) || (st === 7 && i % 3 === 0 && lanterns.length < 3)) {
+            const lan = createHangingLantern(scale);
+            lan.position.set(p1.x * 0.95, p1.y - 0.04 * scale, p1.z * 0.95);
+            swayPivot.add(lan);
+            lanterns.push({ mesh: lan, phase: i * 1.7 });
+          }
+        }
+
+        cloudAnchors.push({ x: crownCenterX, y: topY + bRise * 1.15, z: crownCenterZ, r: (0.62 + (st - 2) * 0.22) * scale, tier: 3, seed: 77 });
+        if (st >= 6) {
+          cloudAnchors.push(
+            { x: crownCenterX + 0.45 * scale, y: topY + bRise * 1.48, z: crownCenterZ - 0.35 * scale, r: (0.58 + (st - 5) * 0.18) * scale, tier: 3, seed: 88 },
+            { x: crownCenterX - 0.45 * scale, y: topY + bRise * 1.44, z: crownCenterZ + 0.35 * scale, r: (0.56 + (st - 5) * 0.18) * scale, tier: 3, seed: 95 }
+          );
+        }
+
+        cloudAnchors.forEach((anc, idx) => {
+          const matIdx = anc.tier >= 3 ? 3 : (anc.tier === 2 ? 2 : (idx % 2 === 0 ? 1 : 0));
+          const squashY = sakura ? 0.58 : 0.72;
+          const cl = makeOrganicFoliageCloud(anc.r * 1.18, anc.r * squashY, anc.r * 1.12, leafMats[matIdx], anc.seed);
+          cl.position.set(anc.x, anc.y, anc.z);
+          swayPivot.add(cl);
+          if (anc.y + anc.r * squashY > canopyTopY) canopyTopY = anc.y + anc.r * squashY;
+
+          if (st >= 4 && idx % 2 === 0) {
+            const hi = makeOrganicFoliageCloud(anc.r * 0.74, anc.r * squashY * 0.68, anc.r * 0.70, leafMats[3], anc.seed + 5);
+            hi.position.set(anc.x, anc.y + anc.r * squashY * 0.48, anc.z);
+            swayPivot.add(hi);
+          }
+
+          if ((flowering || st >= 5) && idx < 12) {
+            const blCol = sakura ? 0xFFF1F2 : 0xFEF08A;
+            const blMat = smoothMat(blCol, { emissive: blCol, emissiveIntensity: 0.65 });
+            const cnt = st >= 7 ? 3 : 2;
+            for (let f = 0; f < cnt; f++) {
+              const fa = (f / cnt) * Math.PI * 2 + idx * 0.9;
+              const bl = new THREE.Mesh(new THREE.SphereGeometry(0.085 * scale, 7, 6), blMat);
+              bl.position.set(
+                anc.x + Math.cos(fa) * anc.r * 0.98,
+                anc.y + (treeRand(idx * 5 + f) - 0.3) * anc.r * 0.42,
+                anc.z + Math.sin(fa) * anc.r * 0.98
+              );
+              swayPivot.add(bl);
+            }
+          }
+
+          if (st === 7 && idx % 2 === 1 && idx < 11) {
+            const goldFruit = new THREE.Mesh(
+              new THREE.SphereGeometry(0.115 * scale, 10, 8),
+              smoothMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.55, metalness: 0.85, roughness: 0.16 })
+            );
+            goldFruit.position.set(anc.x, anc.y - anc.r * squashY * 0.78, anc.z);
+            swayPivot.add(goldFruit);
+          }
+        });
+      }
+
+      if (st === 7) {
+        const hTex = getTreeHaloTexture();
+        if (hTex) {
+          const crownHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+            map: hTex,
+            transparent: true,
+            opacity: 0.42,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          }));
+          crownHalo.position.set(0, canopyTopY * 0.78, 0);
+          crownHalo.scale.set(6.2 * scale, 6.2 * scale, 1);
+          g.add(crownHalo);
+          g.userData.crownHalo = crownHalo;
+        }
+      }
+    }
+
+    if (flowering || st === 7) {
+      const pCount = st >= 6 ? 24 : (st >= 4 ? 16 : 10);
       const pCol = sakura ? 0xFBCFE8 : 0xFEF08A;
-      const pMat = smoothMat(pCol, { emissive: sakura ? 0xF472B6 : 0xFACC15, emissiveIntensity: 0.55, transparent: true, opacity: 0.88 });
-      for (let i = 0; i < 18; i++) {
-        const pet = new THREE.Mesh(new THREE.SphereGeometry(0.085 * scale, 6, 6), pMat);
-        pet.scale.set(1.4, 0.35, 1.0);
-        const ang = (i / 18) * Math.PI * 2;
-        const rad = (0.7 + (i % 5) * 0.42) * scale;
-        const baseY = (1.1 + (i % 6) * 0.65) * scale;
-        pet.position.set(Math.cos(ang) * rad, baseY, Math.sin(ang) * rad);
+      const pMat = smoothMat(pCol, { emissive: sakura ? 0xF472B6 : 0xFACC15, emissiveIntensity: 0.6, transparent: true, opacity: 0.9 });
+      for (let i = 0; i < pCount; i++) {
+        const pet = new THREE.Mesh(new THREE.SphereGeometry(0.068 * scale, 6, 5), pMat);
+        pet.scale.set(1.45, 0.32, 0.95);
+        const ang = (i / pCount) * Math.PI * 2;
+        const rad = (0.65 + (i % 5) * (0.28 + st * 0.055)) * scale;
+        const py = baseY + (0.4 + treeRand(i * 17) * (canopyTopY - baseY));
+        pet.position.set(Math.cos(ang) * rad, py, Math.sin(ang) * rad);
         pet.userData = {
           ang,
           rad,
-          maxY: topY + 1.4 * scale,
-          minY: 0.42 * scale,
-          speed: (0.45 + (i % 4) * 0.16) * scale,
-          phase: i * 0.7
+          maxY: canopyTopY + 0.35 * scale,
+          minY: baseY + 0.05 * scale,
+          speed: (0.35 + (i % 4) * 0.14) * scale,
+          phase: i * 0.85
         };
         g.add(pet);
         petals.push(pet);
       }
     }
+
+    if (st >= 5) {
+      const bfCols = sakura ? [0xF472B6, 0xFDE047, 0x38BDF8, 0xC084FC] : [0xFACC15, 0x38BDF8, 0xFB7185, 0xA855F7];
+      const bfCount = st === 7 ? 4 : (st === 6 ? 3 : 2);
+      for (let i = 0; i < bfCount; i++) {
+        const bf = createButterflyMesh(bfCols[i % bfCols.length], scale);
+        const rad = (1.35 + st * 0.22 + i * 0.28) * scale;
+        const by = baseY + (0.9 + i * 0.55) * scale;
+        bf.userData.orbit = { ang: i * 1.9, rad, baseY: by, speed: 0.65 + (i % 3) * 0.22 };
+        g.add(bf);
+        butterflies.push(bf);
+      }
+    }
+
+    if (st === 7) {
+      for (let i = 0; i < 3; i++) {
+        const bird = createSoaringBirdMesh(scale);
+        bird.userData.orbit = {
+          ang: (i / 3) * Math.PI * 2,
+          rad: (3.2 + i * 0.45) * scale,
+          baseY: canopyTopY + (0.35 + i * 0.28) * scale,
+          speed: 0.48 + i * 0.09
+        };
+        g.add(bird);
+        birds.push(bird);
+      }
+    }
+
+    g.userData.swayPivot = swayPivot;
+    g.userData.stage = st;
+    g.userData.canopyTopY = canopyTopY;
     g.userData.petals = petals;
+    g.userData.lanterns = lanterns;
+    g.userData.butterflies = butterflies;
+    g.userData.birds = birds;
     return g;
   }
 
   function animateSavingsTreePetals(treeGroup, dt, t) {
-    if (!treeGroup || !treeGroup.userData || !Array.isArray(treeGroup.userData.petals)) return;
-    treeGroup.userData.petals.forEach(p => {
-      const u = p.userData;
-      p.position.y -= u.speed * dt;
-      if (p.position.y < u.minY) p.position.y = u.maxY;
-      p.position.x = Math.cos(u.ang + t * 0.55 + u.phase) * u.rad;
-      p.position.z = Math.sin(u.ang + t * 0.55 + u.phase) * u.rad;
-      p.rotation.x += dt * 1.8;
-      p.rotation.z += dt * 1.4;
-    });
+    if (!treeGroup || !treeGroup.userData) return;
+    const u0 = treeGroup.userData;
+
+    if (u0.swayPivot) {
+      const amp = (u0.stage && u0.stage <= 2) ? 0.065 : 0.018;
+      u0.swayPivot.rotation.z = Math.sin(t * 1.45) * amp;
+      u0.swayPivot.rotation.x = Math.cos(t * 1.05) * (amp * 0.6);
+    }
+
+    if (Array.isArray(u0.petals)) {
+      u0.petals.forEach(p => {
+        const u = p.userData;
+        p.position.y -= u.speed * dt;
+        if (p.position.y < u.minY) p.position.y = u.maxY;
+        p.position.x = Math.cos(u.ang + t * 0.52 + u.phase) * u.rad;
+        p.position.z = Math.sin(u.ang + t * 0.52 + u.phase) * u.rad;
+        p.rotation.x += dt * 1.8;
+        p.rotation.z += dt * 1.4;
+      });
+    }
+
+    if (Array.isArray(u0.lanterns)) {
+      u0.lanterns.forEach(l => {
+        l.mesh.rotation.z = Math.sin(t * 1.7 + l.phase) * 0.09;
+        l.mesh.rotation.x = Math.cos(t * 1.3 + l.phase) * 0.06;
+      });
+    }
+
+    if (Array.isArray(u0.butterflies)) {
+      u0.butterflies.forEach((bf, idx) => {
+        const o = bf.userData.orbit;
+        if (!o) return;
+        o.ang += o.speed * dt;
+        bf.position.set(
+          Math.cos(o.ang) * o.rad,
+          o.baseY + Math.sin(t * 3.1 + idx * 1.7) * 0.32,
+          Math.sin(o.ang) * o.rad
+        );
+        bf.rotation.y = -o.ang;
+        const flap = Math.sin(t * 18 + idx * 2.1) * 0.72;
+        if (bf.userData.leftWing) bf.userData.leftWing.rotation.y = flap;
+        if (bf.userData.rightWing) bf.userData.rightWing.rotation.y = -flap;
+      });
+    }
+
+    if (Array.isArray(u0.birds)) {
+      u0.birds.forEach((b, idx) => {
+        const o = b.userData.orbit;
+        if (!o) return;
+        o.ang += o.speed * dt;
+        b.position.set(
+          Math.cos(o.ang) * o.rad,
+          o.baseY + Math.sin(t * 1.6 + idx * 2.2) * 0.28,
+          Math.sin(o.ang) * o.rad
+        );
+        b.rotation.y = -o.ang;
+        const flap = Math.sin(t * 6.5 + idx * 1.8) * 0.42;
+        if (b.userData.leftWing) b.userData.leftWing.rotation.z = flap;
+        if (b.userData.rightWing) b.userData.rightWing.rotation.z = -flap;
+      });
+    }
+
+    if (u0.crownHalo && u0.crownHalo.material) {
+      u0.crownHalo.material.opacity = 0.34 + Math.sin(t * 1.8) * 0.10;
+    }
   }
 
   // ==========================================================================
@@ -732,7 +1343,7 @@
             </span>
             <span class="text-slate-300 dark:text-slate-700">|</span>
             <button type="button" onclick="window.openAnalysesLudicFromLink()" class="inline-flex items-center gap-1 font-bold text-pink-600 dark:text-pink-300 hover:underline">
-              ${tree.isSakura ? '🌸' : '🌳'} Arbre Niv. ${tree.stage}/5${tree.isFlowering ? ' (En fleurs !)' : ''}
+              ${tree.isSequoia ? '🌲' : (tree.isSakura ? '🌸' : '🌳')} Arbre Niv. ${tree.stage}/7${tree.isFlowering ? ' (En fleurs !)' : ''}
             </button>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -895,7 +1506,7 @@
   window.setSavingsTreeStyle = function (styleId) {
     const q = ensureGamifState();
     if (!q) return;
-    q.treeStyle = ['auto', 'oak', 'sakura'].includes(styleId) ? styleId : 'auto';
+    q.treeStyle = ['auto', 'oak', 'sakura', 'sequoia'].includes(styleId) ? styleId : 'auto';
     if (typeof saveState === 'function') saveState();
     if (typeof playFX === 'function') playFX('tab');
     if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();

@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.0.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v8.1.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -1462,7 +1462,7 @@
     const V8 = window.PatriFlowVisualsV8 || null;
     if (V8 && typeof V8.resetLampHalos === 'function') V8.resetLampHalos();
 
-    // 0. Dôme céleste atmosphérique physique (Étape 2 v8.0.0)
+    // 0. Dôme céleste atmosphérique physique (Étape 2 v8.1.0)
     if (V8 && typeof V8.createAtmosphericSkyDome === 'function') {
       const skyDome = V8.createAtmosphericSkyDome();
       if (skyDome) envGroup.add(skyDome);
@@ -1618,7 +1618,7 @@
     // Grande jetée Yacht
     addBox(envGroup, 12, 0.35, 2.4, 0xE2C59B, 20, 0.04, 21.0, pbrOpts('wood_planks', 4, 1, { roughness: 0.70 }));
 
-    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v8.0.0)
+    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v8.1.0)
     rebuildTerrainTrees();
 
     [-20, -10, 0, 10, 20].forEach(lx => {
@@ -3116,7 +3116,7 @@
       savingsTreeGroup = null;
     }
     const m = window.getSavingsTreeMetrics();
-    const grp = window.buildSavingsTreeMesh(m, 1.05);
+    const grp = window.buildSavingsTreeMesh(m, 0.92);
     grp.position.set(-13, 0.25, -2.0); // Placette verte centrale dégagée
     grp.userData.isSavingsTree = true;
     scene.add(grp);
@@ -3385,13 +3385,18 @@
       grp.traverse(obj => {
         if (obj.isMesh && obj.userData.isWindow && obj.material) {
           obj.material.emissive.setHex(isNight ? (neon ? 0x22D3EE : 0xFDE047) : 0x000000);
-          obj.material.emissiveIntensity = isNight ? (neon ? 0.92 : 0.68) : 0;
-        } else if (obj.isMesh && obj.userData.isHeadlight && obj.material) {
-          obj.material.emissive.setHex(isNight ? 0xFEF9C3 : 0x000000);
-          obj.material.emissiveIntensity = isNight ? 1.35 : 0;
-        } else if (obj.isMesh && obj.userData.isTaillight && obj.material) {
-          obj.material.emissive.setHex(isNight ? 0xEF4444 : 0x000000);
+          obj.material.emissiveIntensity = isNight ? (neon ? 0.92 : 0.72) : 0;
+        }
+        if (obj.isMesh && obj.userData.isHeadlight && obj.material) {
+          obj.material.emissive.setHex(isNight ? 0xFEF08A : 0x000000);
           obj.material.emissiveIntensity = isNight ? 1.15 : 0;
+        }
+        if (obj.isMesh && obj.userData.isTaillight && obj.material) {
+          obj.material.emissive.setHex(isNight ? 0xEF4444 : 0x000000);
+          obj.material.emissiveIntensity = isNight ? 1.05 : 0;
+        }
+        if (obj.userData && obj.userData.isHeadlightBeam) {
+          obj.visible = isNight;
         }
       });
     });
@@ -3805,7 +3810,7 @@
 
     updateCameraTransform();
 
-    // Eau physique GLSL & ciel atmosphérique (Étape 2 v8.0.0)
+    // Eau physique GLSL & ciel atmosphérique (Étape 2 v8.1.0)
     if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.updateSea === 'function') {
       window.PatriFlowVisualsV8.updateSea(t, sunLight);
     }
@@ -4784,9 +4789,7 @@
       window.PatriFlowAssetsV8.applyQualityToRenderer(renderer, sunLight, scene);
       applySceneAtmosphere();
       resizeQuartier3D();
-      if (typeof window.renderAnalysesLudic3D === 'function') {
-        try { window.renderAnalysesLudic3D(); } catch (_) {}
-      }
+      if (typeof window.refreshAnalyses3DQuality === 'function') window.refreshAnalyses3DQuality();
     }
     renderQuartierHUD();
     if (typeof showToast === 'function') showToast('Qualité 3D : ' + qp.icon + ' ' + qp.label, 'info');

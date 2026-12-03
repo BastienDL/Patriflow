@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.0.0 (Étape 1) — Moteur d'Assets 3D Kenney (.glb) & Qualité GPU
+ * PatriFlow v8.1.0 — Moteur d'Assets 3D Kenney (.glb) & Qualité GPU
  * ============================================================================
  * - Charge et met en cache les 20 modèles .glb autonomes (CC0 Kenney)
  * - Clonage squelettique complet (SkinnedMesh) pour AnimationMixer multi-acteurs
@@ -334,7 +334,7 @@
 
     entries.forEach(function (pair) {
       const key = pair[0];
-      const url = pair[1] + '?v=8.0.0';
+      const url = pair[1] + '?v=8.1.0';
       loader.load(
         url,
         function (gltf) {
@@ -407,21 +407,25 @@
         wheels.push(ch);
       }
     });
-    // Phares avant & feux arrière lumineux synchronisés au mode Nuit / Coucher de soleil (v8.0.0)
-    const hlMat = new THREE.MeshStandardMaterial({ color: 0xFEF9C3, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.15, metalness: 0.2 });
-    const tlMat = new THREE.MeshStandardMaterial({ color: 0xEF4444, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.2, metalness: 0.2 });
-    const frontX = (spec.targetLen * 0.5) - 0.06;
-    const backX = -(spec.targetLen * 0.5) + 0.06;
+    const halfL = spec.targetLen * 0.485;
+    const hlMat = new THREE.MeshStandardMaterial({ color: 0xFEF9C3, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.15 });
+    const tlMat = new THREE.MeshStandardMaterial({ color: 0xDC2626, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.25 });
     [-0.42, 0.42].forEach(function (lz) {
       const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), hlMat);
-      hl.scale.set(0.55, 0.85, 1.0);
-      hl.position.set(frontX, 0.52, lz);
+      hl.position.set(halfL, 0.48, lz);
       hl.userData.isHeadlight = true;
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.22), tlMat);
-      tl.position.set(backX, 0.54, lz);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.22), tlMat);
+      tl.position.set(-halfL, 0.50, lz);
       tl.userData.isTaillight = true;
       g.add(hl, tl);
     });
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xFEF08A, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+    const beam = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.6, 12, 1, true), beamMat);
+    beam.rotation.z = Math.PI / 2;
+    beam.position.set(halfL + 1.32, 0.42, 0);
+    beam.visible = false;
+    beam.userData.isHeadlightBeam = true;
+    g.add(beam);
 
     g.userData.wheels = wheels;
     g.add(orientWrap);
@@ -495,17 +499,15 @@
       }
     }
 
-    // Lanternes architecturales de façade (réagissent à l'éclairage Nuit / Néon de PatriFlow)
-    const porchY = baseY + 1.05;
-    const porchZ = (spec.pool ? 0.55 : (spec.targetW * 0.34));
-    [-0.78, 0.78].forEach(function (lx) {
-      const sconce = new THREE.Mesh(
-        new THREE.SphereGeometry(0.13, 8, 8),
-        new THREE.MeshStandardMaterial({ color: 0xFEF3C7, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.25 })
-      );
-      sconce.position.set(lx, porchY, porchZ);
-      sconce.userData.isWindow = true;
-      g.add(sconce);
+    const hBox = new THREE.Box3().setFromObject(model);
+    const lanternMat = new THREE.MeshStandardMaterial({ color: 0xFEF08A, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.25 });
+    const frontZ = hBox.max.z + 0.04;
+    const lanternY = baseY + Math.max(0.85, (hBox.max.y - baseY) * 0.36);
+    [-0.85, 0.85].forEach(function (lx) {
+      const lan = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), lanternMat);
+      lan.position.set(lx, lanternY, frontZ);
+      lan.userData.isWindow = true;
+      g.add(lan);
     });
 
     g.add(model);

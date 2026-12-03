@@ -1,29 +1,35 @@
 ================================================================================
-PatriFlow v8.0.0 (Version Finale — Étape 3) — Harmonisation Analyses & 3D + Finitions
+PatriFlow v8.1.0 — L'Arbre Centenaire (7 Stades, 3 Essences) & Finitions v8
 ================================================================================
-Nouveautés de cette Étape 3 finale (v8.0.0) :
-- Analyses & 3D (les 6 expériences 3D hissées au niveau v8.0.0) :
-  1. Arbre de l'Épargne : socle PBR 512 px (herbe + pierre), ombre de contact au pied
-     du tronc et lucioles dorées flottantes en plus des pétales de cerisier.
-  2. Système Solaire : halo atmosphérique Fresnel GLSL sur chaque planète, vraie
-     ceinture d'astéroïdes 3D instanciée (95 roches en 1 draw call) et lumière
-     solaire centrale qui éclaire réellement le côté jour des planètes.
-  3. Vases Communicants : verre physique à indice de réfraction (IOR 1.48), ménisque
-     lumineux ondulant en surface et ombres de contact sous chaque cuve.
-  4. Ascension du Sommet : vraie montagne sculptée par carte d'élévation (Heightmap)
-     avec Normal Map rocheuse PBR, neige naturelle sur les sommets et pentes douces,
-     sentier projeté sur le relief et sapins alpins Kenney au camp de base.
-  5. Balance 3D : vrais lingots d'or trapézoïdaux chanfreinés en 3D + piles de pièces
-     d'or striées sur chaque plateau et ombre de contact sous le socle en marbre.
-  6. Boule de Neige : enveloppe givrée à effet Fresnel cristallin GLSL autour du cœur.
-- Finitions Quartier 3D :
-  * Phares avant blancs et feux arrière rouges sur les voitures Kenney (.glb) qui
-    s'allument automatiquement au coucher du soleil et la nuit.
-  * Lanternes de façade sur les maisons/villas Kenney synchronisées au réglage
-    d'éclairage nocturne (Chaud / Néon).
-  * Synchronisation globale de la qualité GPU (Éco / Standard / Ultra) entre le
-    Quartier 3D et les 6 scènes d'Analyses & 3D.
-- Cache PWA finalisé (patriflow-shell-v8.0.0-final) pour un rafraîchissement propre.
+Nouveautés majeures de PatriFlow v8.1.0 :
+
+1. L'ARBRE DE L'ÉPARGNE CENTENAIRE (SCULPTURE ORGANIQUE 3D · 7 STADES) :
+   - Sculpture organique complète : tronc sinueux effilé (TubeGeometry courbée),
+     écorce PBR en relief (Normal Map Sobel), racines contreforts sculptées,
+     ramification à 2-3 niveaux et canopée multi-nuances animée au vent.
+   - 7 étapes spectaculaires et motivantes :
+     * Stade 1/7 : La Petite Tige (Départ · 0 mois) — fine tige + 1 feuille + rosée
+     * Stade 2/7 : Jeune Pousse (1 mois ou 250 €) — tige lignifiée + 8 feuilles
+     * Stade 3/7 : Arbrisseau Vigoureux (3 mois ou 1 000 €) — 1er tronc + 3 branches
+     * Stade 4/7 : Jeune Arbre (6 mois ou 2 500 €) — racines naissantes + 5 branches
+     * Stade 5/7 : Grand Arbre Florissant (9 mois ou 7 500 €) — fleurs & papillons
+     * Stade 6/7 : Vénérable Ancêtre (12 mois ou 20 000 €) — contreforts & lanterne dorée
+     * Stade 7/7 : Arbre Centenaire Légendaire (18 mois ou 50 000 €) — canopée cathédrale,
+       3 lanternes suspendues, fruits d'or, oiseaux en vol et halo doré !
+   - 3 essences au choix (+ Auto) : Chêne Centenaire, Cerisier Sakura Impérial et
+     Séquoia / Pin Centenaire.
+   - Caméra adaptative par stade + barre d'aperçu direct 1..7 dans Analyses & 3D
+     pour admirer toute l'évolution (et revenir en 1 clic à son stade réel).
+   - Synchronisé en direct sur la placette centrale du Quartier 3D !
+
+2. FINITIONS COMPLÈTES V8 (ANALYSES & 3D + QUARTIER 3D) :
+   - Système Solaire : atmosphères Fresnel GLSL, planètes PBR et ceinture d'astéroïdes.
+   - Vases Communicants : parois verre Fresnel, raccords chromés et marbre PBR.
+   - Ascension du Sommet : vraie montagne alpine par heightmap + neige sur les pentes douces.
+   - Balance d'Équilibre : vrais lingots chanfreinés 3D + piles de pièces dorées.
+   - Boule de Neige : enveloppe givrée Fresnel, rampe glacée PBR et sillon de neige.
+   - Phares/feux nocturnes sur les voitures Kenney + lanternes sur les maisons Kenney.
+   - Cache PWA mis à jour en patriflow-shell-v8.1.0.
 
 ================================================================================
 PatriFlow v8.0.0 (Étape 2b) — Correctifs Bateau & Animaux + Atelier Avatar V7+
