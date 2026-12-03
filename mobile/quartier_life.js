@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.6.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v7.6.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -3029,7 +3029,7 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V7.6.0
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V7.6.1
   // ==========================================================================
 
   function petCompanion(petId) {

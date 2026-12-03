@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.6.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v7.6.1 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -1417,7 +1417,7 @@
     for (let i = 0; i < posAttr.count; i++) {
       seaBaseY[i] = posAttr.getY(i);
     }
-    const rippleTex = getProcTex ? null : getProceduralTexture('water_ripples');
+    const rippleTex = getProceduralTexture('water_ripples');
     const seaMat = new THREE.MeshStandardMaterial({
       color: 0x0EA5E9,
       bumpMap: rippleTex || null,
@@ -3674,7 +3674,8 @@
     } catch (err) {
       console.error('[PatriFlow Quartier 3D] Init WebGL échouée :', err);
       qState.webglOk = false;
-      container.innerHTML = '<div class="h-full flex items-center justify-center p-6 text-center text-xs text-slate-400">WebGL non disponible sur ce navigateur. Vous pouvez tout de même gérer vos achats, ventes et bonus dans le panneau latéral.</div>';
+      const errMsg = (err && err.message) ? String(err.message).replace(/</g, '&lt;') : '';
+      container.innerHTML = `<div class="h-full flex flex-col items-center justify-center p-6 text-center text-xs text-slate-400 space-y-1.5"><p>WebGL non disponible sur ce navigateur. Vous pouvez tout de même gérer vos achats, ventes et bonus dans le panneau latéral.</p>${errMsg ? `<p class="text-[10px] opacity-60">(${errMsg})</p>` : ''}</div>`;
       return false;
     }
   }

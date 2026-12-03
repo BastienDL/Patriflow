@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.6.0 — Analyses Ludiques 3D (Rendu Stylisé Haut de Gamme)
+ * PatriFlow v7.6.1 — Analyses Ludiques 3D (Rendu Stylisé Haut de Gamme)
  * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + ACESFilmic + EnvMap
  *   1. L'Arbre de l'Épargne 3D (Écorce striée, cerisier rose auto & paliers cliquables)
  *   2. Le Système Solaire du Patrimoine 3D (Planètes texturées, Soleil solaire & fiche actif)
@@ -1673,7 +1673,7 @@
   }
 
   // ==========================================================================
-  // 8. API PUBLIQUE V7.6.0
+  // 8. API PUBLIQUE V7.6.1
   // ==========================================================================
 
   window.setAnalysesViewMode = function (mode, shouldRender = true) {
