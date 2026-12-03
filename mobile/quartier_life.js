@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.1.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v8.2.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -160,10 +160,17 @@
     citadine: { kind: 'car', speed: 12.5, cruiseSpeed: 6.2, turn: 2.6, label: 'Conduire la Citadine', engineType: 'city' },
     suv_elec: { kind: 'car', speed: 15.0, cruiseSpeed: 7.0, turn: 2.5, label: 'Conduire le SUV électrique', engineType: 'electric' },
     sportive_911: { kind: 'car', speed: 20.5, cruiseSpeed: 9.0, turn: 2.8, label: 'Conduire la Sportive 911', engineType: 'sport' },
+    kart_course: { kind: 'car', speed: 21.5, cruiseSpeed: 11.2, turn: 3.6, label: '🏁 Piloter le Kart de course', sporty: true, engineType: 'sport' },
+    van_camper: { kind: 'car', speed: 14.0, cruiseSpeed: 6.5, turn: 2.4, label: '🚐 Conduire le Van aménagé', engineType: 'city' },
+    suv_luxe: { kind: 'car', speed: 17.5, cruiseSpeed: 7.8, turn: 2.5, label: '🚘 Conduire le 4x4 de luxe', engineType: 'city' },
     supercar_ferrari: { kind: 'car', speed: 25.0, cruiseSpeed: 10.5, turn: 3.0, label: 'Conduire la Supercar Ferrari', sporty: true, engineType: 'supercar' },
+    hypercar_f1: { kind: 'car', speed: 31.0, cruiseSpeed: 14.5, turn: 3.3, label: '⚡ Piloter l’Hypercar Grand Prix', sporty: true, engineType: 'supercar' },
     bateau_moteur: { kind: 'boat', speed: 14.5, cruiseSpeed: 4.8, turn: 2.1, label: 'Naviguer en Bateau à moteur', engineType: 'boat' },
     voilier: { kind: 'boat', speed: 11.5, cruiseSpeed: 3.4, turn: 1.7, label: 'Naviguer en Voilier', engineType: 'sail' },
+    hors_bord_sport: { kind: 'boat', speed: 19.5, cruiseSpeed: 6.8, turn: 2.6, label: '🚤 Piloter le Hors-bord Offshore', engineType: 'boat' },
+    house_boat: { kind: 'boat', speed: 10.5, cruiseSpeed: 2.9, turn: 1.6, label: '⛵ Naviguer en Villa Flottante', engineType: 'boat' },
     yacht: { kind: 'boat', speed: 13.0, cruiseSpeed: 3.0, turn: 1.4, label: 'Prendre la barre du Yacht', engineType: 'boat' },
+    mega_yacht: { kind: 'boat', speed: 12.0, cruiseSpeed: 2.6, turn: 1.2, label: '🚢 Prendre la barre du Méga-Yacht', engineType: 'boat' },
     helicoptere: { kind: 'heli', speed: 22.0, cruiseSpeed: 7.5, turn: 2.2, label: "Piloter l'Hélicoptère", engineType: 'heli' },
     jet_prive: { kind: 'jet', speed: 34.0, cruiseSpeed: 13.5, turn: 1.8, label: '✈️ Décoller en Jet Privé', engineType: 'jet' },
     grande_roue: { kind: 'ferris', speed: 0, cruiseSpeed: 0, turn: 0, label: '🎡 Monter dans la Grande Roue', engineType: 'ferris' },
@@ -1518,7 +1525,13 @@
     const hasWest = isZoneOpen('ext_west');
     const hasNorth = isZoneOpen('ext_north');
     const hasIsland = isZoneOpen('ext_island');
+    const hasCircuit = isZoneOpen('ext_circuit');
     const minXLand = hasWest ? -51.0 : -29.0;
+
+    if (hasCircuit) {
+      if (x >= -92.0 && x <= -36.0 && z >= -56.0 && z <= -14.0) return 0.25;
+      if (x >= -50.0 && x <= -24.0 && z >= -15.2 && z <= -10.0) return 0.25;
+    }
     const minZHill = hasNorth ? -42.0 : -29.5;
 
     if (x >= 36.2 && x <= 59.8 && z >= -28.6 && z <= -15.4) {
@@ -1549,6 +1562,9 @@
       if (x >= 33.0 && x <= 57.5 && z >= 20.0 && z <= 40.8) {
         return 1.1;
       }
+      if (x >= 44.5 && x <= 54.0 && z >= 38.4 && z <= 43.8) {
+        return 0.18;
+      }
     }
     if (z > 13.8 && z <= 28.5) {
       const onAccess = Math.abs(x - 1) < 2.2 && z <= 20.5;
@@ -1567,10 +1583,11 @@
   }
 
   function isWalkable(x, z) {
-    const minX = isZoneOpen('ext_west') ? -50.5 : -28.5;
-    const minZ = isZoneOpen('ext_north') ? -41.5 : -28.5;
+    const hasCirc = isZoneOpen('ext_circuit');
+    const minX = hasCirc ? -91.2 : (isZoneOpen('ext_west') ? -50.5 : -28.5);
+    const minZ = hasCirc ? -55.2 : (isZoneOpen('ext_north') ? -41.5 : -28.5);
     const maxX = Math.max(59.4, isZoneOpen('ext_island') ? 57.0 : 46.5);
-    const maxZ = isZoneOpen('ext_island') ? 40.5 : 28.2;
+    const maxZ = isZoneOpen('ext_island') ? 43.6 : 28.2;
     if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
     if (isOnNorthCliffWall(x, z)) return false;
     if (getTerrainHeightAt(x, z) <= -0.2) return false;
@@ -1579,8 +1596,9 @@
   }
 
   function isDriveable(x, z) {
-    const minX = isZoneOpen('ext_west') ? -50.0 : -27.0;
-    const minZ = isZoneOpen('ext_north') ? -40.0 : -26.0;
+    const hasCirc = isZoneOpen('ext_circuit');
+    const minX = hasCirc ? -90.8 : (isZoneOpen('ext_west') ? -50.0 : -27.0);
+    const minZ = hasCirc ? -54.8 : (isZoneOpen('ext_north') ? -40.0 : -26.0);
     const maxX = Math.max(58.5, isZoneOpen('ext_island') ? 56.0 : 45.0);
     const maxZ = isZoneOpen('ext_island') ? 39.5 : 13.8;
     if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
@@ -1602,6 +1620,40 @@
   // ==========================================================================
   // 6. TRAFIC AUTONOME DES VÉHICULES (VOITURES, BATEAUX, HÉLICOPTÈRE)
   // ==========================================================================
+
+  const CIRCUIT_WAYPOINTS = [
+    { x: -44, z: -20 }, { x: -64, z: -20 }, { x: -82, z: -20 },
+    { x: -87, z: -26 }, { x: -87, z: -45 }, { x: -81, z: -51 },
+    { x: -60, z: -51 }, { x: -53, z: -47 }, { x: -52, z: -39 },
+    { x: -43, z: -38 }, { x: -40, z: -30 }, { x: -40, z: -23 }
+  ];
+
+  function sampleCircuitLoop(u) {
+    const pts = CIRCUIT_WAYPOINTS;
+    const n = pts.length;
+    const segLens = [];
+    let totalLen = 0;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      const l = Math.hypot(b.x - a.x, b.z - a.z);
+      segLens.push(l);
+      totalLen += l;
+    }
+    let d = (((u % 1) + 1) % 1) * totalLen;
+    for (let i = 0; i < n; i++) {
+      if (d <= segLens[i] || i === n - 1) {
+        const a = pts[i], b = pts[(i + 1) % n];
+        const f = segLens[i] > 0 ? d / segLens[i] : 0;
+        return {
+          x: a.x + (b.x - a.x) * f,
+          z: a.z + (b.z - a.z) * f,
+          angle: Math.atan2(-(b.z - a.z), b.x - a.x)
+        };
+      }
+      d -= segLens[i];
+    }
+    return { x: -64, z: -20, angle: Math.PI };
+  }
 
   function sampleRoadLoop(u) {
     const westOpen = isZoneOpen('ext_west');
@@ -1716,9 +1768,14 @@
       if (!spec || !grp || !st) return;
 
       if (spec.kind === 'car') {
-        // Avance fluide sur la boucle côtière (~135 m de périmètre)
-        st.progress = (st.progress + (spec.cruiseSpeed / 138) * dt) % 1;
-        const pose = sampleRoadLoop(st.progress);
+        const slotObj = B.getSlotById ? B.getSlotById(p.slotId) : null;
+        const onCircuit = Boolean(slotObj && slotObj.extId === 'ext_circuit' && isZoneOpen('ext_circuit'));
+        if (onCircuit) {
+          st.progress = (st.progress + ((spec.cruiseSpeed * 1.45) / 165) * dt) % 1;
+        } else {
+          st.progress = (st.progress + (spec.cruiseSpeed / 138) * dt) % 1;
+        }
+        const pose = onCircuit ? sampleCircuitLoop(st.progress) : sampleRoadLoop(st.progress);
         grp.position.set(pose.x, 0.28, pose.z);
         // Lissage angulaire dans les virages
         let diff = pose.angle - grp.rotation.y;
@@ -2731,6 +2788,10 @@
 
     if (raceStartBtn && raceHud) {
       const inRoadVehicle = Boolean(isWalk && lifeRuntime.riding && lifeRuntime.riding.kind === 'car');
+      if (inRoadVehicle && !lifeRuntime.roadChallenge) {
+        const inCircuit = isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
+        raceStartBtn.textContent = inCircuit ? '🏁 Chrono Grand Prix (Circuit)' : '⏱️ Chrono Boucle Côtière';
+      }
       raceStartBtn.classList.toggle('hidden', !inRoadVehicle || Boolean(lifeRuntime.roadChallenge));
       raceHud.classList.toggle('hidden', !lifeRuntime.roadChallenge);
     }
@@ -3026,8 +3087,17 @@
         lifeRuntime.playerGroup.rotation.y = R.group.rotation.y + Math.PI / 2;
         animateCharacterLimbs(lifeRuntime.playerGroup, 0, false, true);
       }
-      if (lifeRuntime.roadChallenge && R.kind === 'car') {
-        updateRoadChallenge(dt);
+      if (R.kind === 'car') {
+        if (lifeRuntime.roadChallenge) {
+          updateRoadChallenge(dt);
+        } else {
+          const rBtn = document.getElementById('q-race-start-btn');
+          if (rBtn && !rBtn.classList.contains('hidden')) {
+            const onCirc = isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
+            const wantedTxt = onCirc ? '🏁 Chrono Grand Prix (Circuit)' : '⏱️ Chrono Boucle Côtière';
+            if (rBtn.textContent !== wantedTxt) rBtn.textContent = wantedTxt;
+          }
+        }
       }
     } else {
       stopVehicleEngineSound();
@@ -3415,7 +3485,7 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V8.1.0
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V8.2.0
   // ==========================================================================
 
   function petCompanion(petId) {
@@ -3434,6 +3504,15 @@
     { name: 'Avenue Nord-Est', x: 21.5, z: -12.6 },
     { name: 'Avenue Nord-Ouest', x: -21.5, z: -12.6 },
     { name: 'Arrivée Promenade', x: -16.0, z: 9.4 }
+  ];
+
+  const CIRCUIT_CHECKPOINTS = [
+    { name: 'Virage Ouest', x: -85.0, z: -22.5 },
+    { name: 'Ligne Droite Ouest', x: -87.0, z: -42.0 },
+    { name: 'Épingle Nord', x: -72.0, z: -51.0 },
+    { name: 'Chicane S de la Baie', x: -51.5, z: -41.0 },
+    { name: 'Courbe Est', x: -40.5, z: -27.5 },
+    { name: 'Ligne d’Arrivée GP', x: -62.0, z: -20.0 }
   ];
 
   function createRaceGateMesh(x, z) {
@@ -3455,14 +3534,22 @@
   function startRoadChallenge() {
     if (!lifeRuntime.riding || lifeRuntime.riding.kind !== 'car') return;
     stopRoadChallenge(false);
-    const cp0 = RACE_CHECKPOINTS[0];
+    const isCircuitRace = isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
+    const cps = isCircuitRace ? CIRCUIT_CHECKPOINTS : RACE_CHECKPOINTS;
+    const cp0 = cps[0];
     lifeRuntime.roadChallenge = {
+      isCircuit: isCircuitRace,
+      checkpoints: cps,
       startTime: performance.now(),
       cpIndex: 0,
       gateMesh: createRaceGateMesh(cp0.x, cp0.z)
     };
     if (typeof playFX === 'function') playFX('success');
-    if (typeof showToast === 'function') showToast('🏁 Chrono lancé ! Passez les 4 anneaux dorés autour de la boucle côtière !', 'info');
+    if (typeof showToast === 'function') {
+      showToast(isCircuitRace
+        ? '🏁 Chrono Grand Prix lancé ! Enchaînez les 6 portes dorées du circuit !'
+        : '🏁 Chrono lancé ! Passez les 4 anneaux dorés autour de la boucle côtière !', 'info');
+    }
     updateWalkHUD();
     updateRoadChallenge(0);
   }
@@ -3483,49 +3570,52 @@
     const R = lifeRuntime.riding;
     if (!rc || !R) return;
     const elapsed = (performance.now() - rc.startTime) / 1000;
-    const cp = RACE_CHECKPOINTS[rc.cpIndex];
+    const cps = rc.checkpoints || RACE_CHECKPOINTS;
+    const cp = cps[rc.cpIndex];
     const hud = document.getElementById('q-race-hud');
     const B = getBridge();
     const q = B ? B.ensureQuartierState() : null;
-    const best = (q && q.records && q.records.bestLapSec) ? Number(q.records.bestLapSec) : null;
+    const recKey = rc.isCircuit ? 'bestCircuitLapSec' : 'bestLapSec';
+    const best = (q && q.records && q.records[recKey]) ? Number(q.records[recKey]) : null;
 
     if (rc.gateMesh) rc.gateMesh.rotation.y += dt * 1.8;
 
     if (hud) {
-      hud.innerHTML = `<span>⏱️ ${elapsed.toFixed(1)}s</span><span class="text-amber-300">· Porte ${rc.cpIndex + 1}/${RACE_CHECKPOINTS.length} (${cp.name})</span>${best ? `<span class="text-emerald-300 text-[10px]">Record ${best.toFixed(1)}s</span>` : ''}<button type="button" onclick="window.quartierStopRoadChallenge()" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px]">✕</button>`;
+      hud.innerHTML = `<span>${rc.isCircuit ? '🏁' : '⏱️'} ${elapsed.toFixed(1)}s</span><span class="text-amber-300">· Porte ${rc.cpIndex + 1}/${cps.length} (${cp.name})</span>${best ? `<span class="text-emerald-300 text-[10px]">Record ${best.toFixed(1)}s</span>` : ''}<button type="button" onclick="window.quartierStopRoadChallenge()" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px]">✕</button>`;
     }
 
     const dist = Math.hypot(R.group.position.x - cp.x, R.group.position.z - cp.z);
-    if (dist <= 4.4) {
+    if (dist <= 4.8) {
       if (typeof playFX === 'function') playFX('tab');
       const scene = B ? B.getScene() : null;
       if (rc.gateMesh && scene) scene.remove(rc.gateMesh);
       rc.cpIndex++;
-      if (rc.cpIndex >= RACE_CHECKPOINTS.length) {
+      if (rc.cpIndex >= cps.length) {
         const finalSec = Number(elapsed.toFixed(2));
         const isNewRecord = !best || finalSec < best;
         if (q && isNewRecord) {
-          q.records.bestLapSec = finalSec;
+          q.records[recKey] = finalSec;
           if (typeof saveState === 'function') saveState();
         }
-        const reward = isNewRecord ? 3000 : 1000;
+        const reward = rc.isCircuit ? (isNewRecord ? 4000 : 1500) : (isNewRecord ? 3000 : 1000);
+        const raceTitle = rc.isCircuit ? 'Chrono Grand Prix' : 'Chrono Boucle Côtière';
         const awarded = B && typeof B.addChallengeRewardPE === 'function'
-          ? B.addChallengeRewardPE(reward, `🏁 Chrono Boucle Côtière (${finalSec.toFixed(1)}s)`, isNewRecord ? `lap_${Math.floor(finalSec * 10)}` : `lap_day_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`)
+          ? B.addChallengeRewardPE(reward, `🏁 ${raceTitle} (${finalSec.toFixed(1)}s)`, isNewRecord ? `${recKey}_${Math.floor(finalSec * 10)}` : `${recKey}_day_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`)
           : false;
         launch3DFireworks(R.group.position.x, R.group.position.y + 2, R.group.position.z, 2);
         if (typeof playFX === 'function') playFX('success');
         if (typeof showToast === 'function') {
-          showToast(`🏆 Tour bouclé en ${finalSec.toFixed(1)}s ! ${isNewRecord ? 'Nouveau record personnel ! ' : ''}${awarded ? `+${B.formatPE(reward)} !` : ''}`, 'success');
+          showToast(`🏆 ${raceTitle} bouclé en ${finalSec.toFixed(1)}s ! ${isNewRecord ? 'Nouveau record personnel ! ' : ''}${awarded ? `+${B.formatPE(reward)} !` : ''}`, 'success');
         }
         stopRoadChallenge(false);
       } else {
-        const nextCp = RACE_CHECKPOINTS[rc.cpIndex];
+        const nextCp = cps[rc.cpIndex];
         rc.gateMesh = createRaceGateMesh(nextCp.x, nextCp.z);
       }
     }
   }
 
-  const SKILL_CONFIGS = {
+    const SKILL_CONFIGS = {
     tennis: {
       title: '🎾 Défi Tennis · Service Ace',
       hint: 'Frappez quand le curseur passe dans la zone verte pour claquer un Ace !',

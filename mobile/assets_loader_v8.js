@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.1.0 — Moteur d'Assets 3D Kenney (.glb) & Qualité GPU
+ * PatriFlow v8.2.0 — Moteur d'Assets 3D Kenney (.glb) & Qualité GPU
  * ============================================================================
  * - Charge et met en cache les 20 modèles .glb autonomes (CC0 Kenney)
  * - Clonage squelettique complet (SkinnedMesh) pour AnimationMixer multi-acteurs
@@ -70,7 +70,15 @@
     tree_oak: 'assets/glb/tree_oak.glb',
     tree_pine: 'assets/glb/tree_pine.glb',
     tree_palm: 'assets/glb/tree_palm.glb',
-    rock_large: 'assets/glb/rock_large.glb'
+    rock_large: 'assets/glb/rock_large.glb',
+    car_kart: 'assets/glb/car_kart.glb',
+    car_van: 'assets/glb/car_van.glb',
+    car_suv_lux: 'assets/glb/car_suv_lux.glb',
+    car_hypercar: 'assets/glb/car_hypercar.glb',
+    boat_offshore: 'assets/glb/boat_offshore.glb',
+    boat_house: 'assets/glb/boat_house.glb',
+    boat_megayacht: 'assets/glb/boat_megayacht.glb',
+    house_architecte: 'assets/glb/house_architecte.glb'
   };
 
   const cache = {};
@@ -334,7 +342,7 @@
 
     entries.forEach(function (pair) {
       const key = pair[0];
-      const url = pair[1] + '?v=8.1.0';
+      const url = pair[1] + '?v=8.2.0';
       loader.load(
         url,
         function (gltf) {
@@ -367,7 +375,11 @@
     citadine: { key: 'car_sedan', targetLen: 2.65 },
     suv_elec: { key: 'car_suv', targetLen: 3.10 },
     sportive_911: { key: 'car_sport', targetLen: 3.18 },
-    supercar_ferrari: { key: 'car_supercar', targetLen: 3.32 }
+    supercar_ferrari: { key: 'car_supercar', targetLen: 3.32 },
+    kart_course: { key: 'car_kart', targetLen: 2.05 },
+    van_camper: { key: 'car_van', targetLen: 3.28 },
+    suv_luxe: { key: 'car_suv_lux', targetLen: 3.35 },
+    hypercar_f1: { key: 'car_hypercar', targetLen: 3.52 }
   };
 
   function buildVehicle(itemId, customColor) {
@@ -437,7 +449,8 @@
     studio_moderne: { key: 'house_studio_mod', targetW: 4.5, pad: true, padCol: 0xE2E8F0, padW: 5.4, padD: 5.2, pool: false },
     maison: { key: 'house_maison', targetW: 5.5, pad: true, padCol: 0x86EFAC, padW: 6.5, padD: 6.2, pool: false },
     villa: { key: 'house_villa', targetW: 5.8, pad: true, padCol: 0xF1F5F9, padW: 8.2, padD: 7.6, pool: true },
-    manoir: { key: 'house_manoir', targetW: 6.4, pad: true, padCol: 0x4ADE80, padW: 8.6, padD: 8.0, pool: false }
+    manoir: { key: 'house_manoir', targetW: 6.4, pad: true, padCol: 0x4ADE80, padW: 8.6, padD: 8.0, pool: false },
+    chalet_architecte: { key: 'house_architecte', targetW: 5.7, pad: true, padCol: 0xE2E8F0, padW: 7.4, padD: 7.0, pool: false }
   };
 
   function buildHouse(itemId, customColor, customSecondaryColor) {
@@ -517,7 +530,10 @@
   const BOAT_MAP = {
     bateau_moteur: { key: 'boat_motor', targetLen: 4.8 },
     voilier: { key: 'boat_sail', targetLen: 5.6 },
-    yacht: { key: 'boat_yacht', targetLen: 9.2 }
+    yacht: { key: 'boat_yacht', targetLen: 9.2 },
+    hors_bord_sport: { key: 'boat_offshore', targetLen: 4.9 },
+    house_boat: { key: 'boat_house', targetLen: 6.0 },
+    mega_yacht: { key: 'boat_megayacht', targetLen: 11.4 }
   };
 
   function buildBoat(itemId, customColor) {

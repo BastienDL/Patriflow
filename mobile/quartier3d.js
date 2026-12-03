@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.1.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v8.2.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -46,6 +46,7 @@
     { id: 'maison', name: 'Maison familiale + jardin', category: 'logement', price: 320000, slotTypes: ['land', 'hill'], zoneLabel: 'Cœur côtier', icon: '🏡', desc: 'Pavillon chaleureux avec jardin arboré.' },
     { id: 'immeuble', name: 'Petit immeuble (4 lots)', category: 'logement', price: 650000, slotTypes: ['land'], zoneLabel: 'Cœur côtier', icon: '🏢', desc: 'Immeuble de rapport côtier avec balcons.' },
     { id: 'villa', name: 'Villa contemporaine + piscine', category: 'logement', price: 1250000, slotTypes: ['hill', 'cape'], zoneLabel: 'Hauteurs / Cap', icon: '🏖️', desc: 'Architecture moderne, baies vitrées et piscine turquoise.' },
+    { id: 'chalet_architecte', name: 'Villa d’Architecte & Patio', category: 'logement', price: 890000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🏡', desc: 'Pavillon contemporain bois & verre avec patio lumineux.' },
     { id: 'manoir', name: 'Manoir patrimonial', category: 'logement', price: 4500000, slotTypes: ['cape', 'hill'], zoneLabel: 'Cap Privé', icon: '🏰', desc: 'Demeure d’exception avec tourelles et parc privé.' },
     { id: 'tour', name: 'Tour résidentielle', category: 'logement', price: 15000000, slotTypes: ['hill'], zoneLabel: 'Hauteurs', icon: '🏙️', desc: 'Tour cylindrique vitrée qui domine toute la baie.' },
     { id: 'gratte_ciel', name: 'Gratte-ciel iconique (Skyline)', category: 'logement', price: 25000000, slotTypes: ['hill', 'cape'], zoneLabel: 'Hauteurs / Cap', icon: '🗼', desc: 'Monumental gratte-ciel à gradins vitrés et flèche illuminée.' },
@@ -56,12 +57,19 @@
     { id: 'citadine', name: 'Citadine sobre', category: 'voiture', price: 22000, slotTypes: ['car'], zoneLabel: 'Boucle côtière', icon: '🚗', desc: 'Compacte urbaine fiable et économique.' },
     { id: 'suv_elec', name: 'Berline / SUV électrique', category: 'voiture', price: 55000, slotTypes: ['car'], zoneLabel: 'Boucle côtière', icon: '🚙', desc: 'Silencieuse et moderne avec sa borne de recharge.' },
     { id: 'sportive_911', name: 'Sportive allemande (type 911)', category: 'voiture', price: 160000, slotTypes: ['car'], zoneLabel: 'Boucle côtière', icon: '🏎️', desc: 'Coupé sportif racé prêt pour la corniche.' },
-    { id: 'supercar_ferrari', name: 'Supercar italienne (type Ferrari)', category: 'voiture', price: 280000, slotTypes: ['car'], zoneLabel: 'Boucle côtière', icon: '🔥', desc: 'Rouge iconique, aileron bas et prestige absolu.' },
+    { id: 'kart_course', name: 'Kart de compétition', category: 'voiture', price: 12000, slotTypes: ['car'], zoneLabel: 'Route / Circuit', icon: '🏁', desc: 'Ultra-agile et nerveux — taillé sur mesure pour le Grand Circuit !' },
+    { id: 'van_camper', name: 'Van aménagé Road-trip', category: 'voiture', price: 68000, slotTypes: ['car'], zoneLabel: 'Route / Circuit', icon: '🚐', desc: 'Fourgon aménagé chic pour sillonner la côte en liberté.' },
+    { id: 'suv_luxe', name: '4x4 / Limousine de luxe', category: 'voiture', price: 125000, slotTypes: ['car'], zoneLabel: 'Route / Circuit', icon: '🚘', desc: 'Prestige royal, silhouette imposante et confort absolu.' },
+    { id: 'supercar_ferrari', name: 'Supercar italienne (type Ferrari)', category: 'voiture', price: 280000, slotTypes: ['car'], zoneLabel: 'Route / Circuit', icon: '🔥', desc: 'Rouge iconique, aileron bas et prestige absolu.' },
+    { id: 'hypercar_f1', name: 'Hypercar / Proto Grand Prix', category: 'voiture', price: 950000, slotTypes: ['car'], zoneLabel: 'Route / Circuit', icon: '⚡', desc: 'Monstre d’aérodynamique à vitesse record — la reine du Circuit !' },
 
     // MER & AIR
     { id: 'bateau_moteur', name: 'Bateau à moteur (day-cruiser)', category: 'mer_air', price: 45000, slotTypes: ['water', 'yacht'], zoneLabel: 'Ponton Marina', icon: '🚤', desc: 'Idéal pour les sorties rapides sur la baie.' },
     { id: 'voilier', name: 'Voilier de croisière', category: 'mer_air', price: 250000, slotTypes: ['water', 'yacht'], zoneLabel: 'Ponton Marina', icon: '⛵', desc: 'Grand mât et voiles blanches gonflées par le vent.' },
+    { id: 'hors_bord_sport', name: 'Hors-bord Offshore (Course)', category: 'mer_air', price: 95000, slotTypes: ['water', 'yacht'], zoneLabel: 'Ponton / Île', icon: '🚤', desc: 'Coque profilée ultra-rapide pour fendre les vagues de la baie !' },
+    { id: 'house_boat', name: 'Villa Flottante / Catamaran', category: 'mer_air', price: 520000, slotTypes: ['water', 'yacht'], zoneLabel: 'Ponton / Île', icon: '⛵', desc: 'Lodge flottant vitré et habitable, amarrable sur tous les pontons.' },
     { id: 'yacht', name: 'Yacht de luxe', category: 'mer_air', price: 3000000, slotTypes: ['yacht'], zoneLabel: 'Grande Marina', icon: '🛳️', desc: 'Multi-ponts illuminé amarré à la grande jetée.' },
+    { id: 'mega_yacht', name: 'Méga-Yacht Impérial', category: 'mer_air', price: 8500000, slotTypes: ['yacht'], zoneLabel: 'Grande Marina / Île', icon: '🚢', desc: 'Paquebot privé monumental multi-ponts pour les plus grands quais.' },
     { id: 'helicoptere', name: 'Hélicoptère + Hélipad', category: 'mer_air', price: 3500000, slotTypes: ['heli'], zoneLabel: 'Cap Privé', icon: '🚁', desc: 'Héliport privé avec rotor animé vue océan.' },
     { id: 'jet_prive', name: 'Jet Privé + Piste d’atterrissage', category: 'mer_air', price: 12000000, slotTypes: ['runway'], zoneLabel: 'Aérodrome Privé', icon: '✈️', desc: 'Biréacteur prestige sur sa piste balisée — survole toute la côte !' },
 
@@ -75,6 +83,9 @@
     { id: 'basket', name: 'Terrain de basket', category: 'cadre', price: 115000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🏀', desc: 'Playground tracé avec 2 paniers, joueurs animés et ballon rebondissant.' },
     { id: 'piscine_olympique', name: 'Grande piscine olympique', category: 'cadre', price: 480000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🏊', desc: 'Bassin 6 couloirs avec lignes d’eau, plongeoir et nageurs animés.' },
     { id: 'grande_roue', name: 'Grande roue panoramique', category: 'cadre', price: 1800000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🎡', desc: 'Roue illuminée animée — embarquez dans une nacelle vue 360° !' },
+    { id: 'jardin_zen', name: 'Jardin Japonais Zen (Torii & Koï)', category: 'cadre', price: 165000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '⛩️', desc: 'Portail Torii vermillon, pont courbé, bassin turquoise et cerisiers.' },
+    { id: 'mini_golf', name: 'Parcours de Golf & Club-House', category: 'cadre', price: 240000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '⛳', desc: 'Green vallonné, bunker de sable, étang et drapeau au vent.' },
+    { id: 'observatoire', name: 'Observatoire Astronomique', category: 'cadre', price: 1450000, slotTypes: ['hill', 'cape', 'land'], zoneLabel: 'Hauteurs / Cap', icon: '🔭', desc: 'Coupole blanche rotative et télescope pointé vers les étoiles.' },
     { id: 'montagne_russe', name: 'Montagne russe (Grand huit)', category: 'cadre', price: 4200000, slotTypes: ['hill', 'cape', 'land'], zoneLabel: 'Tout terrain', icon: '🎢', desc: 'Circuit ondulé 3D et wagon lancé à pleine vitesse — embarquez à bord !' }
   ];
 
@@ -131,7 +142,14 @@
     // Extension Sud-Est — L'Île Privée (déblocable)
     { id: 'cape_i1', extId: 'ext_island', type: 'cape', zone: 'Île Privée', label: 'Domaine Ouest de l’Île', x: 40, y: 1.1, z: 26.5, w: 9.4, d: 8.8 },
     { id: 'cape_i2', extId: 'ext_island', type: 'cape', zone: 'Île Privée', label: 'Domaine Royal de l’Île', x: 50.5, y: 1.1, z: 33.5, w: 9.4, d: 8.8 },
-    { id: 'yacht_2', extId: 'ext_island', type: 'yacht', zone: 'Île Privée', label: 'Quai Privé de l’Île', x: 34.5, y: -0.35, z: 39.5, w: 10.5, d: 9.0 }
+    { id: 'yacht_2', extId: 'ext_island', type: 'yacht', zone: 'Île Privée', label: 'Quai Privé de l’Île', x: 34.5, y: -0.35, z: 39.5, w: 10.5, d: 9.0 },
+    { id: 'water_i1', extId: 'ext_island', type: 'water', zone: 'Île Privée', label: 'Ponton Privé de l’Île', x: 49.5, y: -0.35, z: 43.2, w: 5.8, d: 7.5 },
+
+    // Extension Nord-Ouest — Grand Circuit Automobile (4 stands véhicules terrestres)
+    { id: 'car_c1', extId: 'ext_circuit', type: 'car', zone: 'Grand Circuit', label: 'Stand Paddock #1', x: -76, y: 0.26, z: -27.2, w: 4.4, d: 2.8 },
+    { id: 'car_c2', extId: 'ext_circuit', type: 'car', zone: 'Grand Circuit', label: 'Stand Paddock #2', x: -67, y: 0.26, z: -27.2, w: 4.4, d: 2.8 },
+    { id: 'car_c3', extId: 'ext_circuit', type: 'car', zone: 'Grand Circuit', label: 'Stand Paddock #3', x: -58, y: 0.26, z: -27.2, w: 4.4, d: 2.8 },
+    { id: 'car_c4', extId: 'ext_circuit', type: 'car', zone: 'Grand Circuit', label: 'Stand Paddock #4', x: -49, y: 0.26, z: -27.2, w: 4.4, d: 2.8 }
   ];
 
   const TERRAIN_EXTENSIONS = [
@@ -156,12 +174,22 @@
       focus: [0, 2.8, -33, 44]
     },
     {
+      id: 'ext_circuit',
+      name: 'Grand Circuit Automobile (F1 & Drift)',
+      price: 4000000,
+      icon: '🏁',
+      zoneLabel: 'Grand Circuit',
+      desc: 'Énorme circuit de course avec vibreurs, tribune, paddock, chrono Grand Prix & +4 places véhicules terrestres !',
+      signPos: [-64, 1.0, -35],
+      focus: [-64, 1.2, -35, 62]
+    },
+    {
       id: 'ext_island',
       name: "L'Île Privée Sud-Est",
       price: 5000000,
       icon: '🏝️',
       zoneLabel: 'Île Privée',
-      desc: 'Île paradisiaque reliée par un pont courbé (+2 domaines prestige & 1 quai Grande Marina).',
+      desc: 'Île paradisiaque reliée par un pont courbé (+2 domaines prestige, 1 quai Yacht & +1 ponton bateau).',
       signPos: [45, 1.4, 30],
       focus: [45, 1.2, 30, 48]
     }
@@ -243,7 +271,8 @@
     marina: { target: [3, 0, 21], radius: 34, theta: 0.35, phi: 1.04 },
     centre: { target: [0, 0.5, -1], radius: 36, theta: 0.45, phi: 0.95 },
     hauteurs: { target: [0, 2.5, -24], radius: 42, theta: 0.55, phi: 0.96 },
-    cap: { target: [39, 1.2, 10], radius: 44, theta: 0.68, phi: 0.95 }
+    cap: { target: [39, 1.2, 10], radius: 44, theta: 0.68, phi: 0.95 },
+    circuit: { target: [-64, 1.0, -35], radius: 58, theta: 0.42, phi: 0.88 }
   };
 
   // ==========================================================================
@@ -1462,7 +1491,7 @@
     const V8 = window.PatriFlowVisualsV8 || null;
     if (V8 && typeof V8.resetLampHalos === 'function') V8.resetLampHalos();
 
-    // 0. Dôme céleste atmosphérique physique (Étape 2 v8.1.0)
+    // 0. Dôme céleste atmosphérique physique (Étape 2 v8.2.0)
     if (V8 && typeof V8.createAtmosphericSkyDome === 'function') {
       const skyDome = V8.createAtmosphericSkyDome();
       if (skyDome) envGroup.add(skyDome);
@@ -1498,9 +1527,9 @@
     }
 
     // Fond marin profond sous la mer
-    const seabed = new THREE.Mesh(new THREE.PlaneGeometry(280, 240), mat(0x0369A1, { roughness: 1 }));
+    const seabed = new THREE.Mesh(new THREE.PlaneGeometry(340, 280), mat(0x0369A1, { roughness: 1 }));
     seabed.rotation.x = -Math.PI / 2;
-    seabed.position.set(4, -2.2, 22);
+    seabed.position.set(-10, -2.2, 10);
     envGroup.add(seabed);
 
     // Helper PBR 512×512 (Albedo + Normal Map + Roughness Map)
@@ -1618,7 +1647,7 @@
     // Grande jetée Yacht
     addBox(envGroup, 12, 0.35, 2.4, 0xE2C59B, 20, 0.04, 21.0, pbrOpts('wood_planks', 4, 1, { roughness: 0.70 }));
 
-    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v8.1.0)
+    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v8.2.0)
     rebuildTerrainTrees();
 
     [-20, -10, 0, 10, 20].forEach(lx => {
@@ -2245,6 +2274,45 @@
       g.add(ant, beacon);
     } else if (itemId === 'citadine' || itemId === 'suv_elec' || itemId === 'sportive_911' || itemId === 'supercar_ferrari') {
       createSleekCarMesh(g, itemId, customColor);
+    } else if (itemId === 'kart_course') {
+      createSleekCarMesh(g, 'citadine', customColor || '#EF4444');
+      g.scale.set(0.76, 0.72, 0.80);
+    } else if (itemId === 'van_camper') {
+      createSleekCarMesh(g, 'suv_elec', customColor || '#38BDF8');
+      g.scale.set(1.06, 1.12, 1.04);
+    } else if (itemId === 'suv_luxe') {
+      createSleekCarMesh(g, 'suv_elec', customColor || '#0F172A');
+      g.scale.set(1.08, 1.05, 1.06);
+    } else if (itemId === 'hypercar_f1') {
+      createSleekCarMesh(g, 'supercar_ferrari', customColor || '#7C3AED');
+      g.scale.set(1.10, 0.86, 1.06);
+    } else if (itemId === 'hors_bord_sport') {
+      g.add(createPointedBoatHull(2.1, 4.9, 0.68, parseColorNum(customColor, 0xEF4444), secCol(0xF8FAFC)));
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.42), smoothMat(0x0F172A));
+      wing.position.set(0, 0.92, -1.65);
+      g.add(wing);
+      g.userData.floatAnim = true;
+    } else if (itemId === 'house_boat') {
+      g.add(createPointedBoatHull(3.0, 5.8, 0.72, parseColorNum(customColor, 0xF8FAFC), secCol(0x0EA5E9)));
+      addBox(g, 2.35, 1.55, 3.1, 0xF8FAFC, 0, 1.48, -0.25);
+      addBox(g, 2.42, 0.95, 2.3, 0x38BDF8, 0, 1.55, -0.25, { isWindow: true, metalness: 0.5, roughness: 0.15 });
+      addBox(g, 2.6, 0.16, 3.3, secCol(0xB45309), 0, 2.32, -0.25);
+      g.userData.floatAnim = true;
+    } else if (itemId === 'mega_yacht') {
+      g.add(createPointedBoatHull(4.4, 11.2, 1.65, parseColorNum(customColor, 0xFFFFFF), secCol(0x1E293B)));
+      addBox(g, 3.4, 1.45, 6.2, 0xF8FAFC, 0, 2.35, -0.5);
+      addBox(g, 3.48, 0.55, 5.4, 0x0EA5E9, 0, 2.45, -0.5, { isWindow: true, metalness: 0.65, roughness: 0.12 });
+      addBox(g, 2.7, 1.25, 4.2, 0xFFFFFF, 0, 3.65, -0.8);
+      addBox(g, 2.78, 0.45, 3.4, 0x38BDF8, 0, 3.72, -0.8, { isWindow: true, metalness: 0.65, roughness: 0.12 });
+      addCyl(g, 0.48, 0.62, 1.4, 12, secCol(0xF59E0B), 0, 4.9, -1.6);
+      g.userData.floatAnim = true;
+    } else if (itemId === 'chalet_architecte') {
+      addBox(g, 7.0, 0.22, 6.6, 0xE2E8F0, 0, 0.11, 0);
+      addBox(g, 5.2, 2.7, 4.0, parseColorNum(customColor, 0xFFFBEB), -0.4, 1.55, -0.4);
+      addBox(g, 5.8, 0.26, 4.6, secCol(0x334155), -0.4, 3.02, -0.4);
+      addBox(g, 3.8, 2.0, 0.14, 0x38BDF8, -0.4, 1.50, 1.62, { isWindow: true, metalness: 0.5, roughness: 0.15 });
+      addBox(g, 1.5, 2.5, 2.6, 0xB45309, 2.2, 1.45, 0.2);
+      g.add(createPalmTree(-2.7, 0.22, 2.2, 0.72));
     } else if (itemId === 'bateau_moteur') {
       g.add(createPointedBoatHull(2.2, 4.8, 0.78, parseColorNum(customColor, 0xFFFFFF), secCol(0x0284C7)));
       // Pare-brise courbé arrondi
@@ -2665,6 +2733,75 @@
       animatedObjects.push(cart);
       g.add(cart);
       g.userData.coasterCart = cart;
+    } else if (itemId === 'jardin_zen') {
+      addBox(g, 7.0, 0.18, 6.6, 0xE2E8F0, 0, 0.09, 0);
+      const pond = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.95, 2.05, 0.14, 20),
+        smoothMat(0x06B6D4, { emissive: 0x0891B2, emissiveIntensity: 0.28, roughness: 0.15, metalness: 0.22 })
+      );
+      pond.scale.set(1.25, 1, 0.92);
+      pond.position.set(0.3, 0.16, 0.4);
+      g.add(pond);
+      const bridgeRed = parseColorNum(customColor, 0xDC2626);
+      for (let bi = -2; bi <= 2; bi++) {
+        const yB = 0.36 + (1 - (bi * bi) / 5.5) * 0.45;
+        addBox(g, 0.58, 0.12, 1.35, bridgeRed, 0.3 + bi * 0.52, yB, 0.4);
+      }
+      addCyl(g, 0.14, 0.16, 2.9, 10, bridgeRed, -1.8, 1.55, -2.1);
+      addCyl(g, 0.14, 0.16, 2.9, 10, bridgeRed, 0.2, 1.55, -2.1);
+      addBox(g, 2.95, 0.22, 0.30, 0x1E293B, -0.8, 3.05, -2.1);
+      addBox(g, 2.55, 0.16, 0.22, bridgeRed, -0.8, 2.55, -2.1);
+      addCyl(g, 0.18, 0.24, 0.95, 6, 0x94A3B8, -2.4, 0.65, 1.8);
+      const lanGlow = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), smoothMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.5 }));
+      lanGlow.position.set(-2.4, 1.25, 1.8);
+      lanGlow.userData.isWindow = true;
+      g.add(lanGlow);
+      addCyl(g, 0.12, 0.18, 1.4, 8, 0x78350F, 2.4, 0.85, -1.9);
+      const sak = new THREE.Mesh(new THREE.SphereGeometry(0.95, 12, 10), smoothMat(secCol(0xF472B6), { roughness: 0.6 }));
+      sak.scale.set(1.2, 0.78, 1.1);
+      sak.position.set(2.4, 1.85, -1.9);
+      sak.castShadow = true;
+      g.add(sak);
+    } else if (itemId === 'mini_golf') {
+      addBox(g, 7.2, 0.18, 6.8, 0x22C55E, 0, 0.09, 0);
+      const green = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.45, 0.24, 18), smoothMat(0x4ADE80, { roughness: 0.78 }));
+      green.scale.set(1.25, 1, 0.88);
+      green.position.set(-0.5, 0.20, 0.6);
+      const bunker = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 0.14, 14), smoothMat(0xFDE68A, { roughness: 0.92 }));
+      bunker.position.set(1.85, 0.16, 1.6);
+      const lake = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.15, 0.12, 14), smoothMat(0x0EA5E9, { roughness: 0.18, metalness: 0.25 }));
+      lake.position.set(-2.1, 0.15, -1.5);
+      addCyl(g, 0.03, 0.03, 2.1, 6, 0xF8FAFC, -0.5, 1.25, 0.6);
+      addBox(g, 0.72, 0.42, 0.05, parseColorNum(customColor, 0xEF4444), -0.14, 2.08, 0.6);
+      addBox(g, 2.4, 1.5, 1.8, 0xFFFBEB, 1.9, 0.92, -1.8);
+      const chRoof = new THREE.Mesh(new THREE.ConeGeometry(1.85, 0.95, 4), smoothMat(secCol(0x0F766E)));
+      chRoof.position.set(1.9, 2.12, -1.8);
+      chRoof.rotation.y = Math.PI / 4;
+      chRoof.castShadow = true;
+      g.add(green, bunker, lake, chRoof);
+    } else if (itemId === 'observatoire') {
+      addBox(g, 6.8, 0.24, 6.4, 0x334155, 0, 0.12, 0);
+      const baseCol = parseColorNum(customColor, 0xF8FAFC);
+      const cylBase = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.55, 2.8, 22), smoothMat(baseCol, { roughness: 0.45 }));
+      cylBase.position.y = 1.62;
+      cylBase.castShadow = true;
+      const neonRing = new THREE.Mesh(new THREE.TorusGeometry(2.32, 0.09, 8, 28), smoothMat(secCol(0x38BDF8), { emissive: secCol(0x0EA5E9), emissiveIntensity: 0.7 }));
+      neonRing.rotation.x = Math.PI / 2;
+      neonRing.position.y = 3.02;
+      neonRing.userData.isWindow = true;
+      const domeGrp = new THREE.Group();
+      domeGrp.position.y = 3.02;
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(2.22, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), smoothMat(0xE2E8F0, { metalness: 0.35, roughness: 0.25 }));
+      dome.castShadow = true;
+      const slit = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.8, 2.3), smoothMat(0x0F172A, { roughness: 0.5 }));
+      slit.position.set(0, 1.05, 0.72);
+      const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 2.4, 12), smoothMat(0xF59E0B, { metalness: 0.75, roughness: 0.22 }));
+      scope.position.set(0, 1.45, 1.25);
+      scope.rotation.x = 0.72;
+      domeGrp.add(dome, slit, scope);
+      domeGrp.userData.spinSpeed = 0.28;
+      animatedObjects.push(domeGrp);
+      g.add(cylBase, neonRing, domeGrp);
     }
 
     return g;
@@ -3036,6 +3173,11 @@
       }
       // Quai privé pour le 2e Yacht
       addBox(extensionsGroup, 10.5, 0.35, 2.2, 0x92400E, 35.0, 0.04, 34.5);
+      // Ponton Privé supplémentaire de l'Île (place bateau water_i1)
+      addBox(extensionsGroup, 2.4, 0.32, 4.2, 0xB45309, 46.0, 0.04, 41.2);
+      addBox(extensionsGroup, 8.2, 0.30, 1.6, 0xB45309, 49.5, 0.02, 39.4);
+      addCyl(extensionsGroup, 0.16, 0.18, 0.72, 6, 0xF8FAFC, 46.0, 0.42, 43.2);
+      addCyl(extensionsGroup, 0.16, 0.18, 0.72, 6, 0xF8FAFC, 53.2, 0.42, 39.6);
       // Palmiers & rochers autour de l'île
       [[35.5, 1.0, 22.0, 1.1], [54.5, 1.0, 23.5, 1.15], [55.0, 1.0, 38.0, 1.0], [45.0, 1.0, 39.2, 1.05]].forEach(([x, y, z, s]) => {
         extensionsGroup.add(createPalmTree(x, y, z, s));
@@ -3047,9 +3189,164 @@
         extensionsGroup.add(rock);
       });
     } else {
-      const signI = createForSaleSign(TERRAIN_EXTENSIONS[2]);
+      const signI = createForSaleSign(TERRAIN_EXTENSIONS.find(e => e.id === 'ext_island'));
       extensionsGroup.add(signI);
       extSignMeshes.ext_island = signI;
+    }
+
+    // 4. EXTENSION NORD-OUEST — GRAND CIRCUIT AUTOMOBILE (F1 & DRIFT + 4 STANDS PADDOCK)
+    if (isZoneUnlocked('ext_circuit')) {
+      const V8 = window.PatriFlowVisualsV8 || null;
+      const cPbr = (kind, rx, ry, extra) => {
+        const pk = V8 && V8.getPBRSet ? V8.getPBRSet(kind, renderer, rx, ry) : null;
+        return pk ? Object.assign({ map: pk.map, normalMap: pk.normalMap, normalScale: pk.normalScale, roughnessMap: pk.roughnessMap, flatShading: false }, extra || {}) : (extra || {});
+      };
+
+      const circLand = addBox(extensionsGroup, 56, 1.2, 42, 0x22C55E, -64, -0.4, -35, cPbr('grass_rich', 8, 6, { roughness: 0.88 }));
+      circLand.userData.isGrass = true;
+
+      // Bretelle routière d'accès reliant le Circuit à l'Avenue Nord (fonctionne même sans Extension Ouest)
+      addBox(extensionsGroup, 26, 0.12, 3.8, 0x334155, -37, 0.22, -12.6, { castShadow: false });
+      addBox(extensionsGroup, 4.4, 0.12, 10.5, 0x334155, -42, 0.22, -16.8, { castShadow: false });
+
+      // Esplanade Paddock (4 stands véhicules terrestres car_c1..c4)
+      addBox(extensionsGroup, 38, 0.08, 6.8, 0x475569, -62.5, 0.22, -27.2, { castShadow: false });
+      [-76, -67, -58, -49].forEach(sx => {
+        addBox(extensionsGroup, 4.8, 0.03, 0.16, 0xFACC15, sx, 0.27, -25.6, { castShadow: false });
+        addBox(extensionsGroup, 4.8, 0.03, 0.16, 0xFACC15, sx, 0.27, -28.8, { castShadow: false });
+        addBox(extensionsGroup, 5.2, 0.16, 2.2, 0x1E293B, sx, 2.35, -30.2);
+        addBox(extensionsGroup, 5.2, 0.14, 0.22, 0xEF4444, sx, 2.42, -29.15);
+        addCyl(extensionsGroup, 0.09, 0.10, 2.2, 6, 0xCBD5E1, sx - 2.3, 1.25, -31.1);
+        addCyl(extensionsGroup, 0.09, 0.10, 2.2, 6, 0xCBD5E1, sx + 2.3, 1.25, -31.1);
+      });
+
+      // Tracé Grand Prix fermé (piste asphaltée 6.3 m + vibreurs rouge/blanc)
+      const gpPts = [
+        new THREE.Vector3(-44, 0.28, -20),
+        new THREE.Vector3(-64, 0.28, -20),
+        new THREE.Vector3(-82, 0.28, -20),
+        new THREE.Vector3(-87, 0.28, -26),
+        new THREE.Vector3(-87, 0.28, -45),
+        new THREE.Vector3(-81, 0.28, -51),
+        new THREE.Vector3(-60, 0.28, -51),
+        new THREE.Vector3(-53, 0.28, -47),
+        new THREE.Vector3(-52, 0.28, -39),
+        new THREE.Vector3(-43, 0.28, -38),
+        new THREE.Vector3(-40, 0.28, -30),
+        new THREE.Vector3(-40, 0.28, -23)
+      ];
+      const gpCurve = new THREE.CatmullRomCurve3(gpPts, true, 'catmullrom', 0.42);
+      const trackSamples = 110;
+      const halfW = 3.15;
+      const curbW = 0.65;
+
+      const tPos = [], tUvs = [], tIdx = [];
+      for (let i = 0; i <= trackSamples; i++) {
+        const u = i / trackSamples;
+        const p = gpCurve.getPointAt(u % 1);
+        const tan = gpCurve.getTangentAt(u % 1).normalize();
+        const nx = -tan.z, nz = tan.x;
+        tPos.push(p.x - nx * halfW, 0.28, p.z - nz * halfW);
+        tPos.push(p.x + nx * halfW, 0.28, p.z + nz * halfW);
+        tUvs.push(0, u * 30, 1, u * 30);
+        if (i < trackSamples) {
+          const b = i * 2;
+          tIdx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+        }
+      }
+      const trackGeo = new THREE.BufferGeometry();
+      trackGeo.setAttribute('position', new THREE.Float32BufferAttribute(tPos, 3));
+      trackGeo.setAttribute('uv', new THREE.Float32BufferAttribute(tUvs, 2));
+      trackGeo.setIndex(tIdx);
+      trackGeo.computeVertexNormals();
+      const trackMesh = new THREE.Mesh(trackGeo, mat(0x1E293B, { roughness: 0.78, metalness: 0.08, flatShading: false, side: THREE.DoubleSide }));
+      trackMesh.receiveShadow = true;
+      extensionsGroup.add(trackMesh);
+
+      const curbGeo = new THREE.BoxGeometry(curbW, 0.09, 1.35);
+      const redMat = smoothMat(0xEF4444, { roughness: 0.55 });
+      const whtMat = smoothMat(0xF8FAFC, { roughness: 0.55 });
+      const curbRedList = [], curbWhtList = [], dashList = [];
+      for (let i = 0; i < 84; i++) {
+        const u = i / 84;
+        const p = gpCurve.getPointAt(u);
+        const tan = gpCurve.getTangentAt(u).normalize();
+        const nx = -tan.z, nz = tan.x;
+        const ang = Math.atan2(tan.x, tan.z);
+        const targetArr = (i % 2 === 0) ? curbRedList : curbWhtList;
+        targetArr.push([p.x - nx * (halfW + curbW * 0.45), 0.29, p.z - nz * (halfW + curbW * 0.45), ang]);
+        targetArr.push([p.x + nx * (halfW + curbW * 0.45), 0.29, p.z + nz * (halfW + curbW * 0.45), ang]);
+        if (i % 2 === 0) dashList.push([p.x, 0.30, p.z, ang]);
+      }
+      const buildInst = (geo, mtrl, coords) => {
+        const im = new THREE.InstancedMesh(geo, mtrl, coords.length);
+        const dm = new THREE.Object3D();
+        coords.forEach(([x, y, z, ry], idx) => {
+          dm.position.set(x, y, z);
+          dm.rotation.set(0, ry, 0);
+          dm.updateMatrix();
+          im.setMatrixAt(idx, dm.matrix);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        extensionsGroup.add(im);
+      };
+      buildInst(curbGeo, redMat, curbRedList);
+      buildInst(curbGeo, whtMat, curbWhtList);
+      buildInst(new THREE.BoxGeometry(0.16, 0.03, 1.25), whtMat, dashList);
+
+      // Portique Départ / Arrivée + 5 Feux F1 + Damier
+      addCyl(extensionsGroup, 0.22, 0.26, 4.6, 8, 0xE2E8F0, -62, 2.5, -16.2);
+      addCyl(extensionsGroup, 0.22, 0.26, 4.6, 8, 0xE2E8F0, -62, 2.5, -23.8);
+      addBox(extensionsGroup, 0.65, 1.15, 8.2, 0x0F172A, -62, 4.55, -20.0);
+      addBox(extensionsGroup, 0.70, 0.16, 8.3, 0xEF4444, -62, 5.15, -20.0);
+      for (let li = 0; li < 5; li++) {
+        const lamp = new THREE.Mesh(
+          new THREE.SphereGeometry(0.19, 8, 8),
+          smoothMat(0xEF4444, { emissive: 0xEF4444, emissiveIntensity: 0.95 })
+        );
+        lamp.position.set(-61.62, 4.45, -22.0 + li * 1.0);
+        extensionsGroup.add(lamp);
+      }
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 8; col++) {
+          const isW = (row + col) % 2 === 0;
+          addBox(extensionsGroup, 0.75, 0.03, 0.72, isW ? 0xF8FAFC : 0x0F172A, -62.4 + row * 0.78, 0.305, -22.5 + col * 0.72, { castShadow: false });
+        }
+      }
+
+      // Grande Tribune couverte + spectateurs colorés
+      addBox(extensionsGroup, 16.5, 0.6, 4.2, 0x334155, -72, 0.55, -36.5);
+      addBox(extensionsGroup, 16.0, 0.65, 3.0, 0x475569, -72, 1.15, -37.1);
+      addBox(extensionsGroup, 15.6, 0.65, 1.8, 0x64748B, -72, 1.75, -37.7);
+      addBox(extensionsGroup, 17.2, 0.22, 4.8, 0xF8FAFC, -72, 3.85, -37.0);
+      [-79.8, -72.0, -64.2].forEach(px => {
+        addCyl(extensionsGroup, 0.12, 0.14, 3.6, 6, 0x94A3B8, px, 2.05, -38.8);
+      });
+      const specCols = [0xEF4444, 0x3B82F6, 0xFACC15, 0x10B981, 0xEC4899, 0xFFFFFF];
+      for (let s = 0; s < 16; s++) {
+        const r = s % 2;
+        const sx = -78.8 + s * 0.90;
+        const spMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 7, 7), smoothMat(specCols[s % specCols.length]));
+        spMesh.position.set(sx, 1.1 + r * 0.62, -35.8 - r * 0.9);
+        extensionsGroup.add(spMesh);
+      }
+
+      // Tour de contrôle Race Control
+      addBox(extensionsGroup, 4.0, 4.8, 3.6, 0xF8FAFC, -60, 2.65, -37.5);
+      addBox(extensionsGroup, 4.2, 1.25, 3.8, 0x0EA5E9, -60, 4.25, -37.5, { isWindow: true, metalness: 0.6, roughness: 0.15 });
+      addBox(extensionsGroup, 4.5, 0.26, 4.1, 0xEF4444, -60, 5.15, -37.5);
+
+      // Projecteurs nocturnes & arbres périphériques
+      [[-84, 0.22, -16], [-44, 0.22, -16], [-84, 0.22, -53], [-50, 0.22, -53]].forEach(([lx, ly, lz]) => {
+        extensionsGroup.add(createStreetLamp(lx, ly, lz));
+      });
+      [[-90, 0.22, -35, 1.15], [-74, 0.22, -54, 1.2], [-38, 0.22, -46, 1.1], [-70, 0.22, -43, 0.95]].forEach(([tx, ty, tz, ts]) => {
+        extensionsGroup.add(createPineTree(tx, ty, tz, ts));
+      });
+    } else {
+      const signC = createForSaleSign(TERRAIN_EXTENSIONS.find(e => e.id === 'ext_circuit'));
+      extensionsGroup.add(signC);
+      extSignMeshes.ext_circuit = signC;
     }
 
     scene.add(extensionsGroup);
@@ -3116,7 +3413,8 @@
       savingsTreeGroup = null;
     }
     const m = window.getSavingsTreeMetrics();
-    const grp = window.buildSavingsTreeMesh(m, 0.92);
+    const qTreeScale = m.stage >= 7 ? 0.86 : (m.stage >= 5 ? 0.94 : 1.08);
+    const grp = window.buildSavingsTreeMesh(m, qTreeScale);
     grp.position.set(-13, 0.25, -2.0); // Placette verte centrale dégagée
     grp.userData.isSavingsTree = true;
     scene.add(grp);
@@ -3427,7 +3725,7 @@
     const skyHex = overdraft ? 0x475569 : cfg.sky;
     const fogHex = overdraft ? 0x64748B : cfg.fog;
     scene.background = new THREE.Color(skyHex);
-    scene.fog = new THREE.Fog(fogHex, 85, 195);
+    scene.fog = new THREE.Fog(fogHex, 108, 245);
 
     qState.baseSunInt = overdraft ? 0.55 : cfg.sunInt;
     qState.baseHemiInt = overdraft ? 0.62 : cfg.hemiInt;
@@ -3714,7 +4012,7 @@
       const w = Math.max(300, container.clientWidth || 640);
       const h = Math.max(320, container.clientHeight || 480);
 
-      camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 320);
+      camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 440);
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
       const isMobGpu = window.innerWidth < 1024;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -3748,11 +4046,11 @@
       sunLight.shadow.mapSize.height = shSize;
       sunLight.shadow.bias = -0.0004;
       sunLight.shadow.camera.near = 10;
-      sunLight.shadow.camera.far = 160;
-      sunLight.shadow.camera.left = -75;
-      sunLight.shadow.camera.right = 75;
-      sunLight.shadow.camera.top = 65;
-      sunLight.shadow.camera.bottom = -65;
+      sunLight.shadow.camera.far = 210;
+      sunLight.shadow.camera.left = -102;
+      sunLight.shadow.camera.right = 78;
+      sunLight.shadow.camera.top = 78;
+      sunLight.shadow.camera.bottom = -78;
       scene.add(sunLight);
 
       if (window.PatriFlowAssetsV8) {
@@ -3810,7 +4108,7 @@
 
     updateCameraTransform();
 
-    // Eau physique GLSL & ciel atmosphérique (Étape 2 v8.1.0)
+    // Eau physique GLSL & ciel atmosphérique (Étape 2 v8.2.0)
     if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.updateSea === 'function') {
       window.PatriFlowVisualsV8.updateSea(t, sunLight);
     }

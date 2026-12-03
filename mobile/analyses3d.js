@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.1.0 — Analyses Ludiques 3D (Arbre Centenaire 7 Stades, Fresnel, Heightmap, Lingots)
+ * PatriFlow v8.2.0 — Analyses Ludiques 3D (Arbre Centenaire 7 Stades, Fresnel, Heightmap, Lingots PBR)
  * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + ACESFilmic + EnvMap
  *   1. L'Arbre de l'Épargne 3D (Écorce striée, cerisier rose auto & paliers cliquables)
  *   2. Le Système Solaire du Patrimoine 3D (Planètes texturées, Soleil solaire & fiche actif)
@@ -34,7 +34,7 @@
     selectedSummitIdx: null,
     selectedBalanceSide: null,
     treeStagesOpen: false,
-    treePreviewStage: null,
+    previewTreeStage: null,
     pausedViews: {},
     visibleCanvases: new Set(),
     observer: null,
@@ -438,7 +438,7 @@
       a3d.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
       const qp = (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.getQualityProfile)
         ? window.PatriFlowAssetsV8.getQualityProfile()
-        : { maxPixelRatio: 1.5, shadows: window.innerWidth >= 768 };
+        : { maxPixelRatio: 1.5, shadows: window.innerWidth >= 768, exposure: 1.06 };
       a3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qp.maxPixelRatio));
       a3d.renderer.shadowMap.enabled = Boolean(qp.shadows);
       a3d.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -563,29 +563,27 @@
       : { stage: 1, maxStage: 7, stageLabel: 'La Petite Tige', monthsWithSavings: 0, currentRate: 0, totalSavedAllTime: 0, isFlowering: false, isSakura: false, isSequoia: false, species: 'oak', treeStyle: 'auto' };
 
     const stagesDef = (Array.isArray(m.stagesDef) && m.stagesDef.length === 7) ? m.stagesDef : [
-      { s: 1, label: 'La Petite Tige', months: 0, euros: 0, req: 'Départ (0 mois)' },
-      { s: 2, label: 'Jeune Pousse', months: 1, euros: 250, req: '1 mois ou 250 €' },
-      { s: 3, label: 'Arbrisseau Vigoureux', months: 3, euros: 1000, req: '3 mois ou 1 000 €' },
-      { s: 4, label: 'Jeune Arbre', months: 6, euros: 2500, req: '6 mois ou 2 500 €' },
-      { s: 5, label: 'Grand Arbre Florissant', months: 9, euros: 7500, req: '9 mois ou 7 500 €' },
-      { s: 6, label: 'Vénérable Ancêtre', months: 12, euros: 20000, req: '12 mois ou 20 000 €' },
-      { s: 7, label: 'Arbre Centenaire Légendaire', months: 18, euros: 50000, req: '18 mois ou 50 000 €' }
+      { s: 1, label: 'La Petite Tige', minMonths: 0, minSaved: 0, req: 'Départ (0 mois)' },
+      { s: 2, label: 'Jeune Pousse', minMonths: 1, minSaved: 250, req: '1 mois ou 250 €' },
+      { s: 3, label: 'Arbrisseau Vigoureux', minMonths: 3, minSaved: 1000, req: '3 mois ou 1 000 €' },
+      { s: 4, label: 'Jeune Arbre', minMonths: 6, minSaved: 2500, req: '6 mois ou 2 500 €' },
+      { s: 5, label: 'Grand Arbre Florissant', minMonths: 9, minSaved: 7500, req: '9 mois ou 7 500 €' },
+      { s: 6, label: 'Vénérable Ancêtre', minMonths: 12, minSaved: 20000, req: '12 mois ou 20 000 €' },
+      { s: 7, label: 'Arbre Centenaire Légendaire', minMonths: 18, minSaved: 50000, req: '18 mois ou 50 000 €' }
     ];
 
-    const isPreview = a3d.treePreviewStage !== null && a3d.treePreviewStage >= 1 && a3d.treePreviewStage <= 7;
-    const dispStage = isPreview ? a3d.treePreviewStage : m.stage;
-    const dispDef = stagesDef[dispStage - 1] || stagesDef[0];
+    const previewSt = (a3d.previewTreeStage >= 1 && a3d.previewTreeStage <= 7) ? a3d.previewTreeStage : null;
+    const displayStage = previewSt || m.stage;
+    const isPreviewing = Boolean(previewSt && previewSt !== m.stage);
+    const displayStageObj = stagesDef.find(x => x.s === displayStage) || stagesDef[0];
+    const displayMetrics = Object.assign({}, m, { stage: displayStage, stageLabel: displayStageObj.label });
 
-    const nextStageReq = m.stage < 7 ? (() => {
-      const nxt = stagesDef[m.stage];
-      if (!nxt) return '';
-      if (m.stage === 1) return `Encore 1 mois épargné ou ${eurR(Math.max(0, nxt.euros - m.totalSavedAllTime))} cumulés pour le Stade 2 (${nxt.label}).`;
-      const remM = Math.max(0, nxt.months - m.monthsWithSavings);
-      const remE = Math.max(0, nxt.euros - m.totalSavedAllTime);
-      return `Encore ${remM} mois épargné(s) ou ${eurR(remE)} cumulés pour le Stade ${nxt.s}/7 (${nxt.label}) !`;
-    })() : '👑 Stade maximal 7/7 atteint ! Votre Arbre Centenaire est légendaire.';
+    const nextDef = stagesDef.find(x => x.s === m.stage + 1) || null;
+    const nextStageReq = nextDef
+      ? `Prochain cap (Stade ${nextDef.s}/7 · ${nextDef.label}) : encore ${Math.max(0, nextDef.minMonths - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, nextDef.minSaved - m.totalSavedAllTime))} cumulés.`
+      : '👑 Stade maximal 7/7 atteint ! Votre Arbre Centenaire Légendaire règne sur votre patrimoine.';
 
-    const spIcon = m.isSequoia ? '🌲' : (m.isSakura ? '🌸' : '🌳');
+    const spIcon = m.species === 'sequoia' ? '🌲' : (m.isSakura ? '🌸' : '🌳');
 
     const infoEl = document.getElementById('an3d-tree-stats');
     if (infoEl) {
@@ -596,41 +594,39 @@
         { id: 'sequoia', label: '🌲 Séquoia' }
       ].map(b => `
         <button type="button" onclick="window.setSavingsTreeStyle('${b.id}')"
-          class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition ${m.treeStyle === b.id ? 'bg-pink-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${b.label}</button>
+          class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition ${m.treeStyle === b.id ? 'bg-pink-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${b.label}</button>
       `).join('');
 
-      const stageQuickBar = stagesDef.map(st => {
-        const reached = m.stage >= st.s;
-        const active = dispStage === st.s;
+      const stagePills = stagesDef.map(st => {
+        const unlocked = m.stage >= st.s;
+        const isDisp = displayStage === st.s;
         const isReal = m.stage === st.s;
-        return `<button type="button" onclick="window.previewAnalysesTreeStage(${st.s})" title="Aperçu Stade ${st.s} · ${st.label} (${st.req})"
-          class="flex-1 py-1 rounded-lg text-[10px] font-extrabold transition cursor-pointer ${
-            active
-              ? (isPreview && !isReal ? 'bg-amber-500 text-white shadow-xs ring-2 ring-amber-300/60' : 'bg-emerald-600 text-white shadow-xs')
-              : (reached ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/25' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-200')
-          }">${st.s}${isReal ? '★' : ''}</button>`;
+        return `<button type="button" onclick="window.previewAnalysesTreeStage(${st.s})" title="Aperçu Stade ${st.s}/7 · ${st.label} (${st.req})"
+          class="flex-1 min-w-[30px] py-1 rounded-lg text-[10px] font-extrabold transition cursor-pointer ${isDisp ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-xs ring-1 ring-white/40' : (unlocked ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/25' : 'bg-slate-100 dark:bg-slate-800/90 text-slate-400 hover:text-slate-200 border border-slate-200/60 dark:border-slate-700/60')}">
+          ${st.s}${isReal ? '★' : ''}
+        </button>`;
       }).join('');
 
-      const previewBanner = isPreview && a3d.treePreviewStage !== m.stage ? `
-        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[10px]">
-          <span class="font-bold text-amber-700 dark:text-amber-300">👁️ Aperçu : Stade ${dispStage}/7 · ${dispDef.label}</span>
-          <button type="button" onclick="window.resetAnalysesTreePreview()" class="px-2 py-0.5 rounded-lg bg-amber-500 text-white font-extrabold hover:opacity-90 shrink-0">Revenir à mon stade (${m.stage}/7)</button>
+      const previewBanner = isPreviewing ? `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[10px] text-amber-700 dark:text-amber-200 font-bold">
+          <span>👀 Aperçu : <strong>Stade ${displayStage}/7 · ${displayStageObj.label}</strong> (${displayStageObj.req})</span>
+          <button type="button" onclick="window.previewAnalysesTreeStage(null)" class="px-2 py-0.5 rounded-lg bg-amber-500 text-white font-extrabold hover:opacity-90 shrink-0">↩ Mon stade (${m.stage}/7)</button>
         </div>
       ` : '';
 
       const stageDetailHtml = a3d.treeStagesOpen ? `
-        <div class="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-pink-300/50 dark:border-pink-500/30 space-y-2 text-[11px]">
+        <div class="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-emerald-300/50 dark:border-emerald-500/30 space-y-2 text-[11px]">
           <div class="flex items-center justify-between">
-            <span class="font-extrabold text-pink-600 dark:text-pink-300">🌱 Les 7 stades de l’Arbre Centenaire (cliquez pour prévisualiser)</span>
+            <span class="font-extrabold text-emerald-600 dark:text-emerald-300">🌱 Les 7 stades de l’Arbre Centenaire (cliquez pour prévisualiser)</span>
             <button type="button" onclick="window.toggleAnalysesTreeStages()" class="text-slate-400 hover:text-slate-200 font-bold">✕</button>
           </div>
           <div class="space-y-1">
             ${stagesDef.map(st => {
               const ok = m.stage >= st.s;
               const cur = m.stage === st.s;
-              const viewing = dispStage === st.s;
-              return `<button type="button" onclick="window.previewAnalysesTreeStage(${st.s})" class="w-full text-left flex items-center justify-between gap-2 px-2 py-1 rounded-lg transition cursor-pointer ${viewing ? 'bg-indigo-500/15 border border-indigo-400/50 font-bold' : (cur ? 'bg-emerald-500/15 border border-emerald-400/40 font-bold' : 'hover:bg-slate-200/50 dark:hover:bg-slate-700/40')}">
-                <span class="${ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}">${ok ? '✓' : '○'} Stade ${st.s} · ${st.label}${cur ? ' (Actuel)' : ''}</span>
+              const disp = displayStage === st.s;
+              return `<button type="button" onclick="window.previewAnalysesTreeStage(${st.s})" class="w-full text-left flex items-center justify-between gap-2 px-2 py-1 rounded-lg transition cursor-pointer ${disp ? 'bg-emerald-500/20 border border-emerald-400/50 font-bold' : (cur ? 'bg-pink-500/15 border border-pink-400/40 font-bold' : 'hover:bg-slate-200/50 dark:hover:bg-slate-700/50')}">
+                <span class="${ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}">${ok ? '✓' : '○'} Stade ${st.s} · ${st.label}${cur ? ' (Vous)' : ''}</span>
                 <span class="text-[10px] text-slate-400 shrink-0">${st.req}</span>
               </button>`;
             }).join('')}
@@ -641,18 +637,18 @@
 
       infoEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" onclick="window.toggleAnalysesTreeStages()" title="Voir et prévisualiser les 7 stades de croissance"
+          <button type="button" onclick="window.toggleAnalysesTreeStages()" title="Voir et prévisualiser les 7 paliers de croissance"
             class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold transition hover:opacity-90 cursor-pointer ${m.isFlowering ? 'bg-pink-100 dark:bg-pink-500/20 text-pink-700 dark:text-pink-300 ring-1 ring-pink-400/40' : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-400/40'}">
-            ${spIcon} Stade ${m.stage}/7 · ${m.stageLabel} <span class="opacity-70 ml-0.5">${a3d.treeStagesOpen ? '▴' : '▾'}</span>
+            ${spIcon} Stade ${displayStage}/7 · ${displayStageObj.label} <span class="opacity-70 ml-0.5">${a3d.treeStagesOpen ? '▴' : '▾'}</span>
           </button>
           <div class="flex flex-wrap items-center gap-1">${styleBtns}</div>
         </div>
         <div class="space-y-1">
           <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold">
-            <span>Aperçu direct des 7 stades (★ = votre stade réel)</span>
-            <span>${dispDef.label}</span>
+            <span>Aperçu rapide des 7 étapes (★ = votre stade réel)</span>
+            <span>${m.stage}/7 débloqués</span>
           </div>
-          <div class="flex items-center gap-1">${stageQuickBar}</div>
+          <div class="flex items-center gap-1">${stagePills}</div>
         </div>
         ${previewBanner}
         ${stageDetailHtml}
@@ -662,40 +658,45 @@
           <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60"><div class="text-[10px] text-slate-500 dark:text-slate-400">Épargné cumulé</div><div class="text-xs font-display font-extrabold pf-secret">${eurR(m.totalSavedAllTime)}</div></div>
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-          ${m.isFlowering ? '✨ <strong>Floraison active !</strong> Taux ≥ 15 % ce mois-ci : fleurs lumineuses & pétales animés.' : '🎯 Atteignez <strong>15 % d’épargne réelle</strong> ce mois pour déclencher la floraison !'}
+          ${m.isFlowering ? '✨ <strong>Floraison active !</strong> Taux ≥ 15 % ce mois-ci : fleurs lumineuses & pluie de pétales animés.' : `🎯 ${nextStageReq}`}
         </p>
       `;
     }
 
     if (!a3d.webglReady) return;
-    const camByStage = {
-      1: { pos: [0, 1.55, 3.65], look: [0, 0.55, 0], pedR: 1.75 },
-      2: { pos: [0, 2.15, 5.15], look: [0, 0.95, 0], pedR: 2.15 },
-      3: { pos: [0, 3.00, 7.10], look: [0, 1.65, 0], pedR: 2.75 },
-      4: { pos: [0, 3.95, 9.20], look: [0, 2.25, 0], pedR: 3.35 },
-      5: { pos: [0, 4.80, 11.20], look: [0, 2.75, 0], pedR: 3.95 },
-      6: { pos: [0, 5.55, 13.00], look: [0, 3.25, 0], pedR: 4.35 },
-      7: { pos: [0, 6.40, 14.90], look: [0, 3.70, 0], pedR: 4.85 }
+
+    const isSeq = displayMetrics.species === 'sequoia';
+    const camTable = {
+      1: { pos: [0, 1.45, 3.55], look: [0, 0.72, 0] },
+      2: { pos: [0, 2.20, 5.15], look: [0, 1.25, 0] },
+      3: { pos: [0, 3.25, 7.55], look: [0, 1.95, 0] },
+      4: { pos: [0, 4.25, 10.0], look: [0, 2.65, 0] },
+      5: { pos: [0, 5.20, 12.2], look: [0, 3.25, 0] },
+      6: { pos: [0, 6.20, 14.5], look: [0, 3.85, 0] },
+      7: { pos: [0, isSeq ? 7.6 : 7.0, isSeq ? 17.8 : 16.4], look: [0, isSeq ? 4.6 : 4.25, 0] }
     };
-    const camCfg = camByStage[dispStage] || camByStage[4];
+    const camCfg = camTable[displayStage] || camTable[4];
     const base = createBaseScene(camCfg.pos, camCfg.look);
 
     const V8 = window.PatriFlowVisualsV8 || null;
     const grassPBR = V8 && V8.getPBRSet ? V8.getPBRSet('grass_rich', a3d.renderer, 2, 2) : null;
     const stonePBR = V8 && V8.getPBRSet ? V8.getPBRSet('stone_cliff', a3d.renderer, 3, 1) : null;
-    const pr = camCfg.pedR;
 
+    const pedRad = displayStage <= 2 ? 2.2 : (displayStage <= 4 ? 3.4 : (displayStage <= 6 ? 4.2 : 4.8));
     const stoneRim = new THREE.Mesh(
-      new THREE.CylinderGeometry(pr, pr + 0.30, 0.32, 32),
+      new THREE.CylinderGeometry(pedRad, pedRad + 0.34, 0.34, 32),
       sMat(0x475569, stonePBR ? { map: stonePBR.map, normalMap: stonePBR.normalMap, normalScale: stonePBR.normalScale, roughness: 0.76, metalness: 0.18 } : { roughness: 0.72, metalness: 0.25 })
     );
     stoneRim.position.y = -0.18;
-    const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(pr, 0.045, 8, 40), sMat(0xF59E0B, { metalness: 0.84, roughness: 0.20, envMapIntensity: 1.25 }));
+    const goldTrim = new THREE.Mesh(
+      new THREE.TorusGeometry(pedRad, displayStage === 7 ? 0.065 : 0.045, 8, 40),
+      sMat(0xF59E0B, { emissive: displayStage === 7 ? 0xD97706 : 0x000000, emissiveIntensity: displayStage === 7 ? 0.45 : 0, metalness: 0.85, roughness: 0.18, envMapIntensity: 1.25 })
+    );
     goldTrim.rotation.x = Math.PI / 2;
-    goldTrim.position.y = -0.02;
+    goldTrim.position.y = -0.01;
     const grassTop = new THREE.Mesh(
-      new THREE.CylinderGeometry(pr - 0.14, pr - 0.08, 0.16, 32),
-      sMat(dispStage <= 2 ? 0x15803D : 0x22C55E, grassPBR ? { map: grassPBR.map, normalMap: grassPBR.normalMap, normalScale: grassPBR.normalScale, roughness: 0.86 } : { roughness: 0.88 })
+      new THREE.CylinderGeometry(pedRad - 0.14, pedRad - 0.08, 0.16, 32),
+      sMat(displayMetrics.isSequoia ? 0x15803D : 0x22C55E, grassPBR ? { map: grassPBR.map, normalMap: grassPBR.normalMap, normalScale: grassPBR.normalScale, roughness: 0.86 } : { roughness: 0.88 })
     );
     grassTop.position.y = -0.02;
     grassTop.receiveShadow = true;
@@ -703,30 +704,27 @@
 
     let treeMesh = null;
     if (typeof window.buildSavingsTreeMesh === 'function') {
-      const dispMetrics = Object.assign({}, m, {
-        stage: dispStage,
-        stageLabel: dispDef.label,
-        isFlowering: m.isFlowering || (isPreview && dispStage >= 5)
-      });
-      treeMesh = window.buildSavingsTreeMesh(dispMetrics, 1.0);
+      treeMesh = window.buildSavingsTreeMesh(displayMetrics, 1.0);
       treeMesh.userData.pickKey = 'tree';
       treeMesh.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = 'tree'; });
       if (V8 && V8.attachContactShadow) {
-        V8.attachContactShadow(treeMesh, pr * 1.45, pr * 1.45, 0.07, 0.45);
+        const shR = displayStage <= 2 ? 1.4 : (displayStage * 0.65 + 1.2);
+        V8.attachContactShadow(treeMesh, shR, shR, 0.07, 0.45);
       }
       base.root.add(treeMesh);
     }
 
     const fireflies = [];
-    const ffCount = dispStage <= 2 ? 5 : (getA3DQuality() === 'eco' ? 7 : (dispStage >= 6 ? 18 : 12));
-    const ffCol = m.isSakura ? 0xF472B6 : 0xFDE047;
+    const ffCount = getA3DQuality() === 'eco' ? Math.min(6, displayStage + 2) : (4 + displayStage * 2);
+    const ffCol = displayMetrics.isSakura ? 0xF472B6 : 0xFDE047;
     const ffMat = sMat(ffCol, { emissive: ffCol, emissiveIntensity: 1.0, transparent: true, opacity: 0.88 });
-    const topRef = (treeMesh && treeMesh.userData && treeMesh.userData.canopyTopY) ? treeMesh.userData.canopyTopY : (1.2 + dispStage * 0.7);
+    const ffMaxR = pedRad * 0.82;
+    const ffMaxH = (treeMesh && treeMesh.userData.crownTopY) ? treeMesh.userData.crownTopY : (1.5 + displayStage * 0.7);
     for (let i = 0; i < ffCount; i++) {
-      const ff = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), ffMat);
+      const ff = new THREE.Mesh(new THREE.SphereGeometry(0.058, 6, 6), ffMat);
       const ang = (i / ffCount) * Math.PI * 2;
-      const rad = pr * (0.45 + (i % 3) * 0.22);
-      const baseY = 0.55 + ((i % 5) / 5) * Math.max(0.8, topRef * 0.9);
+      const rad = Math.max(0.55, ffMaxR * (0.45 + (i % 3) * 0.25));
+      const baseY = Math.max(0.5, ffMaxH * (0.28 + (i % 4) * 0.2));
       ff.position.set(Math.cos(ang) * rad, baseY, Math.sin(ang) * rad);
       base.root.add(ff);
       fireflies.push({ mesh: ff, ang, rad, baseY, spd: 0.42 + (i % 3) * 0.16 });
@@ -743,7 +741,7 @@
       pickables: treeMesh ? [treeMesh] : [],
       onPick() { window.toggleAnalysesTreeStages(); },
       update(dt, t) {
-        if (!this.dragging && !a3d.pausedViews.tree) this.yaw += dt * 0.24;
+        if (!this.dragging && !a3d.pausedViews.tree) this.yaw += dt * 0.22;
         this.root.rotation.y = this.yaw;
         fireflies.forEach((f, idx) => {
           f.ang += dt * f.spd;
@@ -758,7 +756,7 @@
     registerCanvasInteraction('tree', 'an3d-tree-canvas');
   }
 
-  // ==========================================================================
+    // ==========================================================================
   // 2. SCÈNE 2 : LE SYSTÈME SOLAIRE DU PATRIMOINE 3D (PLANÈTES TEXTURÉES)
   // ==========================================================================
 
@@ -930,9 +928,7 @@
       starPos[i * 3 + 1] = (Math.random() - 0.5) * 32;
       starPos[i * 3 + 2] = (Math.random() - 0.5) * 56;
       const sc = starPal[i % starPal.length];
-      starCol[i * 3] = sc.r;
-      starCol[i * 3 + 1] = sc.g;
-      starCol[i * 3 + 2] = sc.b;
+      starCol[i * 3] = sc.r; starCol[i * 3 + 1] = sc.g; starCol[i * 3 + 2] = sc.b;
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
@@ -1017,7 +1013,6 @@
       );
       sphere.userData.pickKey = b.key;
       pGrp.add(sphere);
-
       const atmoShell = new THREE.Mesh(
         new THREE.SphereGeometry(pRad * 1.16, 20, 16),
         createFresnelMat(pCol, 2.6, isSelected ? 0.95 : 0.62, true)
@@ -1464,14 +1459,11 @@
     mtnGeo.rotateX(-Math.PI / 2);
     const posA = mtnGeo.attributes.position;
     for (let i = 0; i < posA.count; i++) {
-      const vx = posA.getX(i);
-      const vz = posA.getZ(i);
+      const vx = posA.getX(i), vz = posA.getZ(i);
       const r = Math.hypot(vx, vz);
       if (r > 4.65) {
         const s = 4.65 / r;
-        posA.setX(i, vx * s);
-        posA.setZ(i, vz * s);
-        posA.setY(i, 0);
+        posA.setX(i, vx * s); posA.setZ(i, vz * s); posA.setY(i, 0);
       } else {
         posA.setY(i, sampleMountainH(vx, vz));
       }
@@ -1479,69 +1471,41 @@
     mtnGeo.computeVertexNormals();
     const normA = mtnGeo.attributes.normal;
     const colorsA = new Float32Array(posA.count * 3);
-    const colGrass = new THREE.Color(0x16A34A);
-    const colScree = new THREE.Color(0x64748B);
-    const colCliff = new THREE.Color(0x334155);
-    const colSnow = new THREE.Color(0xF8FAFC);
+    const colGrass = new THREE.Color(0x16A34A), colScree = new THREE.Color(0x64748B);
+    const colCliff = new THREE.Color(0x334155), colSnow = new THREE.Color(0xF8FAFC);
     const tmpC = new THREE.Color();
-
     for (let i = 0; i < posA.count; i++) {
-      const y = posA.getY(i);
-      const ny = normA.getY(i);
-      if (y < 0.72) {
-        tmpC.copy(colGrass).lerp(colScree, Math.max(0, (y - 0.25) / 0.55));
-      } else if (y > 3.15 && ny > 0.52) {
-        const snowMix = Math.min(1, (y - 3.15) / 0.95) * Math.min(1, (ny - 0.45) / 0.28);
-        tmpC.copy(colScree).lerp(colSnow, snowMix);
-      } else {
-        tmpC.copy(colCliff).lerp(colScree, Math.max(0, Math.min(1, (ny - 0.35) / 0.45)));
-      }
-      colorsA[i * 3] = tmpC.r;
-      colorsA[i * 3 + 1] = tmpC.g;
-      colorsA[i * 3 + 2] = tmpC.b;
+      const y = posA.getY(i), ny = normA.getY(i);
+      if (y < 0.72) tmpC.copy(colGrass).lerp(colScree, Math.max(0, (y - 0.25) / 0.55));
+      else if (y > 3.15 && ny > 0.52) tmpC.copy(colScree).lerp(colSnow, Math.min(1, (y - 3.15) / 0.95) * Math.min(1, (ny - 0.45) / 0.28));
+      else tmpC.copy(colCliff).lerp(colScree, Math.max(0, Math.min(1, (ny - 0.35) / 0.45)));
+      colorsA[i * 3] = tmpC.r; colorsA[i * 3 + 1] = tmpC.g; colorsA[i * 3 + 2] = tmpC.b;
     }
     mtnGeo.setAttribute('color', new THREE.BufferAttribute(colorsA, 3));
-
-    const mtn = new THREE.Mesh(
-      mtnGeo,
-      sMat(0xFFFFFF, { map: rockTex, normalMap: rockNorm, normalScale: new THREE.Vector2(0.85, 0.85), vertexColors: true, roughness: 0.78, metalness: 0.06, flatShading: false })
-    );
-    mtn.receiveShadow = true;
-    mtn.castShadow = true;
+    const mtn = new THREE.Mesh(mtnGeo, sMat(0xFFFFFF, { map: rockTex, normalMap: rockNorm, normalScale: new THREE.Vector2(0.85, 0.85), vertexColors: true, roughness: 0.78, metalness: 0.06, flatShading: false }));
+    mtn.receiveShadow = true; mtn.castShadow = true;
     base.root.add(mtn);
 
     const pineLeafM = sMat(0x15803D, { roughness: 0.75 });
     const pineTrunkM = sMat(0x78350F, { roughness: 0.88 });
     [[-3.6, 1.5], [-3.2, 2.3], [3.5, 1.6], [3.1, -2.5], [-1.8, 3.6], [1.4, 3.7], [-3.8, -1.1]].forEach(([tx, tz], k) => {
       const ty = sampleMountainH(tx, tz);
-      const tg = new THREE.Group();
-      tg.position.set(tx, ty, tz);
+      const tg = new THREE.Group(); tg.position.set(tx, ty, tz);
       const s = 0.75 + (k % 3) * 0.16;
-      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * s, 0.06 * s, 0.22 * s, 6), pineTrunkM);
-      tr.position.y = 0.11 * s;
-      const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.24 * s, 0.52 * s, 7), pineLeafM);
-      c1.position.y = 0.42 * s;
-      tg.add(tr, c1);
-      base.root.add(tg);
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * s, 0.06 * s, 0.22 * s, 6), pineTrunkM); tr.position.y = 0.11 * s;
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.24 * s, 0.52 * s, 7), pineLeafM); c1.position.y = 0.42 * s;
+      tg.add(tr, c1); base.root.add(tg);
     });
 
-    const mistRing = new THREE.Mesh(
-      new THREE.TorusGeometry(2.95, 0.22, 8, 36),
-      sMat(0xE0F2FE, { transparent: true, opacity: 0.24, roughness: 0.9 })
-    );
-    mistRing.rotation.x = Math.PI / 2;
-    mistRing.position.y = 2.55;
+    const mistRing = new THREE.Mesh(new THREE.TorusGeometry(2.95, 0.22, 8, 36), sMat(0xE0F2FE, { transparent: true, opacity: 0.24, roughness: 0.9 }));
+    mistRing.rotation.x = Math.PI / 2; mistRing.position.y = 2.55;
     base.root.add(mistRing);
 
     const pathPts = [];
     for (let i = 0; i <= 40; i++) {
-      const f = i / 40;
-      const ang = f * Math.PI * 3.1;
-      const rad = (1 - f * 0.90) * 3.95;
-      const px = Math.cos(ang) * rad;
-      const pz = Math.sin(ang) * rad;
-      const py = Math.max(0.14 + f * 5.2, sampleMountainH(px, pz) + 0.14);
-      pathPts.push(new THREE.Vector3(px, py, pz));
+      const f = i / 40, ang = f * Math.PI * 3.1, rad = (1 - f * 0.90) * 3.95;
+      const px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
+      pathPts.push(new THREE.Vector3(px, Math.max(0.14 + f * 5.2, sampleMountainH(px, pz) + 0.14), pz));
     }
     const trailCurve = new THREE.CatmullRomCurve3(pathPts);
     const trail = new THREE.Mesh(new THREE.TubeGeometry(trailCurve, 42, 0.08, 6, false), sMat(0xFACC15, { emissive: 0xD97706, emissiveIntensity: 0.38 }));
@@ -1738,13 +1702,7 @@
 
       const layers = Math.max(1, Math.min(7, Math.round(ratio * 8)));
       const ingotGeo = getBeveledIngotGeo();
-      const ingotMat = sMat(weightCol, {
-        emissive: weightCol,
-        emissiveIntensity: isSel ? 0.52 : 0.18,
-        roughness: 0.18,
-        metalness: 0.78,
-        envMapIntensity: 1.25
-      });
+      const ingotMat = sMat(weightCol, { emissive: weightCol, emissiveIntensity: isSel ? 0.52 : 0.18, roughness: 0.18, metalness: 0.78, envMapIntensity: 1.25 });
       const coinMat = sMat(0xFACC15, { metalness: 0.88, roughness: 0.16, envMapIntensity: 1.3 });
       const layerH = 0.22;
       for (let lv = 0; lv < layers; lv++) {
@@ -1878,17 +1836,11 @@
       new THREE.BoxGeometry(8.5, 0.32, 3.8),
       sMat(0xBAE6FD, { map: frostTex, normalMap: frostNorm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.28, metalness: 0.18, transparent: true, opacity: 0.78 })
     );
-    ramp.rotation.z = -0.22;
-    ramp.position.set(0, 0.5, 0);
+    ramp.rotation.z = -0.22; ramp.position.set(0, 0.5, 0);
     const rampRim = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.12, 3.9), sMat(0x0F172A, { roughness: 0.45, metalness: 0.35 }));
-    rampRim.rotation.z = -0.22;
-    rampRim.position.set(0, 0.32, 0);
-    const trailMark = new THREE.Mesh(
-      new THREE.BoxGeometry(4.2, 0.04, 1.35),
-      sMat(0xE0F2FE, { emissive: 0x7DD3FC, emissiveIntensity: 0.28, transparent: true, opacity: 0.58 })
-    );
-    trailMark.rotation.z = -0.22;
-    trailMark.position.set(-1.6, 1.02, 0);
+    rampRim.rotation.z = -0.22; rampRim.position.set(0, 0.32, 0);
+    const trailMark = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.04, 1.35), sMat(0xE0F2FE, { emissive: 0x7DD3FC, emissiveIntensity: 0.28, transparent: true, opacity: 0.58 }));
+    trailMark.rotation.z = -0.22; trailMark.position.set(-1.6, 1.02, 0);
     base.root.add(ramp, rampRim, trailMark);
 
     const outerR = Math.min(2.2, Math.max(0.85, 0.72 + Math.log10(Math.max(1000, bal) / 1000) * 0.54));
@@ -2080,6 +2032,12 @@
     if (typeof playFX === 'function') playFX('tab');
     buildTreeView();
   };
+  window.previewAnalysesTreeStage = function (stageNum) {
+    const n = Number(stageNum);
+    a3d.previewTreeStage = (stageNum !== null && n >= 1 && n <= 7) ? n : null;
+    if (typeof playFX === 'function') playFX('tab');
+    buildTreeView();
+  };
   window.selectAnalysesSolarBody = function (key) {
     a3d.selectedSolarKey = (key && a3d.selectedSolarKey !== key) ? key : null;
     if (typeof playFX === 'function') playFX('tab');
@@ -2125,18 +2083,6 @@
   window.updateSnowballParam = function (field, val) {
     a3d.snowball[field] = Number(val);
     buildSnowballView();
-  };
-  window.previewAnalysesTreeStage = function (stageNum) {
-    const n = Math.max(1, Math.min(7, Number(stageNum) || 1));
-    const m = typeof window.getSavingsTreeMetrics === 'function' ? window.getSavingsTreeMetrics() : null;
-    a3d.treePreviewStage = (m && n === m.stage) ? null : n;
-    if (typeof playFX === 'function') playFX('tab');
-    buildTreeView();
-  };
-  window.resetAnalysesTreePreview = function () {
-    a3d.treePreviewStage = null;
-    if (typeof playFX === 'function') playFX('tab');
-    buildTreeView();
   };
   window.refreshAnalyses3DQuality = function () {
     if (!a3d.renderer) return;

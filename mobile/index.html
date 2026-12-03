@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <title>PatriFlow v8.1.0 — Gestion de Patrimoine & Quartier 3D</title>
+  <title>PatriFlow v8.2.0 — Gestion de Patrimoine & Quartier 3D</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g1%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2338BDF8%27/%3E%3Cstop offset=%2750%25%27 stop-color=%27%23A855F7%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23EC4899%27/%3E%3C/linearGradient%3E%3ClinearGradient id=%27g2%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2310B981%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23F59E0B%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230F172A%27/%3E%3Cpath d=%27M18 48V24c0-7 5-12 13-12h4l-4-5 11 7-11 7 4-5h-4c-4 0-6 2-6 8v24h-7z%27 fill=%27url(%23g1)%27/%3E%3Cpath d=%27M32 48V33c0-5 4-9 10-9h4l-3-4 10 6-10 6 3-4h-4c-2 0-3 1-3 5v15h-7z%27 fill=%27url(%23g2)%27/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
@@ -33,7 +33,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 
   <!-- Styles personnalisés PatriFlow -->
-  <link rel="stylesheet" href="style.css?v=8.1.0" />
+  <link rel="stylesheet" href="style.css?v=8.2.0" />
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
@@ -70,7 +70,7 @@
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v8.1.0 · Quartier 3D & PWA</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v8.2.0 · Quartier 3D & PWA</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -979,7 +979,7 @@
           </div>
         </div>
 
-        <!-- PANNEAU B (MASQUÉ PAR DÉFAUT) : EXPÉRIENCES 3D LUDIQUES INTERACTIVES V8.1.0 -->
+        <!-- PANNEAU B (MASQUÉ PAR DÉFAUT) : EXPÉRIENCES 3D LUDIQUES INTERACTIVES V8.2.0 -->
         <div id="analyses-ludic-panel" class="hidden space-y-5">
           <!-- Mini-sommaire en pilules pour accès rapide sur mobile & PC -->
           <div id="an3d-quick-nav" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -998,12 +998,12 @@
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h2 class="text-base font-display font-extrabold">🌳 L'Arbre de l'Épargne (3D)</h2>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Pousse au fil des mois · Cerisier rose & pétales animés dès 15 % d’épargne</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">7 stades de la Petite Tige à l’Arbre Centenaire · Chêne, Cerisier & Séquoia 🌲</p>
                 </div>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 dark:bg-pink-500/15 text-pink-600 dark:text-pink-300 shrink-0">Croissance</span>
               </div>
               <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-sky-100/70 via-pink-50/40 to-emerald-50/70 dark:from-slate-900 dark:to-slate-950">
-                <canvas id="an3d-tree-canvas" class="w-full h-[250px] block"></canvas>
+                <canvas id="an3d-tree-canvas" class="w-full h-[295px] sm:h-[330px] block"></canvas>
                 <div class="absolute top-2 right-2 flex items-center gap-1 z-10">
                   <button type="button" id="an3d-pause-tree" onclick="window.toggleAnalyses3DPause('tree')" title="Mettre en pause ou reprendre la rotation" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⏸</button>
                   <button type="button" onclick="window.resetAnalyses3DView('tree')" title="Recentrer la caméra" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⌖</button>
@@ -1093,7 +1093,7 @@
               <div id="an3d-balance-stats" class="space-y-2.5"></div>
             </div>
 
-            <!-- 6. La Boule de Neige 3D des Intérêts Composés (Affichée directement par défaut en v8.1.0) -->
+            <!-- 6. La Boule de Neige 3D des Intérêts Composés (Affichée directement par défaut en v8.2.0) -->
             <div id="an3d-card-snowball" class="pf-card p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div>
@@ -1624,7 +1624,7 @@
       </section>
 
       <!-- ================================================================== -->
-      <!-- VUE 7 : MON QUARTIER PATRIMONIAL (VILLE CÔTIÈRE 3D · V8.1.0) -->
+      <!-- VUE 7 : MON QUARTIER PATRIMONIAL (VILLE CÔTIÈRE 3D · V8.2.0) -->
       <!-- ================================================================== -->
       <section id="view-quartier" class="view-section hidden space-y-5">
 
@@ -1695,7 +1695,7 @@
         <!-- Scène 3D Grand Format (100 % largeur) + Tiroir de gestion rétractable à droite -->
         <div id="q-stage-card" class="pf-card p-3 sm:p-4 space-y-3 relative overflow-hidden">
 
-          <!-- Barre de contrôle unifiée & compacte V8.1.0 -->
+          <!-- Barre de contrôle unifiée & compacte V8.2.0 -->
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
               <div class="flex items-center gap-1.5">
@@ -1726,6 +1726,7 @@
                 <button type="button" onclick="window.quartierSetCameraPreset('centre')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">Centre</button>
                 <button type="button" onclick="window.quartierSetCameraPreset('hauteurs')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">Hauteurs</button>
                 <button type="button" onclick="window.quartierSetCameraPreset('cap')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">Cap / Île</button>
+                <button type="button" onclick="window.quartierSetCameraPreset('circuit')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">🏁 Circuit</button>
               </div>
 
               <div class="inline-flex items-center gap-1 flex-nowrap overflow-x-auto max-w-full no-scrollbar">
@@ -1803,7 +1804,7 @@
           <!-- Aide commandes PC & Mobile -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
             <span id="q-controls-help-text"><strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un panneau « À vendre » · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.</span>
-            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V8.1.0 · Modèles Kenney 3D, Eau Physique, Arbre Centenaire & PBR</span>
+            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V8.2.0 · Arbre Centenaire 7 Stades, Kenney 3D, Eau & Ciel GLSL, PBR</span>
           </div>
         </div>
       </section>
@@ -2946,7 +2947,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v8.1.0. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v8.2.0. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -3110,12 +3111,12 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="app.js?v=8.1.0"></script>
-  <script src="assets_loader_v8.js?v=8.1.0"></script>
-  <script src="visuals_v8.js?v=8.1.0"></script>
-  <script src="quartier3d.js?v=8.1.0"></script>
-  <script src="quartier_life.js?v=8.1.0"></script>
-  <script src="gamification.js?v=8.1.0"></script>
-  <script src="analyses3d.js?v=8.1.0"></script>
+  <script src="app.js?v=8.2.0"></script>
+  <script src="assets_loader_v8.js?v=8.2.0"></script>
+  <script src="visuals_v8.js?v=8.2.0"></script>
+  <script src="quartier3d.js?v=8.2.0"></script>
+  <script src="quartier_life.js?v=8.2.0"></script>
+  <script src="gamification.js?v=8.2.0"></script>
+  <script src="analyses3d.js?v=8.2.0"></script>
 </body>
 </html>
