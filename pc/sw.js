@@ -1,26 +1,25 @@
 /* ============================================================================
- * PatriFlow v7.4.1 — Service Worker PWA (Cache hors-ligne & App Shell)
+ * PatriFlow v7.5.1 — Service Worker PWA (Cache hors-ligne & Anti-cache périmé)
  * ============================================================================ */
 
-const CACHE_NAME = 'patriflow-shell-v7.4.1';
-const RUNTIME_CACHE = 'patriflow-cdn-v7.4.1';
+const CACHE_NAME = 'patriflow-shell-v7.5.1';
+const RUNTIME_CACHE = 'patriflow-cdn-v7.5.1';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
-  './style.css',
-  './app.js',
-  './quartier3d.js',
-  './quartier_life.js',
-  './gamification.js',
-  './analyses3d.js',
+  './style.css?v=7.5.1',
+  './app.js?v=7.5.1',
+  './quartier3d.js?v=7.5.1',
+  './quartier_life.js?v=7.5.1',
+  './gamification.js?v=7.5.1',
+  './analyses3d.js?v=7.5.1',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png'
 ];
 
-// Domaines de données live à ne JAMAIS mettre en cache (cours bourse / crypto)
 const NEVER_CACHE_HOSTS = [
   'api.coingecko.com',
   'query1.finance.yahoo.com',
@@ -31,7 +30,13 @@ const NEVER_CACHE_HOSTS = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL_ASSETS))
+      .then(cache => Promise.all(
+        APP_SHELL_ASSETS.map(url =>
+          fetch(url, { cache: 'no-cache' })
+            .then(resp => (resp && resp.ok ? cache.put(url, resp) : null))
+            .catch(() => null)
+        )
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -53,16 +58,12 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+  if (NEVER_CACHE_HOSTS.some(h => url.hostname.includes(h))) return;
 
-  // Ne jamais intercepter les appels aux APIs de cours en direct
-  if (NEVER_CACHE_HOSTS.some(h => url.hostname.includes(h))) {
-    return;
-  }
-
-  // Fichiers locaux de l'app : Network-First avec fallback cache (mises à jour instantanées + offline)
+  // Fichiers locaux : Network-First avec cache:'no-cache' pour bypasser le cache disque périmé
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then(resp => {
           if (resp && resp.status === 200) {
             const copy = resp.clone();
@@ -75,7 +76,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Ressources CDN (Tailwind, ECharts, Highcharts, Lucide, Google Fonts) : Stale-While-Revalidate
+  // Ressources CDN : Stale-While-Revalidate
   event.respondWith(
     caches.open(RUNTIME_CACHE).then(cache =>
       cache.match(req).then(cached => {

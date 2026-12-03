@@ -1,28 +1,49 @@
 /* ============================================================================
- * PatriFlow v7.4.1 — Analyses Ludiques 3D (6 Expériences Interactives)
- * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé blité sur 6 canvas
- * (0 risque de limite WebGL sur Mobile / Safari / PC)
- *   1. L'Arbre de l'Épargne 3D (Chêne / Cerisier en fleurs + pétales ≥ 15 %)
- *   2. Le Système Solaire du Patrimoine 3D (Soleil Net + Planètes en orbite)
- *   3. Les Vases Communicants 3D (Château d'Eau du Cash-Flow)
- *   4. L'Ascension du Sommet 3D (Cap Indépendance : Paliers € ou % Passifs)
- *   5. La Balance 3D d'Équilibre (Actifs vs Dettes ou Sécurité vs Dynamisme)
- *   6. La Boule de Neige 3D des Intérêts Composés (2 couches + Point de Bascule)
+ * PatriFlow v7.5.1 — Analyses Ludiques 3D (Cockpit Interactif)
+ * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + IntersectionObserver
+ *   1. L'Arbre de l'Épargne 3D (Cerisier rose auto en floraison + paliers cliquables)
+ *   2. Le Système Solaire du Patrimoine 3D (Planètes & Soleil cliquables + fiche actif)
+ *   3. Les Vases Communicants 3D (Design verre/fintech, étiquettes 3D & détails cliquables)
+ *   4. L'Ascension du Sommet 3D (Balise "Vous êtes ici" + camps cliquables avec ETA)
+ *   5. La Balance 3D d'Équilibre (Étiquettes 3D + détail Actifs/Dettes ou Risque au clic)
+ *   6. La Boule de Neige 3D (Repliée par défaut en accordéon, chargement paresseux)
  * ============================================================================ */
 
 (function () {
   'use strict';
 
+  const SOLAR_DISTINCT_COLORS = {
+    compte_courant: '#38BDF8',
+    livrets: '#10B981',
+    crowdlending: '#A855F7',
+    obligations: '#14B8A6',
+    immobilier: '#F97316',
+    pea: '#3B82F6',
+    cto: '#EC4899',
+    crypto: '#F59E0B'
+  };
+
   const a3d = {
-    mode: 'classic', // 'classic' | 'ludic'
-    summitMode: 'patrimoine', // 'patrimoine' | 'passive'
-    balanceMode: 'debt',      // 'debt' | 'risk'
+    mode: 'classic',
+    summitMode: 'patrimoine',
+    balanceMode: 'debt',
     snowball: { monthly: null, rate: 7.5, years: 20 },
+    snowballExpanded: false,
+    selectedSolarKey: null,
+    selectedVesselKey: null,
+    selectedSummitIdx: null,
+    selectedBalanceSide: null,
+    treeStagesOpen: false,
+    pausedViews: {},
+    visibleCanvases: new Set(),
+    observer: null,
     renderer: null,
     webglReady: false,
     animId: null,
     clock: 0,
-    views: {} // key -> { canvasId, scene, camera, root, yaw, dragging, lastX, update(dt,t) }
+    raycaster: null,
+    pointerVec: null,
+    views: {}
   };
 
   function sMat(color, opts = {}) {
@@ -44,12 +65,82 @@
     return isNaN(n) ? fallback : n;
   }
 
-  function eur(val) {
-    return typeof formatEuro === 'function' ? formatEuro(val) : `${(Number(val) || 0).toFixed(2)} €`;
-  }
-
   function eurR(val) {
     return typeof formatEuroRound === 'function' ? formatEuroRound(val) : `${Math.round(Number(val) || 0).toLocaleString('fr-FR')} €`;
+  }
+
+  function escHtml(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function makeLabelSprite(title, subtitle, accentHex = '#38BDF8', scaleW = 2.6) {
+    const c = document.createElement('canvas');
+    c.width = 320;
+    c.height = subtitle ? 116 : 74;
+    const ctx = c.getContext('2d');
+    const r = 22;
+    const w = c.width - 12;
+    const h = c.height - 12;
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(6 + r, 6);
+    ctx.lineTo(6 + w - r, 6);
+    ctx.quadraticCurveTo(6 + w, 6, 6 + w, 6 + r);
+    ctx.lineTo(6 + w, 6 + h - r);
+    ctx.quadraticCurveTo(6 + w, 6 + h, 6 + w - r, 6 + h);
+    ctx.lineTo(6 + r, 6 + h);
+    ctx.quadraticCurveTo(6, 6 + h, 6, 6 + h - r);
+    ctx.lineTo(6, 6 + r);
+    ctx.quadraticCurveTo(6, 6, 6 + r, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#F8FAFC';
+    ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+    ctx.fillText(title, c.width / 2, subtitle ? 40 : c.height / 2 + 1);
+
+    if (subtitle) {
+      ctx.fillStyle = accentHex;
+      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText(subtitle, c.width / 2, 78);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    const spMat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sp = new THREE.Sprite(spMat);
+    const aspect = c.height / c.width;
+    sp.scale.set(scaleW, scaleW * aspect, 1);
+    sp.renderOrder = 10;
+    return sp;
+  }
+
+  function ensureObserver() {
+    if (a3d.observer || typeof IntersectionObserver === 'undefined') return;
+    a3d.observer = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        if (en.target && en.target.id) {
+          if (en.isIntersecting) a3d.visibleCanvases.add(en.target.id);
+          else a3d.visibleCanvases.delete(en.target.id);
+        }
+      });
+    }, { rootMargin: '80px 0px' });
+  }
+
+  function observeCanvas(canvasId) {
+    ensureObserver();
+    const cv = document.getElementById(canvasId);
+    if (cv && a3d.observer && !cv.dataset.a3dObserved) {
+      cv.dataset.a3dObserved = '1';
+      a3d.observer.observe(cv);
+    }
   }
 
   function ensureSharedRenderer() {
@@ -58,9 +149,12 @@
     try {
       a3d.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
       a3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      a3d.renderer.shadowMap.enabled = true;
+      a3d.renderer.shadowMap.enabled = window.innerWidth >= 768;
       a3d.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      a3d.raycaster = new THREE.Raycaster();
+      a3d.pointerVec = new THREE.Vector2();
       a3d.webglReady = true;
+      ensureObserver();
       return true;
     } catch (e) {
       a3d.webglReady = false;
@@ -71,16 +165,15 @@
   function createBaseScene(camPos, lookAt, bgHex = null) {
     const sc = new THREE.Scene();
     if (bgHex !== null) sc.background = new THREE.Color(bgHex);
-    const cam = new THREE.PerspectiveCamera(42, 1.6, 0.2, 120);
+    const cam = new THREE.PerspectiveCamera(42, 1.6, 0.2, 140);
     cam.position.set(camPos[0], camPos[1], camPos[2]);
     cam.lookAt(lookAt[0], lookAt[1], lookAt[2]);
 
-    sc.add(new THREE.AmbientLight(0xFFFFFF, 0.58));
-    const hemi = new THREE.HemisphereLight(0xE0F2FE, 0x0F172A, 0.62);
-    sc.add(hemi);
-    const dir = new THREE.DirectionalLight(0xFFFBEB, 1.15);
+    sc.add(new THREE.AmbientLight(0xFFFFFF, 0.62));
+    sc.add(new THREE.HemisphereLight(0xE0F2FE, 0x0F172A, 0.56));
+    const dir = new THREE.DirectionalLight(0xFFFBEB, 1.05);
     dir.position.set(10, 16, 12);
-    dir.castShadow = true;
+    dir.castShadow = window.innerWidth >= 768;
     sc.add(dir);
 
     const root = new THREE.Group();
@@ -88,30 +181,72 @@
     return { scene: sc, camera: cam, root, lookAt };
   }
 
-  function registerCanvasDrag(key, canvasId) {
+  function registerCanvasInteraction(key, canvasId) {
+    observeCanvas(canvasId);
     const cv = document.getElementById(canvasId);
     if (!cv || cv.dataset.a3dBound) return;
     cv.dataset.a3dBound = '1';
     cv.style.cursor = 'grab';
     cv.style.touchAction = 'pan-y';
+
     cv.addEventListener('pointerdown', e => {
       const v = a3d.views[key];
       if (!v) return;
       v.dragging = true;
+      v.startX = e.clientX;
+      v.startY = e.clientY;
       v.lastX = e.clientX;
       cv.style.cursor = 'grabbing';
     });
+
     window.addEventListener('pointermove', e => {
       const v = a3d.views[key];
       if (!v || !v.dragging) return;
       v.yaw += (e.clientX - v.lastX) * 0.013;
       v.lastX = e.clientX;
     });
-    window.addEventListener('pointerup', () => {
+
+    window.addEventListener('pointercancel', () => {
       const v = a3d.views[key];
       if (v) v.dragging = false;
       cv.style.cursor = 'grab';
     });
+
+    window.addEventListener('pointerup', e => {
+      const v = a3d.views[key];
+      if (!v || !v.dragging) return;
+      v.dragging = false;
+      cv.style.cursor = 'grab';
+      const dist = Math.hypot(e.clientX - (v.startX || 0), e.clientY - (v.startY || 0));
+      if (dist < 18 && typeof v.onPick === 'function' && a3d.raycaster && a3d.pointerVec) {
+        const rect = cv.getBoundingClientRect();
+        if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+          a3d.pointerVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+          a3d.pointerVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+          v.camera.aspect = rect.width / Math.max(1, rect.height);
+          v.camera.updateProjectionMatrix();
+          v.scene.updateMatrixWorld(true);
+          a3d.raycaster.setFromCamera(a3d.pointerVec, v.camera);
+          const targets = v.pickables && v.pickables.length ? v.pickables : [v.root];
+          const hits = a3d.raycaster.intersectObjects(targets, true);
+          if (hits.length > 0) {
+            let cur = hits[0].object;
+            while (cur && cur.userData.pickKey === undefined && cur.parent) cur = cur.parent;
+            if (cur && cur.userData.pickKey !== undefined) {
+              v.onPick(cur.userData.pickKey);
+            }
+          }
+        }
+      }
+    });
+  }
+
+  function syncPauseBtn(key) {
+    const btn = document.getElementById(`an3d-pause-${key}`);
+    if (!btn) return;
+    const paused = Boolean(a3d.pausedViews[key]);
+    btn.textContent = paused ? '▶' : '⏸';
+    btn.title = paused ? 'Reprendre la rotation' : 'Mettre en pause la rotation';
   }
 
   // ==========================================================================
@@ -122,6 +257,21 @@
     const m = typeof window.getSavingsTreeMetrics === 'function'
       ? window.getSavingsTreeMetrics()
       : { stage: 2, stageLabel: 'Arbrisseau', monthsWithSavings: 1, currentRate: 0, totalSavedAllTime: 0, isFlowering: false, isSakura: false, treeStyle: 'auto' };
+
+    const stagesDef = [
+      { s: 1, label: 'Jeune pousse', req: 'Départ (0 mois)' },
+      { s: 2, label: 'Arbrisseau prometteur', req: '1 mois épargné' },
+      { s: 3, label: 'Bel Arbre Vigoureux', req: '3 mois ou 2 000 € cumulés' },
+      { s: 4, label: 'Grand Arbre en Fleurs', req: '5 mois ou 5 000 € cumulés' },
+      { s: 5, label: 'Arbre Patrimonial Majestueux', req: '8 mois ou 10 000 € cumulés' }
+    ];
+
+    const nextStageReq = m.stage < 5 ? (() => {
+      if (m.stage === 1) return 'Enregistrez votre 1er mois d’épargne positive pour passer au Stade 2.';
+      if (m.stage === 2) return `Encore ${Math.max(0, 3 - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, 2000 - m.totalSavedAllTime))} cumulés pour le Stade 3.`;
+      if (m.stage === 3) return `Encore ${Math.max(0, 5 - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, 5000 - m.totalSavedAllTime))} cumulés pour le Stade 4.`;
+      return `Encore ${Math.max(0, 8 - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, 10000 - m.totalSavedAllTime))} cumulés pour le Stade 5/5 !`;
+    })() : '🌟 Stade maximal 5/5 atteint ! Votre arbre patrimonial est à son apogée.';
 
     const infoEl = document.getElementById('an3d-tree-stats');
     if (infoEl) {
@@ -134,13 +284,35 @@
           class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition ${m.treeStyle === b.id ? 'bg-pink-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${b.label}</button>
       `).join('');
 
+      const stageDetailHtml = a3d.treeStagesOpen ? `
+        <div class="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-pink-300/50 dark:border-pink-500/30 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-pink-600 dark:text-pink-300">🌱 Paliers de croissance de l’Arbre</span>
+            <button type="button" onclick="window.toggleAnalysesTreeStages()" class="text-slate-400 hover:text-slate-200 font-bold">✕</button>
+          </div>
+          <div class="space-y-1">
+            ${stagesDef.map(st => {
+              const ok = m.stage >= st.s;
+              const cur = m.stage === st.s;
+              return `<div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg ${cur ? 'bg-pink-500/15 border border-pink-400/40 font-bold' : ''}">
+                <span class="${ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}">${ok ? '✓' : '○'} Stade ${st.s} · ${st.label}</span>
+                <span class="text-[10px] text-slate-400 shrink-0">${st.req}</span>
+              </div>`;
+            }).join('')}
+          </div>
+          <p class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-300 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">${nextStageReq}</p>
+        </div>
+      ` : '';
+
       infoEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${m.isFlowering ? 'bg-pink-100 dark:bg-pink-500/20 text-pink-700 dark:text-pink-300' : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'}">
-            ${m.isSakura ? '🌸' : '🌳'} Stade ${m.stage}/5 · ${m.stageLabel}
-          </span>
+          <button type="button" onclick="window.toggleAnalysesTreeStages()" title="Voir les paliers de croissance"
+            class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold transition hover:opacity-90 cursor-pointer ${m.isFlowering ? 'bg-pink-100 dark:bg-pink-500/20 text-pink-700 dark:text-pink-300 ring-1 ring-pink-400/40' : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-400/40'}">
+            ${m.isSakura ? '🌸' : '🌳'} Stade ${m.stage}/5 · ${m.stageLabel} <span class="opacity-70 ml-0.5">${a3d.treeStagesOpen ? '▴' : '▾'}</span>
+          </button>
           <div class="flex items-center gap-1">${styleBtns}</div>
         </div>
+        ${stageDetailHtml}
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60">
             <div class="text-[10px] text-slate-500 dark:text-slate-400">Mois épargnés</div>
@@ -156,21 +328,25 @@
           </div>
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-          ${m.isFlowering ? '✨ <strong>Floraison active !</strong> Taux ≥ 15 % ce mois-ci : pétales animés.' : '🎯 Atteignez <strong>15 % d’épargne réelle</strong> ce mois pour déclencher la floraison !'}
+          ${m.isFlowering ? '✨ <strong>Floraison active !</strong> Taux ≥ 15 % ce mois-ci : cerisier rose & pétales animés.' : '🎯 Atteignez <strong>15 % d’épargne réelle</strong> ce mois pour déclencher la floraison !'}
         </p>
       `;
     }
 
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 4.6, 10.6], [0, 2.7, 0]);
-    const floor = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.1, 0.24, 28), sMat(0xDCFCE7, { roughness: 0.9 }));
-    floor.position.y = -0.12;
-    floor.receiveShadow = true;
-    base.root.add(floor);
+    const stoneRim = new THREE.Mesh(new THREE.CylinderGeometry(3.85, 4.15, 0.28, 18), sMat(0x475569, { roughness: 0.85 }));
+    stoneRim.position.y = -0.18;
+    const grassTop = new THREE.Mesh(new THREE.CylinderGeometry(3.65, 3.72, 0.14, 18), sMat(0x16A34A, { roughness: 0.92 }));
+    grassTop.position.y = -0.02;
+    grassTop.receiveShadow = true;
+    base.root.add(stoneRim, grassTop);
 
     let treeMesh = null;
     if (typeof window.buildSavingsTreeMesh === 'function') {
       treeMesh = window.buildSavingsTreeMesh(m, 1.0);
+      treeMesh.userData.pickKey = 'tree';
+      treeMesh.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = 'tree'; });
       base.root.add(treeMesh);
     }
 
@@ -178,18 +354,22 @@
     a3d.views.tree = {
       canvasId: 'an3d-tree-canvas',
       ...base,
+      defaultYaw: 0.4,
       yaw: prevYaw,
       dragging: false,
       lastX: 0,
+      pickables: treeMesh ? [treeMesh] : [],
+      onPick() { window.toggleAnalysesTreeStages(); },
       update(dt, t) {
-        if (!this.dragging) this.yaw += dt * 0.28;
+        if (!this.dragging && !a3d.pausedViews.tree) this.yaw += dt * 0.26;
         this.root.rotation.y = this.yaw;
         if (treeMesh && typeof window.animateSavingsTreePetals === 'function') {
           window.animateSavingsTreePetals(treeMesh, dt, t);
         }
       }
     };
-    registerCanvasDrag('tree', 'an3d-tree-canvas');
+    syncPauseBtn('tree');
+    registerCanvasInteraction('tree', 'an3d-tree-canvas');
   }
 
   // ==========================================================================
@@ -201,6 +381,8 @@
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : '2026-12';
     const immo = typeof getImmoTotals === 'function' ? getImmoTotals(mStr, 'part') : { valeur: 0, dette: 0, net: 0 };
     const immoNet = Math.max(0, (immo.valeur || 0) - (immo.dette || 0));
+    const totalBrut = Number(pStats.totalActuel || 0) + Number(immo.valeur || 0);
+    const totalDette = Number(immo.dette || 0);
 
     const riskTier = p => {
       const k = (p.key || '').toLowerCase();
@@ -213,148 +395,288 @@
       return 3;
     };
 
+    const rawPoches = (typeof state !== 'undefined' && state && state.patrimoine) ? state.patrimoine : {};
+    const fallbackPalette = ['#38BDF8', '#10B981', '#A855F7', '#14B8A6', '#F97316', '#3B82F6', '#EC4899', '#F59E0B'];
+
     const bodies = Object.values(pStats.poches || {})
       .filter(p => Number(p.actuel || 0) > 0)
-      .map(p => ({
-        name: p.nom.replace('Livrets Épargne', 'Livrets').replace('CryptoMonnaies', 'Crypto'),
-        value: Number(p.actuel || 0),
-        perfPct: Number(p.perfPct || 0),
-        color: p.couleur || '#3B82F6',
-        tier: riskTier(p)
-      }));
+      .map((p, idx) => {
+        const rawP = rawPoches[p.key] || {};
+        const assets = Array.isArray(rawP.actifs) ? rawP.actifs.map(a => {
+          const val = (Number(a.positions) || 0) * (Number(a.prixActuel) || 0) || Number(a.valeurActuelle || a.solde || 0);
+          return { nom: a.nom || 'Actif', val };
+        }).filter(a => a.val > 0).sort((a, b) => b.val - a.val) : [];
+        return {
+          key: p.key,
+          name: p.nom.replace('Livrets Épargne', 'Livrets').replace('CryptoMonnaies', 'Crypto'),
+          fullName: p.nom,
+          value: Number(p.actuel || 0),
+          investi: Number(p.investi || 0),
+          pv: Number(p.pv || (Number(p.actuel || 0) - Number(p.investi || 0))),
+          perfPct: Number(p.perfPct || 0),
+          expectedYield: Number(rawP.rendementAttendu || 0),
+          color: SOLAR_DISTINCT_COLORS[p.key] || p.couleur || fallbackPalette[idx % fallbackPalette.length],
+          tier: riskTier(p),
+          isImmo: false,
+          topAssets: assets.slice(0, 3)
+        };
+      });
+
     if (immoNet > 0) {
-      bodies.push({ name: 'Immo Net', value: immoNet, perfPct: 0, color: '#0EA5E9', tier: 2.5 });
+      const immoList = (typeof state !== 'undefined' && state && Array.isArray(state.immobilier))
+        ? state.immobilier.map(bi => ({ nom: bi.nom || 'Bien immobilier', val: Number(bi.valeurEstimee || 0) * ((Number(bi.quotePartPct || 100)) / 100) }))
+        : [];
+      bodies.push({
+        key: 'immobilier',
+        name: 'Immo Net',
+        fullName: 'Immobilier Net (Ma part)',
+        value: immoNet,
+        investi: Number(immo.apport || 0),
+        pv: immoNet - Number(immo.apport || 0),
+        perfPct: 0,
+        expectedYield: 0,
+        color: SOLAR_DISTINCT_COLORS.immobilier,
+        tier: 2.5,
+        isImmo: true,
+        topAssets: immoList.slice(0, 3)
+      });
     }
     bodies.sort((a, b) => a.tier - b.tier);
 
     const totalNet = bodies.reduce((s, b) => s + b.value, 0);
     const maxVal = Math.max(1, ...bodies.map(b => b.value));
+    const selKey = a3d.selectedSolarKey;
 
     const infoEl = document.getElementById('an3d-solar-stats');
     if (infoEl) {
       const pills = bodies.length ? bodies.map(b => {
         const wPct = totalNet > 0 ? (b.value / totalNet) * 100 : 0;
         const pCol = b.perfPct > 0.01 ? 'text-emerald-600 dark:text-emerald-400' : (b.perfPct < -0.01 ? 'text-rose-500' : 'text-slate-400');
+        const active = selKey === b.key;
         return `
-          <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 text-[10px]">
+          <button type="button" onclick="window.selectAnalysesSolarBody('${b.key}')"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] transition cursor-pointer ${
+              active
+                ? 'bg-indigo-600/20 dark:bg-indigo-500/30 border-2 border-indigo-400 ring-2 ring-indigo-400/30 scale-[1.03]'
+                : 'bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200/60 dark:border-slate-700/60 hover:border-indigo-400/60'
+            }">
             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color}"></span>
-            <span class="font-bold">${b.name}</span>
+            <span class="font-bold">${escHtml(b.name)}</span>
             <span class="text-slate-400">${wPct.toFixed(0)}%</span>
             ${Math.abs(b.perfPct) > 0.01 ? `<span class="font-extrabold ${pCol}">${b.perfPct > 0 ? '+' : ''}${b.perfPct.toFixed(1)}%</span>` : ''}
-          </div>`;
+          </button>`;
       }).join('') : '<span class="text-xs text-slate-400">Ajoutez des actifs pour peupler votre galaxie patrimoniale.</span>';
 
+      let detailCard = '';
+      if (selKey === 'sun') {
+        detailCard = `
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-400/40 space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-amber-600 dark:text-amber-300">☀️ Soleil Central · Patrimoine Net Global</span>
+              <button type="button" onclick="window.selectAnalysesSolarBody(null)" class="text-slate-400 hover:text-slate-200 font-bold">✕</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/60"><div class="text-[10px] text-slate-400">Brut total</div><div class="font-extrabold pf-secret">${eurR(totalBrut)}</div></div>
+              <div class="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/60"><div class="text-[10px] text-rose-400">Dettes</div><div class="font-extrabold text-rose-500 pf-secret">-${eurR(totalDette)}</div></div>
+              <div class="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/60"><div class="text-[10px] text-amber-500">Net</div><div class="font-extrabold text-amber-500 pf-secret">${eurR(totalNet)}</div></div>
+            </div>
+          </div>`;
+      } else if (selKey) {
+        const b = bodies.find(x => x.key === selKey);
+        if (b) {
+          const wPct = totalNet > 0 ? (b.value / totalNet) * 100 : 0;
+          const pvPos = b.pv >= 0;
+          const jumpAction = b.isImmo
+            ? `switchView('immobilier')`
+            : `if(typeof currentPatrimoineFilter!=='undefined'){currentPatrimoineFilter='${b.key}';} switchView('patrimoine')`;
+          detailCard = `
+            <div class="p-3 rounded-xl bg-slate-50/95 dark:bg-slate-800/85 border space-y-2 text-xs" style="border-color:${b.color}88">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:${b.color}"></span>
+                  <span class="font-extrabold truncate">${escHtml(b.fullName)}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">${wPct.toFixed(1)} %</span>
+                </div>
+                <button type="button" onclick="window.selectAnalysesSolarBody(null)" class="text-slate-400 hover:text-slate-200 font-bold">✕</button>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/60"><div class="text-[10px] text-slate-400">Montant</div><div class="font-extrabold pf-secret">${eurR(b.value)}</div></div>
+                <div class="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/60"><div class="text-[10px] text-slate-400">Plus-value</div><div class="font-extrabold ${pvPos ? 'text-emerald-500' : 'text-rose-500'} pf-secret">${b.isImmo ? 'Net immo' : `${pvPos ? '+' : ''}${eurR(b.pv)}`}</div></div>
+                <div class="p-1.5 rounded-lg bg-white/70 dark:bg-slate-900/60"><div class="text-[10px] text-slate-400">${b.expectedYield > 0 ? 'Rend. visé' : 'Perf.'}</div><div class="font-extrabold text-indigo-500 dark:text-indigo-300">${b.expectedYield > 0 ? `${b.expectedYield.toFixed(1)} %/an` : `${b.perfPct > 0 ? '+' : ''}${b.perfPct.toFixed(1)} %`}</div></div>
+              </div>
+              ${b.topAssets.length ? `
+              <div class="pt-1 border-t border-slate-200/60 dark:border-slate-700/60 space-y-1">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Principales lignes</div>
+                ${b.topAssets.map(a => `<div class="flex items-center justify-between text-[11px]"><span class="truncate pr-2">${escHtml(a.nom)}</span><span class="font-bold pf-secret shrink-0">${eurR(a.val)}</span></div>`).join('')}
+              </div>` : ''}
+              <div class="flex justify-end pt-0.5">
+                <button type="button" onclick="${jumpAction}" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+                  ${b.isImmo ? 'Voir dans Immobilier →' : 'Voir dans Actifs →'}
+                </button>
+              </div>
+            </div>`;
+        }
+      }
+
       infoEl.innerHTML = `
-        <div class="flex items-center justify-between text-xs">
-          <span class="font-bold text-slate-500 dark:text-slate-400">Soleil central (Patrimoine Net)</span>
+        <button type="button" onclick="window.selectAnalysesSolarBody('sun')" class="w-full flex items-center justify-between text-xs px-2 py-1 rounded-lg hover:bg-amber-500/10 transition cursor-pointer">
+          <span class="font-bold text-slate-500 dark:text-slate-400">☀️ Soleil central (Patrimoine Net)</span>
           <span class="font-display font-extrabold text-amber-500 pf-secret">${eurR(totalNet)}</span>
-        </div>
+        </button>
+        ${detailCard}
         <div class="flex flex-wrap gap-1.5">${pills}</div>
-        <p class="text-[11px] text-slate-500 dark:text-slate-400"><strong>Taille</strong> = poids en € · <strong>Distance</strong> = niveau de risque (Livrets au centre, Crypto en périphérie) · <strong>Halo</strong> = perf +/-.</p>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400"><strong>Taille</strong> = poids en € · <strong>Distance</strong> = risque · <strong>Halo</strong> = perf +/- · Touchez une planète pour inspecter.</p>
       `;
     }
 
     if (!a3d.webglReady) return;
-    const base = createBaseScene([0, 9.2, 13.8], [0, 0, 0], 0x070B19);
+    const maxOrbit = 2.4 + Math.max(0, bodies.length - 1) * 0.92;
+    const camScale = Math.max(1.0, (maxOrbit + 1.4) / 7.2);
+    const base = createBaseScene([0, 10.2 * camScale, 15.8 * camScale], [0, 0, 0], 0x070B19);
 
-    // Champ d'étoiles en arrière-plan
-    const starPos = new Float32Array(180 * 3);
-    for (let i = 0; i < 180; i++) {
-      starPos[i * 3] = (Math.random() - 0.5) * 42;
-      starPos[i * 3 + 1] = (Math.random() - 0.5) * 26;
-      starPos[i * 3 + 2] = (Math.random() - 0.5) * 42;
+    const starPos = new Float32Array(150 * 3);
+    for (let i = 0; i < 150; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 48;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 28;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
     base.scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xE2E8F0, size: 0.14 })));
 
-    // Soleil central lumineux
     const sun = new THREE.Mesh(
-      new THREE.SphereGeometry(1.32, 24, 20),
-      sMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.95, roughness: 0.25 })
+      new THREE.SphereGeometry(1.28, 18, 16),
+      sMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: selKey === 'sun' ? 1.35 : 0.95, roughness: 0.25 })
     );
+    sun.userData.pickKey = 'sun';
     const corona = new THREE.Mesh(
-      new THREE.SphereGeometry(1.62, 18, 16),
-      sMat(0xFDE047, { emissive: 0xF59E0B, emissiveIntensity: 0.45, transparent: true, opacity: 0.22 })
+      new THREE.SphereGeometry(1.58, 16, 14),
+      sMat(0xFDE047, { emissive: 0xF59E0B, emissiveIntensity: 0.45, transparent: true, opacity: selKey === 'sun' ? 0.38 : 0.22 })
     );
+    corona.userData.pickKey = 'sun';
     base.root.add(sun, corona);
 
-    // Planètes en orbite
+    const pickables = [sun, corona];
+    const prevAngles = (a3d.views.solar && a3d.views.solar.angles) ? a3d.views.solar.angles : {};
     const planetObjs = [];
+
     bodies.forEach((b, idx) => {
-      const orbitR = 2.4 + idx * 0.96;
-      // Anneau d'orbite subtil
+      const orbitR = 2.4 + idx * 0.92;
+      const isSelected = selKey === b.key;
+      const pCol = hexStrToNum(b.color, 0x3B82F6);
+
       const orbitRing = new THREE.Mesh(
-        new THREE.TorusGeometry(orbitR, 0.022, 6, 48),
-        sMat(0x475569, { transparent: true, opacity: 0.42 })
+        new THREE.TorusGeometry(orbitR, isSelected ? 0.055 : 0.022, 6, 40),
+        sMat(isSelected ? pCol : 0x475569, {
+          emissive: isSelected ? pCol : 0x000000,
+          emissiveIntensity: isSelected ? 0.85 : 0,
+          transparent: true,
+          opacity: isSelected ? 0.92 : 0.42
+        })
       );
       orbitRing.rotation.x = Math.PI / 2;
       base.root.add(orbitRing);
 
-      const pRad = 0.28 + Math.sqrt(b.value / maxVal) * 0.48;
+      const pRad = 0.29 + Math.sqrt(b.value / maxVal) * 0.46;
       const pGrp = new THREE.Group();
-      const pCol = hexStrToNum(b.color, 0x3B82F6);
-      const sphere = new THREE.Mesh(new THREE.SphereGeometry(pRad, 18, 16), sMat(pCol, { roughness: 0.35, metalness: 0.22 }));
+      pGrp.userData.pickKey = b.key;
+
+      const sphere = new THREE.Mesh(
+        new THREE.SphereGeometry(pRad, 14, 12),
+        sMat(pCol, { roughness: 0.32, metalness: 0.2, emissive: isSelected ? pCol : 0x000000, emissiveIntensity: isSelected ? 0.48 : 0 })
+      );
+      sphere.userData.pickKey = b.key;
       pGrp.add(sphere);
 
-      // Halo lumineux de performance (vert = +, corail = -)
+      const hitSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(Math.max(0.68, pRad * 1.45), 8, 8),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+      );
+      hitSphere.userData.pickKey = b.key;
+      pGrp.add(hitSphere);
+
       if (Math.abs(b.perfPct) > 0.05) {
         const hCol = b.perfPct > 0 ? 0x10B981 : 0xF43F5E;
         const halo = new THREE.Mesh(
-          new THREE.TorusGeometry(pRad * 1.38, 0.04, 8, 24),
+          new THREE.TorusGeometry(pRad * 1.38, 0.04, 6, 20),
           sMat(hCol, { emissive: hCol, emissiveIntensity: 0.85, transparent: true, opacity: 0.78 })
         );
         halo.rotation.x = Math.PI / 2.4;
+        halo.userData.pickKey = b.key;
         pGrp.add(halo);
       }
 
-      // Anneau de Saturne pour la plus grosse enveloppe
       if (b.value >= maxVal * 0.95) {
         const satRing = new THREE.Mesh(
-          new THREE.TorusGeometry(pRad * 1.65, 0.06, 8, 28),
+          new THREE.TorusGeometry(pRad * 1.65, 0.055, 6, 24),
           sMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.3, transparent: true, opacity: 0.7 })
         );
         satRing.rotation.x = Math.PI / 2.2;
+        satRing.userData.pickKey = b.key;
         pGrp.add(satRing);
       }
 
-      const speed = 0.24 + b.tier * 0.16;
-      const startAng = idx * 1.35;
+      if (isSelected) {
+        const wPct = totalNet > 0 ? `${((b.value / totalNet) * 100).toFixed(0)} %` : '';
+        const lbl = makeLabelSprite(b.name, wPct, b.color, 2.7);
+        lbl.position.set(0, pRad + 1.05, 0);
+        pGrp.add(lbl);
+      }
+
+      const speed = 0.22 + b.tier * 0.14;
+      const startAng = prevAngles[b.key] !== undefined ? prevAngles[b.key] : (idx * 1.35);
       pGrp.position.set(Math.cos(startAng) * orbitR, 0, Math.sin(startAng) * orbitR);
       base.root.add(pGrp);
-      planetObjs.push({ grp: pGrp, orbitR, speed, ang: startAng });
+      pickables.push(pGrp);
+      planetObjs.push({ key: b.key, grp: pGrp, orbitR, speed, ang: startAng, isSelected });
     });
 
     const prevYaw = a3d.views.solar ? a3d.views.solar.yaw : 0.2;
+    const anglesMap = {};
+    planetObjs.forEach(p => { anglesMap[p.key] = p.ang; });
+
     a3d.views.solar = {
       canvasId: 'an3d-solar-canvas',
       ...base,
+      defaultYaw: 0.2,
       yaw: prevYaw,
+      angles: anglesMap,
       dragging: false,
       lastX: 0,
+      pickables,
+      onPick(pickedKey) { window.selectAnalysesSolarBody(pickedKey); },
       update(dt, t) {
-        if (!this.dragging) this.yaw += dt * 0.12;
+        const freeze = Boolean(a3d.pausedViews.solar) || Boolean(a3d.selectedSolarKey);
+        if (!this.dragging && !freeze) this.yaw += dt * 0.10;
         this.root.rotation.y = this.yaw;
         corona.scale.setScalar(1 + Math.sin(t * 2.2) * 0.05);
+        const speedFactor = a3d.pausedViews.solar ? 0 : (a3d.selectedSolarKey ? 0.08 : 1);
         planetObjs.forEach(p => {
-          p.ang += p.speed * dt;
+          p.ang += p.speed * dt * speedFactor;
+          anglesMap[p.key] = p.ang;
           p.grp.position.x = Math.cos(p.ang) * p.orbitR;
           p.grp.position.z = Math.sin(p.ang) * p.orbitR;
-          p.grp.rotation.y += dt * 0.9;
+          p.grp.rotation.y += dt * 0.85;
+          if (p.isSelected) p.grp.scale.setScalar(1.12 + Math.sin(t * 4.0) * 0.05);
         });
       }
     };
-    registerCanvasDrag('solar', 'an3d-solar-canvas');
+    syncPauseBtn('solar');
+    registerCanvasInteraction('solar', 'an3d-solar-canvas');
   }
 
   // ==========================================================================
-  // 3. SCÈNE 3 : LES VASES COMMUNICANTS 3D (CHÂTEAU D'EAU DU CASH-FLOW)
+  // 3. SCÈNE 3 : LES VASES COMMUNICANTS 3D
   // ==========================================================================
 
   function buildVesselsView() {
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : '2026-12';
-    const b = typeof getBudgetStats === 'function' ? getBudgetStats(mStr) : { revenus: 0, depenses: 0, epargne: 0, depensesCourantes: 0 };
-    const pStats = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: false }) : { totalActuel: 0, liquiditesActuel: 0, investedOnlyActuel: 0 };
+    const b = typeof getBudgetStats === 'function'
+      ? getBudgetStats(mStr)
+      : { revenus: 0, depenses: 0, epargne: 0, depensesCourantes: 0, depensesParCat: {}, revenusParCat: {} };
+    const pStats = typeof getPatrimoineStats === 'function'
+      ? getPatrimoineStats({ includeChecking: false })
+      : { totalActuel: 0, liquiditesActuel: 0, investedOnlyActuel: 0, poches: {} };
     const avgExp = (typeof getAverageMonthlyRegularExpenses === 'function' ? getAverageMonthlyRegularExpenses() : 0) || b.depensesCourantes || b.depenses || 1500;
 
     const rev = Math.max(0, Number(b.revenus || 0));
@@ -362,93 +684,157 @@
     const ep = Math.max(0, Number(b.epargne || 0));
     const cushionTarget = Math.max(1000, avgExp * 6);
     const cushionVal = Math.max(0, Number(pStats.liquiditesActuel || 0));
+    const cushionMonths = avgExp > 0 ? cushionVal / avgExp : 0;
     const cushionPct = Math.min(100, (cushionVal / cushionTarget) * 100);
     const overflowActive = cushionVal >= cushionTarget;
     const investedVal = Math.max(0, Number(pStats.investedOnlyActuel || 0));
+    const resteAVivre = rev - dep - ep;
+    const selV = a3d.selectedVesselKey;
+
+    const topDeps = Object.entries(b.depensesParCat || {}).map(([cat, val]) => ({ cat, val: Number(val || 0) })).filter(x => x.val > 0).sort((x, y) => y.val - x.val).slice(0, 3);
+    const topRevs = Object.entries(b.revenusParCat || {}).map(([cat, val]) => ({ cat, val: Number(val || 0) })).filter(x => x.val > 0).sort((x, y) => y.val - x.val).slice(0, 3);
+    const invPoches = Object.values(pStats.poches || {}).filter(p => p.isInvestment && Number(p.actuel || 0) > 0).sort((x, y) => Number(y.actuel) - Number(x.actuel)).slice(0, 3);
 
     const infoEl = document.getElementById('an3d-vessels-stats');
     if (infoEl) {
+      let detailHtml = '';
+      if (selV === 'rev') {
+        detailHtml = `
+          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/40 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between"><span class="font-extrabold text-emerald-600 dark:text-emerald-300">💧 Cuve Revenus du mois</span><button type="button" onclick="window.selectAnalysesVessel(null)" class="text-slate-400 font-bold">✕</button></div>
+            <div class="text-[11px]">Total encaissé : <strong class="pf-secret">${eurR(rev)}</strong> · Taux d'épargne : <strong>${rev > 0 ? ((ep / rev) * 100).toFixed(1) : '0,0'} %</strong></div>
+            ${topRevs.length ? topRevs.map(r => `<div class="flex justify-between text-[11px]"><span>${escHtml(r.cat)}</span><strong class="pf-secret">${eurR(r.val)}</strong></div>`).join('') : '<div class="text-[11px] text-slate-400">Aucun revenu saisi ce mois-ci.</div>'}
+          </div>`;
+      } else if (selV === 'dep') {
+        detailHtml = `
+          <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-400/40 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between"><span class="font-extrabold text-rose-600 dark:text-rose-300">💧 Cuve Dépenses du mois</span><button type="button" onclick="window.selectAnalysesVessel(null)" class="text-slate-400 font-bold">✕</button></div>
+            <div class="text-[11px]">Reste après dépenses & épargne : <strong class="pf-secret ${resteAVivre >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${eurR(resteAVivre)}</strong></div>
+            ${topDeps.length ? `<div class="text-[10px] font-bold uppercase text-slate-400 pt-0.5">Top 3 postes</div>` + topDeps.map(d => `<div class="flex justify-between text-[11px]"><span>${escHtml(d.cat)}</span><strong class="pf-secret">${eurR(d.val)}</strong></div>`).join('') : '<div class="text-[11px] text-slate-400">Aucune dépense enregistrée ce mois-ci.</div>'}
+          </div>`;
+      } else if (selV === 'mat') {
+        detailHtml = `
+          <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-400/40 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between"><span class="font-extrabold text-cyan-600 dark:text-cyan-300">🛡️ Cuve Matelas de sécurité</span><button type="button" onclick="window.selectAnalysesVessel(null)" class="text-slate-400 font-bold">✕</button></div>
+            <div class="flex justify-between text-[11px]"><span>Couverture actuelle</span><strong>${cushionMonths.toFixed(1).replace('.', ',')} mois de dépenses</strong></div>
+            <div class="flex justify-between text-[11px]"><span>Livrets actuels / Cible 6M</span><strong class="pf-secret">${eurR(cushionVal)} / ${eurR(cushionTarget)}</strong></div>
+            <div class="text-[11px] text-slate-400">${overflowActive ? '✅ Cible 6 mois atteinte : tout surplus peut partir en investissement !' : `Manque <strong class="pf-secret">${eurR(Math.max(0, cushionTarget - cushionVal))}</strong> pour sécuriser 6 mois complets.`}</div>
+          </div>`;
+      } else if (selV === 'inv') {
+        detailHtml = `
+          <div class="p-3 rounded-xl bg-violet-500/10 border border-violet-400/40 space-y-1.5 text-xs">
+            <div class="flex items-center justify-between"><span class="font-extrabold text-violet-600 dark:text-violet-300">🚀 Cuve Investissements</span><button type="button" onclick="window.selectAnalysesVessel(null)" class="text-slate-400 font-bold">✕</button></div>
+            <div class="flex justify-between text-[11px]"><span>Épargne mensuelle qui alimente la cuve</span><strong class="pf-secret text-violet-500">+${eurR(ep)}/mois</strong></div>
+            ${invPoches.length ? `<div class="text-[10px] font-bold uppercase text-slate-400 pt-0.5">Principales poches investies</div>` + invPoches.map(p => `<div class="flex justify-between text-[11px]"><span>${escHtml(p.nom)}</span><strong class="pf-secret">${eurR(p.actuel)}</strong></div>`).join('') : ''}
+          </div>`;
+      }
+
+      const cardCls = (id, baseCls, ringCls) => `pf-soft-panel p-2 rounded-xl transition cursor-pointer ${baseCls} ${selV === id ? `ring-2 ${ringCls} scale-[1.02]` : 'hover:opacity-90'}`;
       infoEl.innerHTML = `
+        ${detailHtml}
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div class="pf-soft-panel p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10">
-            <div class="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">Revenus</div>
-            <div class="text-xs font-display font-extrabold pf-secret">${eurR(rev)}</div>
-          </div>
-          <div class="pf-soft-panel p-2 rounded-xl bg-rose-50/70 dark:bg-rose-500/10">
-            <div class="text-[10px] text-rose-600 dark:text-rose-300 font-bold">Dépenses</div>
-            <div class="text-xs font-display font-extrabold pf-secret">${eurR(dep)}</div>
-          </div>
-          <div class="pf-soft-panel p-2 rounded-xl bg-cyan-50/70 dark:bg-cyan-500/10">
-            <div class="text-[10px] text-cyan-700 dark:text-cyan-300 font-bold">Matelas (6M)</div>
-            <div class="text-xs font-display font-extrabold">${cushionPct.toFixed(0)} %</div>
-          </div>
-          <div class="pf-soft-panel p-2 rounded-xl bg-violet-50/70 dark:bg-violet-500/10">
-            <div class="text-[10px] text-violet-700 dark:text-violet-300 font-bold">Investis</div>
-            <div class="text-xs font-display font-extrabold pf-secret">${eurR(investedVal)}</div>
-          </div>
+          <button type="button" onclick="window.selectAnalysesVessel('rev')" class="${cardCls('rev', 'bg-emerald-50/70 dark:bg-emerald-500/10', 'ring-emerald-400')}"><div class="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold">Revenus</div><div class="text-xs font-display font-extrabold pf-secret">${eurR(rev)}</div></button>
+          <button type="button" onclick="window.selectAnalysesVessel('dep')" class="${cardCls('dep', 'bg-rose-50/70 dark:bg-rose-500/10', 'ring-rose-400')}"><div class="text-[10px] text-rose-600 dark:text-rose-300 font-bold">Dépenses</div><div class="text-xs font-display font-extrabold pf-secret">${eurR(dep)}</div></button>
+          <button type="button" onclick="window.selectAnalysesVessel('mat')" class="${cardCls('mat', 'bg-cyan-50/70 dark:bg-cyan-500/10', 'ring-cyan-400')}"><div class="text-[10px] text-cyan-700 dark:text-cyan-300 font-bold">Matelas (6M)</div><div class="text-xs font-display font-extrabold">${cushionPct.toFixed(0)} %</div></button>
+          <button type="button" onclick="window.selectAnalysesVessel('inv')" class="${cardCls('inv', 'bg-violet-50/70 dark:bg-violet-500/10', 'ring-violet-400')}"><div class="text-[10px] text-violet-700 dark:text-violet-300 font-bold">Investis</div><div class="text-xs font-display font-extrabold pf-secret">${eurR(investedVal)}</div></button>
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-          ${overflowActive
-            ? '💧 <strong>Matelas de sécurité plein (≥ 6 mois) !</strong> Votre épargne déborde directement vers votre cuve Investissements.'
-            : `🛡️ Matelas de sécurité rempli à <strong>${cushionPct.toFixed(0)} %</strong> (${eurR(cushionVal)} / ${eurR(cushionTarget)}) · Épargne du mois : <strong class="pf-secret">${eurR(ep)}</strong>.`}
+          ${overflowActive ? '💧 <strong>Matelas de sécurité plein (≥ 6 mois) !</strong> Votre épargne déborde directement vers votre cuve Investissements. Touchez une cuve pour le détail.' : `🛡️ Matelas rempli à <strong>${cushionPct.toFixed(0)} %</strong> (${eurR(cushionVal)} / ${eurR(cushionTarget)}) · Touchez une cuve pour explorer le flux.`}
         </p>
       `;
     }
 
     if (!a3d.webglReady) return;
-    const base = createBaseScene([0, 4.4, 12.2], [0, 2.2, 0]);
-    const glassM = sMat(0xE0F2FE, { roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.28 });
-    const ringM = sMat(0x94A3B8, { metalness: 0.65, roughness: 0.25 });
+    const base = createBaseScene([0, 4.9, 13.6], [0, 2.35, 0]);
+    const glassM = sMat(0xE0F2FE, { roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.24 });
+    const ringM = sMat(0x94A3B8, { metalness: 0.78, roughness: 0.20 });
+    const gradRingM = sMat(0xE2E8F0, { transparent: true, opacity: 0.32, roughness: 0.2 });
 
-    const makeTank = (x, y, h, r, fillRatio, liquidCol) => {
+    const deckBase = new THREE.Mesh(new THREE.CylinderGeometry(5.55, 5.85, 0.30, 32), sMat(0x0F172A, { metalness: 0.55, roughness: 0.32 }));
+    deckBase.scale.set(1.06, 1, 0.56);
+    deckBase.position.set(0, -0.18, 0);
+    const deckRim = new THREE.Mesh(new THREE.TorusGeometry(5.52, 0.06, 8, 36), sMat(0x38BDF8, { emissive: 0x0EA5E9, emissiveIntensity: 0.42, transparent: true, opacity: 0.68 }));
+    deckRim.rotation.x = Math.PI / 2;
+    deckRim.scale.set(1.06, 0.56, 1);
+    deckRim.position.y = -0.02;
+    const supportPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 3.05, 12), ringM);
+    supportPillar.position.set(-0.4, 1.5, -1.05);
+    base.root.add(deckBase, deckRim, supportPillar);
+
+    const pickables = [];
+    const bubbles = [];
+
+    const makeTank = (key, label, sub, x, y, h, r, fillRatio, liquidCol, accentCss) => {
+      const isSel = selV === key;
       const tg = new THREE.Group();
       tg.position.set(x, y, 0);
-      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24, 1, true), glassM);
+      tg.userData.pickKey = key;
+
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20, 1, true), glassM);
       cyl.position.y = h / 2;
-      const topRim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.055, 8, 24), ringM);
+      const topRim = new THREE.Mesh(
+        new THREE.TorusGeometry(r, isSel ? 0.08 : 0.052, 8, 22),
+        isSel ? sMat(liquidCol, { emissive: liquidCol, emissiveIntensity: 0.9 }) : ringM
+      );
       topRim.rotation.x = Math.PI / 2;
       topRim.position.y = h;
-      const botRim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.08, 0.14, 24), ringM);
-      botRim.position.y = 0.05;
+      const botRim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.07, r * 1.12, 0.16, 20), ringM);
+      botRim.position.y = 0.06;
       tg.add(cyl, topRim, botRim);
 
-      const fh = Math.max(0.12, Math.min(0.95, fillRatio) * (h - 0.22));
+      [0.25, 0.5, 0.75].forEach(frac => {
+        const gr = new THREE.Mesh(new THREE.TorusGeometry(r * 1.01, 0.015, 4, 20), gradRingM);
+        gr.rotation.x = Math.PI / 2;
+        gr.position.y = 0.12 + frac * (h - 0.24);
+        tg.add(gr);
+      });
+
+      const fh = Math.max(0.16, Math.min(0.94, fillRatio) * (h - 0.22));
       const liq = new THREE.Mesh(
-        new THREE.CylinderGeometry(r * 0.88, r * 0.88, fh, 22),
-        sMat(liquidCol, { emissive: liquidCol, emissiveIntensity: 0.26, roughness: 0.2, transparent: true, opacity: 0.88 })
+        new THREE.CylinderGeometry(r * 0.87, r * 0.87, fh, 18),
+        sMat(liquidCol, { emissive: liquidCol, emissiveIntensity: isSel ? 0.45 : 0.24, roughness: 0.18, transparent: true, opacity: 0.88 })
       );
-      liq.position.y = 0.12 + fh / 2;
-      tg.add(liq);
+      liq.position.y = 0.13 + fh / 2;
+      const surf = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 18), sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.65, transparent: true, opacity: 0.55 }));
+      surf.rotation.x = -Math.PI / 2;
+      surf.position.y = 0.14 + fh;
+      tg.add(liq, surf);
+
+      const bMat = sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.7, transparent: true, opacity: 0.75 });
+      for (let i = 0; i < 4; i++) {
+        const bub = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), bMat);
+        const ba = (i / 4) * Math.PI * 2;
+        const br = r * 0.45;
+        bub.position.set(Math.cos(ba) * br, 0.2 + (i / 4) * fh, Math.sin(ba) * br);
+        tg.add(bub);
+        bubbles.push({ mesh: bub, minY: 0.18, maxY: Math.max(0.28, 0.12 + fh), speed: 0.35 + (i % 3) * 0.14 });
+      }
+
+      const sp = makeLabelSprite(label, sub, accentCss, 2.35);
+      sp.position.set(0, h + 0.62, 0.15);
+      tg.add(sp);
+
+      tg.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = key; });
       base.root.add(tg);
-      return liq;
+      pickables.push(tg);
+      return { liq, surf, baseTop: 0.14 + fh };
     };
 
-    // Socle plateforme
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(10.4, 0.24, 4.0), sMat(0x1E293B, { roughness: 0.7 }));
-    deck.position.set(0, -0.12, 0);
-    base.root.add(deck);
-
-    // 4 cuves : Revenus (haut centre), Dépenses (bas gauche), Matelas (bas centre), Investissements (bas droite)
     const depRatio = rev > 0 ? Math.min(1, dep / rev) : 0.35;
-    const invRatio = Math.min(0.95, Math.max(0.15, investedVal / Math.max(10000, investedVal + cushionVal)));
+    const invRatio = Math.min(0.95, Math.max(0.18, investedVal / Math.max(10000, investedVal + cushionVal)));
 
-    const lRev = makeTank(-0.4, 3.0, 2.2, 1.05, rev > 0 ? 0.88 : 0.22, 0x10B981);
-    const lDep = makeTank(-3.4, 0.0, 2.5, 0.92, depRatio, 0xF43F5E);
-    const lMat = makeTank(0.2, 0.0, 2.5, 0.96, cushionPct / 100, 0x06B6D4);
-    const lInv = makeTank(3.4, 0.0, 2.8, 1.02, invRatio, 0x8B5CF6);
+    const tRev = makeTank('rev', 'Revenus', rev > 0 ? `${Math.round(rev)} €` : '0 €', -0.4, 3.0, 2.1, 1.04, rev > 0 ? 0.88 : 0.22, 0x10B981, '#10B981');
+    const tDep = makeTank('dep', 'Dépenses', `${Math.round(dep)} €`, -3.5, 0.0, 2.45, 0.92, depRatio, 0xF43F5E, '#FB7185');
+    const tMat = makeTank('mat', 'Matelas 6M', `${cushionPct.toFixed(0)} %`, 0.15, 0.0, 2.45, 0.96, cushionPct / 100, 0x06B6D4, '#22D3EE');
+    const tInv = makeTank('inv', 'Investis', investedVal >= 1000 ? `${(investedVal / 1000).toFixed(1)}k €` : `${Math.round(investedVal)} €`, 3.55, 0.0, 2.75, 1.02, invRatio, 0x8B5CF6, '#A78BFA');
 
-    // Conduits translucides + gouttes lumineuses animées
-    const addPipe = (p1, p2, col) => {
-      const curve = new THREE.QuadraticBezierCurve3(
-        new THREE.Vector3(p1[0], p1[1], 0),
-        new THREE.Vector3((p1[0] + p2[0]) / 2, Math.max(p1[1], p2[1]) + 0.35, 0),
-        new THREE.Vector3(p2[0], p2[1], 0)
-      );
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.10, 8, false), sMat(0xCBD5E1, { transparent: true, opacity: 0.45 }));
+    const addPipe = (pts, col) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2] || 0)));
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.09, 8, false), sMat(0xCBD5E1, { metalness: 0.35, roughness: 0.2, transparent: true, opacity: 0.45 }));
       base.root.add(tube);
       const drops = [];
       for (let i = 0; i < 4; i++) {
-        const dr = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), sMat(col, { emissive: col, emissiveIntensity: 0.95 }));
+        const dr = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), sMat(col, { emissive: col, emissiveIntensity: 0.95 }));
         base.root.add(dr);
         drops.push({ mesh: dr, curve, offset: i / 4 });
       }
@@ -456,46 +842,59 @@
     };
 
     const allDrops = [
-      ...addPipe([-1.2, 3.5], [-3.4, 2.2], 0xFB7185),
-      ...addPipe([0.2, 3.4], [0.2, 2.3], 0x22D3EE),
-      ...addPipe([1.0, 2.0], [3.4, 2.5], overflowActive ? 0xA855F7 : 0x6366F1)
+      ...addPipe([[-1.35, 3.55, 0], [-2.85, 3.55, 0], [-3.5, 3.05, 0], [-3.5, 2.35, 0]], 0xFB7185),
+      ...addPipe([[0.15, 3.05, 0], [0.15, 2.65, 0], [0.15, 2.35, 0]], 0x22D3EE),
+      ...addPipe([[1.08, 2.05, 0], [2.4, 2.25, 0], [3.55, 2.75, 0]], overflowActive ? 0xA855F7 : 0x6366F1)
     ];
 
-    const prevYaw = a3d.views.vessels ? a3d.views.vessels.yaw : -0.18;
+    const prevYaw = a3d.views.vessels ? a3d.views.vessels.yaw : -0.14;
     a3d.views.vessels = {
       canvasId: 'an3d-vessels-canvas',
       ...base,
+      defaultYaw: -0.14,
       yaw: prevYaw,
       dragging: false,
       lastX: 0,
+      pickables,
+      onPick(k) { window.selectAnalysesVessel(k); },
       update(dt, t) {
-        if (!this.dragging) this.yaw = -0.18 + Math.sin(t * 0.4) * 0.25;
+        if (!this.dragging && !a3d.pausedViews.vessels) this.yaw = -0.14 + Math.sin(t * 0.38) * 0.22;
         this.root.rotation.y = this.yaw;
-        [lRev, lDep, lMat, lInv].forEach((liq, idx) => {
-          liq.scale.y = 1 + Math.sin(t * 2.2 + idx) * 0.025;
+        [tRev, tDep, tMat, tInv].forEach((tk, idx) => {
+          const wave = Math.sin(t * 2.2 + idx) * 0.022;
+          tk.liq.scale.y = 1 + wave;
+          tk.surf.position.y = tk.baseTop + wave * 0.4;
         });
-        allDrops.forEach(d => {
-          const u = (t * 0.42 + d.offset) % 1;
-          d.mesh.position.copy(d.curve.getPointAt(u));
+        bubbles.forEach(bb => {
+          bb.mesh.position.y += bb.speed * dt;
+          if (bb.mesh.position.y > bb.maxY) bb.mesh.position.y = bb.minY;
         });
+        if (!a3d.pausedViews.vessels) {
+          allDrops.forEach(d => {
+            const u = (t * 0.42 + d.offset) % 1;
+            d.mesh.position.copy(d.curve.getPointAt(u));
+          });
+        }
       }
     };
-    registerCanvasDrag('vessels', 'an3d-vessels-canvas');
+    syncPauseBtn('vessels');
+    registerCanvasInteraction('vessels', 'an3d-vessels-canvas');
   }
 
   // ==========================================================================
-  // 4. SCÈNE 4 : L'ASCENSION DU SOMMET 3D (CAP INDÉPENDANCE)
+  // 4. SCÈNE 4 : L'ASCENSION DU SOMMET 3D
   // ==========================================================================
 
   function buildSummitView() {
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : '2026-12';
     const pAll = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: true }) : { totalActuel: 0 };
     const immo = typeof getImmoTotals === 'function' ? getImmoTotals(mStr, 'part') : { valeur: 0, dette: 0 };
-    const b = typeof getBudgetStats === 'function' ? getBudgetStats(mStr) : { revenusPassifs: 0, depenses: 1500, totalDepensesAttendues: 1500 };
+    const b = typeof getBudgetStats === 'function' ? getBudgetStats(mStr) : { revenusPassifs: 0, depenses: 1500, totalDepensesAttendues: 1500, epargne: 0, epargneAttendue: 0 };
 
     const patNet = Math.max(0, (pAll.totalActuel || 0) + (immo.valeur || 0) - (immo.dette || 0));
     const baseExp = Number(b.totalDepensesAttendues || b.depenses || 1500) || 1500;
     const passivePct = Math.min(100, (Number(b.revenusPassifs || 0) / baseExp) * 100);
+    const monthlySave = Math.max(Number(b.epargneAttendue || 0), Number(b.epargne || 0));
 
     const isPassive = a3d.summitMode === 'passive';
     const caps = isPassive
@@ -503,10 +902,7 @@
       : [{ v: 10000, l: '10 k€' }, { v: 50000, l: '50 k€' }, { v: 100000, l: '100 k€' }, { v: 250000, l: '250 k€' }, { v: 500000, l: '500 k€' }, { v: 1000000, l: '1 M€' }];
     const currentVal = isPassive ? passivePct : patNet;
 
-    // Progression normalisée entre les paliers (0 -> 1)
-    let normAlt = 0;
-    let nextCap = caps[0];
-    let passedCount = 0;
+    let normAlt = 0, nextCap = caps[0], passedCount = 0;
     for (let i = 0; i < caps.length; i++) {
       if (currentVal >= caps[i].v) {
         passedCount = i + 1;
@@ -521,48 +917,79 @@
       }
     }
 
+    function estimateEtaText(targetVal) {
+      if (currentVal >= targetVal) return '✅ Camp de base déjà conquis !';
+      if (isPassive) {
+        const missingEurMo = Math.max(0, (targetVal / 100) * baseExp - Number(b.revenusPassifs || 0));
+        return `Manque <strong>+${eurR(missingEurMo)}/mois</strong> de revenus passifs pour atteindre ${targetVal} %.`;
+      }
+      const missing = Math.max(0, targetVal - patNet);
+      if (monthlySave <= 0) {
+        return `Il manque <strong class="pf-secret">${eurR(missing)}</strong> · Renseignez votre épargne mensuelle dans Budget pour estimer la date.`;
+      }
+      const r = 0.05 / 12;
+      let sim = patNet, months = 0;
+      while (sim < targetVal && months < 600) {
+        sim = (sim + monthlySave) * (1 + r);
+        months++;
+      }
+      const d = new Date();
+      d.setMonth(d.getMonth() + months);
+      const dateStr = d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+      const durStr = months >= 12 ? `${Math.floor(months / 12)} an${Math.floor(months / 12) > 1 ? 's' : ''}${months % 12 ? ` ${months % 12} mois` : ''}` : `${months} mois`;
+      return `Manque <strong class="pf-secret">${eurR(missing)}</strong> · Estimation au rythme actuel (<span class="pf-secret">${eurR(monthlySave)}/m</span> à 5 %) : <strong>${dateStr}</strong> (~${durStr}).`;
+    }
+
+    const selIdx = (a3d.selectedSummitIdx !== null && caps[a3d.selectedSummitIdx]) ? a3d.selectedSummitIdx : null;
     const infoEl = document.getElementById('an3d-summit-stats');
     if (infoEl) {
+      const capDetail = selIdx !== null ? `
+        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/40 space-y-1 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-extrabold text-emerald-600 dark:text-emerald-300">⛰️ Camp ${selIdx + 1} · ${caps[selIdx].l}</span>
+            <button type="button" onclick="window.selectAnalysesSummitCap(null)" class="text-slate-400 font-bold">✕</button>
+          </div>
+          <p class="text-[11px] text-slate-600 dark:text-slate-300">${estimateEtaText(caps[selIdx].v)}</p>
+        </div>` : '';
+
       infoEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="text-xs font-extrabold">
-            Altitude : <span class="${isPassive ? 'text-emerald-500' : 'text-blue-600 dark:text-blue-400 pf-secret'}">${isPassive ? `${passivePct.toFixed(1).replace('.', ',')} %` : eurR(patNet)}</span>
-          </div>
+          <div class="text-xs font-extrabold">Altitude : <span class="${isPassive ? 'text-emerald-500' : 'text-blue-600 dark:text-blue-400 pf-secret'}">${isPassive ? `${passivePct.toFixed(1).replace('.', ',')} %` : eurR(patNet)}</span></div>
           <div class="inline-flex gap-1">
             <button type="button" onclick="window.setAnalysesSummitMode('patrimoine')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${!isPassive ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Paliers €</button>
             <button type="button" onclick="window.setAnalysesSummitMode('passive')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${isPassive ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">% Passifs</button>
           </div>
         </div>
+        ${capDetail}
         <div class="flex flex-wrap gap-1.5">
-          ${caps.map(c => {
+          ${caps.map((c, idx) => {
             const ok = currentVal >= c.v;
-            return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ok ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-400/40' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}">${ok ? '🚩' : '○'} ${c.l}</span>`;
+            const active = selIdx === idx;
+            return `<button type="button" onclick="window.selectAnalysesSummitCap(${idx})"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold transition cursor-pointer ${active ? 'ring-2 ring-amber-400 scale-[1.04] ' : ''}${ok ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-400/50' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border border-slate-200/60 dark:border-slate-700/60'}">
+              <span class="w-2 h-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-slate-400'}"></span>
+              <span>${c.l}</span>
+            </button>`;
           }).join('')}
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-          ${nextCap ? `Prochain camp de base : <strong>${nextCap.l}</strong> (${passedCount}/${caps.length} fanions plantés).` : '🏔️ <strong>Sommet conquis !</strong> Tous les camps de base sont franchis !'}
+          ${nextCap ? `Prochain camp : <strong>${nextCap.l}</strong> (${passedCount}/${caps.length} fanions émeraude plantés) · Touchez un palier pour l’estimation.` : '🏔️ <strong>Sommet conquis !</strong> Tous les camps de base sont franchis !'}
         </p>
       `;
     }
 
     if (!a3d.webglReady) return;
-    const base = createBaseScene([0, 5.2, 11.4], [0, 2.5, 0]);
-
-    // Montagne principale + pic secondaire + calotte enneigée
-    const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.0, 0.3, 24), sMat(0x22C55E, { roughness: 0.9 }));
+    const base = createBaseScene([0, 5.2, 11.6], [0, 2.5, 0]);
+    const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.0, 0.3, 18), sMat(0x22C55E, { roughness: 0.9 }));
     baseDisc.position.y = -0.15;
-    base.root.add(baseDisc);
-
     const mtn = new THREE.Mesh(new THREE.ConeGeometry(4.2, 5.6, 9), sMat(0x64748B, { roughness: 0.82, flatShading: true }));
     mtn.position.y = 2.8;
-    mtn.castShadow = true;
     const snowCap = new THREE.Mesh(new THREE.ConeGeometry(1.55, 2.1, 9), sMat(0xF8FAFC, { roughness: 0.55, flatShading: true }));
     snowCap.position.y = 4.62;
     const subPeak = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.9, 7), sMat(0x475569, { roughness: 0.85, flatShading: true }));
     subPeak.position.set(-2.5, 1.45, -1.2);
-    base.root.add(mtn, snowCap, subPeak);
+    base.root.add(baseDisc, mtn, snowCap, subPeak);
 
-    // Sentier en spirale montant vers le sommet + fanions aux paliers
     const pathPts = [];
     for (let i = 0; i <= 36; i++) {
       const f = i / 36;
@@ -571,47 +998,69 @@
       pathPts.push(new THREE.Vector3(Math.cos(ang) * rad, 0.18 + f * 5.25, Math.sin(ang) * rad));
     }
     const trailCurve = new THREE.CatmullRomCurve3(pathPts);
-    const trail = new THREE.Mesh(new THREE.TubeGeometry(trailCurve, 48, 0.08, 8, false), sMat(0xFACC15, { emissive: 0xD97706, emissiveIntensity: 0.35 }));
+    const trail = new THREE.Mesh(new THREE.TubeGeometry(trailCurve, 42, 0.08, 6, false), sMat(0xFACC15, { emissive: 0xD97706, emissiveIntensity: 0.35 }));
     base.root.add(trail);
 
+    const pickables = [];
     caps.forEach((c, idx) => {
       const f = (idx + 1) / caps.length;
       const pt = trailCurve.getPointAt(Math.min(0.98, f));
       const ok = currentVal >= c.v;
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 6), sMat(0xE2E8F0));
-      pole.position.set(pt.x, pt.y + 0.36, pt.z);
-      const flag = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, 0.24, 0.05),
-        sMat(ok ? 0x10B981 : 0x94A3B8, { emissive: ok ? 0x059669 : 0x000000, emissiveIntensity: ok ? 0.65 : 0 })
-      );
-      flag.position.set(pt.x + 0.22, pt.y + 0.58, pt.z);
-      base.root.add(pole, flag);
+      const isSel = selIdx === idx;
+      const fGrp = new THREE.Group();
+      fGrp.position.set(pt.x, pt.y, pt.z);
+      fGrp.userData.pickKey = idx;
+
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.78, 6), sMat(0xE2E8F0));
+      pole.position.y = 0.39;
+      const flagCol = isSel ? 0xFACC15 : (ok ? 0x10B981 : 0x94A3B8);
+      const flag = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.26, 0.06), sMat(flagCol, { emissive: flagCol, emissiveIntensity: (ok || isSel) ? 0.65 : 0.05 }));
+      flag.position.set(0.24, 0.62, 0);
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(0.55, 6, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+      hit.position.y = 0.45;
+      fGrp.add(pole, flag, hit);
+
+      if (isSel) {
+        const sp = makeLabelSprite(c.l, ok ? 'Atteint ✓' : 'Objectif', ok ? '#10B981' : '#FACC15', 2.0);
+        sp.position.set(0, 1.35, 0);
+        fGrp.add(sp);
+      }
+
+      fGrp.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = idx; });
+      base.root.add(fGrp);
+      pickables.push(fGrp);
     });
 
-    // Balise lumineuse de l'utilisateur à son altitude exacte
     const myPt = trailCurve.getPointAt(Math.max(0.03, Math.min(0.99, normAlt)));
-    const beacon = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.36, 0),
-      sMat(0x38BDF8, { emissive: 0x0EA5E9, emissiveIntensity: 1.0 })
-    );
+    const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), sMat(0x38BDF8, { emissive: 0x0EA5E9, emissiveIntensity: 1.0 }));
     beacon.position.set(myPt.x, myPt.y + 0.55, myPt.z);
-    base.root.add(beacon);
+    const pulseRing = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.045, 6, 18), sMat(0x38BDF8, { emissive: 0x38BDF8, emissiveIntensity: 0.9, transparent: true, opacity: 0.78 }));
+    pulseRing.rotation.x = Math.PI / 2;
+    pulseRing.position.set(myPt.x, myPt.y + 0.08, myPt.z);
+    const hereLbl = makeLabelSprite('Vous êtes ici', isPassive ? `${passivePct.toFixed(0)} %` : eurR(patNet), '#38BDF8', 2.3);
+    hereLbl.position.set(myPt.x, myPt.y + 1.38, myPt.z);
+    base.root.add(beacon, pulseRing, hereLbl);
 
     const prevYaw = a3d.views.summit ? a3d.views.summit.yaw : 0.4;
     a3d.views.summit = {
       canvasId: 'an3d-summit-canvas',
       ...base,
+      defaultYaw: 0.4,
       yaw: prevYaw,
       dragging: false,
       lastX: 0,
+      pickables,
+      onPick(idx) { window.selectAnalysesSummitCap(idx); },
       update(dt, t) {
-        if (!this.dragging) this.yaw += dt * 0.24;
+        if (!this.dragging && !a3d.pausedViews.summit) this.yaw += dt * 0.22;
         this.root.rotation.y = this.yaw;
         beacon.rotation.y += dt * 2.5;
         beacon.position.y = myPt.y + 0.55 + Math.sin(t * 3.0) * 0.14;
+        pulseRing.scale.setScalar(0.95 + Math.sin(t * 3.2) * 0.18);
       }
     };
-    registerCanvasDrag('summit', 'an3d-summit-canvas');
+    syncPauseBtn('summit');
+    registerCanvasInteraction('summit', 'an3d-summit-canvas');
   }
 
   // ==========================================================================
@@ -624,27 +1073,41 @@
     const immo = typeof getImmoTotals === 'function' ? getImmoTotals(mStr, 'part') : { valeur: 0, dette: 0 };
 
     const isDebt = a3d.balanceMode === 'debt';
-    let leftLbl, rightLbl, leftVal, rightVal, leftCol, rightCol, statusMsg;
+    let leftLbl, rightLbl, leftShort, rightShort, leftVal, rightVal, leftCol, rightCol, leftCss, rightCss, statusMsg;
+    let leftItems = [], rightItems = [];
 
     if (isDebt) {
-      leftLbl = 'Actifs Bruts';
-      rightLbl = 'Dettes (Ma part)';
+      leftLbl = 'Actifs Bruts'; rightLbl = 'Dettes (Ma part)'; leftShort = 'Actifs'; rightShort = 'Dettes';
       leftVal = (pAll.totalActuel || 0) + (immo.valeur || 0);
       rightVal = immo.dette || 0;
-      leftCol = 0x10B981;
-      rightCol = 0xF43F5E;
+      leftCol = 0x10B981; rightCol = 0xF43F5E; leftCss = '#10B981'; rightCss = '#FB7185';
+      leftItems = [{ name: 'Patrimoine financier', val: Number(pAll.totalActuel || 0) }, ...(immo.valeur > 0 ? [{ name: 'Immobilier (ma part)', val: Number(immo.valeur || 0) }] : [])];
+      const immoList = (typeof state !== 'undefined' && state && Array.isArray(state.immobilier)) ? state.immobilier : [];
+      rightItems = immoList.map(bi => {
+        const crd = typeof computeRemainingCapital === 'function' ? computeRemainingCapital(bi, mStr) : Number(bi.capitalInitial || 0);
+        const part = (Number(bi.quotePartPct || 100)) / 100;
+        return { name: `Crédit · ${bi.nom || 'Bien immo'}`, val: crd * part };
+      }).filter(x => x.val > 0);
+      if (!rightItems.length && rightVal > 0) rightItems.push({ name: 'Crédits immobiliers', val: rightVal });
+
       const ratio = leftVal > 0 ? (rightVal / leftVal) * 100 : 0;
       statusMsg = ratio <= 35
         ? `✅ <strong>Endettement très sain (${ratio.toFixed(1).replace('.', ',')} %)</strong> — Vos actifs dominent largement.`
         : `⚖️ Taux d'endettement patrimonial : <strong>${ratio.toFixed(1).replace('.', ',')} %</strong> (Net : <strong class="pf-secret">${eurR(leftVal - rightVal)}</strong>).`;
     } else {
-      leftLbl = 'Sécurité (Livrets/Oblig.)';
-      rightLbl = 'Dynamique (Bourse/Crypto/Immo)';
+      leftLbl = 'Sécurité (Livrets/Oblig.)'; rightLbl = 'Dynamique (Bourse/Crypto/Immo)'; leftShort = 'Sécurité'; rightShort = 'Dynamique';
       const oblig = (pAll.poches && pAll.poches.obligations) ? Number(pAll.poches.obligations.actuel || 0) : 0;
       leftVal = (pAll.liquiditesActuel || 0) + oblig;
       rightVal = Math.max(0, (pAll.investedOnlyActuel || 0) - oblig) + Math.max(0, (immo.valeur || 0) - (immo.dette || 0));
-      leftCol = 0x0EA5E9;
-      rightCol = 0x8B5CF6;
+      leftCol = 0x0EA5E9; rightCol = 0x8B5CF6; leftCss = '#38BDF8'; rightCss = '#A78BFA';
+      Object.values(pAll.poches || {}).forEach(p => {
+        const v = Number(p.actuel || 0);
+        if (v <= 0) return;
+        if (!p.isInvestment || p.key === 'obligations') leftItems.push({ name: p.nom, val: v });
+        else rightItems.push({ name: p.nom, val: v });
+      });
+      if (immo.valeur - immo.dette > 0) rightItems.push({ name: 'Immobilier Net', val: immo.valeur - immo.dette });
+
       const dynPct = (leftVal + rightVal) > 0 ? (rightVal / (leftVal + rightVal)) * 100 : 0;
       statusMsg = dynPct >= 40 && dynPct <= 85
         ? `✨ <strong>Équilibre optimal</strong> : ${dynPct.toFixed(0)} % Dynamique / ${(100 - dynPct).toFixed(0)} % Sécurité.`
@@ -652,11 +1115,23 @@
     }
 
     const total = Math.max(1, leftVal + rightVal);
-    // Angle cible du fléau (en radians, max ±0.34 rad)
     const targetTilt = ((leftVal - rightVal) / total) * 0.36;
+    const selSide = a3d.selectedBalanceSide;
 
     const infoEl = document.getElementById('an3d-balance-stats');
     if (infoEl) {
+      let detailHtml = '';
+      if (selSide === 'left' || selSide === 'right') {
+        const list = selSide === 'left' ? leftItems : rightItems;
+        const lbl = selSide === 'left' ? leftLbl : rightLbl;
+        const cssC = selSide === 'left' ? leftCss : rightCss;
+        detailHtml = `
+          <div class="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border space-y-1.5 text-xs" style="border-color:${cssC}80">
+            <div class="flex items-center justify-between"><span class="font-extrabold" style="color:${cssC}">⚖️ Détail : ${lbl}</span><button type="button" onclick="window.selectAnalysesBalanceSide(null)" class="text-slate-400 font-bold">✕</button></div>
+            ${list.length ? list.map(it => `<div class="flex justify-between text-[11px]"><span>${escHtml(it.name)}</span><strong class="pf-secret">${eurR(it.val)}</strong></div>`).join('') : '<div class="text-[11px] text-slate-400">Aucun élément dans ce plateau.</div>'}
+          </div>`;
+      }
+
       infoEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-xs font-extrabold">${isDebt ? 'Actifs vs Dettes' : 'Sécurité vs Dynamisme'}</span>
@@ -665,153 +1140,151 @@
             <button type="button" onclick="window.setAnalysesBalanceMode('risk')" class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${!isDebt ? 'bg-violet-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Sécurité / Risque</button>
           </div>
         </div>
+        ${detailHtml}
         <div class="grid grid-cols-2 gap-2 text-center">
-          <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60">
-            <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${leftLbl}</div>
-            <div class="text-xs font-display font-extrabold pf-secret">${eurR(leftVal)}</div>
-          </div>
-          <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60">
-            <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${rightLbl}</div>
-            <div class="text-xs font-display font-extrabold pf-secret">${eurR(rightVal)}</div>
-          </div>
+          <button type="button" onclick="window.selectAnalysesBalanceSide('left')" class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 transition cursor-pointer ${selSide === 'left' ? 'ring-2 ring-emerald-400' : 'hover:opacity-90'}"><div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${leftLbl}</div><div class="text-xs font-display font-extrabold pf-secret">${eurR(leftVal)}</div></button>
+          <button type="button" onclick="window.selectAnalysesBalanceSide('right')" class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 transition cursor-pointer ${selSide === 'right' ? 'ring-2 ring-rose-400' : 'hover:opacity-90'}"><div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">${rightLbl}</div><div class="text-xs font-display font-extrabold pf-secret">${eurR(rightVal)}</div></button>
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400">${statusMsg}</p>
       `;
     }
 
     if (!a3d.webglReady) return;
-    const base = createBaseScene([0, 4.2, 10.8], [0, 2.5, 0]);
+    const base = createBaseScene([0, 4.3, 11.4], [0, 2.55, 0]);
     const goldM = sMat(0xF59E0B, { metalness: 0.78, roughness: 0.22 });
     const darkM = sMat(0x1E293B, { metalness: 0.35, roughness: 0.45 });
 
-    // Socle & pilier central
-    const socle = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 0.45, 24), darkM);
+    const socle = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 0.45, 18), darkM);
     socle.position.y = 0.22;
-    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 4.2, 16), goldM);
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 4.2, 12), goldM);
     pillar.position.y = 2.4;
-    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 14), goldM);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), goldM);
     finial.position.y = 4.55;
     base.root.add(socle, pillar, finial);
 
-    // Fléau pivotant + 2 plateaux suspendus
     const beamGrp = new THREE.Group();
     beamGrp.position.y = 4.35;
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.2, 12), goldM);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.2, 10), goldM);
     bar.rotation.z = Math.PI / 2;
     beamGrp.add(bar);
 
-    const makePan = (xOff, ratio, weightCol) => {
+    const pickables = [];
+    const makePan = (sideKey, shortLabel, xOff, ratio, weightCol, cssCol) => {
+      const isSel = selSide === sideKey;
       const panGrp = new THREE.Group();
       panGrp.position.set(xOff, 0, 0);
-      // 3 chaînettes
+      panGrp.userData.pickKey = sideKey;
+
       for (let i = 0; i < 3; i++) {
         const a = (i / 3) * Math.PI * 2;
         const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.85, 6), goldM);
         ch.position.set(Math.cos(a) * 0.42, -0.92, Math.sin(a) * 0.42);
         panGrp.add(ch);
       }
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.92, 0.14, 22), goldM);
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.92, 0.14, 18), goldM);
       plate.position.y = -1.85;
       panGrp.add(plate);
 
-      // Pile de lingots / poids proportionnelle à la valeur
-      const stackH = Math.max(0.18, Math.min(1.65, ratio * 2.1));
-      const weight = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.75, 0.80, stackH, 20),
-        sMat(weightCol, { emissive: weightCol, emissiveIntensity: 0.22, roughness: 0.3 })
-      );
+      const stackH = Math.max(0.20, Math.min(1.65, ratio * 2.1));
+      const weight = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.80, stackH, 16), sMat(weightCol, { emissive: weightCol, emissiveIntensity: isSel ? 0.55 : 0.22, roughness: 0.3 }));
       weight.position.y = -1.78 + stackH / 2;
       panGrp.add(weight);
+
+      const sp = makeLabelSprite(shortLabel, `${Math.round(ratio * 100)} %`, cssCol, 2.3);
+      sp.position.set(0, -1.78 + stackH + 0.65, 0.15);
+      panGrp.add(sp);
+
+      panGrp.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = sideKey; });
       beamGrp.add(panGrp);
+      pickables.push(panGrp);
       return panGrp;
     };
 
-    const leftPan = makePan(-2.85, leftVal / total, leftCol);
-    const rightPan = makePan(2.85, rightVal / total, rightCol);
+    const leftPan = makePan('left', leftShort, -2.85, leftVal / total, leftCol, leftCss);
+    const rightPan = makePan('right', rightShort, 2.85, rightVal / total, rightCol, rightCss);
     base.root.add(beamGrp);
 
     const prevYaw = a3d.views.balance ? a3d.views.balance.yaw : 0.15;
     a3d.views.balance = {
       canvasId: 'an3d-balance-canvas',
       ...base,
+      defaultYaw: 0.15,
       yaw: prevYaw,
       curTilt: 0,
       dragging: false,
       lastX: 0,
+      pickables,
+      onPick(side) { window.selectAnalysesBalanceSide(side); },
       update(dt, t) {
-        if (!this.dragging) this.yaw = 0.15 + Math.sin(t * 0.35) * 0.22;
+        if (!this.dragging && !a3d.pausedViews.balance) this.yaw = 0.15 + Math.sin(t * 0.35) * 0.22;
         this.root.rotation.y = this.yaw;
-        const desired = targetTilt + Math.sin(t * 1.4) * 0.025;
+        const desired = targetTilt + Math.sin(t * 1.4) * 0.022;
         this.curTilt += (desired - this.curTilt) * Math.min(1, dt * 4.0);
         beamGrp.rotation.z = this.curTilt;
-        // Garder les plateaux parfaitement verticaux !
         leftPan.rotation.z = -this.curTilt;
         rightPan.rotation.z = -this.curTilt;
       }
     };
-    registerCanvasDrag('balance', 'an3d-balance-canvas');
+    syncPauseBtn('balance');
+    registerCanvasInteraction('balance', 'an3d-balance-canvas');
   }
 
   // ==========================================================================
-  // 6. SCÈNE 6 : LA BOULE DE NEIGE 3D DES INTÉRÊTS COMPOSÉS
+  // 6. SCÈNE 6 : LA BOULE DE NEIGE 3D (REPLIÉE PAR DÉFAUT)
   // ==========================================================================
 
-  function buildSnowballView() {
+  function computeSnowballMetrics() {
     const pStats = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: false }) : { totalActuel: 0 };
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : '2026-12';
     const b = typeof getBudgetStats === 'function' ? getBudgetStats(mStr) : { epargne: 0 };
-
     if (a3d.snowball.monthly === null) {
       a3d.snowball.monthly = Math.max(100, Math.round((Number(b.epargne || 500)) / 50) * 50);
     }
-
     const startCap = Math.max(0, Number(pStats.totalActuel || 0));
     const monthly = Number(a3d.snowball.monthly || 0);
     const rate = Number(a3d.snowball.rate || 7.5) / 100;
     const years = Math.max(1, Math.min(40, Number(a3d.snowball.years || 20)));
 
-    let bal = startCap;
-    let contrib = startCap;
-    let tippingYear = null;
+    let bal = startCap, contrib = startCap, tippingYear = null;
     for (let y = 1; y <= years; y++) {
       for (let m = 0; m < 12; m++) {
         bal = (bal + monthly) * (1 + rate / 12);
         contrib += monthly;
       }
-      if (tippingYear === null && (bal - contrib) >= contrib) {
-        tippingYear = y;
-      }
+      if (tippingYear === null && (bal - contrib) >= contrib) tippingYear = y;
     }
     const interest = Math.max(0, bal - contrib);
     const intPct = bal > 0 ? (interest / bal) * 100 : 0;
+    return { monthly, rate, years, bal, contrib, interest, intPct, tippingYear };
+  }
 
+  function updateSnowballSummaryBadge() {
+    const badge = document.getElementById('an3d-snowball-summary-badge');
+    if (!badge) return;
+    const m = computeSnowballMetrics();
+    badge.innerHTML = `${m.years} ans · <span class="pf-secret">${eurR(m.bal)}</span>`;
+  }
+
+  function buildSnowballView() {
+    updateSnowballSummaryBadge();
+    if (!a3d.snowballExpanded) {
+      delete a3d.views.snowball;
+      return;
+    }
+
+    const { monthly, rate, years, bal, contrib, interest, intPct, tippingYear } = computeSnowballMetrics();
     const infoEl = document.getElementById('an3d-snowball-stats');
     if (infoEl) {
       infoEl.innerHTML = `
         <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="pf-soft-panel p-2 rounded-xl bg-blue-50/70 dark:bg-blue-500/10">
-            <div class="text-[10px] font-bold text-blue-600 dark:text-blue-300">Versé (Cœur)</div>
-            <div class="text-xs font-display font-extrabold pf-secret">${eurR(contrib)}</div>
-          </div>
-          <div class="pf-soft-panel p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10">
-            <div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-300">Intérêts (${intPct.toFixed(0)} %)</div>
-            <div class="text-xs font-display font-extrabold text-emerald-600 dark:text-emerald-400 pf-secret">+${eurR(interest)}</div>
-          </div>
-          <div class="pf-soft-panel p-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10">
-            <div class="text-[10px] font-bold text-indigo-600 dark:text-indigo-300">Total (${years} ans)</div>
-            <div class="text-xs font-display font-extrabold pf-secret">${eurR(bal)}</div>
-          </div>
+          <div class="pf-soft-panel p-2 rounded-xl bg-blue-50/70 dark:bg-blue-500/10"><div class="text-[10px] font-bold text-blue-600 dark:text-blue-300">Versé (Cœur)</div><div class="text-xs font-display font-extrabold pf-secret">${eurR(contrib)}</div></div>
+          <div class="pf-soft-panel p-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10"><div class="text-[10px] font-bold text-emerald-600 dark:text-emerald-300">Intérêts (${intPct.toFixed(0)} %)</div><div class="text-xs font-display font-extrabold text-emerald-600 dark:text-emerald-400 pf-secret">+${eurR(interest)}</div></div>
+          <div class="pf-soft-panel p-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10"><div class="text-[10px] font-bold text-indigo-600 dark:text-indigo-300">Total (${years} ans)</div><div class="text-xs font-display font-extrabold pf-secret">${eurR(bal)}</div></div>
         </div>
         <div class="grid grid-cols-3 gap-2 text-[10px] font-bold">
-          <label class="block">Épargne : <span class="text-blue-600 dark:text-blue-400">${monthly} €/m</span>
-            <input type="range" min="0" max="3000" step="50" value="${monthly}" oninput="window.updateSnowballParam('monthly', this.value)" class="w-full accent-blue-600 mt-0.5" />
-          </label>
-          <label class="block">Rend. : <span class="text-emerald-600 dark:text-emerald-400">${(rate * 100).toFixed(1)} %</span>
-            <input type="range" min="2" max="14" step="0.5" value="${(rate * 100).toFixed(1)}" oninput="window.updateSnowballParam('rate', this.value)" class="w-full accent-emerald-500 mt-0.5" />
-          </label>
-          <label class="block">Horizon : <span class="text-violet-600 dark:text-violet-400">${years} ans</span>
-            <input type="range" min="3" max="35" step="1" value="${years}" oninput="window.updateSnowballParam('years', this.value)" class="w-full accent-violet-500 mt-0.5" />
-          </label>
+          <label class="block">Épargne : <span class="text-blue-600 dark:text-blue-400">${monthly} €/m</span><input type="range" min="0" max="3000" step="50" value="${monthly}" oninput="window.updateSnowballParam('monthly', this.value)" class="w-full accent-blue-600 mt-0.5" /></label>
+          <label class="block">Rend. : <span class="text-emerald-600 dark:text-emerald-400">${(rate * 100).toFixed(1)} %</span><input type="range" min="2" max="14" step="0.5" value="${(rate * 100).toFixed(1)}" oninput="window.updateSnowballParam('rate', this.value)" class="w-full accent-emerald-500 mt-0.5" /></label>
+          <label class="block">Horizon : <span class="text-violet-600 dark:text-violet-400">${years} ans</span><input type="range" min="3" max="35" step="1" value="${years}" oninput="window.updateSnowballParam('years', this.value)" class="w-full accent-violet-500 mt-0.5" /></label>
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400">
           ${tippingYear ? `❄️ <strong>Point de bascule atteint en Année ${tippingYear} :</strong> vos intérêts composés dépassent votre propre effort d’épargne !` : `❄️ Augmentez l’horizon ou le rendement pour voir la couche d’intérêts (verte) engloutir le cœur (bleu) !`}
@@ -821,43 +1294,31 @@
 
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 4.4, 10.6], [0, 2.0, 0]);
-
-    // Pente enneigée inclinée
-    const ramp = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.35, 3.8), sMat(0xE0F2FE, { roughness: 0.72 }));
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.32, 3.8), sMat(0x38BDF8, { roughness: 0.45, metalness: 0.15, transparent: true, opacity: 0.55 }));
     ramp.rotation.z = -0.22;
     ramp.position.set(0, 0.5, 0);
-    ramp.receiveShadow = true;
-    base.root.add(ramp);
+    const rampRim = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.12, 3.9), sMat(0x1E293B, { roughness: 0.7 }));
+    rampRim.rotation.z = -0.22;
+    rampRim.position.set(0, 0.32, 0);
+    base.root.add(ramp, rampRim);
 
-    // Boule de neige 2 couches (volume proportionnel au capital total, cœur = capital versé, enveloppe translucide = intérêts)
-    const outerR = Math.min(2.25, Math.max(0.85, 0.72 + Math.log10(Math.max(1000, bal) / 1000) * 0.56));
+    const outerR = Math.min(2.2, Math.max(0.85, 0.72 + Math.log10(Math.max(1000, bal) / 1000) * 0.54));
     const coreRatio = bal > 0 ? Math.cbrt(Math.max(0.05, contrib / bal)) : 0.9;
     const coreR = Math.max(0.32, outerR * coreRatio);
 
     const ballGrp = new THREE.Group();
     ballGrp.position.set(0.6, 0.68 + outerR, 0);
-
-    const coreMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(coreR, 22, 18),
-      sMat(0x2563EB, { emissive: 0x1D4ED8, emissiveIntensity: 0.35, roughness: 0.35 })
+    ballGrp.add(
+      new THREE.Mesh(new THREE.SphereGeometry(coreR, 16, 14), sMat(0x2563EB, { emissive: 0x1D4ED8, emissiveIntensity: 0.35, roughness: 0.35 })),
+      new THREE.Mesh(new THREE.SphereGeometry(outerR, 18, 16), sMat(0x34D399, { emissive: 0x10B981, emissiveIntensity: 0.25, roughness: 0.22, transparent: true, opacity: 0.42 })),
+      new THREE.Mesh(new THREE.TorusGeometry(outerR * 0.99, 0.045, 6, 22), sMat(0xFFFFFF, { emissive: 0xE0F2FE, emissiveIntensity: 0.4, transparent: true, opacity: 0.75 }))
     );
-    const outerMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(outerR, 26, 22),
-      sMat(0x34D399, { emissive: 0x10B981, emissiveIntensity: 0.25, roughness: 0.22, transparent: true, opacity: 0.42 })
-    );
-    // Bande neigeuse subtile pour voir la rotation de la sphère
-    const band = new THREE.Mesh(
-      new THREE.TorusGeometry(outerR * 0.99, 0.05, 8, 28),
-      sMat(0xFFFFFF, { emissive: 0xE0F2FE, emissiveIntensity: 0.4, transparent: true, opacity: 0.75 })
-    );
-    ballGrp.add(coreMesh, outerMesh, band);
     base.root.add(ballGrp);
 
-    // Petits flocons qui dérivent
     const flakes = [];
     const flMat = sMat(0xFFFFFF, { emissive: 0xBAE6FD, emissiveIntensity: 0.5 });
-    for (let i = 0; i < 18; i++) {
-      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), flMat);
+    for (let i = 0; i < 14; i++) {
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.065, 5, 5), flMat);
       fl.position.set((Math.random() - 0.5) * 8, 1 + Math.random() * 5, (Math.random() - 0.5) * 3.5);
       base.root.add(fl);
       flakes.push(fl);
@@ -867,26 +1328,30 @@
     a3d.views.snowball = {
       canvasId: 'an3d-snowball-canvas',
       ...base,
+      defaultYaw: -0.25,
       yaw: prevYaw,
       dragging: false,
       lastX: 0,
       update(dt, t) {
-        if (!this.dragging) this.yaw = -0.25 + Math.sin(t * 0.3) * 0.18;
+        if (!this.dragging && !a3d.pausedViews.snowball) this.yaw = -0.25 + Math.sin(t * 0.3) * 0.18;
         this.root.rotation.y = this.yaw;
-        ballGrp.rotation.z -= dt * 1.15;
-        ballGrp.rotation.x += dt * 0.28;
-        flakes.forEach((fl, i) => {
-          fl.position.y -= dt * (0.7 + (i % 3) * 0.25);
-          fl.position.x -= dt * 0.35;
-          if (fl.position.y < 0.2) { fl.position.y = 5.4; fl.position.x = (Math.random() - 0.5) * 8; }
-        });
+        if (!a3d.pausedViews.snowball) {
+          ballGrp.rotation.z -= dt * 1.1;
+          ballGrp.rotation.x += dt * 0.26;
+          flakes.forEach((fl, i) => {
+            fl.position.y -= dt * (0.7 + (i % 3) * 0.25);
+            fl.position.x -= dt * 0.35;
+            if (fl.position.y < 0.2) { fl.position.y = 5.4; fl.position.x = (Math.random() - 0.5) * 8; }
+          });
+        }
       }
     };
-    registerCanvasDrag('snowball', 'an3d-snowball-canvas');
+    syncPauseBtn('snowball');
+    registerCanvasInteraction('snowball', 'an3d-snowball-canvas');
   }
 
   // ==========================================================================
-  // 7. BOUCLE PARTAGÉE (1 SEUL CONTEXTE WEBGL -> 6 CANVAS 2D)
+  // 7. BOUCLE PARTAGÉE AVEC INTERSECTIONOBSERVER
   // ==========================================================================
 
   function startLudicLoop() {
@@ -900,24 +1365,35 @@
       a3d.animId = requestAnimationFrame(loop);
       a3d.clock += 0.016;
 
-      Object.values(a3d.views).forEach(v => {
+      const isMobile = window.innerWidth < 1024;
+      let renderedOnMobile = 0;
+      const entries = Object.values(a3d.views);
+      if (isMobile && entries.length > 1) {
+        const vhCenter = window.innerHeight * 0.5;
+        entries.sort((a, b) => {
+          const ca = document.getElementById(a.canvasId);
+          const cb = document.getElementById(b.canvasId);
+          const da = ca ? Math.abs((ca.getBoundingClientRect().top + ca.getBoundingClientRect().bottom) / 2 - vhCenter) : 9999;
+          const db = cb ? Math.abs((cb.getBoundingClientRect().top + cb.getBoundingClientRect().bottom) / 2 - vhCenter) : 9999;
+          return da - db;
+        });
+      }
+
+      entries.forEach(v => {
         const cv = document.getElementById(v.canvasId);
         if (!cv) return;
+        if (a3d.observer && a3d.visibleCanvases.size > 0 && !a3d.visibleCanvases.has(v.canvasId)) return;
         const rect = cv.getBoundingClientRect();
         if (rect.width < 40 || rect.height < 40) return;
-
-        // Ne rend que les canvas visibles dans le viewport pour économiser le GPU !
         if (rect.bottom < -60 || rect.top > window.innerHeight + 60) return;
+        if (isMobile && renderedOnMobile >= 1 && cv.dataset.a3dFirstFrame === '1') return;
+        renderedOnMobile++;
 
         const w = Math.round(rect.width);
         const h = Math.round(rect.height);
-        if (cv.width !== w || cv.height !== h) {
-          cv.width = w;
-          cv.height = h;
-        }
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
 
         v.update(0.016, a3d.clock);
-
         v.camera.aspect = w / h;
         v.camera.updateProjectionMatrix();
         a3d.renderer.setSize(w, h, false);
@@ -927,6 +1403,7 @@
         if (ctx2d) {
           ctx2d.clearRect(0, 0, w, h);
           ctx2d.drawImage(a3d.renderer.domElement, 0, 0, w, h);
+          cv.dataset.a3dFirstFrame = '1';
         }
       });
     };
@@ -934,18 +1411,12 @@
   }
 
   function stopLudicLoop() {
-    if (a3d.animId) {
-      cancelAnimationFrame(a3d.animId);
-      a3d.animId = null;
-    }
+    if (a3d.animId) { cancelAnimationFrame(a3d.animId); a3d.animId = null; }
   }
 
   function renderAnalysesLudic3D() {
     syncAnalysesModeUI();
-    if (a3d.mode !== 'ludic') {
-      stopLudicLoop();
-      return;
-    }
+    if (a3d.mode !== 'ludic') { stopLudicLoop(); return; }
     ensureSharedRenderer();
     buildTreeView();
     buildSolarView();
@@ -965,25 +1436,16 @@
 
     if (classicEl) classicEl.classList.toggle('hidden', isLudic);
     if (ludicEl) ludicEl.classList.toggle('hidden', !isLudic);
-
     if (btnClassic) {
-      btnClassic.className = `inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-        !isLudic
-          ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md'
-          : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/70'
-      }`;
+      btnClassic.className = `inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${!isLudic ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/70'}`;
     }
     if (btnLudic) {
-      btnLudic.className = `an3d-ludic-switch-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-        isLudic
-          ? 'bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 text-white shadow-lg ring-2 ring-fuchsia-400/50'
-          : 'bg-gradient-to-r from-fuchsia-500/15 via-violet-500/15 to-cyan-500/15 text-fuchsia-700 dark:text-fuchsia-200 border border-fuchsia-400/45 hover:from-fuchsia-500/25 hover:to-cyan-500/25'
-      }`;
+      btnLudic.className = `an3d-ludic-switch-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${isLudic ? 'bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 text-white shadow-lg ring-2 ring-fuchsia-400/50' : 'bg-gradient-to-r from-fuchsia-500/15 via-violet-500/15 to-cyan-500/15 text-fuchsia-700 dark:text-fuchsia-200 border border-fuchsia-400/45 hover:from-fuchsia-500/25 hover:to-cyan-500/25'}`;
     }
   }
 
   // ==========================================================================
-  // 8. API PUBLIQUE
+  // 8. API PUBLIQUE V7.5.1
   // ==========================================================================
 
   window.setAnalysesViewMode = function (mode, shouldRender = true) {
@@ -996,28 +1458,80 @@
     } else {
       stopLudicLoop();
       if (typeof renderAnalyses === 'function') renderAnalyses();
-      setTimeout(() => {
-        if (typeof resizeAllCharts === 'function') resizeAllCharts();
-      }, 60);
+      setTimeout(() => { if (typeof resizeAllCharts === 'function') resizeAllCharts(); }, 60);
     }
   };
-
   window.getAnalysesViewMode = () => a3d.mode;
   window.renderAnalysesLudic3D = renderAnalysesLudic3D;
   window.stopAnalysesLudic3D = stopLudicLoop;
 
-  window.setAnalysesSummitMode = function (m) {
-    a3d.summitMode = m === 'passive' ? 'passive' : 'patrimoine';
+  window.scrollToAnalyses3DCard = function (cardId) {
+    const el = document.getElementById(cardId);
+    if (!el) return;
+    if (cardId === 'an3d-card-snowball' && !a3d.snowballExpanded) window.toggleAnalysesSnowballFold(true);
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof playFX === 'function') playFX('tab');
+  };
+  window.toggleAnalyses3DPause = function (key) {
+    a3d.pausedViews[key] = !a3d.pausedViews[key];
+    syncPauseBtn(key);
+    if (typeof playFX === 'function') playFX('tab');
+  };
+  window.resetAnalyses3DView = function (key) {
+    const v = a3d.views[key];
+    if (!v) return;
+    v.yaw = v.defaultYaw !== undefined ? v.defaultYaw : 0.2;
+    a3d.pausedViews[key] = false;
+    syncPauseBtn(key);
+    if (typeof playFX === 'function') playFX('tab');
+  };
+  window.toggleAnalysesTreeStages = function () {
+    a3d.treeStagesOpen = !a3d.treeStagesOpen;
+    if (typeof playFX === 'function') playFX('tab');
+    buildTreeView();
+  };
+  window.selectAnalysesSolarBody = function (key) {
+    a3d.selectedSolarKey = (key && a3d.selectedSolarKey !== key) ? key : null;
+    if (typeof playFX === 'function') playFX('tab');
+    buildSolarView();
+  };
+  window.selectAnalysesVessel = function (key) {
+    a3d.selectedVesselKey = (key && a3d.selectedVesselKey !== key) ? key : null;
+    if (typeof playFX === 'function') playFX('tab');
+    buildVesselsView();
+  };
+  window.selectAnalysesSummitCap = function (idx) {
+    a3d.selectedSummitIdx = (idx !== null && idx !== undefined && a3d.selectedSummitIdx !== idx) ? idx : null;
     if (typeof playFX === 'function') playFX('tab');
     buildSummitView();
   };
-
-  window.setAnalysesBalanceMode = function (m) {
-    a3d.balanceMode = m === 'risk' ? 'risk' : 'debt';
+  window.selectAnalysesBalanceSide = function (side) {
+    a3d.selectedBalanceSide = (side && a3d.selectedBalanceSide !== side) ? side : null;
     if (typeof playFX === 'function') playFX('tab');
     buildBalanceView();
   };
-
+  window.toggleAnalysesSnowballFold = function (forceOpen) {
+    a3d.snowballExpanded = typeof forceOpen === 'boolean' ? forceOpen : !a3d.snowballExpanded;
+    const body = document.getElementById('an3d-snowball-body');
+    const foldBtn = document.getElementById('an3d-snowball-fold-btn');
+    if (body) body.classList.toggle('hidden', !a3d.snowballExpanded);
+    if (foldBtn) foldBtn.innerHTML = a3d.snowballExpanded ? '<span>Replier</span><span>▴</span>' : '<span>Déplier</span><span>▾</span>';
+    if (typeof playFX === 'function') playFX('tab');
+    buildSnowballView();
+    if (a3d.snowballExpanded) startLudicLoop();
+  };
+  window.setAnalysesSummitMode = function (m) {
+    a3d.summitMode = m === 'passive' ? 'passive' : 'patrimoine';
+    a3d.selectedSummitIdx = null;
+    if (typeof playFX === 'function') playFX('tab');
+    buildSummitView();
+  };
+  window.setAnalysesBalanceMode = function (m) {
+    a3d.balanceMode = m === 'risk' ? 'risk' : 'debt';
+    a3d.selectedBalanceSide = null;
+    if (typeof playFX === 'function') playFX('tab');
+    buildBalanceView();
+  };
   window.updateSnowballParam = function (field, val) {
     a3d.snowball[field] = Number(val);
     buildSnowballView();

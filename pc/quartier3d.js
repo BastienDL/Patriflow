@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.4.1 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v7.5.1 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -173,9 +173,20 @@
     { hex: '#10B981', num: 0x10B981, label: 'Émeraude' },
     { hex: '#FACC15', num: 0xFACC15, label: 'Or' },
     { hex: '#F8FAFC', num: 0xF8FAFC, label: 'Blanc' },
-    { hex: '#1E293B', num: 0x1E293B, label: 'Noir' },
+    { hex: '#1E293B', num: 0x1E293B, label: 'Anthracite' },
     { hex: '#EC4899', num: 0xEC4899, label: 'Corail' },
-    { hex: '#D97706', num: 0xD97706, label: 'Terracotta' }
+    { hex: '#D97706', num: 0xD97706, label: 'Ocre / Terracotta' }
+  ];
+
+  const SECONDARY_COLOR_PALETTE = [
+    { hex: '#EA580C', label: 'Tuiles' },
+    { hex: '#334155', label: 'Ardoise' },
+    { hex: '#F8FAFC', label: 'Blanc' },
+    { hex: '#0EA5E9', label: 'Lagon' },
+    { hex: '#FACC15', label: 'Or' },
+    { hex: '#E11D48', label: 'Rubis' },
+    { hex: '#8B5CF6', label: 'Violet' },
+    { hex: '#10B981', label: 'Émeraude' }
   ];
 
   // Positions fixes des 5 Trophées d'enveloppes gratuits
@@ -247,10 +258,15 @@
     activeCategory: 'all', // 'all' | 'logement' | 'voiture' | 'mer_air' | 'cadre'
     selectedSlotId: null,
     selectedExtId: null,
+    selectedTrophyId: null,
+    expandedOwnedId: null,
     pendingBuyItemId: null,
     movingPlacementId: null,
     drawerOpen: false,
     lightMode: 'auto', // 'auto' | 'day' | 'sunset' | 'night'
+    aerialExposure: 1.0,
+    baseSunInt: 1.15,
+    baseHemiInt: 0.65,
     wasOverdraft: false,
     clockTime: 0
   };
@@ -284,6 +300,7 @@
   let balloonMesh = null;
   let dolphinsList = [];
   let cruiseShipMesh = null;
+  let bayBillboardGroup = null;
 
   // Custom Orbit / Pan / Zoom state
   let camCtrl = {
@@ -333,6 +350,8 @@
     if (!['noob', 'easy', 'hard'].includes(q.difficulty)) q.difficulty = 'easy';
     if (!q.claimedQuests || typeof q.claimedQuests !== 'object') q.claimedQuests = {};
     if (!Array.isArray(q.celebratedGoalIds)) q.celebratedGoalIds = [];
+    if (!q.records || typeof q.records !== 'object') q.records = {};
+    if (!q.claimedChallenges || typeof q.claimedChallenges !== 'object') q.claimedChallenges = {};
     return q;
   }
 
@@ -380,6 +399,7 @@
     let sum = 0;
     Object.values(q.claimedBonuses || {}).forEach(v => { sum += Number(v) || 0; });
     Object.values(q.claimedQuests || {}).forEach(v => { sum += Number(v) || 0; });
+    Object.values(q.claimedChallenges || {}).forEach(v => { sum += Number(v) || 0; });
     sum += (q.claimedStreaks || []).length * STREAK_BONUS_PE;
     return Math.round(sum);
   }
@@ -973,13 +993,38 @@
   }
 
   function setPlacementColor(placementId, hexStr) {
+    setPlacementCustomization(placementId, { customColor: hexStr || null });
+  }
+
+  function setPlacementCustomization(placementId, patch) {
     const p = getPlacementById(placementId);
-    if (!p) return;
-    p.customColor = hexStr || null;
+    if (!p || !patch) return;
+    if ('customColor' in patch) p.customColor = patch.customColor || null;
+    if ('customSecondaryColor' in patch) p.customSecondaryColor = patch.customSecondaryColor || null;
+    if ('lightStyle' in patch) p.lightStyle = patch.lightStyle === 'neon' ? 'neon' : 'warm';
+    if ('customName' in patch) p.customName = String(patch.customName || '').trim().slice(0, 28);
     if (typeof saveState === 'function') saveState();
     if (typeof playFX === 'function') playFX('tab');
     rebuildPlacedMeshes();
     renderQuartierHUD();
+  }
+
+  function addChallengeRewardPE(amount, historyLabel, claimKey = null) {
+    const q = ensureQuartierState();
+    if (!q || amount <= 0) return false;
+    if (claimKey && q.claimedChallenges[claimKey]) return false;
+    if (claimKey) q.claimedChallenges[claimKey] = amount;
+    else q.claimedChallenges[`ch_${Date.now()}`] = amount;
+    q.history.unshift({
+      date: typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : new Date().toISOString().slice(0, 10),
+      type: 'bonus',
+      label: historyLabel,
+      delta: amount
+    });
+    if (q.history.length > 40) q.history = q.history.slice(0, 40);
+    if (typeof saveState === 'function') saveState();
+    renderQuartierHUD();
+    return true;
   }
 
   function claimMonthlySavingsBonus() {
@@ -1323,7 +1368,7 @@
       const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), mat(0x64748B, { roughness: 0.95 }));
       rock.position.set(rx, ry, rz);
       rock.scale.set(1.2, 0.7, 1.1);
-      rock.castShadow = true;
+      rock.castShadow = false;
       rock.receiveShadow = true;
       envGroup.add(rock);
     });
@@ -1353,11 +1398,22 @@
     capeRoad.rotation.z = 0.14;
     envGroup.add(capeRoad);
 
-    // Marquages blancs discontinus sur la corniche
+    // Marquages blancs discontinus instanciés (1 seul draw call GPU !)
+    const dashGeo = new THREE.BoxGeometry(1.8, 0.02, 0.16);
+    const dashMat = mat(0xF8FAFC, { roughness: 0.7 });
+    const dashCoords = [];
     for (let x = -21; x <= 21; x += 4.5) {
-      addBox(envGroup, 1.8, 0.02, 0.16, 0xF8FAFC, x, 0.27, 9.4, { castShadow: false });
-      addBox(envGroup, 1.8, 0.02, 0.16, 0xF8FAFC, x, 0.27, -12.6, { castShadow: false });
+      dashCoords.push([x, 0.27, 9.4], [x, 0.27, -12.6]);
     }
+    const dashInst = new THREE.InstancedMesh(dashGeo, dashMat, dashCoords.length);
+    const dummyM = new THREE.Object3D();
+    dashCoords.forEach(([dx, dy, dz], i) => {
+      dummyM.position.set(dx, dy, dz);
+      dummyM.updateMatrix();
+      dashInst.setMatrixAt(i, dummyM.matrix);
+    });
+    dashInst.instanceMatrix.needsUpdate = true;
+    envGroup.add(dashInst);
 
     // 7. Marina en bois (jetée principale + 3 pontons + quai yacht)
     const wood = 0xB45309;
@@ -1415,12 +1471,12 @@
       cg.userData.speed = 0.25 + (idx % 3) * 0.12;
       const cm = mat(0xFFFFFF, { roughness: 0.95, transparent: true, opacity: 0.88 });
       const cmSmooth = smoothMat(0xFFFFFF, { roughness: 0.92, transparent: true, opacity: 0.88 });
-      const b1 = new THREE.Mesh(new THREE.SphereGeometry(2.3 * cs, 12, 10), cmSmooth);
+      const b1 = new THREE.Mesh(new THREE.SphereGeometry(2.3 * cs, 9, 8), cmSmooth);
       b1.scale.set(1.2, 0.72, 0.95);
-      const b2 = new THREE.Mesh(new THREE.SphereGeometry(1.75 * cs, 12, 10), cmSmooth);
+      const b2 = new THREE.Mesh(new THREE.SphereGeometry(1.75 * cs, 9, 8), cmSmooth);
       b2.scale.set(1.1, 0.72, 0.95);
       b2.position.set(2.0 * cs, -0.25, 0.35);
-      const b3 = new THREE.Mesh(new THREE.SphereGeometry(1.65 * cs, 12, 10), cmSmooth);
+      const b3 = new THREE.Mesh(new THREE.SphereGeometry(1.65 * cs, 9, 8), cmSmooth);
       b3.scale.set(1.1, 0.70, 0.95);
       b3.position.set(-2.0 * cs, -0.35, -0.3);
       cg.add(b1, b2, b3);
@@ -1657,9 +1713,10 @@
     return g;
   }
 
-  function createItemMesh(itemId, customColor = null) {
+  function createItemMesh(itemId, customColor = null, customSecondaryColor = null) {
     const g = new THREE.Group();
     g.userData.itemId = itemId;
+    const secCol = (fallback) => parseColorNum(customSecondaryColor, fallback);
 
     if (itemId === 'yourte') {
       addBox(g, 5.4, 0.18, 5.4, 0xD97706, 0, 0.09, 0);
@@ -1669,7 +1726,7 @@
       wall.castShadow = true;
       const band = new THREE.Mesh(new THREE.CylinderGeometry(2.14, 2.14, 0.24, 22), smoothMat(0xF59E0B, { roughness: 0.6 }));
       band.position.y = 1.82;
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.35, 1.25, 22), smoothMat(0xFEF3C7, { roughness: 0.72 }));
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.35, 1.25, 14), smoothMat(secCol(0xFEF3C7), { roughness: 0.72 }));
       roof.position.y = 2.55;
       roof.castShadow = true;
       const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.24, 14), smoothMat(0x38BDF8, { metalness: 0.5, roughness: 0.15 }));
@@ -1682,7 +1739,7 @@
     } else if (itemId === 'studio_moderne') {
       addBox(g, 5.6, 0.20, 5.4, 0xE2E8F0, 0, 0.10, 0);
       addBox(g, 4.4, 2.6, 3.8, parseColorNum(customColor, 0xF8FAFC), 0, 1.48, -0.3);
-      addBox(g, 4.5, 0.22, 3.9, 0x334155, 0, 2.86, -0.3);
+      addBox(g, 4.5, 0.22, 3.9, secCol(0x334155), 0, 2.86, -0.3);
       addBox(g, 3.4, 1.9, 0.14, 0x0EA5E9, 0, 1.45, 1.62, { isWindow: true, metalness: 0.5, roughness: 0.15 });
       addBox(g, 0.18, 2.5, 3.6, 0xB45309, -2.24, 1.48, -0.3);
       addBox(g, 4.2, 0.55, 0.08, 0xBAE6FD, 0, 3.22, 1.55, { transparent: true, opacity: 0.55 });
@@ -1840,8 +1897,8 @@
       g.add(jet);
     } else if (itemId === 'studio') {
       // Cabanon côtier cosy
-      addBox(g, 3.6, 2.2, 3.2, 0xFFF7ED, 0, 1.1, 0);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.4, 4), mat(parseColorNum(customColor, 0xE11D48)));
+      addBox(g, 3.6, 2.2, 3.2, parseColorNum(customColor, 0xFFF7ED), 0, 1.1, 0);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.4, 4), mat(secCol(0xE11D48)));
       roof.position.set(0, 2.9, 0);
       roof.rotation.y = Math.PI / 4;
       roof.castShadow = true;
@@ -1856,8 +1913,8 @@
       g.add(buoy);
     } else if (itemId === 'maison') {
       addBox(g, 6.4, 0.14, 6.2, 0x86EFAC, 0, 0.07, 0);
-      addBox(g, 4.4, 2.8, 3.8, 0xFEF3C7, -0.3, 1.45, -0.4);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.6, 1.8, 4), mat(parseColorNum(customColor, 0xEA580C)));
+      addBox(g, 4.4, 2.8, 3.8, parseColorNum(customColor, 0xFEF3C7), -0.3, 1.45, -0.4);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.6, 1.8, 4), mat(secCol(0xEA580C)));
       roof.position.set(-0.3, 3.7, -0.4);
       roof.rotation.y = Math.PI / 4;
       roof.castShadow = true;
@@ -1870,7 +1927,7 @@
       g.add(createPineTree(-2.4, 0.14, 2.0, 0.58));
     } else if (itemId === 'immeuble') {
       addBox(g, 5.4, 7.2, 4.8, parseColorNum(customColor, 0xE2E8F0), 0, 3.6, 0);
-      addBox(g, 5.7, 0.35, 5.1, 0x475569, 0, 7.35, 0);
+      addBox(g, 5.7, 0.35, 5.1, secCol(0x475569), 0, 7.35, 0);
       for (let f = 0; f < 3; f++) {
         const fy = 1.6 + f * 2.1;
         addBox(g, 1.3, 1.1, 0.14, 0x38BDF8, -1.4, fy, 2.42, { isWindow: true });
@@ -1889,7 +1946,7 @@
       addBox(g, 8.2, 0.25, 7.6, 0xF1F5F9, 0, 0.12, 0);
       addBox(g, 5.6, 2.5, 3.8, parseColorNum(customColor, 0xFFFFFF), -0.8, 1.4, -1.4);
       addBox(g, 4.4, 2.2, 3.4, 0xF8FAFC, 0.6, 3.7, -1.6);
-      addBox(g, 4.8, 0.22, 3.8, 0x334155, 0.6, 4.9, -1.6);
+      addBox(g, 4.8, 0.22, 3.8, secCol(0x334155), 0.6, 4.9, -1.6);
       addBox(g, 4.2, 1.8, 0.14, 0x0EA5E9, -0.8, 1.35, 0.52, { isWindow: true, metalness: 0.4, roughness: 0.2 });
       addBox(g, 3.4, 1.5, 0.14, 0x38BDF8, 0.6, 3.65, 0.12, { isWindow: true, metalness: 0.4, roughness: 0.2 });
       // Piscine turquoise aux extrémités arrondies + bouée rose
@@ -1907,7 +1964,7 @@
     } else if (itemId === 'manoir') {
       addBox(g, 8.8, 0.2, 8.2, 0x4ADE80, 0, 0.1, 0);
       addBox(g, 6.2, 4.0, 4.2, parseColorNum(customColor, 0xFEF3C7), 0, 2.1, -0.8);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(4.8, 2.4, 4), mat(0x1E293B));
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(4.8, 2.4, 4), mat(secCol(0x1E293B)));
       roof.position.set(0, 5.3, -0.8);
       roof.rotation.y = Math.PI / 4;
       roof.castShadow = true;
@@ -1957,7 +2014,7 @@
     } else if (itemId === 'citadine' || itemId === 'suv_elec' || itemId === 'sportive_911' || itemId === 'supercar_ferrari') {
       createSleekCarMesh(g, itemId, customColor);
     } else if (itemId === 'bateau_moteur') {
-      g.add(createPointedBoatHull(2.2, 4.8, 0.78, 0xFFFFFF, parseColorNum(customColor, 0x0284C7)));
+      g.add(createPointedBoatHull(2.2, 4.8, 0.78, parseColorNum(customColor, 0xFFFFFF), secCol(0x0284C7)));
       // Pare-brise courbé arrondi
       const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.82, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), smoothMat(0x38BDF8, { metalness: 0.55, roughness: 0.15 }));
       canopy.scale.set(1.05, 0.75, 1.35);
@@ -1974,7 +2031,7 @@
       mast.position.set(0, 3.65, 0.15);
       g.add(mast);
       // Grande voile bombée
-      const sail = new THREE.Mesh(new THREE.SphereGeometry(2.1, 14, 12, 0, Math.PI * 0.42, 0.15, Math.PI * 0.72), smoothMat(0xFFFFFF, { roughness: 0.45 }));
+      const sail = new THREE.Mesh(new THREE.SphereGeometry(2.1, 12, 10, 0, Math.PI * 0.42, 0.15, Math.PI * 0.72), smoothMat(secCol(0xFFFFFF), { roughness: 0.45 }));
       sail.scale.set(0.55, 1.25, 0.92);
       sail.position.set(-0.35, 3.6, -0.55);
       sail.rotation.y = Math.PI / 2;
@@ -1982,7 +2039,7 @@
       g.add(sail);
       g.userData.floatAnim = true;
     } else if (itemId === 'yacht') {
-      g.add(createPointedBoatHull(3.8, 8.8, 1.38, 0xFFFFFF, parseColorNum(customColor, 0x0F172A)));
+      g.add(createPointedBoatHull(3.8, 8.8, 1.38, parseColorNum(customColor, 0xFFFFFF), secCol(0x0F172A)));
       // Superstructure galbée multi-ponts
       const deck1 = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.52, 1.15, 18), smoothMat(0xF8FAFC, { roughness: 0.25 }));
       deck1.scale.set(1.0, 1.0, 1.85);
@@ -2011,7 +2068,7 @@
       const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.82, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.65), smoothMat(0x38BDF8, { metalness: 0.72, roughness: 0.12 }));
       canopy.scale.set(0.92, 0.75, 1.15);
       canopy.position.set(0, 1.16, 0.72);
-      const tailBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.24, 2.6, 12), smoothMat(0xEF4444, { metalness: 0.35, roughness: 0.3 }));
+      const tailBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.24, 2.6, 10), smoothMat(secCol(0xEF4444), { metalness: 0.35, roughness: 0.3 }));
       tailBoom.rotation.x = Math.PI / 2;
       tailBoom.position.set(0, 1.16, -2.0);
       const tailFin = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), smoothMat(0xEF4444, { metalness: 0.35 }));
@@ -2484,25 +2541,134 @@
           g.add(jet);
         }
       } else if (tr.id === 'arche') {
-        const archColor = tr.level === 3 ? 0xFACC15 : (tr.level === 2 ? 0x8B5CF6 : 0x38BDF8);
-        addBox(g, 0.65, 4.2, 0.65, archColor, -1.9, 2.3, 0, { emissive: archColor, emissiveIntensity: 0.25 });
-        addBox(g, 0.65, 4.2, 0.65, archColor, 1.9, 2.3, 0, { emissive: archColor, emissiveIntensity: 0.25 });
-        addBox(g, 4.7, 0.7, 0.8, archColor, 0, 4.5, 0, { emissive: archColor, emissiveIntensity: 0.35 });
+        const stoneCol = 0xE2E8F0;
+        const accentCol = tr.level === 3 ? 0xFACC15 : (tr.level === 2 ? 0xA78BFA : 0x38BDF8);
+        const goldM = smoothMat(0xF59E0B, { metalness: 0.72, roughness: 0.24, emissive: 0xD97706, emissiveIntensity: 0.18 });
+        addBox(g, 6.2, 0.22, 2.6, 0xCBD5E1, 0, 0.11, 0, { roughness: 0.78 });
+        addBox(g, 5.4, 0.22, 2.0, 0xE2E8F0, 0, 0.32, 0, { roughness: 0.75 });
+        [-1.95, 1.95].forEach(px => {
+          addBox(g, 0.95, 0.36, 0.95, 0xCBD5E1, px, 0.60, 0, { roughness: 0.7 });
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 3.2, 12), smoothMat(stoneCol, { roughness: 0.45 }));
+          col.position.set(px, 2.38, 0);
+          col.castShadow = true;
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.36, 0.32, 12), goldM);
+          cap.position.set(px, 4.10, 0);
+          const upLight = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), smoothMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.6 }));
+          upLight.position.set(px, 0.50, 0.58);
+          nightLights.push(upLight);
+          g.add(col, cap, upLight);
+        });
+        const vault = new THREE.Mesh(
+          new THREE.TorusGeometry(1.95, 0.32, 10, 22, Math.PI),
+          smoothMat(accentCol, { roughness: 0.32, metalness: 0.25, emissive: accentCol, emissiveIntensity: 0.22 })
+        );
+        vault.position.set(0, 4.15, 0);
+        vault.castShadow = true;
+        g.add(vault);
+        addBox(g, 4.9, 0.62, 0.72, 0x1E293B, 0, 6.28, 0, { roughness: 0.45 });
+        addBox(g, 5.2, 0.14, 0.86, 0xF59E0B, 0, 6.64, 0, { metalness: 0.65, roughness: 0.25 });
         const starCount = Math.min(5, Math.max(1, tr.value));
         for (let s = 0; s < starCount; s++) {
-          const sx = -((starCount - 1) * 0.9) / 2 + s * 0.9;
-          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), mat(0xFDE047, { emissive: 0xFACC15, emissiveIntensity: 1.0 }));
-          star.position.set(sx, 5.45, 0);
+          const sx = -((starCount - 1) * 0.85) / 2 + s * 0.85;
+          const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), mat(0xFDE047, { emissive: 0xFACC15, emissiveIntensity: 1.0 }));
+          star.position.set(sx, 7.25, 0);
           star.userData.spinSpeed = 1.8;
-          star.userData.bobBaseY = 5.45;
+          star.userData.bobBaseY = 7.25;
           animatedObjects.push(star);
           g.add(star);
         }
       }
 
+      const plaqueTex = createSignCanvasTexture(tr.name, `${tr.level > 0 ? tr.levelName + ' · ' : 'À débloquer · '}${tr.envelopeLabel}`, tr.level === 3 ? '#FACC15' : (tr.level === 2 ? '#E2E8F0' : (tr.level === 1 ? '#FB923C' : '#94A3B8')), '#0F172A');
+      if (plaqueTex) {
+        const isArch = tr.id === 'arche' && tr.level > 0;
+        const pW = isArch ? 4.4 : 3.2;
+        const pH = isArch ? 0.56 : 0.85;
+        const plaqueM = new THREE.MeshBasicMaterial({ map: plaqueTex });
+        const plaque = new THREE.Mesh(new THREE.PlaneGeometry(pW, pH), plaqueM);
+        if (isArch) {
+          plaque.position.set(0, 6.28, 0.39);
+          const plaqueBack = plaque.clone();
+          plaqueBack.rotation.y = Math.PI;
+          plaqueBack.position.z = -0.39;
+          g.add(plaqueBack);
+        } else {
+          const stand = new THREE.Mesh(new THREE.BoxGeometry(pW + 0.16, pH + 0.14, 0.12), smoothMat(0xF59E0B, { metalness: 0.6, roughness: 0.3 }));
+          stand.position.set(0, 0.72, 2.38);
+          stand.rotation.x = -0.36;
+          plaque.position.set(0, 0.74, 2.46);
+          plaque.rotation.x = -0.36;
+          g.add(stand);
+        }
+        g.add(plaque);
+      }
+
+      g.traverse(ch => { if (ch.isMesh) ch.userData.trophyId = tr.id; });
       scene.add(g);
       trophyGroups[tr.id] = g;
     });
+  }
+
+  function createSignCanvasTexture(line1, line2, accentCss = '#FACC15', bgCss = '#0F172A') {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 148;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bgCss;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = accentCss;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, c.width - 12, c.height - 12);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = '800 34px system-ui, -apple-system, sans-serif';
+    ctx.fillText(String(line1 || '').slice(0, 28), c.width / 2, line2 ? 52 : 74);
+    if (line2) {
+      ctx.fillStyle = accentCss;
+      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText(String(line2).slice(0, 38), c.width / 2, 102);
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function rebuildBayBillboard() {
+    if (!scene) return;
+    if (bayBillboardGroup) scene.remove(bayBillboardGroup);
+    bayBillboardGroup = new THREE.Group();
+    const prenom = (typeof state !== 'undefined' && state && state.meta && (state.meta.prenom || state.meta.profilNom))
+      ? String(state.meta.prenom || state.meta.profilNom).split(' ')[0]
+      : 'PatriFlow';
+    const citySt = getCityStats();
+    const unlockedTrophies = getTrophiesStatus().filter(t => t.level > 0).length;
+    const tex = createSignCanvasTexture(
+      `BAIE DE ${prenom.toUpperCase()}`,
+      `Niv.${citySt.rank.level} ${citySt.rank.title} · ${unlockedTrophies}/5 Trophées`,
+      '#38BDF8',
+      '#0F172A'
+    );
+    bayBillboardGroup.position.set(-22.5, 0.25, 13.6);
+    bayBillboardGroup.rotation.y = 0.28;
+    [-2.0, 2.0].forEach(px => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 3.2, 8), smoothMat(0x94A3B8, { metalness: 0.6 }));
+      post.position.set(px, 1.6, 0);
+      bayBillboardGroup.add(post);
+    });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.85, 0.24), smoothMat(0xF59E0B, { metalness: 0.65, roughness: 0.25 }));
+    frame.position.set(0, 3.3, 0);
+    bayBillboardGroup.add(frame);
+    if (tex) {
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(5.25, 1.55), new THREE.MeshBasicMaterial({ map: tex }));
+      face.position.set(0, 3.3, 0.13);
+      const back = face.clone();
+      back.rotation.y = Math.PI;
+      back.position.z = -0.13;
+      bayBillboardGroup.add(face, back);
+    }
+    scene.add(bayBillboardGroup);
   }
 
   // ==========================================================================
@@ -2530,9 +2696,19 @@
     board.castShadow = true;
     g.add(board);
 
-    const inner = new THREE.Mesh(new THREE.BoxGeometry(5.0, 1.55, 0.32), smoothMat(0x0F172A, { roughness: 0.4 }));
+    const shortName = String(ext.name || 'Terrain').split('—').pop().trim();
+    const signTex = createSignCanvasTexture(`À VENDRE · ${shortName}`, formatPE(ext.price), '#34D399', '#0F172A');
+    const inner = new THREE.Mesh(new THREE.BoxGeometry(5.0, 1.55, 0.30), smoothMat(0x0F172A, { roughness: 0.4 }));
     inner.position.set(0, 3.5, 0);
     g.add(inner);
+    if (signTex) {
+      const fPlane = new THREE.Mesh(new THREE.PlaneGeometry(4.95, 1.48), new THREE.MeshBasicMaterial({ map: signTex }));
+      fPlane.position.set(0, 3.5, 0.17);
+      const bPlane = fPlane.clone();
+      bPlane.rotation.y = Math.PI;
+      bPlane.position.z = -0.17;
+      g.add(fPlane, bPlane);
+    }
 
     // Flèche/diamant flottant au-dessus du panneau pour attirer l'œil
     const beacon = new THREE.Mesh(
@@ -2885,7 +3061,9 @@
         helipadStaticGroup.add(rPad);
       }
       const beforeLen = animatedObjects.length;
-      const meshGroup = createItemMesh(p.itemId, p.customColor || null);
+      const meshGroup = createItemMesh(p.itemId, p.customColor || null, p.customSecondaryColor || null);
+      meshGroup.userData.lightStyle = p.lightStyle || 'warm';
+      meshGroup.userData.customName = p.customName || '';
       for (let i = beforeLen; i < animatedObjects.length; i++) {
         animatedObjects[i].userData._fromPlacement = true;
       }
@@ -2961,10 +3139,11 @@
     const lm = qState.lightMode || 'auto';
     const isNight = lm === 'night' || lm === 'sunset' || (lm === 'auto' && (theme === 'dark' || theme === 'fairground'));
     Object.values(placementGroups).forEach(grp => {
+      const neon = grp.userData && grp.userData.lightStyle === 'neon';
       grp.traverse(obj => {
         if (obj.isMesh && obj.userData.isWindow && obj.material) {
-          obj.material.emissive.setHex(isNight ? 0xFDE047 : 0x000000);
-          obj.material.emissiveIntensity = isNight ? 0.65 : 0;
+          obj.material.emissive.setHex(isNight ? (neon ? 0x22D3EE : 0xFDE047) : 0x000000);
+          obj.material.emissiveIntensity = isNight ? (neon ? 0.92 : 0.65) : 0;
         }
       });
     });
@@ -2997,14 +3176,17 @@
     scene.background = new THREE.Color(skyHex);
     scene.fog = new THREE.Fog(fogHex, 85, 195);
 
+    qState.baseSunInt = overdraft ? 0.55 : cfg.sunInt;
+    qState.baseHemiInt = overdraft ? 0.62 : cfg.hemiInt;
+    const ae = qState.aerialExposure || 1.0;
     if (sunLight) {
       sunLight.color.setHex(overdraft ? 0x94A3B8 : cfg.sunCol);
-      sunLight.intensity = overdraft ? 0.55 : cfg.sunInt;
+      sunLight.intensity = qState.baseSunInt * ae;
     }
     if (hemiLight) {
       hemiLight.color.setHex(overdraft ? 0x94A3B8 : cfg.hemiSky);
       hemiLight.groundColor.setHex(cfg.hemiGnd);
-      hemiLight.intensity = overdraft ? 0.62 : cfg.hemiInt;
+      hemiLight.intensity = qState.baseHemiInt * (0.3 + 0.7 * ae);
     }
     if (seaMesh) {
       seaMesh.material.color.setHex(overdraft ? 0x334155 : cfg.sea);
@@ -3095,6 +3277,7 @@
       if (!qState.pendingBuyItemId && !qState.movingPlacementId) {
         qState.selectedSlotId = null;
         qState.selectedExtId = null;
+        qState.selectedTrophyId = null;
         updateSlotHighlights();
         renderQuartierHUD();
       }
@@ -3151,10 +3334,11 @@
     if (foundTrophyId) {
       const tr = getTrophiesStatus().find(t => t.id === foundTrophyId);
       if (tr) {
-        qState.activeTab = 'trophies';
-        qState.drawerOpen = true;
-        focusCameraOnPoint(tr.x, tr.y + 1, tr.z, 26);
-        if (typeof showToast === 'function') showToast(`${tr.name} — Palier ${tr.levelName} (${tr.tierLabel})`, 'info');
+        qState.selectedTrophyId = tr.id;
+        qState.selectedSlotId = null;
+        qState.selectedExtId = null;
+        focusCameraOnPoint(tr.x, tr.y + 1.5, tr.z, 24);
+        if (typeof playFX === 'function') playFX('tab');
         renderQuartierHUD();
       }
       return;
@@ -3274,7 +3458,8 @@
 
       camera = new THREE.PerspectiveCamera(46, w / h, 0.5, 320);
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const isMobGpu = window.innerWidth < 1024;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(w, h);
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -3294,8 +3479,9 @@
       sunLight = new THREE.DirectionalLight(0xFFFBEB, 1.15);
       sunLight.position.set(36, 52, 28);
       sunLight.castShadow = true;
-      sunLight.shadow.mapSize.width = 2048;
-      sunLight.shadow.mapSize.height = 2048;
+      const shSize = isMobGpu ? 1024 : 2048;
+      sunLight.shadow.mapSize.width = shSize;
+      sunLight.shadow.mapSize.height = shSize;
       sunLight.shadow.bias = -0.0004;
       sunLight.shadow.camera.near = 10;
       sunLight.shadow.camera.far = 160;
@@ -3313,6 +3499,7 @@
       rebuildTerrainExtensions();
       buildSlotPads();
       buildTrophyMeshes();
+      rebuildBayBillboard();
       rebuildPlacedMeshes();
       applySceneAtmosphere();
       updateSlotHighlights();
@@ -3609,8 +3796,8 @@
     }
     const lightBtn = document.getElementById('q-btn-light-toggle');
     if (lightBtn) {
-      const lMap = { auto: '🌓 Auto', day: '☀️ Jour', sunset: '🌇 Coucher', night: '🌙 Nuit' };
-      lightBtn.textContent = lMap[qState.lightMode || 'auto'] || '🌓 Auto';
+      const lMap = { auto: '🌓 <span class="hidden sm:inline">Auto</span>', day: '☀️ <span class="hidden sm:inline">Jour</span>', sunset: '🌇 <span class="hidden sm:inline">Coucher</span>', night: '🌙 <span class="hidden sm:inline">Nuit</span>' };
+      lightBtn.innerHTML = lMap[qState.lightMode || 'auto'] || lMap.auto;
     }
 
     // 3. Bannière d'aide contextuelle (Placement / Déplacement / Parcelle sélectionnée)
@@ -3692,6 +3879,37 @@
       }
     }
 
+    if (qState.selectedTrophyId) {
+      const tr = getTrophiesStatus().find(t => t.id === qState.selectedTrophyId);
+      if (tr) {
+        const valStr = tr.isCount
+          ? `${tr.value} objectif${tr.value > 1 ? 's' : ''}`
+          : (typeof formatEuroRound === 'function' ? formatEuroRound(tr.value) : `${Math.round(tr.value)} €`);
+        const nextStr = tr.nextThreshold
+          ? (tr.isCount ? `${tr.nextThreshold} objectifs` : (typeof formatEuroRound === 'function' ? formatEuroRound(tr.nextThreshold) : `${tr.nextThreshold} €`))
+          : 'Palier Max atteint';
+        bar.classList.remove('hidden');
+        bar.innerHTML = `
+          <div class="space-y-1.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="font-extrabold text-amber-300">🏆 ${tr.name}</span>
+                <span class="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200">${tr.levelName}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="window.quartierSetTab('trophies');window.quartierToggleDrawer(true);" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold">Tous les trophées</button>
+                <button type="button" onclick="window.quartierCancelAction()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 font-bold">✕</button>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-300 flex flex-wrap items-center justify-between gap-2">
+              <span>${tr.envelopeLabel} · <strong>${tr.tierLabel}</strong></span>
+              <span class="text-emerald-300 font-bold pf-secret">${valStr} · Prochain : ${nextStr}</span>
+            </div>
+          </div>`;
+        return;
+      }
+    }
+
     if (qState.selectedSlotId) {
       const slot = getSlotById(qState.selectedSlotId);
       const occ = getPlacementOnSlot(qState.selectedSlotId);
@@ -3700,33 +3918,48 @@
         const paid = Number(occ.paidPrice || (it ? it.price : 0));
         const refund = Math.round(paid * RESALE_RATIO);
         const isVeh = it && (it.category === 'voiture' || it.category === 'mer_air' || occ.itemId === 'grande_roue' || occ.itemId === 'montagne_russe');
-        const driveLbl = occ.itemId === 'grande_roue' ? '🎡 Faire un tour' : (occ.itemId === 'montagne_russe' ? '🎢 Embarquer' : (it && it.category === 'voiture' ? '🚗 Conduire' : (occ.itemId === 'helicoptere' ? '🚁 Piloter' : (occ.itemId === 'jet_prive' ? '✈️ Décoller' : '⛵ Naviguer'))));
+        const sportMap = { tennis: '🎾 Jouer au Tennis', football: '⚽ Tirer un Penalty', petanque: '⚪ Jouer à la Pétanque', basket: '🏀 Lancer-Franc' };
+        const sportLbl = sportMap[occ.itemId] || '';
+        const isBuilding = it && it.category === 'logement';
+        const hasSecondary = isBuilding || ['bateau_moteur', 'voilier', 'yacht', 'helicoptere'].includes(occ.itemId);
+        const priLabel = isBuilding ? 'Façade' : (it && it.category === 'mer_air' ? 'Coque' : 'Couleur');
+        const secLabel = occ.itemId === 'voilier' ? 'Voiles' : (isBuilding ? 'Toit' : 'Finition');
+        const driveLbl = occ.itemId === 'grande_roue' ? '🎡 Faire un tour' : (occ.itemId === 'montagne_russe' ? '🎢 Embarquer' : (occ.itemId === 'moto' ? '🏍️ Piloter' : (occ.itemId === 'scooter' ? '🛵 Conduire' : (it && it.category === 'voiture' ? '🚗 Conduire' : (occ.itemId === 'helicoptere' ? '🚁 Piloter' : (occ.itemId === 'jet_prive' ? '✈️ Décoller' : '⛵ Naviguer'))))));
+        const displayTitle = occ.customName ? `${occ.customName} (${it ? it.name : occ.itemId})` : (it ? it.name : occ.itemId);
         const swatches = ITEM_COLOR_PALETTE.map(c => `
-          <button type="button" title="Couleur : ${c.label}" onclick="window.quartierSetPlacementColor('${occ.id}', '${c.hex}')"
+          <button type="button" title="${priLabel} : ${c.label}" onclick="window.quartierCustomizePlacement('${occ.id}', { customColor: '${c.hex}' })"
             class="w-4 h-4 rounded-full border ${occ.customColor === c.hex ? 'border-white scale-125 ring-2 ring-amber-400' : 'border-slate-500 hover:scale-110'} transition"
             style="background:${c.hex}"></button>
         `).join('');
+        const secSwatches = hasSecondary ? SECONDARY_COLOR_PALETTE.map(c => `
+          <button type="button" title="${secLabel} : ${c.label}" onclick="window.quartierCustomizePlacement('${occ.id}', { customSecondaryColor: '${c.hex}' })"
+            class="w-4 h-4 rounded-full border ${occ.customSecondaryColor === c.hex ? 'border-white scale-125 ring-2 ring-sky-400' : 'border-slate-500 hover:scale-110'} transition"
+            style="background:${c.hex}"></button>
+        `).join('') : '';
         bar.classList.remove('hidden');
         bar.innerHTML = `
           <div class="space-y-2 text-xs">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="min-w-0">
-                <span class="font-extrabold text-amber-300">${it ? it.icon : ''} ${it ? it.name : occ.itemId}</span>
+                <span class="font-extrabold text-amber-300">${it ? it.icon : ''} ${displayTitle}</span>
                 <span class="text-slate-300 ml-1.5">· ${slot.label}</span>
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 ${isVeh ? `<button type="button" onclick="window.quartierDrivePlacement('${occ.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold">${driveLbl}</button>` : ''}
-                <button type="button" onclick="window.quartierRotatePlacement('${occ.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">↻ Pivoter</button>
-                <button type="button" onclick="window.quartierStartMove('${occ.id}')" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">↔ Déplacer</button>
-                <button type="button" onclick="window.quartierSellPlacement('${occ.id}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Vendre (+${formatPE(refund)})</button>
+                ${sportLbl ? `<button type="button" onclick="window.quartierPlaySportChallenge('${occ.itemId}', '${occ.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold">${sportLbl}</button>` : ''}
+                <button type="button" onclick="window.quartierRotatePlacement('${occ.id}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">↻ Pivoter</button>
+                <button type="button" onclick="window.quartierStartMove('${occ.id}')" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-bold">↔ Déplacer</button>
+                <button type="button" onclick="window.quartierSellPlacement('${occ.id}')" class="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold">Vendre (+${formatPE(refund)})</button>
                 <button type="button" onclick="window.quartierCancelAction()" class="px-2 py-1 rounded-lg bg-slate-800/80 text-slate-300 font-bold">✕</button>
               </div>
             </div>
             ${occ.itemId !== 'parc' ? `
             <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-700/70">
-              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-1">Couleur :</span>
+              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mr-0.5">${priLabel} :</span>
               ${swatches}
-              <button type="button" title="Couleur par défaut" onclick="window.quartierSetPlacementColor('${occ.id}', '')" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 font-bold">↺ Défaut</button>
+              ${hasSecondary ? `<span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider ml-2 mr-0.5">${secLabel} :</span>${secSwatches}` : ''}
+              ${isBuilding ? `<button type="button" onclick="window.quartierCustomizePlacement('${occ.id}', { lightStyle: '${occ.lightStyle === 'neon' ? 'warm' : 'neon'}' })" class="ml-1 px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold ${occ.lightStyle === 'neon' ? 'text-cyan-300 border border-cyan-400/50' : 'text-amber-200'}">${occ.lightStyle === 'neon' ? '🌈 Néon' : '💡 Chaud'}</button>` : ''}
+              <button type="button" title="Réinitialiser les couleurs" onclick="window.quartierCustomizePlacement('${occ.id}', { customColor: '', customSecondaryColor: '' })" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 font-bold">↺</button>
             </div>` : ''}
           </div>`;
         return;
@@ -3803,18 +4036,16 @@
               ? 'bg-slate-100/70 dark:bg-slate-900/55 border-dashed border-slate-300/80 dark:border-slate-700/80 opacity-75'
               : 'bg-slate-50/80 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/70')
         }">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-xs font-extrabold flex items-center gap-1.5 ${lockedByMoney ? 'text-slate-500 dark:text-slate-400' : ''}">
-                <span class="text-base leading-none ${lockedByMoney ? 'grayscale opacity-70' : ''}">${it.icon}</span>
-                <span class="truncate">${lockedByMoney ? '🔒 ' : ''}${it.name}</span>
-              </div>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${it.desc}</p>
+          <div class="space-y-1">
+            <div class="text-xs font-extrabold flex items-start gap-1.5 leading-snug ${lockedByMoney ? 'text-slate-500 dark:text-slate-400' : ''}">
+              <span class="text-base leading-none shrink-0 ${lockedByMoney ? 'grayscale opacity-70' : ''}">${it.icon}</span>
+              <span>${lockedByMoney ? '🔒 ' : ''}${it.name}</span>
             </div>
-            <div class="text-right shrink-0">
-              <div class="text-xs font-display font-extrabold ${canAfford ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}">${formatPE(it.price)}</div>
-              <div class="text-[10px] text-slate-400">Revente : ${formatPE(resale)}</div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-display font-extrabold ${canAfford ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}">${formatPE(it.price)}</span>
+              <span class="text-[10px] text-slate-400">Revente : ${formatPE(resale)}</span>
             </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">${it.desc}</p>
           </div>
           ${lockedByMoney ? `
           <div class="space-y-1">
@@ -3879,7 +4110,7 @@
         <button type="button" onclick="window.quartierCancelAction()" class="text-amber-700 dark:text-amber-300 underline font-bold">Tout voir</button>
       </div>` : ''}
       <div class="flex flex-wrap gap-1.5">${catPills}</div>
-      <div class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">${listBody}</div>
+      <div class="space-y-2.5 overflow-y-auto pr-1">${listBody}</div>
     `;
   }
 
@@ -3898,11 +4129,45 @@
       const slot = getSlotById(p.slotId);
       const paid = Number(p.paidPrice || (it ? it.price : 0));
       const refund = Math.round(paid * RESALE_RATIO);
+      const isExp = qState.expandedOwnedId === p.id;
+      const isBld = it && it.category === 'logement';
+      const hasSec = isBld || ['bateau_moteur', 'voilier', 'yacht', 'helicoptere'].includes(p.itemId);
+      const priLbl = isBld ? 'Façade' : (it && it.category === 'mer_air' ? 'Coque' : 'Peinture');
+      const secLbl = p.itemId === 'voilier' ? 'Voiles' : (isBld ? 'Toit' : 'Finition');
+      const titleDisp = p.customName ? `${p.customName} <span class="font-normal text-slate-400">(${it ? it.name : p.itemId})</span>` : (it ? it.name : p.itemId);
+      const priSw = ITEM_COLOR_PALETTE.map(c => `<button type="button" title="${c.label}" onclick="window.quartierCustomizePlacement('${p.id}', { customColor: '${c.hex}' })" class="w-5 h-5 rounded-full border-2 transition ${p.customColor === c.hex ? 'border-indigo-400 scale-110 ring-2 ring-indigo-400/40' : 'border-white/60 dark:border-slate-700'}" style="background:${c.hex}"></button>`).join('');
+      const secSw = hasSec ? SECONDARY_COLOR_PALETTE.map(c => `<button type="button" title="${c.label}" onclick="window.quartierCustomizePlacement('${p.id}', { customSecondaryColor: '${c.hex}' })" class="w-5 h-5 rounded-full border-2 transition ${p.customSecondaryColor === c.hex ? 'border-sky-400 scale-110 ring-2 ring-sky-400/40' : 'border-white/60 dark:border-slate-700'}" style="background:${c.hex}"></button>`).join('') : '';
+      const customBox = isExp ? `
+        <div class="pt-2 mt-1 border-t border-slate-200/70 dark:border-slate-700/70 space-y-2.5 text-[11px]">
+          <div>
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Surnom personnalisé</label>
+            <input type="text" value="${String(p.customName || '').replace(/"/g, '&quot;')}" placeholder="Ex : Villa Soleil, Le Patri-Yacht..." onchange="window.quartierCustomizePlacement('${p.id}', { customName: this.value })" class="pf-input w-full px-2.5 py-1.5 text-xs font-bold rounded-lg" />
+          </div>
+          ${p.itemId !== 'parc' ? `
+          <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">${priLbl}</span>
+            <div class="flex flex-wrap gap-1.5">${priSw}</div>
+          </div>` : ''}
+          ${hasSec ? `
+          <div>
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">${secLbl}</span>
+            <div class="flex flex-wrap gap-1.5">${secSw}</div>
+          </div>` : ''}
+          ${isBld ? `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Éclairage nocturne</span>
+            <div class="inline-flex gap-1">
+              <button type="button" onclick="window.quartierCustomizePlacement('${p.id}', { lightStyle: 'warm' })" class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${p.lightStyle !== 'neon' ? 'bg-amber-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-400'}">💡 Chaud</button>
+              <button type="button" onclick="window.quartierCustomizePlacement('${p.id}', { lightStyle: 'neon' })" class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${p.lightStyle === 'neon' ? 'bg-cyan-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-400'}">🌈 Néon</button>
+            </div>
+          </div>` : ''}
+        </div>` : '';
+
       return `
         <div class="pf-soft-panel p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex items-start justify-between gap-2">
             <button type="button" onclick="window.quartierFocusSlot('${p.slotId}')" class="text-left min-w-0 hover:underline">
-              <div class="text-xs font-extrabold truncate">${it ? it.icon : ''} ${it ? it.name : p.itemId}</div>
+              <div class="text-xs font-extrabold leading-snug">${it ? it.icon : ''} ${titleDisp}</div>
               <div class="text-[10px] text-slate-400">${slot ? `${slot.label} (${slot.zone})` : p.slotId}</div>
             </button>
             <div class="text-right shrink-0">
@@ -3911,11 +4176,14 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center justify-end gap-1.5">
-            ${(it && (it.category === 'voiture' || it.category === 'mer_air' || p.itemId === 'grande_roue' || p.itemId === 'montagne_russe')) ? `<button type="button" onclick="window.quartierDrivePlacement('${p.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white transition">${p.itemId === 'grande_roue' ? '🎡 Tour 360°' : (p.itemId === 'montagne_russe' ? '🎢 Embarquer' : (it.category === 'voiture' ? '🚗 Conduire' : (p.itemId === 'helicoptere' ? '🚁 Piloter' : (p.itemId === 'jet_prive' ? '✈️ Décoller' : '⛵ Naviguer'))))}</button>` : ''}
-            <button type="button" onclick="window.quartierRotatePlacement('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition">↻ Pivoter</button>
+            ${(it && (it.category === 'voiture' || it.category === 'mer_air' || p.itemId === 'grande_roue' || p.itemId === 'montagne_russe')) ? `<button type="button" onclick="window.quartierDrivePlacement('${p.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white transition">${p.itemId === 'grande_roue' ? '🎡 Tour 360°' : (p.itemId === 'montagne_russe' ? '🎢 Embarquer' : (p.itemId === 'moto' ? '🏍️ Piloter' : (p.itemId === 'scooter' ? '🛵 Conduire' : (it.category === 'voiture' ? '🚗 Conduire' : (p.itemId === 'helicoptere' ? '🚁 Piloter' : (p.itemId === 'jet_prive' ? '✈️ Décoller' : '⛵ Naviguer'))))))}</button>` : ''}
+            ${(['tennis', 'football', 'petanque', 'basket'].includes(p.itemId)) ? `<button type="button" onclick="window.quartierPlaySportChallenge('${p.itemId}', '${p.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-500 hover:bg-emerald-600 text-white transition">${p.itemId === 'tennis' ? '🎾 Jouer' : (p.itemId === 'football' ? '⚽ Penalty' : (p.itemId === 'petanque' ? '⚪ Pétanque' : '🏀 Basket'))}</button>` : ''}
+            <button type="button" onclick="window.quartierToggleOwnedCustomize('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${isExp ? 'bg-indigo-600 text-white' : 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'}">🎨 Style</button>
+            <button type="button" onclick="window.quartierRotatePlacement('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-200/80 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition">↻</button>
             <button type="button" onclick="window.quartierStartMove('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 transition">↔ Déplacer</button>
-            <button type="button" onclick="window.quartierSellPlacement('${p.id}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-500 hover:bg-rose-600 text-white transition">Vendre (-20 %)</button>
+            <button type="button" onclick="window.quartierSellPlacement('${p.id}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-500 hover:bg-rose-600 text-white transition">Vendre</button>
           </div>
+          ${customBox}
         </div>
       `;
     }).join('');
@@ -3925,7 +4193,7 @@
         <span class="font-semibold text-slate-600 dark:text-slate-300">Valeur totale (${q.placements.length} biens)</span>
         <span class="font-display font-extrabold text-indigo-600 dark:text-indigo-300">${formatPE(econ.assetsValuePE)}</span>
       </div>
-      <div class="space-y-2.5 max-h-[430px] overflow-y-auto pr-1">${rows}</div>
+      <div class="space-y-2.5 overflow-y-auto pr-1">${rows}</div>
     `;
   }
 
@@ -3966,7 +4234,7 @@
 
     container.innerHTML = `
       <p class="text-[11px] text-slate-500 dark:text-slate-400">Ces 5 monuments gratuits reflètent vos vraies enveloppes PatriFlow et évoluent en Bronze, Argent et Or. Cliquez pour zoomer.</p>
-      <div class="space-y-2.5 max-h-[430px] overflow-y-auto pr-1">${cards}</div>
+      <div class="space-y-2.5 overflow-y-auto pr-1">${cards}</div>
     `;
   }
 
@@ -4135,7 +4403,14 @@
     qState.movingPlacementId = null;
     qState.selectedSlotId = null;
     qState.selectedExtId = null;
+    qState.selectedTrophyId = null;
     updateSlotHighlights();
+    renderQuartierHUD();
+  };
+  window.quartierCustomizePlacement = setPlacementCustomization;
+  window.quartierToggleOwnedCustomize = function (pid) {
+    qState.expandedOwnedId = qState.expandedOwnedId === pid ? null : pid;
+    if (typeof playFX === 'function') playFX('tab');
     renderQuartierHUD();
   };
 
@@ -4345,6 +4620,14 @@
     applyCameraPreset,
     rebuildPlacedMeshes,
     updateSlotHighlights,
+    getTrophiesStatus,
+    addChallengeRewardPE,
+    rebuildBayBillboard,
+    setAerialExposure(factor) {
+      qState.aerialExposure = Math.max(0.55, Math.min(1.0, Number(factor) || 1.0));
+      if (sunLight) sunLight.intensity = (qState.baseSunInt || 1.15) * qState.aerialExposure;
+      if (hemiLight) hemiLight.intensity = (qState.baseHemiInt || 0.65) * (0.3 + 0.7 * qState.aerialExposure);
+    },
     applySceneAtmosphere,
     renderQuartierHUD
   };

@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.4.1 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
+ * PatriFlow v7.5.1 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
  * - Mode Simplifié : 100 % absent des onglets sérieux (Vue d'ensemble & Budget)
  * - Mode Expert : replié par défaut dans l'accordéon discret
  *   « Lien avec mon quartier patrimonial 3D »
@@ -150,7 +150,7 @@
     const q = ensureGamifState();
     const theme = typeof getCurrentTheme === 'function' ? getCurrentTheme() : 'dark';
     const pref = (q && q.treeStyle) ? q.treeStyle : 'auto';
-    const isSakura = pref === 'sakura' || (pref === 'auto' && theme === 'girly');
+    const isSakura = pref === 'sakura' || (pref === 'auto' && (theme === 'girly' || isFlowering));
 
     return {
       monthStr: mStr,
@@ -399,8 +399,8 @@
     const flowering = Boolean(metrics.isFlowering);
 
     const mound = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.75 * scale, 2.2 * scale, 0.42 * scale, 20),
-      smoothMat(sakura ? 0x86EFAC : 0x4ADE80, { roughness: 0.85 })
+      new THREE.CylinderGeometry(1.75 * scale, 2.2 * scale, 0.42 * scale, 14),
+      smoothMat(sakura ? 0x34D399 : 0x22C55E, { roughness: 0.92 })
     );
     mound.position.y = 0.21 * scale;
     mound.receiveShadow = true;
@@ -456,7 +456,7 @@
     branchEnds.forEach((pt, idx) => {
       const col = leafColors[idx % leafColors.length];
       const puff = new THREE.Mesh(
-        new THREE.SphereGeometry(pt.r, 16, 14),
+        new THREE.SphereGeometry(pt.r, 12, 10),
         smoothMat(col, {
           roughness: 0.58,
           emissive: sakura && flowering ? 0xEC4899 : (flowering ? 0x16A34A : 0x000000),

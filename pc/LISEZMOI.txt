@@ -1,12 +1,12 @@
-PatriFlow v7.4.1 — Guide d'utilisation & Sauvegarde Disque Directe
+PatriFlow v7.5.1 — Guide d'utilisation & Sauvegarde Disque Directe
 ================================================================
 
-1. Décompressez "PatriFlow-v7.4.1" dans votre dossier Finance.
+1. Décompressez "PatriFlow-v7.5.1" dans votre dossier Finance.
 2. Ouvrez "index.html" dans Google Chrome ou Microsoft Edge.
 
 3. ACTIVER L'ÉCRITURE DIRECTE SUR VOTRE DISQUE (1 fichier JSON par utilisateur) :
    - Cliquez sur le bouton vert "Lier le dossier data/" en bas à gauche.
-   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v7.4.1".
+   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v7.5.1".
    - Autorisez la modification des fichiers lorsque le navigateur vous le demande.
    - Dès cet instant :
        * Chaque profil utilisateur possède son propre fichier (ex: data-<id10>.json).
@@ -78,7 +78,7 @@ PatriFlow v7.4.1 — Guide d'utilisation & Sauvegarde Disque Directe
    - Bouton "Installer l'app" intégré (installation 1 clic sur Android/PC + guide iPhone).
 
 12. COMMENT PARTAGER & INSTALLER PATRIFLOW SUR TÉLÉPHONE (GRATUIT EN 2 MIN) :
-   - Déposez simplement le dossier "PatriFlow-v7.4.1" sur Netlify Drop (https://app.netlify.com/drop)
+   - Déposez simplement le dossier "PatriFlow-v7.5.1" sur Netlify Drop (https://app.netlify.com/drop)
      ou sur GitHub Pages / Cloudflare Pages.
    - Les données de chaque utilisateur restent 100 % stockées sur SON appareil (zéro serveur).
    - Sur Android / Chrome / Edge : cliquez sur "Installer l'app" dans PatriFlow.
@@ -417,3 +417,34 @@ PatriFlow v7.4.1 — Guide d'utilisation & Sauvegarde Disque Directe
            4. L'Ascension du Sommet 3D (Paliers € ou % Revenus Passifs)
            5. La Balance 3D d'Équilibre Patrimonial (Actifs/Dettes ou Sécurité/Risque)
            6. La Boule de Neige 3D des Intérêts Composés (2 couches + curseurs + Point de Bascule).
+
+===============================================================================
+NOUVEAUTÉS PATRIFLOW V7.5.1 — COCKPIT 3D INTERACTIF, PERSONNALISATION & MOBILE
+===============================================================================
+1. Ergonomie Mobile :
+   - En-tête supérieur fluide au scroll sur mobile (libère 1/3 de l'écran).
+   - Masquage automatique de la barre mobile inférieure en Mode Balade 3D.
+   - Barre d'outils Quartier compactée, zoom +/- soudé, options repliables en Balade,
+     raccourcis clavier masqués sur tactile, tiroir Gestion du Quartier plein écran mobile.
+2. Analyses & 3D (Cockpit Interactif) :
+   - Mini-sommaire en pilules en haut de page + boutons Pause et Recentrer sur chaque scène.
+   - Système Solaire cliquable (planètes, étiquettes & Soleil), recadrage caméra mobile,
+     palette tranchée, fiche détaillée + lien vers Actifs/Immobilier.
+   - Vases Communicants : habillage verre/fintech, graduations, bulles, étiquettes 3D sur les
+     cuves et détails cliquables (top 3 dépenses, couverture matelas, flux investi).
+   - Arbre de l'Épargne : cerisier rose automatique dès 15 % d'épargne réelle + paliers cliquables.
+   - Ascension du Sommet : balise lumineuse « Vous êtes ici » + camps de base cliquables avec ETA.
+   - Balance d'Équilibre : étiquettes 3D sur les plateaux et détails cliquables.
+   - Boule de Neige : repliée par défaut en accordéon (chargement 3D paresseux).
+3. Mon Quartier Patrimonial (3D) :
+   - Personnalisation complète des biens possédés : façade/coque, toit/voiles, éclairage nuit
+     Chaud/Néon et surnom personnalisé (barre flottante + onglet Biens).
+   - Trophées : plaque gravée lisible directement sur chaque monument + fiche au clic/approche,
+     relooking complet de l'Arche des Caps, textes lisibles sur les panneaux À vendre et
+     enseigne vivante « Baie de [Prénom] ».
+   - Balade 3D : pilote visible en selle sur Moto/Scooter + libellé adapté, exposition aérienne
+     calibrée en Hélico/Jet, sillage d'écume en Bateau, caresse du chien + embarquement en bateau.
+   - Mini-défis : Chrono Boucle Côtière (4 portes dorées + record) et Défis d'adresse Pétanque/Basket.
+4. Optimisation silencieuse du moteur 3D :
+   - Plafonnement pixelRatio à 1.5, ombres 1024 sur mobile, marquages routiers instanciés,
+     géométries allégées et IntersectionObserver dans Analyses & 3D.
