@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.5.1 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v7.6.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -1075,11 +1075,40 @@
   // 6. CONSTRUCTION PROCÉDURALE 3D LOW-POLY (THREE.JS)
   // ==========================================================================
 
+  let _qStudioEnv = null;
+  function getQStudioEnvMap() {
+    if (_qStudioEnv || typeof THREE === 'undefined' || typeof document === 'undefined') return _qStudioEnv;
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 128;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0.0, '#1D4ED8');
+    g.addColorStop(0.35, '#7DD3FC');
+    g.addColorStop(0.49, '#FEF9C3');
+    g.addColorStop(0.55, '#0284C7');
+    g.addColorStop(1.0, '#0F172A');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 256, 128);
+    const sunSpot = ctx.createRadialGradient(72, 34, 2, 72, 34, 28);
+    sunSpot.addColorStop(0, 'rgba(255,255,255,0.9)');
+    sunSpot.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sunSpot;
+    ctx.fillRect(42, 4, 60, 60);
+    const tex = new THREE.CanvasTexture(c);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    _qStudioEnv = tex;
+    return tex;
+  }
+
   function mat(color, opts = {}) {
     return new THREE.MeshStandardMaterial({
       color,
-      roughness: opts.roughness !== undefined ? opts.roughness : 0.72,
+      map: opts.map || null,
+      roughness: opts.roughness !== undefined ? opts.roughness : 0.68,
       metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
+      envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.55,
       flatShading: opts.flatShading !== undefined ? opts.flatShading : true,
       emissive: opts.emissive !== undefined ? opts.emissive : 0x000000,
       emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0,
@@ -1110,14 +1139,33 @@
   function smoothMat(color, opts = {}) {
     return new THREE.MeshStandardMaterial({
       color,
-      roughness: opts.roughness !== undefined ? opts.roughness : 0.45,
-      metalness: opts.metalness !== undefined ? opts.metalness : 0.15,
+      map: opts.map || null,
+      roughness: opts.roughness !== undefined ? opts.roughness : 0.42,
+      metalness: opts.metalness !== undefined ? opts.metalness : 0.16,
+      envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.78,
       flatShading: false,
       emissive: opts.emissive !== undefined ? opts.emissive : 0x000000,
       emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0,
       transparent: Boolean(opts.transparent),
       opacity: opts.opacity !== undefined ? opts.opacity : 1
     });
+  }
+
+  function lacquerMat(color, opts = {}) {
+    if (typeof THREE.MeshPhysicalMaterial === 'function') {
+      return new THREE.MeshPhysicalMaterial({
+        color,
+        map: opts.map || null,
+        roughness: opts.roughness !== undefined ? opts.roughness : 0.18,
+        metalness: opts.metalness !== undefined ? opts.metalness : 0.48,
+        clearcoat: opts.clearcoat !== undefined ? opts.clearcoat : 0.88,
+        clearcoatRoughness: opts.clearcoatRoughness !== undefined ? opts.clearcoatRoughness : 0.12,
+        envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 1.05,
+        transparent: Boolean(opts.transparent),
+        opacity: opts.opacity !== undefined ? opts.opacity : 1
+      });
+    }
+    return smoothMat(color, { roughness: 0.2, metalness: 0.55, ...opts });
   }
 
   function createPalmTree(x, y, z, scale = 1) {
@@ -1231,15 +1279,73 @@
       ctx.fillStyle = '#B45309';
       ctx.fillRect(0, 0, 256, 256);
       for (let y = 0; y < 256; y += 16) {
-        ctx.fillStyle = y % 32 === 0 ? '#A14808' : '#C25E0E';
+        ctx.fillStyle = y % 32 === 0 ? '#9A4408' : '#C25E0E';
         ctx.fillRect(0, y, 256, 14);
-        ctx.fillStyle = '#78350F';
+        ctx.fillStyle = 'rgba(69, 26, 3, 0.35)';
         ctx.fillRect(0, y + 14, 256, 2);
+        ctx.fillStyle = 'rgba(253, 230, 138, 0.12)';
+        ctx.fillRect((y * 5) % 180, y + 4, 48, 2);
+      }
+    } else if (kind === 'asphalt') {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 420; i++) {
+        const x = (i * 53) % 256;
+        const y = (i * 97) % 256;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(15, 23, 42, 0.25)' : 'rgba(148, 163, 184, 0.16)';
+        ctx.fillRect(x, y, 3, 3);
+      }
+    } else if (kind === 'paving') {
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.28)';
+      ctx.lineWidth = 2;
+      for (let y = 0; y < 256; y += 32) {
+        const off = (y / 32) % 2 === 0 ? 0 : 16;
+        for (let x = -16; x < 256; x += 32) {
+          ctx.fillStyle = ((x + y) % 64 === 0) ? 'rgba(248, 250, 252, 0.5)' : 'rgba(203, 213, 225, 0.35)';
+          ctx.fillRect(x + off + 1, y + 1, 30, 30);
+          ctx.strokeRect(x + off, y, 32, 32);
+        }
+      }
+    } else if (kind === 'grass_rich') {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 240; i++) {
+        const x = (i * 61) % 256;
+        const y = (i * 89) % 256;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(22, 163, 74, 0.14)' : 'rgba(187, 247, 208, 0.18)';
+        ctx.fillRect(x, y, 6, 4);
+      }
+    } else if (kind === 'sand_grain') {
+      ctx.fillStyle = '#FDE68A';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 320; i++) {
+        const x = (i * 71) % 256;
+        const y = (i * 103) % 256;
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(217, 119, 6, 0.16)' : 'rgba(255, 251, 235, 0.35)';
+        ctx.fillRect(x, y, 3, 2);
+      }
+    } else if (kind === 'water_ripples') {
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 12) {
+        ctx.strokeStyle = y % 24 === 0 ? 'rgba(255,255,255,0.45)' : 'rgba(30,30,30,0.35)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = 0; x <= 256; x += 16) {
+          const wy = y + Math.sin((x / 256) * Math.PI * 4) * 3;
+          if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
       }
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
+    if (kind === 'asphalt' || kind === 'paving') tex.repeat.set(8, 2);
+    else if (kind === 'grass_rich' || kind === 'sand_grain') tex.repeat.set(6, 4);
+    else if (kind === 'water_ripples') tex.repeat.set(14, 12);
     _texCache[kind] = tex;
     return tex;
   }
@@ -1311,10 +1417,14 @@
     for (let i = 0; i < posAttr.count; i++) {
       seaBaseY[i] = posAttr.getY(i);
     }
+    const rippleTex = getProcTex ? null : getProceduralTexture('water_ripples');
     const seaMat = new THREE.MeshStandardMaterial({
       color: 0x0EA5E9,
-      roughness: 0.28,
-      metalness: 0.22,
+      bumpMap: rippleTex || null,
+      bumpScale: 0.08,
+      roughness: 0.20,
+      metalness: 0.34,
+      envMapIntensity: 1.05,
       flatShading: true,
       transparent: true,
       opacity: 0.92
@@ -1331,16 +1441,16 @@
     envGroup.add(seabed);
 
     // 2. Plage de sable doré (Front de mer Sud)
-    addBox(envGroup, 62, 0.5, 11, 0xFDE68A, 0, -0.15, 14.5, { roughness: 0.92 });
+    addBox(envGroup, 62, 0.5, 11, 0xFDE68A, 0, -0.15, 14.5, { map: getProceduralTexture('sand_grain'), roughness: 0.90 });
     // Promenade côtière pavée
-    addBox(envGroup, 56, 0.35, 3.2, 0xE2E8F0, 0, 0.08, 12.2, { roughness: 0.85 });
+    addBox(envGroup, 56, 0.35, 3.2, 0xE2E8F0, 0, 0.08, 12.2, { map: getProceduralTexture('paving'), roughness: 0.78 });
 
-    // 3. Cœur côtier (Plateau central herbeux)
-    const mainLand = addBox(envGroup, 58, 1.2, 27, 0x4ADE80, 0, -0.4, -2.5, { roughness: 0.88 });
+    // 3. Cœur côtier (Plateau central herbeux nuancé)
+    const mainLand = addBox(envGroup, 58, 1.2, 27, 0x4ADE80, 0, -0.4, -2.5, { map: getProceduralTexture('grass_rich'), roughness: 0.86 });
     mainLand.userData.isGrass = true;
 
     // 4. Hauteurs panoramiques (Plateau surélevé Nord)
-    const hillBase = addBox(envGroup, 58, 3.6, 17, 0x22C55E, 0, 0.75, -21.5, { roughness: 0.9 });
+    const hillBase = addBox(envGroup, 58, 3.6, 17, 0x22C55E, 0, 0.75, -21.5, { map: getProceduralTexture('grass_rich'), roughness: 0.88 });
     hillBase.userData.isGrass = true;
     // Falaise / muret de soutènement
     addBox(envGroup, 58, 2.3, 1.2, 0x94A3B8, 0, 1.15, -13.2, { roughness: 0.9 });
@@ -1385,13 +1495,14 @@
     nwBelv.receiveShadow = true;
     envGroup.add(nwBelv);
 
-    // 6. Boucle routière côtière complète
+    // 6. Boucle routière côtière texturée asphalte
     const roadColor = 0x334155;
-    addBox(envGroup, 50, 0.08, 3.4, roadColor, 0, 0.22, 9.4, { castShadow: false });   // Avenue Sud (Corniche)
-    addBox(envGroup, 50, 0.08, 3.4, roadColor, 0, 0.22, -12.6, { castShadow: false }); // Avenue Nord
-    addBox(envGroup, 3.4, 0.08, 25.4, roadColor, -24, 0.22, -1.6, { castShadow: false }); // Rue Ouest
-    addBox(envGroup, 3.4, 0.08, 25.4, roadColor, 24, 0.22, -1.6, { castShadow: false });  // Rue Est
-    addBox(envGroup, 3.2, 0.08, 22, roadColor, 0, 0.22, -1.6, { castShadow: false });     // Avenue Centrale
+    const asphTex = getProceduralTexture('asphalt');
+    addBox(envGroup, 50, 0.08, 3.4, roadColor, 0, 0.22, 9.4, { map: asphTex, roughness: 0.82, castShadow: false });
+    addBox(envGroup, 50, 0.08, 3.4, roadColor, 0, 0.22, -12.6, { map: asphTex, roughness: 0.82, castShadow: false });
+    addBox(envGroup, 3.4, 0.08, 25.4, roadColor, -24, 0.22, -1.6, { map: asphTex, roughness: 0.82, castShadow: false });
+    addBox(envGroup, 3.4, 0.08, 25.4, roadColor, 24, 0.22, -1.6, { map: asphTex, roughness: 0.82, castShadow: false });
+    addBox(envGroup, 3.2, 0.08, 22, roadColor, 0, 0.22, -1.6, { map: asphTex, roughness: 0.82, castShadow: false });
     // Ponton/Route d'accès au Cap Privé
     const capeRoad = new THREE.Mesh(new THREE.BoxGeometry(6, 0.22, 3.2), mat(roadColor));
     capeRoad.position.set(25.5, 0.62, 1.5);
@@ -1569,18 +1680,44 @@
     });
     bodyGeo.translate(0, 0, -bodyDepth / 2);
     const bodyHex = parseColorNum(customColor, specs.body);
-    const paintMat = smoothMat(bodyHex, { roughness: 0.22, metalness: 0.52 });
+    const paintMat = lacquerMat(bodyHex, { roughness: 0.16, metalness: 0.58, clearcoat: 0.92 });
     const bodyMesh = new THREE.Mesh(bodyGeo, paintMat);
     bodyMesh.castShadow = true;
     bodyMesh.receiveShadow = true;
     g.add(bodyMesh);
 
-    // Vitres / cockpit teinté arrondi
-    const glassMat = smoothMat(0x0F172A, { roughness: 0.12, metalness: 0.75 });
-    const glassMesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 12), glassMat);
-    glassMesh.scale.set(specs.cabinW * 1.15, specs.cabinH * 1.35, specs.wid * 0.76);
-    glassMesh.position.set(specs.cabinX, specs.cabinY - 0.04, 0);
-    g.add(glassMesh);
+    // Vitres / habitacle profilé avec montants + pare-brise incliné réfléchissant
+    const glassMat = lacquerMat(0x0B1324, { roughness: 0.06, metalness: 0.85, clearcoat: 1.0, envMapIntensity: 1.25 });
+    const cabShape = new THREE.Shape();
+    const cw = specs.cabinW * 0.52;
+    const ch = specs.cabinH * 0.88;
+    cabShape.moveTo(-cw, 0);
+    cabShape.lineTo(cw, 0);
+    cabShape.lineTo(cw * 0.54, ch);
+    cabShape.lineTo(-cw * 0.68, ch);
+    cabShape.closePath();
+    const cabDepth = specs.wid * 0.72;
+    const cabGeo = new THREE.ExtrudeGeometry(cabShape, { depth: cabDepth, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 3 });
+    cabGeo.translate(0, 0, -cabDepth / 2);
+    const glassMesh = new THREE.Mesh(cabGeo, glassMat);
+    glassMesh.position.set(specs.cabinX, specs.cabinY - ch * 0.42, 0);
+    // Pavillon peint par-dessus l'habitacle
+    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(cw * 1.18, 0.05, cabDepth * 0.94), paintMat);
+    roofCap.position.set(specs.cabinX - cw * 0.06, specs.cabinY + ch * 0.56, 0);
+    g.add(glassMesh, roofCap);
+
+    // Calandre chromée / noire sculptée à l'avant
+    const grille = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 0.17, specs.wid * 0.52),
+      smoothMat(0x0F172A, { roughness: 0.25, metalness: 0.75 })
+    );
+    grille.position.set(specs.len / 2 + 0.02, 0.42, 0);
+    const grilleTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(0.09, 0.03, specs.wid * 0.55),
+      smoothMat(0xE2E8F0, { roughness: 0.18, metalness: 0.9 })
+    );
+    grilleTrim.position.set(specs.len / 2 + 0.025, 0.51, 0);
+    g.add(grille, grilleTrim);
 
     // Bande pare-chocs / diffuseur bas
     const bumper = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, specs.wid * 0.92, 12), smoothMat(0x1E293B, { roughness: 0.5, metalness: 0.3 }));
@@ -1651,10 +1788,13 @@
       wg.position.set(wx, r, wz);
       const tire = new THREE.Mesh(new THREE.TorusGeometry(r * 0.72, r * 0.30, 10, 18), tireMat);
       tire.castShadow = true;
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.56, r * 0.56, 0.16, 12), rimMat);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.54, r * 0.54, 0.14, 14), smoothMat(0x1E293B, { metalness: 0.7, roughness: 0.3 }));
       hub.rotation.x = Math.PI / 2;
-      const spoke = new THREE.Mesh(new THREE.BoxGeometry(r * 0.95, 0.05, 0.18), rimMat);
-      wg.add(tire, hub, spoke);
+      const spoke1 = new THREE.Mesh(new THREE.BoxGeometry(r * 0.96, 0.045, 0.17), rimMat);
+      const spoke2 = new THREE.Mesh(new THREE.BoxGeometry(0.045, r * 0.96, 0.17), rimMat);
+      const centerCap = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.18, r * 0.18, 0.18, 10), rimMat);
+      centerCap.rotation.x = Math.PI / 2;
+      wg.add(tire, hub, spoke1, spoke2, centerCap);
       g.add(wg);
       wheels.push(wg);
     });
@@ -1682,11 +1822,19 @@
       curveSegments: 14
     });
     geo.rotateX(Math.PI / 2);
-    const hull = new THREE.Mesh(geo, smoothMat(hullColor, { roughness: 0.25, metalness: 0.25 }));
+    const hull = new THREE.Mesh(geo, lacquerMat(hullColor, { roughness: 0.18, metalness: 0.28, clearcoat: 0.85 }));
     hull.position.y = height;
     hull.castShadow = true;
     hull.receiveShadow = true;
     grp.add(hull);
+
+    // Pont en teck marin texturé
+    const deckGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: false, curveSegments: 14 });
+    deckGeo.rotateX(Math.PI / 2);
+    const teakDeck = new THREE.Mesh(deckGeo, smoothMat(0xD97706, { map: getProceduralTexture('wood_planks'), roughness: 0.65, metalness: 0.05 }));
+    teakDeck.scale.set(0.86, 1, 0.88);
+    teakDeck.position.y = height + 0.03;
+    grp.add(teakDeck);
 
     // Liseré de flottaison
     const stripeGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.14, bevelEnabled: false, curveSegments: 14 });
@@ -1782,7 +1930,7 @@
     } else if (itemId === 'scooter' || itemId === 'moto') {
       const isMoto = itemId === 'moto';
       const col = parseColorNum(customColor, isMoto ? 0x2563EB : 0xF472B6);
-      const bodyM = smoothMat(col, { roughness: 0.25, metalness: isMoto ? 0.55 : 0.35 });
+      const bodyM = lacquerMat(col, { roughness: 0.18, metalness: isMoto ? 0.62 : 0.42, clearcoat: 0.9 });
       const darkM = smoothMat(0x111827, { roughness: 0.6 });
       const chromeM = smoothMat(0xE2E8F0, { metalness: 0.85, roughness: 0.18 });
       const wheels = [];
@@ -1819,7 +1967,16 @@
         handle.position.set(0.48, 1.06, 0);
         const hl = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), smoothMat(0xFEF9C3, { emissive: 0xFDE047, emissiveIntensity: 0.9 }));
         hl.position.set(0.78, 0.88, 0);
-        g.add(tank, engine, seat, fork, pipe, handle, hl);
+        const cowl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10, 0, Math.PI, 0, Math.PI * 0.6), bodyM);
+        cowl.position.set(0.68, 0.96, 0);
+        cowl.rotation.z = -0.35;
+        [-0.34, 0.34].forEach(mz => {
+          const mir = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), chromeM);
+          mir.scale.set(0.5, 0.9, 1.3);
+          mir.position.set(0.50, 1.15, mz);
+          g.add(mir);
+        });
+        g.add(tank, engine, seat, fork, pipe, handle, hl, cowl);
       } else {
         const deck = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.16, 0.44), bodyM);
         deck.position.set(-0.08, 0.34, 0);
@@ -3464,6 +3621,12 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
+      if (THREE.ACESFilmicToneMapping) {
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+      }
+      const qEnv = getQStudioEnvMap();
+      if (qEnv) scene.environment = qEnv;
 
       container.innerHTML = '';
       container.appendChild(renderer.domElement);
