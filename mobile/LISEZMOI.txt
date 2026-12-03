@@ -1,12 +1,12 @@
-PatriFlow v7.6.1 — Guide d'utilisation & Sauvegarde Disque Directe
+PatriFlow v7.6.2 — Guide d'utilisation & Sauvegarde Disque Directe
 ================================================================
 
-1. Décompressez "PatriFlow-v7.6.1" dans votre dossier Finance.
+1. Décompressez "PatriFlow-v7.6.2" dans votre dossier Finance.
 2. Ouvrez "index.html" dans Google Chrome ou Microsoft Edge.
 
 3. ACTIVER L'ÉCRITURE DIRECTE SUR VOTRE DISQUE (1 fichier JSON par utilisateur) :
    - Cliquez sur le bouton vert "Lier le dossier data/" en bas à gauche.
-   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v7.6.1".
+   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v7.6.2".
    - Autorisez la modification des fichiers lorsque le navigateur vous le demande.
    - Dès cet instant :
        * Chaque profil utilisateur possède son propre fichier (ex: data-<id10>.json).
@@ -78,7 +78,7 @@ PatriFlow v7.6.1 — Guide d'utilisation & Sauvegarde Disque Directe
    - Bouton "Installer l'app" intégré (installation 1 clic sur Android/PC + guide iPhone).
 
 12. COMMENT PARTAGER & INSTALLER PATRIFLOW SUR TÉLÉPHONE (GRATUIT EN 2 MIN) :
-   - Déposez simplement le dossier "PatriFlow-v7.6.1" sur Netlify Drop (https://app.netlify.com/drop)
+   - Déposez simplement le dossier "PatriFlow-v7.6.2" sur Netlify Drop (https://app.netlify.com/drop)
      ou sur GitHub Pages / Cloudflare Pages.
    - Les données de chaque utilisateur restent 100 % stockées sur SON appareil (zéro serveur).
    - Sur Android / Chrome / Edge : cliquez sur "Installer l'app" dans PatriFlow.
@@ -419,7 +419,7 @@ PatriFlow v7.6.1 — Guide d'utilisation & Sauvegarde Disque Directe
            6. La Boule de Neige 3D des Intérêts Composés (2 couches + curseurs + Point de Bascule).
 
 ===============================================================================
-NOUVEAUTÉS PATRIFLOW V7.6.1 — COCKPIT 3D INTERACTIF, PERSONNALISATION & MOBILE
+NOUVEAUTÉS PATRIFLOW V7.6.2 — COCKPIT 3D INTERACTIF, PERSONNALISATION & MOBILE
 ===============================================================================
 1. Ergonomie Mobile :
    - En-tête supérieur fluide au scroll sur mobile (libère 1/3 de l'écran).
@@ -450,7 +450,7 @@ NOUVEAUTÉS PATRIFLOW V7.6.1 — COCKPIT 3D INTERACTIF, PERSONNALISATION & MOBIL
      géométries allégées et IntersectionObserver dans Analyses & 3D.
 
 ===============================================================================
-NOUVEAUTÉS PATRIFLOW V7.6.1 — RENDU STYLISÉ HAUT DE GAMME (100 % CODE)
+NOUVEAUTÉS PATRIFLOW V7.6.2 — RENDU STYLISÉ HAUT DE GAMME (100 % CODE)
 ===============================================================================
 1. Studio Lumière & Matériaux PBR (Quartier 3D & Analyses 3D) :
    - Tone-mapping cinématographique ACESFilmic + carte d'environnement studio
@@ -472,3 +472,13 @@ NOUVEAUTÉS PATRIFLOW V7.6.1 — RENDU STYLISÉ HAUT DE GAMME (100 % CODE)
    - Vases Communicants en verre physique réfléchissant et colliers acier brossé.
    - Arbre de l'Épargne à écorce striée, Montagne stratifiée, Balance en marbre
      et laiton avec piles de lingots 3D, et Boule de Neige cristalline.
+
+===============================================================================
+NOUVEAUTÉS PATRIFLOW V7.6.2 — BOULE DE NEIGE OUVERTE, LISIBILITÉ & NAVIGATION
+===============================================================================
+- Boule de Neige 3D des Intérêts Composés affichée directement ouverte par défaut
+  dans l'Univers 3D Ludique aux côtés des 5 autres expériences.
+- Étiquettes 3D agrandies et plus nettes sur les Vases Communicants et la Balance
+  d'Équilibre Patrimonial pour une lecture immédiate sur smartphone.
+- Barre de navigation mobile sur toute la largeur de l'écran (retrait de la
+  marge réservée à Netlify suite au passage sur GitHub Pages).

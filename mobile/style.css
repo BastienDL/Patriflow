@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v7.6.1 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v7.6.2 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -732,13 +732,14 @@ html.simplified-mode .pf-expert-only {
 
 @media (max-width: 1023px) {
   #mobile-bottom-nav {
-    bottom: 24px !important;
-    left: 8px !important;
-    right: 8px !important;
+    bottom: 12px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
     border-radius: 1.15rem;
     border: 1px solid var(--border-card);
     padding: 5px 6px !important;
-    max-width: calc(100vw - 146px);
   }
   #mobile-bottom-nav > div {
     display: flex !important;
@@ -1048,7 +1049,7 @@ html.fairground .pf-dp-pill {
 
 
 /* ==========================================================================
-   V7.6.1 : Mon Quartier Patrimonial (Ville Côtière 3D)
+   V7.6.2 : Mon Quartier Patrimonial (Ville Côtière 3D)
    ========================================================================== */
 #quartier-3d-canvas-wrap canvas {
   display: block;
@@ -1069,7 +1070,7 @@ html.fairground .pf-dp-pill {
 
 
 /* ==========================================================================
-   V7.6.1 Étape 2 : Mode Balade, Joystick tactile & HUD Vie / Famille
+   V7.6.2 Étape 2 : Mode Balade, Joystick tactile & HUD Vie / Famille
    ========================================================================== */
 #q-joystick-zone {
   width: 96px;
@@ -1100,7 +1101,7 @@ html.fairground .pf-dp-pill {
 
 
 /* ==========================================================================
-   V7.6.1 : Tiroir rétractable Quartier 3D, Plein écran, Photo, Contraste
+   V7.6.2 : Tiroir rétractable Quartier 3D, Plein écran, Photo, Contraste
             Fête Foraine & Drag & Drop des enveloppes Patrimoine
    ========================================================================== */
 
@@ -1311,7 +1312,7 @@ html.girly #btn-header-profile {
 }
 
 
-/* V7.6.1 : Renfort de contraste des libellés secondaires sur cartes blanches en thème Girly */
+/* V7.6.2 : Renfort de contraste des libellés secondaires sur cartes blanches en thème Girly */
 html.girly .text-slate-400 {
   color: #8A3F6E !important;
 }
@@ -1324,7 +1325,7 @@ html.girly .pf-hero-card .text-blue-100\/90 {
 }
 
 
-/* V7.6.1 : Bouton Switch attractif Univers 3D Ludique dans Analyses & 3D */
+/* V7.6.2 : Bouton Switch attractif Univers 3D Ludique dans Analyses & 3D */
 @keyframes an3dPulseGlow {
   0%, 100% { box-shadow: 0 0 0 0 rgba(217, 70, 239, 0.35); }
   50% { box-shadow: 0 0 0 6px rgba(217, 70, 239, 0.08); }
@@ -1338,7 +1339,7 @@ html.girly .pf-hero-card .text-blue-100\/90 {
 
 
 /* ==========================================================================
-   V7.6.1 : Ergonomie Mobile, Mode Balade sans chevauchement & Tiroir plein écran
+   V7.6.2 : Ergonomie Mobile, Mode Balade sans chevauchement & Tiroir plein écran
    ========================================================================== */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }

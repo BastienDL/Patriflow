@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.6.1 — Analyses Ludiques 3D (Rendu Stylisé Haut de Gamme)
+ * PatriFlow v7.6.2 — Analyses Ludiques 3D (Rendu Stylisé Haut de Gamme)
  * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + ACESFilmic + EnvMap
  *   1. L'Arbre de l'Épargne 3D (Écorce striée, cerisier rose auto & paliers cliquables)
  *   2. Le Système Solaire du Patrimoine 3D (Planètes texturées, Soleil solaire & fiche actif)
@@ -28,7 +28,7 @@
     summitMode: 'patrimoine',
     balanceMode: 'debt',
     snowball: { monthly: null, rate: 7.5, years: 20 },
-    snowballExpanded: false,
+    snowballExpanded: true,
     selectedSolarKey: null,
     selectedVesselKey: null,
     selectedSummitIdx: null,
@@ -241,19 +241,19 @@
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function makeLabelSprite(title, subtitle, accentHex = '#38BDF8', scaleW = 2.6) {
+  function makeLabelSprite(title, subtitle, accentHex = '#38BDF8', scaleW = 2.85) {
     const c = document.createElement('canvas');
-    c.width = 320;
-    c.height = subtitle ? 116 : 74;
+    c.width = 380;
+    c.height = subtitle ? 138 : 86;
     const ctx = c.getContext('2d');
-    const r = 22;
+    const r = 24;
     const w = c.width - 12;
     const h = c.height - 12;
     ctx.clearRect(0, 0, c.width, c.height);
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
     ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(6 + r, 6);
     ctx.lineTo(6 + w - r, 6);
@@ -271,13 +271,13 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#F8FAFC';
-    ctx.font = '800 30px system-ui, -apple-system, sans-serif';
-    ctx.fillText(title, c.width / 2, subtitle ? 40 : c.height / 2 + 1);
+    ctx.font = '800 38px system-ui, -apple-system, sans-serif';
+    ctx.fillText(title, c.width / 2, subtitle ? 46 : c.height / 2 + 1);
 
     if (subtitle) {
       ctx.fillStyle = accentHex;
-      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText(subtitle, c.width / 2, 78);
+      ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+      ctx.fillText(subtitle, c.width / 2, 94);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -1002,8 +1002,8 @@
         bubbles.push({ mesh: bub, minY: 0.18, maxY: Math.max(0.28, 0.12 + fh), speed: 0.35 + (i % 3) * 0.14 });
       }
 
-      const sp = makeLabelSprite(label, sub, accentCss, 2.35);
-      sp.position.set(0, h + 0.62, 0.15);
+      const sp = makeLabelSprite(label, sub, accentCss, 2.85);
+      sp.position.set(0, h + 0.72, 0.18);
       tg.add(sp);
 
       tg.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = key; });
@@ -1415,8 +1415,8 @@
       }
       const topY = -1.78 + layers * layerH;
 
-      const sp = makeLabelSprite(shortLabel, `${Math.round(ratio * 100)} %`, cssCol, 2.3);
-      sp.position.set(0, topY + 0.65, 0.15);
+      const sp = makeLabelSprite(shortLabel, `${Math.round(ratio * 100)} %`, cssCol, 2.85);
+      sp.position.set(0, topY + 0.74, 0.18);
       panGrp.add(sp);
 
       panGrp.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = sideKey; });
@@ -1673,7 +1673,7 @@
   }
 
   // ==========================================================================
-  // 8. API PUBLIQUE V7.6.1
+  // 8. API PUBLIQUE V7.6.2
   // ==========================================================================
 
   window.setAnalysesViewMode = function (mode, shouldRender = true) {
