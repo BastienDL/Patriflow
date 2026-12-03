@@ -407,6 +407,22 @@
         wheels.push(ch);
       }
     });
+    // Phares avant & feux arrière lumineux synchronisés au mode Nuit / Coucher de soleil (v8.0.0)
+    const hlMat = new THREE.MeshStandardMaterial({ color: 0xFEF9C3, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.15, metalness: 0.2 });
+    const tlMat = new THREE.MeshStandardMaterial({ color: 0xEF4444, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.2, metalness: 0.2 });
+    const frontX = (spec.targetLen * 0.5) - 0.06;
+    const backX = -(spec.targetLen * 0.5) + 0.06;
+    [-0.42, 0.42].forEach(function (lz) {
+      const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), hlMat);
+      hl.scale.set(0.55, 0.85, 1.0);
+      hl.position.set(frontX, 0.52, lz);
+      hl.userData.isHeadlight = true;
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.22), tlMat);
+      tl.position.set(backX, 0.54, lz);
+      tl.userData.isTaillight = true;
+      g.add(hl, tl);
+    });
+
     g.userData.wheels = wheels;
     g.add(orientWrap);
     return g;
@@ -478,6 +494,19 @@
         g.add(trim);
       }
     }
+
+    // Lanternes architecturales de façade (réagissent à l'éclairage Nuit / Néon de PatriFlow)
+    const porchY = baseY + 1.05;
+    const porchZ = (spec.pool ? 0.55 : (spec.targetW * 0.34));
+    [-0.78, 0.78].forEach(function (lx) {
+      const sconce = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 8, 8),
+        new THREE.MeshStandardMaterial({ color: 0xFEF3C7, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.25 })
+      );
+      sconce.position.set(lx, porchY, porchZ);
+      sconce.userData.isWindow = true;
+      g.add(sconce);
+    });
 
     g.add(model);
     return g;

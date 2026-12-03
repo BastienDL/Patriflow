@@ -46,13 +46,43 @@
     { id: 'ivoire', hex: 0xF8FAFC, css: '#E2E8F0' }
   ];
 
+  const BOTTOM_COLORS = [
+    { id: 'noir', label: 'Noir', hex: 0x1E293B, css: '#1E293B' },
+    { id: 'jean', label: 'Jean', hex: 0x1D4ED8, css: '#1D4ED8' },
+    { id: 'beige', label: 'Beige', hex: 0xD6C29F, css: '#D6C29F' },
+    { id: 'blanc', label: 'Blanc', hex: 0xF1F5F9, css: '#F1F5F9' },
+    { id: 'kaki', label: 'Kaki', hex: 0x4D7C0F, css: '#4D7C0F' },
+    { id: 'bordeaux', label: 'Bordeaux', hex: 0x881337, css: '#881337' },
+    { id: 'gris', label: 'Gris', hex: 0x64748B, css: '#64748B' }
+  ];
+
+  const SHOE_COLORS = [
+    { id: 'noir', label: 'Noir', hex: 0x1E293B, css: '#1E293B' },
+    { id: 'blanc', label: 'Blanc', hex: 0xF8FAFC, css: '#F8FAFC' },
+    { id: 'rouge', label: 'Rouge', hex: 0xDC2626, css: '#DC2626' },
+    { id: 'bleu', label: 'Bleu', hex: 0x2563EB, css: '#2563EB' },
+    { id: 'or', label: 'Doré', hex: 0xF59E0B, css: '#F59E0B' },
+    { id: 'rose', label: 'Rose', hex: 0xEC4899, css: '#EC4899' }
+  ];
+
+  const EYE_COLORS = [
+    { id: 'noir', label: 'Noir', hex: 0x0F172A, css: '#0F172A' },
+    { id: 'bleu', label: 'Bleu', hex: 0x0284C7, css: '#0284C7' },
+    { id: 'vert', label: 'Vert', hex: 0x15803D, css: '#15803D' },
+    { id: 'noisette', label: 'Noisette', hex: 0x92400E, css: '#92400E' },
+    { id: 'violet', label: 'Violet', hex: 0x7C3AED, css: '#7C3AED' }
+  ];
+
   const HAIR_STYLES = [
     { id: 'court', label: 'Courts' },
+    { id: 'milong', label: 'Mi-longs' },
     { id: 'carre', label: 'Carré' },
     { id: 'long', label: 'Longs' },
     { id: 'queue', label: 'Queue' },
     { id: 'boucle', label: 'Bouclés' },
     { id: 'chignon', label: 'Chignon' },
+    { id: 'crete', label: 'Crête' },
+    { id: 'rase', label: 'Rasé' },
     { id: 'casquette', label: 'Casquette' }
   ];
 
@@ -60,6 +90,43 @@
     { id: 'pantalon', label: 'Pantalon' },
     { id: 'short', label: 'Short' },
     { id: 'robe', label: 'Robe / Jupe' }
+  ];
+
+  const TOP_STYLES = [
+    { id: 'tshirt', label: 'T-shirt' },
+    { id: 'mariniere', label: 'Marinière' },
+    { id: 'veste', label: 'Veste' },
+    { id: 'sweat', label: 'Sweat' },
+    { id: 'costume', label: 'Costume' }
+  ];
+
+  const HAT_STYLES = [
+    { id: 'none', label: 'Aucun' },
+    { id: 'casquette', label: '🧢 Casquette' },
+    { id: 'paille', label: '👒 Paille' },
+    { id: 'bonnet', label: '🧶 Bonnet' },
+    { id: 'bob', label: '🪣 Bob' },
+    { id: 'couronne', label: '👑 Couronne' }
+  ];
+
+  const GLASSES_STYLES = [
+    { id: 'none', label: 'Aucunes' },
+    { id: 'classique', label: '👓 Rondes' },
+    { id: 'soleil', label: '🕶️ Soleil' },
+    { id: 'or', label: '✨ Dorées' }
+  ];
+
+  const BACK_ITEMS = [
+    { id: 'none', label: 'Aucun' },
+    { id: 'sac', label: '🎒 Sac à dos' },
+    { id: 'cape', label: '🦸 Cape' },
+    { id: 'ailes', label: '🪽 Ailes d’or' }
+  ];
+
+  const BEARD_STYLES = [
+    { id: 'none', label: 'Aucune' },
+    { id: 'barbe', label: 'Barbe' },
+    { id: 'moustache', label: 'Moustache' }
   ];
 
   const DOG_COATS = [
@@ -523,6 +590,15 @@
     if (!L.avatar.gender) L.avatar.gender = (L.avatar.silhouette === 'slim') ? 'femme' : 'homme';
     if (!L.avatar.outfitStyle) L.avatar.outfitStyle = (L.avatar.gender === 'femme') ? 'robe' : 'pantalon';
     if (typeof L.avatar.beard !== 'boolean') L.avatar.beard = false;
+    if (!L.avatar.beardStyle) L.avatar.beardStyle = L.avatar.beard ? 'barbe' : 'none';
+    if (!L.avatar.bottomColor) L.avatar.bottomColor = 'noir';
+    if (!L.avatar.shoeColor) L.avatar.shoeColor = 'noir';
+    if (!L.avatar.eyeColor) L.avatar.eyeColor = 'noir';
+    if (!L.avatar.topStyle) L.avatar.topStyle = 'tshirt';
+    if (!L.avatar.hat) L.avatar.hat = (L.avatar.hair === 'casquette') ? 'casquette' : 'none';
+    if (!L.avatar.glasses) L.avatar.glasses = 'none';
+    if (!L.avatar.backItem) L.avatar.backItem = 'none';
+    if (!L.avatar.heightMode) L.avatar.heightMode = 'normal';
     if (!L.avatar.name && typeof state !== 'undefined' && state && state.meta && state.meta.prenom) {
       L.avatar.name = state.meta.prenom.trim();
     }
@@ -559,7 +635,7 @@
   // 3. PERSONNAGES & CHIEN TOUT EN RONDEUR (STYLE ANIMAL CROSSING / SIMS LISSÉ)
   // ==========================================================================
 
-  function addRoundedLimb(parent, rTop, rBot, len, color, skinColor, isArm, isShort) {
+  function addRoundedLimb(parent, rTop, rBot, len, color, skinColor, isArm, isShort, shoeHex = 0x1E293B) {
     const limbMat = smoothMat(color, { roughness: 0.62 });
     const skinMat = smoothMat(skinColor, { roughness: 0.60 });
     const half = len * 0.5;
@@ -595,7 +671,7 @@
       lowerPivot.add(hand);
     } else {
       // Basket bicolore (tige + semelle blanche stylisée)
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.24, 12, 10), smoothMat(0x1E293B, { roughness: 0.42 }));
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.24, 12, 10), smoothMat(shoeHex !== undefined ? shoeHex : 0x1E293B, { roughness: 0.42 }));
       shoe.scale.set(1.0, 0.62, 1.52);
       shoe.position.set(0, -half - 0.025, 0.065);
       shoe.castShadow = true;
@@ -610,7 +686,9 @@
   }
 
   function buildCharacterMesh(opts) {
-    if (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.isKenneyActive()) {
+    // Avatar du joueur : toujours en style V7 "Playmobil" ultra-personnalisable !
+    // Les PNJ / habitants autour conservent le style Kenney 3D quand il est actif.
+    if ((!opts || !opts.isPlayer) && window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.isKenneyActive()) {
       const km = window.PatriFlowAssetsV8.buildCharacter(opts);
       if (km) {
         if (window.PatriFlowVisualsV8) window.PatriFlowVisualsV8.attachContactShadow(km, 0.92, 0.92, 0.025, 0.56);
@@ -626,6 +704,13 @@
     const hairHex = opts.hairHex !== undefined ? opts.hairHex : 0x6B4226;
     const topHex = opts.topHex !== undefined ? opts.topHex : 0x2563EB;
     const bottomHex = opts.bottomHex !== undefined ? opts.bottomHex : 0x1E293B;
+    const shoeHex = opts.shoeHex !== undefined ? opts.shoeHex : 0x1E293B;
+    const eyeHex = opts.eyeHex !== undefined ? opts.eyeHex : 0x0F172A;
+    const topStyle = opts.topStyle || 'tshirt';
+    const hatStyle = opts.hat || 'none';
+    const glassesStyle = opts.glasses || 'none';
+    const backItem = opts.backItem || 'none';
+    const beardStyle = opts.beardStyle || (opts.beard ? 'barbe' : 'none');
     const hairStyle = opts.hairStyle || 'court';
 
     const skinM = smoothMat(skinHex, { roughness: 0.62 });
@@ -638,11 +723,11 @@
     const isShort = outfitStyle === 'short' || outfitStyle === 'robe';
     const leftLeg = new THREE.Group();
     leftLeg.position.set(-hipX, 0.74, 0);
-    addRoundedLimb(leftLeg, 0.105, 0.088, 0.66, outfitStyle === 'robe' ? skinHex : bottomHex, skinHex, false, isShort);
+    addRoundedLimb(leftLeg, 0.105, 0.088, 0.66, outfitStyle === 'robe' ? skinHex : bottomHex, skinHex, false, isShort, shoeHex);
 
     const rightLeg = new THREE.Group();
     rightLeg.position.set(hipX, 0.74, 0);
-    addRoundedLimb(rightLeg, 0.105, 0.088, 0.66, outfitStyle === 'robe' ? skinHex : bottomHex, skinHex, false, isShort);
+    addRoundedLimb(rightLeg, 0.105, 0.088, 0.66, outfitStyle === 'robe' ? skinHex : bottomHex, skinHex, false, isShort, shoeHex);
     g.add(leftLeg, rightLeg);
 
     // 2. Torse galbé (capsule / cylindre profilé + bassin doux)
@@ -684,6 +769,86 @@
       pelvis.castShadow = true;
       torso.add(pelvis);
     }
+    // Styles de haut détaillés (marinière, veste ouverte, sweat à capuche, costume + cravate)
+    if (topStyle === 'mariniere') {
+      const stripeM = smoothMat(0xFFFFFF, { roughness: 0.55 });
+      [-0.16, -0.02, 0.12].forEach(sy => {
+        const ringS = new THREE.Mesh(new THREE.CylinderGeometry(chestR * 0.99, chestR * 0.96, 0.055, 16), stripeM);
+        ringS.scale.set(1.11, 1.0, 0.79);
+        ringS.position.y = sy;
+        torso.add(ringS);
+      });
+    } else if (topStyle === 'veste') {
+      const shirtFront = new THREE.Mesh(new THREE.BoxGeometry(chestR * 0.68, 0.56, 0.07), smoothMat(0xF8FAFC, { roughness: 0.5 }));
+      shirtFront.position.set(0, -0.01, chestR * 0.74);
+      torso.add(shirtFront);
+      [-1, 1].forEach(side => {
+        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.08), smoothMat(bottomHex, { roughness: 0.6 }));
+        lapel.position.set(side * chestR * 0.36, 0.02, chestR * 0.74);
+        lapel.rotation.z = side * -0.10;
+        torso.add(lapel);
+      });
+    } else if (topStyle === 'costume') {
+      const shirtV = new THREE.Mesh(new THREE.BoxGeometry(chestR * 0.58, 0.42, 0.07), smoothMat(0xFFFFFF, { roughness: 0.45 }));
+      shirtV.position.set(0, 0.08, chestR * 0.74);
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.34, 0.085), smoothMat(0xDC2626, { roughness: 0.35, metalness: 0.15 }));
+      tie.position.set(0, 0.04, chestR * 0.76);
+      const tieKnot = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), smoothMat(0xDC2626, { roughness: 0.35 }));
+      tieKnot.position.set(0, 0.22, chestR * 0.78);
+      const pocketSq = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.032, 0.05), smoothMat(0xFACC15, { roughness: 0.35 }));
+      pocketSq.position.set(chestR * 0.48, 0.08, chestR * 0.73);
+      torso.add(shirtV, tie, tieKnot, pocketSq);
+    } else if (topStyle === 'sweat') {
+      const pocket = new THREE.Mesh(new THREE.BoxGeometry(chestR * 1.15, 0.16, 0.08), smoothMat(topHex, { roughness: 0.72 }));
+      pocket.position.set(0, -0.15, chestR * 0.73);
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), topM);
+      hood.scale.set(1.15, 0.68, 0.85);
+      hood.position.set(0, 0.28, -chestR * 0.78);
+      [-0.06, 0.06].forEach(sx => {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), smoothMat(0xF8FAFC));
+        cord.position.set(sx, 0.14, chestR * 0.76);
+        torso.add(cord);
+      });
+      torso.add(pocket, hood);
+    }
+
+    // Accessoires de dos (sac à dos, cape de super-investisseur, ailes dorées)
+    if (backItem === 'sac') {
+      const pack = new THREE.Group();
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.20), smoothMat(0xB45309, { roughness: 0.72 }));
+      bag.position.set(0, 0.04, -chestR * 0.96);
+      bag.castShadow = true;
+      const bagFlap = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.22), smoothMat(0xD97706, { roughness: 0.65 }));
+      bagFlap.position.set(0, 0.22, -chestR * 0.96);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.04), smoothMat(0xFACC15, { metalness: 0.7, roughness: 0.25 }));
+      buckle.position.set(0, 0.14, -chestR * 1.07);
+      pack.add(bag, bagFlap, buckle);
+      torso.add(pack);
+    } else if (backItem === 'cape') {
+      const cape = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.86, 0.045),
+        smoothMat(0xDC2626, { roughness: 0.55, side: THREE.DoubleSide })
+      );
+      cape.position.set(0, -0.10, -chestR * 0.92);
+      cape.rotation.x = 0.20;
+      cape.castShadow = true;
+      const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), smoothMat(0xFACC15, { metalness: 0.75, roughness: 0.2 }));
+      clasp.position.set(0, 0.28, chestR * 0.74);
+      torso.add(cape, clasp);
+      g.userData.capeMesh = cape;
+    } else if (backItem === 'ailes') {
+      const wingM = smoothMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.35, metalness: 0.65, roughness: 0.22 });
+      [-1, 1].forEach(side => {
+        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), wingM);
+        wing.scale.set(1.45, 0.58, 0.16);
+        wing.position.set(side * 0.38, 0.14, -chestR * 0.95);
+        wing.rotation.z = side * 0.36;
+        wing.rotation.y = side * -0.35;
+        wing.castShadow = true;
+        torso.add(wing);
+      });
+    }
+
     g.add(torso);
 
     // Col de tenue & cou lisse
@@ -722,7 +887,7 @@
     });
 
     // Yeux brillants + petit reflet blanc + joues rosées + nez + sourire
-    const eyeDarkM = smoothMat(0x0F172A, { roughness: 0.15, metalness: 0.2 });
+    const eyeDarkM = smoothMat(eyeHex, { roughness: 0.15, metalness: 0.2 });
     const eyeShineM = smoothMat(0xFFFFFF, { emissive: 0xFFFFFF, emissiveIntensity: 0.5 });
     const blushM = smoothMat(0xFDA4AF, { roughness: 0.85, transparent: true, opacity: 0.45 });
     [-0.095, 0.095].forEach(ex => {
@@ -758,8 +923,8 @@
     smile.position.set(0, -0.065, 0.256);
     head.add(smile);
 
-    // Option Barbe légère (Homme)
-    if (opts.beard && !isFemale) {
+    // Option Barbe / Moustache (Homme)
+    if (!isFemale && beardStyle === 'barbe') {
       const beard = new THREE.Mesh(
         new THREE.SphereGeometry(0.268, 14, 12, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.44),
         hairM
@@ -767,22 +932,71 @@
       beard.position.set(0, -0.025, 0.025);
       beard.scale.set(0.99, 1.0, 0.98);
       head.add(beard);
+    } else if (!isFemale && beardStyle === 'moustache') {
+      [-0.048, 0.048].forEach(mx => {
+        const stache = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), hairM);
+        stache.scale.set(1.45, 0.55, 0.65);
+        stache.position.set(mx, -0.042, 0.272);
+        stache.rotation.z = mx < 0 ? 0.18 : -0.18;
+        head.add(stache);
+      });
+    }
+
+    // Lunettes personnalisables (Rondes, Soleil, Dorées)
+    if (glassesStyle !== 'none') {
+      const frameCol = glassesStyle === 'or' ? 0xFACC15 : (glassesStyle === 'soleil' ? 0x0F172A : 0x334155);
+      const frameM = smoothMat(frameCol, { metalness: glassesStyle === 'or' ? 0.75 : 0.35, roughness: 0.25 });
+      const lensM = glassesStyle === 'soleil'
+        ? smoothMat(0x0F172A, { metalness: 0.75, roughness: 0.12 })
+        : smoothMat(0xBAE6FD, { transparent: true, opacity: 0.32, roughness: 0.1 });
+      [-0.098, 0.098].forEach(gx => {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.011, 8, 16), frameM);
+        rim.position.set(gx, 0.032, 0.285);
+        head.add(rim);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.056, 14), lensM);
+        lens.position.set(gx, 0.032, 0.286);
+        head.add(lens);
+      });
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.014, 0.014), frameM);
+      bridge.position.set(0, 0.038, 0.288);
+      head.add(bridge);
     }
 
     // 5. Coiffures rondes et volumineuses
-    const capDome = new THREE.Mesh(
-      new THREE.SphereGeometry(0.305, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      hairStyle === 'casquette' ? topM : hairM
-    );
-    capDome.position.set(0, 0.02, -0.015);
-    capDome.castShadow = true;
-    head.add(capDome);
+    if (hairStyle !== 'rase') {
+      const capDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.305, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        hairStyle === 'casquette' ? topM : hairM
+      );
+      capDome.position.set(0, 0.02, -0.015);
+      capDome.castShadow = true;
+      head.add(capDome);
+    }
 
     if (hairStyle === 'court') {
       const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), hairM);
       tuft.scale.set(1.3, 0.72, 1.1);
       tuft.position.set(0.02, 0.25, 0.10);
       head.add(tuft);
+    } else if (hairStyle === 'milong') {
+      [-0.24, 0.24].forEach(hx => {
+        const wave = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), hairM);
+        wave.scale.set(0.72, 1.45, 1.15);
+        wave.position.set(hx, 0.01, -0.03);
+        head.add(wave);
+      });
+      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), hairM);
+      fringe.scale.set(1.45, 0.58, 0.82);
+      fringe.position.set(0, 0.21, 0.16);
+      head.add(fringe);
+    } else if (hairStyle === 'crete') {
+      for (let ci = 0; ci < 5; ci++) {
+        const spk = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 10), hairM);
+        spk.position.set(0, 0.34 - ci * 0.02, 0.14 - ci * 0.09);
+        spk.rotation.x = -0.25 - ci * 0.15;
+        spk.castShadow = true;
+        head.add(spk);
+      }
     } else if (hairStyle === 'carre') {
       [-0.25, 0.25].forEach(hx => {
         const side = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), hairM);
@@ -837,6 +1051,56 @@
       brim.position.set(0, 0.14, 0.16);
       brim.scale.set(0.95, 1, 1.3);
       head.add(brim);
+    }
+
+    // 5b. Couvre-chefs indépendants (cumulables avec la coiffure !)
+    if (hatStyle === 'casquette' && hairStyle !== 'casquette') {
+      const hDome = new THREE.Mesh(new THREE.SphereGeometry(0.322, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), topM);
+      hDome.position.set(0, 0.06, -0.01);
+      const hBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.31, 0.045, 16, 1, false, -Math.PI * 0.45, Math.PI * 0.9), topM);
+      hBrim.position.set(0, 0.15, 0.17);
+      hBrim.scale.set(0.96, 1, 1.32);
+      head.add(hDome, hBrim);
+    } else if (hatStyle === 'paille') {
+      const strawM = smoothMat(0xFDE047, { roughness: 0.78 });
+      const brimS = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.045, 20), strawM);
+      brimS.position.set(0, 0.21, 0);
+      const crownS = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, 0.18, 16), strawM);
+      crownS.position.set(0, 0.30, 0);
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.295, 0.30, 0.05, 16), smoothMat(0xEF4444, { roughness: 0.5 }));
+      rib.position.set(0, 0.245, 0);
+      head.add(brimS, crownS, rib);
+    } else if (hatStyle === 'bonnet') {
+      const bM = smoothMat(topHex, { roughness: 0.85 });
+      const bDome = new THREE.Mesh(new THREE.SphereGeometry(0.325, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.54), bM);
+      bDome.position.set(0, 0.07, 0);
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.048, 8, 18), bM);
+      cuff.rotation.x = Math.PI / 2;
+      cuff.position.set(0, 0.14, 0);
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), smoothMat(0xF8FAFC, { roughness: 0.8 }));
+      pom.position.set(0, 0.42, 0);
+      head.add(bDome, cuff, pom);
+    } else if (hatStyle === 'bob') {
+      const bobM = smoothMat(0x38BDF8, { roughness: 0.72 });
+      const bTop = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.17, 16), bobM);
+      bTop.position.set(0, 0.28, 0);
+      const bRim = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.40, 0.09, 18, 1, true), bobM);
+      bRim.material.side = THREE.DoubleSide;
+      bRim.position.set(0, 0.19, 0);
+      head.add(bTop, bRim);
+    } else if (hatStyle === 'couronne') {
+      const goldM = smoothMat(0xFACC15, { emissive: 0xCA8A04, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.18 });
+      const baseC = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.21, 0.11, 16), goldM);
+      baseC.position.set(0, 0.31, 0);
+      head.add(baseC);
+      for (let k = 0; k < 5; k++) {
+        const ang = (k / 5) * Math.PI * 2;
+        const pt = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 6), goldM);
+        pt.position.set(Math.cos(ang) * 0.19, 0.41, Math.sin(ang) * 0.19);
+        const gem = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), smoothMat(k % 2 === 0 ? 0xEF4444 : 0x38BDF8, { emissive: k % 2 === 0 ? 0xEF4444 : 0x38BDF8, emissiveIntensity: 0.6 }));
+        gem.position.set(Math.cos(ang) * 0.225, 0.32, Math.sin(ang) * 0.225);
+        head.add(pt, gem);
+      }
     }
 
     // Anneau doré discret sur le conjoint
@@ -1137,29 +1401,53 @@
       smoothMat(0xE0F2FE, { emissive: 0xBAE6FD, emissiveIntensity: 0.45, transparent: true, opacity: 0.72 })
     );
     ring.rotation.x = Math.PI / 2;
-    ring.position.set(x, -0.44, z);
+    ring.position.set(x, -0.34, z);
+    ring.renderOrder = 4;
     ring.userData.life = 1.0;
     scene.add(ring);
     lifeRuntime.boatWakeRings.push(ring);
+  }
+
+  let _petHeartTex = null;
+  function getPetHeartTexture() {
+    if (_petHeartTex || typeof document === 'undefined' || typeof THREE === 'undefined') return _petHeartTex;
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.font = '88px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('❤️', 64, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    _petHeartTex = tex;
+    return tex;
   }
 
   function spawnPetHearts(x, y, z) {
     const B = getBridge();
     const scene = B ? B.getScene() : null;
     if (!scene) return;
-    for (let i = 0; i < 6; i++) {
-      const h = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.16, 0),
-        smoothMat(0xEC4899, { emissive: 0xF43F5E, emissiveIntensity: 0.9, transparent: true, opacity: 0.95 })
-      );
-      h.position.set(x + (Math.random() - 0.5) * 0.6, y + 0.55 + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6);
-      h.userData.vx = (Math.random() - 0.5) * 0.6;
-      h.userData.vy = 2.0 + Math.random() * 0.9;
-      h.userData.vz = (Math.random() - 0.5) * 0.6;
-      h.userData.noGravity = true;
-      h.userData.life = 1.1;
-      scene.add(h);
-      lifeRuntime.fireworkParticles.push(h);
+    const hTex = getPetHeartTexture();
+    for (let i = 0; i < 8; i++) {
+      const sp = hTex
+        ? new THREE.Sprite(new THREE.SpriteMaterial({ map: hTex, transparent: true, opacity: 1.0, depthTest: false }))
+        : new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.22, 0),
+            smoothMat(0xEC4899, { emissive: 0xF43F5E, emissiveIntensity: 0.95, transparent: true, opacity: 0.95 })
+          );
+      if (hTex) sp.scale.set(0.65, 0.65, 1);
+      sp.renderOrder = 10;
+      sp.position.set(x + (Math.random() - 0.5) * 0.9, y + 0.65 + Math.random() * 0.45, z + (Math.random() - 0.5) * 0.9);
+      sp.userData.vx = (Math.random() - 0.5) * 0.85;
+      sp.userData.vy = 2.1 + Math.random() * 1.1;
+      sp.userData.vz = (Math.random() - 0.5) * 0.85;
+      sp.userData.noGravity = true;
+      sp.userData.life = 1.35;
+      scene.add(sp);
+      lifeRuntime.fireworkParticles.push(sp);
     }
   }
 
@@ -1303,8 +1591,11 @@
   }
 
   function isSailable(x, z) {
-    if (x < -45 || x > 55 || z < 21.5 || z > 58) return false;
+    if (x < -52 || x > 62 || z < 20.5 || z > 62) return false;
+    // Éviter le Cap Privé (Est)
     if (x > 24 && z < 16) return false;
+    // Éviter le cœur de l'Île Privée si débloquée
+    if (isZoneOpen('ext_island') && x > 34 && x < 56 && z > 22 && z < 38) return false;
     return true;
   }
 
@@ -1511,18 +1802,26 @@
     const L = ensureLifeData();
     if (!L) return;
     const av = L.avatar;
+    const hScale = av.heightMode === 'petit' ? 0.92 : (av.heightMode === 'grand' ? 1.15 : 1.04);
     const grp = buildCharacterMesh({
       gender: av.gender || 'homme',
       silhouette: av.silhouette || 'classic',
       outfitStyle: av.outfitStyle || (av.gender === 'femme' ? 'robe' : 'pantalon'),
+      topStyle: av.topStyle || 'tshirt',
       beard: Boolean(av.beard),
+      beardStyle: av.beardStyle || (av.beard ? 'barbe' : 'none'),
       skinHex: lookupHex(SKIN_TONES, av.skin, 0xE8B48A),
+      eyeHex: lookupHex(EYE_COLORS, av.eyeColor, 0x0F172A),
       hairStyle: av.hair || 'court',
       hairHex: lookupHex(HAIR_COLORS, av.hairColor, 0x6B4226),
       topHex: lookupHex(OUTFIT_COLORS, av.topColor, 0x2563EB),
-      bottomHex: lookupHex(HAIR_COLORS, av.bottomColor, 0x1E293B),
+      bottomHex: lookupHex(BOTTOM_COLORS, av.bottomColor, 0x1E293B),
+      shoeHex: lookupHex(SHOE_COLORS, av.shoeColor, 0x1E293B),
+      hat: av.hat || 'none',
+      glasses: av.glasses || 'none',
+      backItem: av.backItem || 'none',
       isPlayer: true,
-      scale: 1.04
+      scale: hScale
     });
     grp.position.set(lifeRuntime.playerPos.x, lifeRuntime.playerPos.y, lifeRuntime.playerPos.z);
     grp.rotation.y = lifeRuntime.playerRotY;
@@ -1684,13 +1983,15 @@
       grp.position.set(dx, dy, dz);
       scene.add(grp);
       lifeRuntime.petEntities.push({
+        id: (pet && pet.id) ? pet.id : ('pet_' + idx),
         pet,
         isCat,
         idx,
         group: grp,
         pos: { x: dx, y: dy, z: dz },
         rotY: 0,
-        phase: idx * 1.3
+        phase: idx * 1.3,
+        happyTimer: 0
       });
     });
 
@@ -1736,6 +2037,10 @@
     }
     if ((spec.kind === 'heli' || spec.kind === 'jet') && typeof B.setAerialExposure === 'function') {
       B.setAerialExposure(0.66);
+    }
+    if (spec.kind === 'boat' && !isSailable(grp.position.x, grp.position.z)) {
+      grp.position.z = Math.max(23.5, grp.position.z);
+      grp.position.x = Math.max(-44, Math.min(50, grp.position.x));
     }
     lifeRuntime.playerPos.x = grp.position.x;
     lifeRuntime.playerPos.y = grp.position.y;
@@ -2576,16 +2881,21 @@
     });
 
     lifeRuntime.petEntities.forEach(pe => {
+      if (!pe || !pe.group) return;
       if (!pe.isCat && lifeRuntime.mode === 'walk' && lifeRuntime.riding && lifeRuntime.riding.kind === 'boat') {
         const boatGrp = lifeRuntime.riding.group;
-        const rot = boatGrp.rotation.y;
-        const bx = boatGrp.position.x + Math.sin(rot) * 1.15;
-        const bz = boatGrp.position.z + Math.cos(rot) * 1.15;
-        pe.pos.x = bx;
-        pe.pos.z = bz;
-        pe.mesh.position.set(bx, boatGrp.position.y + 0.85, bz);
-        pe.mesh.rotation.y = rot;
-        if (pe.mesh.userData && pe.mesh.userData.tail) pe.mesh.userData.tail.rotation.z = Math.sin(t * 14) * 0.45;
+        if (boatGrp) {
+          const rot = boatGrp.rotation.y;
+          const bx = boatGrp.position.x + Math.sin(rot) * 1.15;
+          const bz = boatGrp.position.z + Math.cos(rot) * 1.15;
+          pe.pos.x = bx;
+          pe.pos.z = bz;
+          pe.group.position.set(bx, boatGrp.position.y + 0.72, bz);
+          pe.group.rotation.y = rot;
+          if (pe.group.userData && pe.group.userData.dogTail) {
+            pe.group.userData.dogTail.rotation.z = Math.sin(t * 16) * 0.55;
+          }
+        }
         return;
       }
       const angleOff = pe.idx * 1.25;
@@ -2596,6 +2906,14 @@
       const tx = baseX + Math.cos(angleOff) * (offDist + pe.idx * 0.35);
       const tz = baseZ + Math.sin(angleOff) * (offDist + pe.idx * 0.35);
       updateFollowerEntity(pe, tx, tz, 1.35, pe.isCat ? 7.2 : 8.8, dt, true);
+      if (pe.happyTimer && pe.happyTimer > 0) {
+        pe.happyTimer = Math.max(0, pe.happyTimer - dt);
+        const hop = Math.abs(Math.sin(pe.happyTimer * 14)) * 0.42;
+        pe.group.position.y = pe.pos.y + hop;
+        if (pe.group.userData && pe.group.userData.dogTail) {
+          pe.group.userData.dogTail.rotation.z = Math.sin(t * 24) * 0.75;
+        }
+      }
     });
 
     if (lifeRuntime.mode !== 'walk') {
@@ -2665,15 +2983,23 @@
           if (isSailable(nx, nz)) {
             R.group.position.x = nx;
             R.group.position.z = nz;
+          } else if (isSailable(nx, R.group.position.z)) {
+            R.group.position.x = nx;
+          } else if (isSailable(R.group.position.x, nz)) {
+            R.group.position.z = nz;
           }
-          R.group.rotation.y = Math.atan2(worldDX, worldDZ);
-          if (Math.random() < 0.28) {
+          const targetRot = Math.atan2(worldDX, worldDZ);
+          let rDiff = targetRot - R.group.rotation.y;
+          while (rDiff > Math.PI) rDiff -= Math.PI * 2;
+          while (rDiff < -Math.PI) rDiff += Math.PI * 2;
+          R.group.rotation.y += rDiff * Math.min(1, dt * 7.5);
+          if (Math.random() < 0.34) {
             const backX = R.group.position.x - Math.sin(R.group.rotation.y) * 2.1;
             const backZ = R.group.position.z - Math.cos(R.group.rotation.y) * 2.1;
             spawnBoatWakeRing(backX, backZ);
           }
         }
-        R.group.position.y = -0.30 + Math.sin(t * 2.6) * 0.10;
+        R.group.position.y = -0.32 + Math.sin(t * 2.6) * 0.09;
       } else {
         if (mag > 0.08) {
           const nx = R.group.position.x + worldDX * spec.speed * dt;
@@ -2819,9 +3145,9 @@
           style="background:${item.css}" title="${item.label || item.id}"></button>
       `).join('');
 
-      const hairBtns = HAIR_STYLES.map(h => `
-        <button type="button" onclick="window.quartierUpdateAvatar('hair', '${h.id}')"
-          class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${av.hair === h.id ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${h.label}</button>
+      const pillRow = (list, activeId, field) => list.map(item => `
+        <button type="button" onclick="window.quartierUpdateAvatar('${field}', '${item.id}')"
+          class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${activeId === item.id ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${item.label}</button>
       `).join('');
 
       const outfitBtns = OUTFIT_STYLES.map(o => `
@@ -2832,6 +3158,11 @@
       innerHtml = `
         <div class="space-y-3 overflow-y-auto pr-1">
           <div class="pf-soft-panel p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-500">✨ Atelier Avatar V7+</span>
+              <button type="button" onclick="window.quartierRandomizeAvatar()" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-300/50 hover:opacity-90 transition">🎲 Look aléatoire</button>
+            </div>
+
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Prénom de l'avatar</label>
               <input type="text" value="${String(av.name || '').replace(/"/g, '&quot;')}" onchange="window.quartierUpdateAvatar('name', this.value)"
@@ -2839,15 +3170,20 @@
             </div>
 
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Genre</label>
-              <div class="grid grid-cols-2 gap-1.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Genre & Taille</label>
+              <div class="grid grid-cols-2 gap-1.5 mb-1.5">
                 <button type="button" onclick="window.quartierSetAvatarGender('homme')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${av.gender !== 'femme' ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">♂ Homme</button>
                 <button type="button" onclick="window.quartierSetAvatarGender('femme')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${av.gender === 'femme' ? 'bg-pink-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">♀ Femme</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1">
+                <button type="button" onclick="window.quartierUpdateAvatar('heightMode', 'petit')" class="py-1 rounded-lg text-[10px] font-bold ${av.heightMode === 'petit' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Petit</button>
+                <button type="button" onclick="window.quartierUpdateAvatar('heightMode', 'normal')" class="py-1 rounded-lg text-[10px] font-bold ${av.heightMode !== 'petit' && av.heightMode !== 'grand' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Normal</button>
+                <button type="button" onclick="window.quartierUpdateAvatar('heightMode', 'grand')" class="py-1 rounded-lg text-[10px] font-bold ${av.heightMode === 'grand' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Grand</button>
               </div>
             </div>
 
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Silhouette & Style de tenue</label>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Silhouette & Bas de tenue</label>
               <div class="grid grid-cols-2 gap-1.5 mb-1.5">
                 <button type="button" onclick="window.quartierUpdateAvatar('silhouette', 'classic')" class="py-1 rounded-lg text-[10px] font-bold ${av.silhouette !== 'slim' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Classique</button>
                 <button type="button" onclick="window.quartierUpdateAvatar('silhouette', 'slim')" class="py-1 rounded-lg text-[10px] font-bold ${av.silhouette === 'slim' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Élancée</button>
@@ -2855,20 +3191,26 @@
               <div class="grid grid-cols-3 gap-1">${outfitBtns}</div>
             </div>
 
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Style de haut</label>
+              <div class="flex flex-wrap gap-1.5">${pillRow(TOP_STYLES, av.topStyle || 'tshirt', 'topStyle')}</div>
+            </div>
+
             ${av.gender !== 'femme' ? `
-            <div class="flex items-center justify-between pt-0.5">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Barbe légère</span>
-              <button type="button" onclick="window.quartierToggleAvatarBeard()" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${av.beard ? 'bg-amber-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">${av.beard ? 'Activée ✓' : 'Aucune'}</button>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Pilosité faciale</label>
+              <div class="flex flex-wrap gap-1.5">${pillRow(BEARD_STYLES, av.beardStyle || (av.beard ? 'barbe' : 'none'), 'beardStyle')}</div>
             </div>` : ''}
 
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Teint</label>
-              <div class="flex flex-wrap gap-2">${swatchRow(SKIN_TONES, av.skin, 'quartierSetAvatarSkin')}</div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Teint & Couleur des yeux</label>
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">${swatchRow(SKIN_TONES, av.skin, 'quartierSetAvatarSkin')}</div>
+              <div class="flex flex-wrap items-center gap-2">${swatchRow(EYE_COLORS, av.eyeColor || 'noir', 'quartierSetAvatarEyeColor')}</div>
             </div>
 
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Coiffure</label>
-              <div class="flex flex-wrap gap-1.5">${hairBtns}</div>
+              <div class="flex flex-wrap gap-1.5">${pillRow(HAIR_STYLES, av.hair, 'hair')}</div>
             </div>
 
             <div>
@@ -2877,8 +3219,33 @@
             </div>
 
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Couleur tenue</label>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Couleur du haut</label>
               <div class="flex flex-wrap gap-2">${swatchRow(OUTFIT_COLORS, av.topColor, 'quartierSetAvatarTopColor')}</div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Couleur du bas / ceinture</label>
+              <div class="flex flex-wrap gap-2">${swatchRow(BOTTOM_COLORS, av.bottomColor || 'noir', 'quartierSetAvatarBottomColor')}</div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Couleur des baskets</label>
+              <div class="flex flex-wrap gap-2">${swatchRow(SHOE_COLORS, av.shoeColor || 'noir', 'quartierSetAvatarShoeColor')}</div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Chapeau / Couvre-chef</label>
+              <div class="flex flex-wrap gap-1.5">${pillRow(HAT_STYLES, av.hat || 'none', 'hat')}</div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Lunettes</label>
+              <div class="flex flex-wrap gap-1.5">${pillRow(GLASSES_STYLES, av.glasses || 'none', 'glasses')}</div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Accessoire de dos</label>
+              <div class="flex flex-wrap gap-1.5">${pillRow(BACK_ITEMS, av.backItem || 'none', 'backItem')}</div>
             </div>
           </div>
 
@@ -3052,12 +3419,13 @@
   // ==========================================================================
 
   function petCompanion(petId) {
-    const pe = lifeRuntime.petEntities.find(p => p.id === petId) || lifeRuntime.petEntities[0];
-    if (!pe) return;
-    spawnPetHearts(pe.pos.x, pe.mesh.position.y + 0.25, pe.pos.z);
+    const pe = lifeRuntime.petEntities.find(p => p.id === petId || (p.pet && p.pet.id === petId)) || lifeRuntime.petEntities[0];
+    if (!pe || !pe.group) return;
+    pe.happyTimer = 1.35;
+    spawnPetHearts(pe.pos.x, pe.group.position.y + 0.25, pe.pos.z);
     if (typeof playFX === 'function') playFX('success');
     if (typeof showToast === 'function') {
-      showToast(pe.isCat ? '🐱 Ronronnements ! Votre chat adore vos caresses 💕' : '🐶 Ouaf ! Votre chien remue la queue de bonheur 💕', 'success');
+      showToast(pe.isCat ? '🐱 Ronronnements ! Votre chat adore vos caresses 💕' : '🐶 Ouaf ! Votre chien bondit de bonheur 💕', 'success');
     }
   }
 
@@ -3353,6 +3721,7 @@
     const B = getBridge();
     if (!L) return;
     L.avatar[field] = String(val || '').trim() || L.avatar[field];
+    if (field === 'beardStyle') L.avatar.beard = (L.avatar.beardStyle === 'barbe');
     if (typeof saveState === 'function') saveState();
     rebuildPlayerAvatar();
     if (B) B.renderQuartierHUD();
@@ -3392,6 +3761,35 @@
   window.quartierSetAvatarSkin = id => window.quartierUpdateAvatar('skin', id);
   window.quartierSetAvatarHairColor = id => window.quartierUpdateAvatar('hairColor', id);
   window.quartierSetAvatarTopColor = id => window.quartierUpdateAvatar('topColor', id);
+  window.quartierSetAvatarBottomColor = id => window.quartierUpdateAvatar('bottomColor', id);
+  window.quartierSetAvatarShoeColor = id => window.quartierUpdateAvatar('shoeColor', id);
+  window.quartierSetAvatarEyeColor = id => window.quartierUpdateAvatar('eyeColor', id);
+
+  window.quartierRandomizeAvatar = function () {
+    const L = ensureLifeData();
+    const B = getBridge();
+    if (!L) return;
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)].id;
+    L.avatar.skin = pick(SKIN_TONES);
+    L.avatar.eyeColor = pick(EYE_COLORS);
+    L.avatar.hair = pick(HAIR_STYLES);
+    L.avatar.hairColor = pick(HAIR_COLORS);
+    L.avatar.topStyle = pick(TOP_STYLES);
+    L.avatar.topColor = pick(OUTFIT_COLORS);
+    L.avatar.bottomColor = pick(BOTTOM_COLORS);
+    L.avatar.shoeColor = pick(SHOE_COLORS);
+    L.avatar.hat = pick(HAT_STYLES);
+    L.avatar.glasses = pick(GLASSES_STYLES);
+    L.avatar.backItem = pick(BACK_ITEMS);
+    if (L.avatar.gender !== 'femme') {
+      L.avatar.beardStyle = pick(BEARD_STYLES);
+      L.avatar.beard = L.avatar.beardStyle === 'barbe';
+    }
+    if (typeof saveState === 'function') saveState();
+    if (typeof playFX === 'function') playFX('tab');
+    rebuildPlayerAvatar();
+    if (B) B.renderQuartierHUD();
+  };
 
   window.quartierTalkNpc = talkToNpc;
   window.quartierGiftNpc = giftNpc;

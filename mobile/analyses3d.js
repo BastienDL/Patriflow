@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.6.2 — Analyses Ludiques 3D (Rendu Stylisé Haut de Gamme)
+ * PatriFlow v8.0.0 — Analyses Ludiques 3D (Fresnel GLSL, Heightmap, PBR & Lingots 3D)
  * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + ACESFilmic + EnvMap
  *   1. L'Arbre de l'Épargne 3D (Écorce striée, cerisier rose auto & paliers cliquables)
  *   2. Le Système Solaire du Patrimoine 3D (Planètes texturées, Soleil solaire & fiche actif)
@@ -195,30 +195,165 @@
     return tex;
   }
 
+  function getA3DQualityId() {
+    if (window.PatriFlowAssetsV8 && typeof window.PatriFlowAssetsV8.getQuality === 'function') {
+      return window.PatriFlowAssetsV8.getQuality();
+    }
+    return 'standard';
+  }
+
   function sMat(color, opts = {}) {
-    return new THREE.MeshStandardMaterial({
+    const cfg = {
       color,
       map: opts.map || null,
+      normalMap: opts.normalMap || null,
+      roughnessMap: opts.roughnessMap || null,
       roughness: opts.roughness !== undefined ? opts.roughness : 0.42,
       metalness: opts.metalness !== undefined ? opts.metalness : 0.14,
-      envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.75,
+      envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.82,
       flatShading: Boolean(opts.flatShading),
+      vertexColors: Boolean(opts.vertexColors),
       emissive: opts.emissive !== undefined ? opts.emissive : 0x000000,
       emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0,
       transparent: Boolean(opts.transparent),
       opacity: opts.opacity !== undefined ? opts.opacity : 1
+    };
+    if (opts.normalScale) cfg.normalScale = opts.normalScale;
+    return new THREE.MeshStandardMaterial(cfg);
+  }
+
+  // Shader GLSL Fresnel atmosphérique / cristallin v8.0.0 (Planètes & Boule de Neige)
+  const FRESNEL_VERT = [
+    'varying vec3 vNormalW;',
+    'varying vec3 vViewDir;',
+    'void main() {',
+    '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+    '  vNormalW = normalize(mat3(modelMatrix) * normal);',
+    '  vViewDir = normalize(cameraPosition - wp.xyz);',
+    '  gl_Position = projectionMatrix * viewMatrix * wp;',
+    '}'
+  ].join('\n');
+
+  const FRESNEL_FRAG = [
+    'uniform vec3 uColor;',
+    'uniform float uPower;',
+    'uniform float uIntensity;',
+    'varying vec3 vNormalW;',
+    'varying vec3 vViewDir;',
+    'void main() {',
+    '  float ndv = clamp(dot(normalize(vNormalW), normalize(vViewDir)), 0.0, 1.0);',
+    '  float rim = pow(1.0 - ndv, uPower) * uIntensity;',
+    '  gl_FragColor = vec4(uColor, clamp(rim, 0.0, 0.92));',
+    '}'
+  ].join('\n');
+
+  function makeFresnelGlowMat(hexCol, power = 2.6, intensity = 0.85) {
+    return new THREE.ShaderMaterial({
+      vertexShader: FRESNEL_VERT,
+      fragmentShader: FRESNEL_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.FrontSide,
+      uniforms: {
+        uColor: { value: new THREE.Color(hexCol) },
+        uPower: { value: power },
+        uIntensity: { value: intensity }
+      }
     });
+  }
+
+  // Géométrie de lingot d'or trapézoïdal chanfreiné v8.0.0 (Balance 3D)
+  let _ingotGeoCache = null;
+  function getChamferedIngotGeo() {
+    if (_ingotGeoCache) return _ingotGeoCache;
+    const sh = new THREE.Shape();
+    sh.moveTo(-0.22, -0.085);
+    sh.lineTo(0.22, -0.085);
+    sh.lineTo(0.16, 0.085);
+    sh.lineTo(-0.16, 0.085);
+    sh.closePath();
+    const g = new THREE.ExtrudeGeometry(sh, {
+      depth: 0.78,
+      bevelEnabled: true,
+      bevelThickness: 0.032,
+      bevelSize: 0.025,
+      bevelSegments: 2
+    });
+    g.center();
+    _ingotGeoCache = g;
+    return g;
+  }
+
+  // Montagne procédurale sculptée par carte d'élévation (Heightmap) + neige sur pentes douces
+  function buildHeightmapMountainGeo(radius, maxH, segs) {
+    const geo = new THREE.PlaneGeometry(radius * 2, radius * 2, segs, segs);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    const count = pos.count;
+    const colors = new Float32Array(count * 3);
+
+    const hAt = (x, z) => {
+      const r = Math.hypot(x, z);
+      const nr = r / radius;
+      if (nr >= 1.0) return 0;
+      const mainCone = Math.pow(Math.max(0, 1 - nr), 1.38) * maxH;
+      const westPeak = Math.exp(-((x + 2.15) * (x + 2.15) + (z + 1.05) * (z + 1.05)) * 0.48) * (maxH * 0.48);
+      const eastPeak = Math.exp(-((x - 2.15) * (x - 2.15) + (z + 1.25) * (z + 1.25)) * 0.52) * (maxH * 0.42);
+      const ang = Math.atan2(z, x);
+      const ridges = (Math.abs(Math.sin(ang * 5.0 + nr * 2.4)) * 0.36 + Math.sin(x * 1.45) * Math.cos(z * 1.45) * 0.22 + Math.sin(x * 3.1 - z * 2.6) * 0.09) * Math.max(0, 1 - nr * 0.92);
+      const edgeMask = Math.min(1, Math.max(0, (1.0 - nr) * 3.8));
+      return Math.max(0, (mainCone + westPeak + eastPeak + ridges) * edgeMask);
+    };
+
+    for (let i = 0; i < count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      pos.setY(i, hAt(x, z));
+    }
+    geo.computeVertexNormals();
+
+    const norm = geo.attributes.normal;
+    const cGrass = new THREE.Color(0x15803D);
+    const cForest = new THREE.Color(0x166534);
+    const cRock = new THREE.Color(0x475569);
+    const cSlate = new THREE.Color(0x64748B);
+    const cSnow = new THREE.Color(0xF8FAFC);
+    const tmp = new THREE.Color();
+
+    for (let i = 0; i < count; i++) {
+      const y = pos.getY(i);
+      const ny = norm.getY(i);
+      const altF = y / maxH;
+      if (altF < 0.14) {
+        tmp.copy(cGrass).lerp(cForest, altF / 0.14);
+      } else if (altF < 0.56) {
+        const t = (altF - 0.14) / 0.42;
+        tmp.copy(cForest).lerp(ny < 0.78 ? cRock : cSlate, Math.min(1, t * 1.35));
+      } else {
+        const snowBias = (altF - 0.56) * 2.3 + (ny - 0.68) * 1.25;
+        const snowFactor = Math.max(0, Math.min(1, snowBias));
+        tmp.copy(ny < 0.72 ? cRock : cSlate).lerp(cSnow, snowFactor);
+      }
+      colors[i * 3] = tmp.r;
+      colors[i * 3 + 1] = tmp.g;
+      colors[i * 3 + 2] = tmp.b;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    return { geo, hAt };
   }
 
   function glassPhysMat(color, opacity = 0.26) {
     if (typeof THREE.MeshPhysicalMaterial === 'function') {
       return new THREE.MeshPhysicalMaterial({
         color,
-        roughness: 0.08,
-        metalness: 0.05,
+        roughness: 0.06,
+        metalness: 0.04,
+        ior: 1.48,
+        reflectivity: 0.92,
         clearcoat: 1.0,
-        clearcoatRoughness: 0.06,
-        envMapIntensity: 1.15,
+        clearcoatRoughness: 0.04,
+        envMapIntensity: 1.38,
         transparent: true,
         opacity,
         depthWrite: false
@@ -316,8 +451,9 @@
     if (typeof THREE === 'undefined') return false;
     try {
       a3d.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
-      a3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      a3d.renderer.shadowMap.enabled = window.innerWidth >= 768;
+      const qProf = (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.getQualityProfile) ? window.PatriFlowAssetsV8.getQualityProfile() : null;
+      a3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qProf ? qProf.maxPixelRatio : 1.5));
+      a3d.renderer.shadowMap.enabled = qProf ? qProf.shadows : (window.innerWidth >= 768);
       a3d.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       if (THREE.sRGBEncoding) a3d.renderer.outputEncoding = THREE.sRGBEncoding;
       if (THREE.ACESFilmicToneMapping) {
@@ -507,21 +643,47 @@
 
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 4.6, 10.6], [0, 2.7, 0]);
-    const stoneRim = new THREE.Mesh(new THREE.CylinderGeometry(3.85, 4.15, 0.28, 20), sMat(0x334155, { roughness: 0.72, metalness: 0.25 }));
+    const V8 = window.PatriFlowVisualsV8 || null;
+    const grassPbr = (V8 && V8.getPBRSet) ? V8.getPBRSet('grass_rich', a3d.renderer, 2, 2) : null;
+    const stonePbr = (V8 && V8.getPBRSet) ? V8.getPBRSet('stone_cliff', a3d.renderer, 3, 1) : null;
+    const stoneRim = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.85, 4.15, 0.30, 28),
+      sMat(0x64748B, stonePbr ? { map: stonePbr.map, normalMap: stonePbr.normalMap, normalScale: stonePbr.normalScale, roughness: 0.78, metalness: 0.12 } : { roughness: 0.72, metalness: 0.25 })
+    );
     stoneRim.position.y = -0.18;
-    const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(3.84, 0.04, 6, 28), sMat(0xF59E0B, { metalness: 0.78, roughness: 0.25 }));
+    const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(3.84, 0.045, 8, 32), sMat(0xF59E0B, { metalness: 0.84, roughness: 0.20, envMapIntensity: 1.2 }));
     goldTrim.rotation.x = Math.PI / 2;
-    goldTrim.position.y = -0.04;
-    const grassTop = new THREE.Mesh(new THREE.CylinderGeometry(3.65, 3.72, 0.14, 20), sMat(0x16A34A, { roughness: 0.88 }));
+    goldTrim.position.y = -0.03;
+    const grassTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.65, 3.72, 0.14, 28),
+      sMat(0x22C55E, grassPbr ? { map: grassPbr.map, normalMap: grassPbr.normalMap, normalScale: grassPbr.normalScale, roughness: 0.85 } : { roughness: 0.88 })
+    );
     grassTop.position.y = -0.02;
     grassTop.receiveShadow = true;
     base.root.add(stoneRim, goldTrim, grassTop);
+
+    // Lucioles dorées flottantes autour de l'arbre (v8.0.0)
+    const fireflies = [];
+    const ffMat = sMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 1.15 });
+    const ffCount = getA3DQualityId() === 'eco' ? 6 : 12;
+    for (let i = 0; i < ffCount; i++) {
+      const ff = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), ffMat);
+      const fa = (i / ffCount) * Math.PI * 2;
+      const fr = 1.6 + (i % 3) * 0.65;
+      const fy = 0.8 + (i % 4) * 0.85;
+      ff.position.set(Math.cos(fa) * fr, fy, Math.sin(fa) * fr);
+      base.root.add(ff);
+      fireflies.push({ mesh: ff, a: fa, r: fr, baseY: fy, sp: 0.35 + (i % 3) * 0.14 });
+    }
 
     let treeMesh = null;
     if (typeof window.buildSavingsTreeMesh === 'function') {
       treeMesh = window.buildSavingsTreeMesh(m, 1.0);
       treeMesh.userData.pickKey = 'tree';
       treeMesh.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = 'tree'; });
+      if (V8 && typeof V8.attachContactShadow === 'function') {
+        V8.attachContactShadow(treeMesh, 3.6, 3.6, 0.06, 0.48);
+      }
       base.root.add(treeMesh);
     }
 
@@ -541,6 +703,12 @@
         if (treeMesh && typeof window.animateSavingsTreePetals === 'function') {
           window.animateSavingsTreePetals(treeMesh, dt, t);
         }
+        fireflies.forEach((f, idx) => {
+          f.a += dt * f.sp;
+          f.mesh.position.x = Math.cos(f.a) * f.r;
+          f.mesh.position.z = Math.sin(f.a) * f.r;
+          f.mesh.position.y = f.baseY + Math.sin(t * 2.1 + idx) * 0.28;
+        });
       }
     };
     syncPauseBtn('tree');
@@ -726,11 +894,34 @@
     );
     sun.userData.pickKey = 'sun';
     const corona = new THREE.Mesh(
-      new THREE.SphereGeometry(1.62, 16, 14),
-      sMat(0xFDE047, { emissive: 0xF59E0B, emissiveIntensity: 0.45, transparent: true, opacity: selKey === 'sun' ? 0.38 : 0.22 })
+      new THREE.SphereGeometry(1.68, 22, 18),
+      makeFresnelGlowMat(0xF59E0B, 2.0, selKey === 'sun' ? 1.15 : 0.85)
     );
     corona.userData.pickKey = 'sun';
-    base.root.add(sun, corona);
+    const sunPtLight = new THREE.PointLight(0xFDE68A, 1.45, 34, 1.2);
+    sunPtLight.position.set(0, 0, 0);
+    base.root.add(sun, corona, sunPtLight);
+
+    // Ceinture d'astéroïdes 3D instanciée (1 seul draw call GPU — v8.0.0)
+    const astCount = getA3DQualityId() === 'eco' ? 40 : 95;
+    const astGeo = new THREE.DodecahedronGeometry(0.085, 0);
+    const astMat = sMat(0x94A3B8, { roughness: 0.85, metalness: 0.22, flatShading: true });
+    const asteroidBelt = new THREE.InstancedMesh(astGeo, astMat, astCount);
+    const astDummy = new THREE.Object3D();
+    const beltR = Math.max(3.6, maxOrbit + 0.85);
+    for (let ai = 0; ai < astCount; ai++) {
+      const aa = (ai / astCount) * Math.PI * 2 + (Math.sin(ai * 7.3) * 0.12);
+      const ar = beltR + (Math.sin(ai * 19.7) * 0.55);
+      const ay = Math.cos(ai * 13.1) * 0.24;
+      astDummy.position.set(Math.cos(aa) * ar, ay, Math.sin(aa) * ar);
+      astDummy.rotation.set(ai * 0.7, ai * 1.1, ai * 0.4);
+      const sc = 0.55 + ((ai * 37) % 10) * 0.085;
+      astDummy.scale.set(sc * 1.2, sc * 0.85, sc);
+      astDummy.updateMatrix();
+      asteroidBelt.setMatrixAt(ai, astDummy.matrix);
+    }
+    asteroidBelt.instanceMatrix.needsUpdate = true;
+    base.root.add(asteroidBelt);
 
     const pickables = [sun, corona];
     const prevAngles = (a3d.views.solar && a3d.views.solar.angles) ? a3d.views.solar.angles : {};
@@ -770,11 +961,16 @@
       }
 
       const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(pRad, 16, 14),
-        sMat(pCol, { map: pTex, roughness: pRough, metalness: pMetal, emissive: isSelected ? pCol : 0x000000, emissiveIntensity: isSelected ? 0.42 : 0.06 })
+        new THREE.SphereGeometry(pRad, 22, 18),
+        sMat(pCol, { map: pTex, roughness: pRough, metalness: pMetal, emissive: isSelected ? pCol : 0x000000, emissiveIntensity: isSelected ? 0.42 : 0.08 })
       );
       sphere.userData.pickKey = b.key;
-      pGrp.add(sphere);
+      const atmo = new THREE.Mesh(
+        new THREE.SphereGeometry(pRad * 1.12, 18, 14),
+        makeFresnelGlowMat(pCol, 2.5, isSelected ? 1.05 : 0.72)
+      );
+      atmo.userData.pickKey = b.key;
+      pGrp.add(sphere, atmo);
 
       const hitSphere = new THREE.Mesh(
         new THREE.SphereGeometry(Math.max(0.68, pRad * 1.45), 8, 8),
@@ -838,7 +1034,8 @@
         if (!this.dragging && !freeze) this.yaw += dt * 0.10;
         this.root.rotation.y = this.yaw;
         sun.rotation.y += dt * 0.35;
-        corona.scale.setScalar(1 + Math.sin(t * 2.2) * 0.05);
+        corona.scale.setScalar(1 + Math.sin(t * 2.2) * 0.055);
+        if (asteroidBelt && !a3d.pausedViews.solar) asteroidBelt.rotation.y += dt * 0.06;
         const speedFactor = a3d.pausedViews.solar ? 0 : (a3d.selectedSolarKey ? 0.08 : 1);
         planetObjs.forEach(p => {
           p.ang += p.speed * dt * speedFactor;
@@ -987,10 +1184,16 @@
         sMat(liquidCol, { emissive: liquidCol, emissiveIntensity: isSel ? 0.45 : 0.24, roughness: 0.14, metalness: 0.1, transparent: true, opacity: 0.88 })
       );
       liq.position.y = 0.13 + fh / 2;
-      const surf = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 20), sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.65, transparent: true, opacity: 0.58 }));
+      const surf = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 24), sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.68, roughness: 0.1, transparent: true, opacity: 0.62 }));
       surf.rotation.x = -Math.PI / 2;
       surf.position.y = 0.14 + fh;
-      tg.add(liq, surf);
+      const meniscus = new THREE.Mesh(new THREE.TorusGeometry(r * 0.86, 0.032, 6, 24), sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.9, transparent: true, opacity: 0.72 }));
+      meniscus.rotation.x = Math.PI / 2;
+      meniscus.position.y = 0.14 + fh;
+      tg.add(liq, surf, meniscus);
+      if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.attachContactShadow === 'function' && y < 0.5) {
+        window.PatriFlowVisualsV8.attachContactShadow(tg, r * 2.55, r * 2.55, 0.01, 0.45);
+      }
 
       const bMat = sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.7, transparent: true, opacity: 0.78 });
       for (let i = 0; i < 4; i++) {
@@ -1172,18 +1375,50 @@
 
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 5.2, 11.6], [0, 2.5, 0]);
-    const rockTex = getProcTex('rock_strata');
-    const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.0, 0.3, 20), sMat(0x16A34A, { roughness: 0.88 }));
-    baseDisc.position.y = -0.15;
-    const mtn = new THREE.Mesh(new THREE.ConeGeometry(4.2, 5.6, 12), sMat(0x64748B, { map: rockTex, roughness: 0.80, flatShading: true }));
-    mtn.position.y = 2.8;
-    const snowCap = new THREE.Mesh(new THREE.ConeGeometry(1.58, 2.15, 12), sMat(0xF8FAFC, { roughness: 0.32, metalness: 0.1, flatShading: true }));
-    snowCap.position.y = 4.62;
-    const subPeak = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.9, 9), sMat(0x475569, { map: rockTex, roughness: 0.85, flatShading: true }));
-    subPeak.position.set(-2.5, 1.45, -1.2);
-    const eastRidge = new THREE.Mesh(new THREE.ConeGeometry(1.85, 2.4, 8), sMat(0x475569, { map: rockTex, roughness: 0.85, flatShading: true }));
-    eastRidge.position.set(2.4, 1.2, -1.5);
-    base.root.add(baseDisc, mtn, snowCap, subPeak, eastRidge);
+    const V8s = window.PatriFlowVisualsV8 || null;
+    const rockPbr = (V8s && V8s.getPBRSet) ? V8s.getPBRSet('stone_cliff', a3d.renderer, 4, 4) : null;
+    const grassPbrS = (V8s && V8s.getPBRSet) ? V8s.getPBRSet('grass_rich', a3d.renderer, 3, 3) : null;
+    const baseDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.75, 5.15, 0.34, 28),
+      sMat(0x16A34A, grassPbrS ? { map: grassPbrS.map, normalMap: grassPbrS.normalMap, normalScale: grassPbrS.normalScale, roughness: 0.86 } : { roughness: 0.88 })
+    );
+    baseDisc.position.y = -0.17;
+    baseDisc.receiveShadow = true;
+
+    // Montagne sculptée par carte d'élévation (Heightmap) + neige sur les pentes douces (v8.0.0)
+    const mtnSegs = getA3DQualityId() === 'eco' ? 28 : 44;
+    const { geo: hmGeo, hAt: mtnHAt } = buildHeightmapMountainGeo(4.45, 5.75, mtnSegs);
+    const mtnMat = sMat(0xFFFFFF, {
+      vertexColors: true,
+      normalMap: rockPbr ? rockPbr.normalMap : null,
+      normalScale: rockPbr ? rockPbr.normalScale : undefined,
+      roughness: 0.78,
+      metalness: 0.06,
+      flatShading: false
+    });
+    const mtn = new THREE.Mesh(hmGeo, mtnMat);
+    mtn.receiveShadow = true;
+    mtn.castShadow = true;
+    base.root.add(baseDisc, mtn);
+
+    // Sapins alpins au pied de la montagne (Kenney .glb si chargé, sinon repli stylisé)
+    [[-3.6, 1.8, 0.32], [-3.1, 2.6, 0.26], [3.5, 1.9, 0.30], [2.9, 2.8, 0.25], [0.4, 3.8, 0.28]].forEach(([tx, tz, ts]) => {
+      const ty = Math.max(0.02, mtnHAt(tx, tz) - 0.04);
+      let pine = null;
+      if (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.isKenneyActive()) {
+        pine = window.PatriFlowAssetsV8.buildTree('pine', tx, ty, tz, ts);
+      }
+      if (!pine) {
+        pine = new THREE.Group();
+        pine.position.set(tx, ty, tz);
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.24, 6), sMat(0x78350F, { roughness: 0.9 }));
+        tr.position.y = 0.12;
+        const fo = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.65, 8), sMat(0x166534, { roughness: 0.8 }));
+        fo.position.y = 0.50;
+        pine.add(tr, fo);
+      }
+      base.root.add(pine);
+    });
 
     // Anneau de brume légère à mi-hauteur
     const mistRing = new THREE.Mesh(
@@ -1195,11 +1430,14 @@
     base.root.add(mistRing);
 
     const pathPts = [];
-    for (let i = 0; i <= 36; i++) {
-      const f = i / 36;
+    for (let i = 0; i <= 40; i++) {
+      const f = i / 40;
       const ang = f * Math.PI * 3.1;
-      const rad = (1 - f * 0.88) * 3.95;
-      pathPts.push(new THREE.Vector3(Math.cos(ang) * rad, 0.18 + f * 5.25, Math.sin(ang) * rad));
+      const rad = (1 - f * 0.90) * 3.95;
+      const px = Math.cos(ang) * rad;
+      const pz = Math.sin(ang) * rad;
+      const py = Math.max(0.18 + f * 5.25, mtnHAt(px, pz) + 0.14);
+      pathPts.push(new THREE.Vector3(px, py, pz));
     }
     const trailCurve = new THREE.CatmullRomCurve3(pathPts);
     const trail = new THREE.Mesh(new THREE.TubeGeometry(trailCurve, 42, 0.08, 6, false), sMat(0xFACC15, { emissive: 0xD97706, emissiveIntensity: 0.38 }));
@@ -1369,6 +1607,9 @@
     const finial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), goldM);
     finial.position.y = 4.55;
     base.root.add(socle, socleRing, pillar, finial);
+    if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.attachContactShadow === 'function') {
+      window.PatriFlowVisualsV8.attachContactShadow(base.root, 4.4, 4.4, 0.01, 0.45);
+    }
 
     const beamGrp = new THREE.Group();
     beamGrp.position.y = 4.35;
@@ -1393,26 +1634,43 @@
       plate.position.y = -1.85;
       panGrp.add(plate);
 
-      // Piles de lingots & jetons 3D empilés (remplace le cylindre simple)
+      // Vrais lingots chanfreinés en trapèze 3D + piles de pièces striées (v8.0.0)
       const layers = Math.max(1, Math.min(7, Math.round(ratio * 8)));
+      const ingotGeo = getChamferedIngotGeo();
       const ingotMat = sMat(weightCol, {
         emissive: weightCol,
-        emissiveIntensity: isSel ? 0.52 : 0.20,
-        roughness: 0.24,
-        metalness: 0.55,
-        envMapIntensity: 1.0
+        emissiveIntensity: isSel ? 0.52 : 0.18,
+        roughness: 0.18,
+        metalness: 0.78,
+        envMapIntensity: 1.28
       });
-      const layerH = 0.21;
+      const coinMat = sMat(0xFACC15, {
+        emissive: 0xCA8A04,
+        emissiveIntensity: 0.18,
+        roughness: 0.20,
+        metalness: 0.86,
+        envMapIntensity: 1.3
+      });
+      const layerH = 0.215;
       for (let lv = 0; lv < layers; lv++) {
         const yPos = -1.78 + lv * layerH + layerH / 2;
         const twist = (lv % 2) * (Math.PI / 2);
-        [-0.30, 0.30].forEach(off => {
-          const barM = new THREE.Mesh(new THREE.BoxGeometry(0.46, layerH * 0.88, 0.92), ingotMat);
+        [-0.27, 0.27].forEach(off => {
+          const barM = new THREE.Mesh(ingotGeo, ingotMat);
           barM.position.set(Math.cos(twist) * off, yPos, Math.sin(twist) * off);
           barM.rotation.y = twist;
+          barM.castShadow = true;
           panGrp.add(barM);
         });
       }
+      const coinCount = Math.max(2, Math.min(6, layers + 1));
+      [[-0.72, 0.32], [0.70, -0.28]].forEach(([cx, cz], ci) => {
+        for (let k = 0; k < Math.max(1, coinCount - ci); k++) {
+          const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.055, 16), coinMat);
+          coin.position.set(cx, -1.75 + k * 0.06, cz);
+          panGrp.add(coin);
+        }
+      });
       const topY = -1.78 + layers * layerH;
 
       const sp = makeLabelSprite(shortLabel, `${Math.round(ratio * 100)} %`, cssCol, 2.85);
@@ -1537,9 +1795,10 @@
     const ballGrp = new THREE.Group();
     ballGrp.position.set(0.6, 0.68 + outerR, 0);
     ballGrp.add(
-      new THREE.Mesh(new THREE.IcosahedronGeometry(coreR, 1), sMat(0x2563EB, { emissive: 0x1D4ED8, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.35, flatShading: true })),
-      new THREE.Mesh(new THREE.SphereGeometry(outerR, 20, 18), glassPhysMat(0x34D399, 0.38)),
-      new THREE.Mesh(new THREE.TorusGeometry(outerR * 0.99, 0.045, 6, 24), sMat(0xFFFFFF, { emissive: 0xE0F2FE, emissiveIntensity: 0.45, transparent: true, opacity: 0.78 }))
+      new THREE.Mesh(new THREE.IcosahedronGeometry(coreR, 1), sMat(0x2563EB, { emissive: 0x1D4ED8, emissiveIntensity: 0.55, roughness: 0.18, metalness: 0.45, flatShading: true })),
+      new THREE.Mesh(new THREE.SphereGeometry(outerR, 26, 22), glassPhysMat(0x34D399, 0.34)),
+      new THREE.Mesh(new THREE.SphereGeometry(outerR * 1.045, 24, 18), makeFresnelGlowMat(0x6EE7B7, 2.3, 0.92)),
+      new THREE.Mesh(new THREE.TorusGeometry(outerR * 0.99, 0.045, 8, 28), sMat(0xFFFFFF, { emissive: 0xE0F2FE, emissiveIntensity: 0.55, transparent: true, opacity: 0.82 }))
     );
     base.root.add(ballGrp);
 

@@ -3385,7 +3385,13 @@
       grp.traverse(obj => {
         if (obj.isMesh && obj.userData.isWindow && obj.material) {
           obj.material.emissive.setHex(isNight ? (neon ? 0x22D3EE : 0xFDE047) : 0x000000);
-          obj.material.emissiveIntensity = isNight ? (neon ? 0.92 : 0.65) : 0;
+          obj.material.emissiveIntensity = isNight ? (neon ? 0.92 : 0.68) : 0;
+        } else if (obj.isMesh && obj.userData.isHeadlight && obj.material) {
+          obj.material.emissive.setHex(isNight ? 0xFEF9C3 : 0x000000);
+          obj.material.emissiveIntensity = isNight ? 1.35 : 0;
+        } else if (obj.isMesh && obj.userData.isTaillight && obj.material) {
+          obj.material.emissive.setHex(isNight ? 0xEF4444 : 0x000000);
+          obj.material.emissiveIntensity = isNight ? 1.15 : 0;
         }
       });
     });
@@ -4778,6 +4784,9 @@
       window.PatriFlowAssetsV8.applyQualityToRenderer(renderer, sunLight, scene);
       applySceneAtmosphere();
       resizeQuartier3D();
+      if (typeof window.renderAnalysesLudic3D === 'function') {
+        try { window.renderAnalysesLudic3D(); } catch (_) {}
+      }
     }
     renderQuartierHUD();
     if (typeof showToast === 'function') showToast('Qualité 3D : ' + qp.icon + ' ' + qp.label, 'info');
