@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.2.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.3.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.2.0",
+    "version": "10.3.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -4534,7 +4534,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.2.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.3.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -4601,12 +4601,13 @@ function printBankDossier(mode = 'summary') {
 // ============================================================================
 
 function renderAnalyses() {
-  if (getUiMode() === 'simplified') {
-    if (typeof window.setAnalysesViewMode === 'function') window.setAnalysesViewMode('ludic', true);
-    else if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();
+  if (typeof window.ensureAnalysesDefaultMode === 'function') window.ensureAnalysesDefaultMode();
+  const isLudicNow = typeof window.getAnalysesViewMode === 'function' && window.getAnalysesViewMode() === 'ludic';
+  if (isLudicNow) {
+    if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();
     return;
   }
-  if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();
+  if (typeof window.syncAnalysesModeUI === 'function') window.syncAnalysesModeUI();
   const pStats = getPatrimoineStats();
   const dark = isDarkMode();
   const tok = getChartThemeTokens();
@@ -6225,6 +6226,8 @@ function openImmoModal(prop = null) {
     ? (prop ? 'Modifier la simulation immobilière' : 'Simuler un achat immobilier')
     : (prop ? 'Modifier le bien immobilier' : 'Ajouter un bien immobilier');
   document.getElementById('immo-edit-id').value = prop ? prop.id : '';
+  const delImmoBtn = document.getElementById('btn-delete-immo-modal');
+  if (delImmoBtn) delImmoBtn.classList.toggle('hidden', !prop);
   document.getElementById('immo-nom').value = prop ? prop.nom : '';
   document.getElementById('immo-surface').value = prop ? (prop.surface || '') : '';
   document.getElementById('immo-prix-achat').value = prop ? prop.prixAchat : '';
@@ -6287,7 +6290,7 @@ function closeImmoModal() {
 
 function editImmoProperty(id) {
   const src = immoSimMode ? immoSimList : (state.immobilier || []);
-  const prop = src.find(p => p.id === id);
+  const prop = src.find(p => String(p.id) === String(id));
   if (prop) openImmoModal(prop);
 }
 
@@ -6300,7 +6303,7 @@ function deleteImmoProperty(id) {
     return;
   }
   if (!confirm('Supprimer définitivement ce bien immobilier ?')) return;
-  state.immobilier = (state.immobilier || []).filter(p => p.id !== id);
+  state.immobilier = (state.immobilier || []).filter(p => String(p.id) !== String(id));
   saveState();
   renderCurrentView();
   showToast('Bien immobilier supprimé');
@@ -7237,8 +7240,8 @@ function renderCategoriesModalLists() {
           onchange="updateCategoryExpected('revenu', '${enc}', this.value)"
           title="Montant attendu en € (${formatMonthLabel(selectedMonth)})"
           class="pf-input w-20 px-2 py-1 text-[11px] rounded-lg text-right" />
-        <button type="button" onclick="openSubchargesModal('revenu', '${enc}')" title="Détail des sous-postes (Mode Expert)"
-          class="pf-expert-only p-1 rounded-lg transition ${hasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-500'}">
+        <button type="button" onclick="openSubchargesModal('revenu', '${enc}')" title="Calculer les sous-postes + marge"
+          class="pf-non-minimal p-1 rounded-lg transition ${hasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-500'}">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
         </button>
         <button type="button" onclick="removeCategory('revenu', ${idx})" class="text-slate-400 hover:text-rose-500 p-1" title="Supprimer">
@@ -7263,8 +7266,8 @@ function renderCategoriesModalLists() {
           onchange="updateCategoryExpected('epargne', '${epEnc}', this.value)"
           title="Épargne mensuelle attendue en €"
           class="pf-input w-20 px-2 py-1 text-[11px] rounded-lg text-right font-bold" />
-        <button type="button" onclick="openSubchargesModal('epargne', '${epEnc}')" title="Détail de l'épargne attendue (Mode Expert)"
-          class="pf-expert-only p-1 rounded-lg transition ${epHasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-violet-400 hover:text-indigo-500'}">
+        <button type="button" onclick="openSubchargesModal('epargne', '${epEnc}')" title="Calculer le détail de l'épargne attendue"
+          class="pf-non-minimal p-1 rounded-lg transition ${epHasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-violet-400 hover:text-indigo-500'}">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
         </button>
         <span class="p-1 text-violet-400" title="Catégorie native protégée">
@@ -7303,8 +7306,8 @@ function renderCategoriesModalLists() {
           onchange="updateCategoryExpected('depense', '${enc}', this.value)"
           title="Dépense mensuelle attendue en € (${formatMonthLabel(selectedMonth)})"
           class="pf-input w-20 px-2 py-1 text-[11px] rounded-lg text-right" />
-        <button type="button" onclick="openSubchargesModal('depense', '${enc}')" title="Calculer les sous-charges + marge (Mode Expert)"
-          class="pf-expert-only p-1 rounded-lg transition ${hasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-500'}">
+        <button type="button" onclick="openSubchargesModal('depense', '${enc}')" title="Calculer les sous-charges + marge"
+          class="pf-non-minimal p-1 rounded-lg transition ${hasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-500'}">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
         </button>
         <button type="button" onclick="removeCategory('depense', ${idx})" class="text-slate-400 hover:text-rose-500 p-1" title="Supprimer">
@@ -7518,7 +7521,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.2.0',
+      version: '10.3.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,

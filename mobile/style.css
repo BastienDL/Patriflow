@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.2.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.3.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2403,4 +2403,139 @@ html.fairground .min-theme-btn.active { border-color: #F472B6; }
   background: var(--bg-subtle);
   color: var(--text-primary);
   border: 1px solid var(--border-card);
+}
+
+
+/* ==========================================================================
+   V10.3.0 : CARTE PORTEFEUILLE GLOBAL, CARTE PETITE MAISON IMMO & QUARTIER 3D COMPACT
+   ========================================================================== */
+
+/* 1. Carte Portefeuille Global (aspect portefeuille cousu avec fermoir discret) */
+.min-wallet-card-portfolio {
+  border-radius: 1.55rem 1.85rem 1.85rem 1.55rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 16px 34px -8px rgba(15, 23, 42, 0.42) !important;
+}
+
+.min-wallet-stitch {
+  position: absolute;
+  inset: 7px;
+  border-radius: 1.2rem 1.5rem 1.5rem 1.2rem;
+  border: 1.5px dashed rgba(255, 255, 255, 0.24);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.min-wallet-clasp {
+  position: absolute;
+  right: -2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 44px;
+  border-radius: 14px 0 0 14px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  border-right: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.min-wallet-clasp span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+}
+
+/* 2. Carte Petite Maison Immobilier (toit incliné, cheminée & petite fenêtre) */
+.min-wallet-card-house {
+  background: linear-gradient(155deg, #9A3412 0%, #EA580C 48%, #F59E0B 100%) !important;
+  box-shadow: 0 16px 32px -8px rgba(234, 88, 12, 0.46) !important;
+  border: 1px solid rgba(255, 237, 213, 0.35) !important;
+  padding-top: 1.45rem !important;
+}
+.min-wallet-card-house::after {
+  display: none !important;
+}
+
+.min-house-roof {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.min-house-window {
+  position: absolute;
+  right: 16px;
+  top: 46%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  pointer-events: none;
+  z-index: 1;
+}
+.min-house-window span {
+  border-radius: 2px;
+  background: rgba(254, 249, 195, 0.36);
+}
+
+/* 3. Quartier 3D compact sur Mobile (Mode Simplifié) : la ville 3D visible dès l'ouverture ! */
+@media (max-width: 767px) {
+  html.simplified-mode #view-quartier {
+    gap: 0.65rem !important;
+  }
+  html.simplified-mode #view-quartier > * + * {
+    margin-top: 0.65rem !important;
+  }
+  html.simplified-mode #q-kpi-balance-card {
+    padding: 0.75rem 0.9rem !important;
+    border-radius: 1.15rem !important;
+  }
+  html.simplified-mode #q-kpi-balance {
+    font-size: 1.35rem !important;
+    margin-top: 0.2rem !important;
+  }
+  html.simplified-mode #q-kpi-base-eur {
+    font-size: 10px !important;
+    margin-top: 0.1rem !important;
+  }
+  html.simplified-mode #q-mobile-extra-kpis {
+    display: none !important;
+  }
+  html.simplified-mode #q-mobile-extra-kpis.q-mob-expanded {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem !important;
+  }
+  html.simplified-mode #q-mobile-extra-kpis .q-mob-extra-card {
+    padding: 0.65rem 0.75rem !important;
+    border-radius: 1rem !important;
+  }
+  html.simplified-mode #q-mobile-extra-kpis .q-mob-extra-card .text-xl {
+    font-size: 0.95rem !important;
+  }
+  html.simplified-mode #q-gamif-strip {
+    padding: 0.55rem 0.75rem !important;
+    gap: 0.45rem !important;
+    border-radius: 1.05rem !important;
+  }
+  html.simplified-mode #q-stage-card {
+    padding: 0.65rem !important;
+    border-radius: 1.2rem !important;
+  }
 }

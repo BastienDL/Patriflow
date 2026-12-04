@@ -1,4 +1,30 @@
 ================================================================================
+PatriFlow v10.3.0 Mobile — Portefeuille Global, Maison Immo, Graphiques & 🧮
+================================================================================
+Nouveautés de cette version v10.3.0 Mobile :
+1. Visuels sur mesure dans le carrousel d'Actifs (Mode Simplifié) :
+   - Carte 1 « Portefeuille global » façon portefeuille cousu avec fermoir,
+     unifiant Financier + Immobilier avec switch Brut / Net en 1 tap (cohérent
+     avec Accueil).
+   - Carte « Petite Maison » pour l'Immobilier (toit incliné, cheminée et
+     fenêtre lumineuse), toujours présente même à 0 bien pour démarrer de zéro.
+2. Gestion complète de l'Immobilier dans l'enveloppe Maison (zéro 6e onglet) :
+   - Ajout, édition et suppression de biens immobiliers en Bottom Sheet mobile,
+     avec calculatrice de charges annexes, bascule Ma part / 100 %, suivi du
+     crédit amorti, loyers, charges, cash-flow et rendement net.
+3. Analyses & 3D dans le Mode Simplifié :
+   - Ouverture par défaut sur ✨ Univers 3D en mode Focus 1-par-1, avec un switch
+     compact en haut permettant aussi de consulter les 📊 Graphiques classiques.
+4. Mini-calculatrices de sous-charges (🧮) activées en Simplifié :
+   - Disponibles à côté de chaque catégorie dans « Catégories & Attendus » ET
+     directement dans chaque poste déplié du Budget (en Bottom Sheet sur mobile).
+5. Finitions mobiles :
+   - Haut de « Quartier 3D » compacté (Bâti & Coffres repliables) pour afficher
+     la ville 3D dès l'ouverture sans scroller.
+   - Badge « ✓ Atteint » remonté en haut à droite des mini-cartes Objectifs
+     pour ne plus jamais rogner les montants en bas.
+
+================================================================================
 PatriFlow v10.2.0 Mobile — Mode Mobile Complet (Wallet, Objectifs, Bilan 12 mois)
 ================================================================================
 Nouveautés de cette version v10.2.0 Mobile :

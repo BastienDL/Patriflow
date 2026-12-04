@@ -1,9 +1,10 @@
 /* ============================================================================
- * PatriFlow v10.2.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
- * - En-tête 1 ligne fine + Tiroir ≡ avec Disque local (data/) & Thèmes en carrousel
- * - Onglet Actifs Simplifié : Carrousel de Cartes Bancaires (Total, Enveloppes, Immo, + Enveloppe)
- * - Onglet Accueil Simplifié : Mini-cartes Objectifs horizontales + Accès 3D / Quartier
- * - Onglet Budget Simplifié : Mois + Bilan 12 mois + Dupliquer mois préc. + Accordéons
+ * PatriFlow v10.3.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
+ * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
+ * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
+ * - Budget : Mois + Bilan 12 mois + Dupliquer mois préc. + Calculatrices sous-charges + Accordéons
+ * - Analyses 3D : Focus 1-scène par défaut + Switch vers Graphiques classiques
  * - Mode Minimaliste conservé (3 onglets, 3 thèmes, enveloppes repliées, 1-11 solde, alerte unique)
  * ============================================================================ */
 
@@ -14,7 +15,7 @@ const MOBILE_VIEW_TITLES = {
   dashboard: 'Accueil',
   budget: 'Budget',
   patrimoine: 'Patrimoine',
-  analyses: 'Univers 3D',
+  analyses: 'Analyses & 3D',
   quartier: 'Quartier 3D'
 };
 
@@ -24,6 +25,7 @@ let minimalOpenCats = new Set();
 let minimalExpandedEnvelopes = new Set(); // Vide au démarrage => toutes les enveloppes repliées par défaut
 let mobileActiveWalletCard = 'all'; // 'all' | <pocheKey> | 'immo'
 let mobileWalletScrollTimer = null;
+let mobileQuartierDetailsOpen = false;
 
 let minimalSheetState = {
   editId: null,
@@ -69,6 +71,58 @@ function shadeHexColor(hex, factor) {
   const g = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
   const b = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
   return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+function toggleMobilePatrimoineMode() {
+  const next = (typeof dashboardPatrimoineMode !== 'undefined' && dashboardPatrimoineMode === 'net') ? 'brut' : 'net';
+  if (typeof setDashboardPatrimoineMode === 'function') {
+    setDashboardPatrimoineMode(next);
+  }
+  if (currentView === 'patrimoine') {
+    renderMinimalPatrimoine();
+    lucide.createIcons();
+  }
+  if (typeof playFX === 'function') playFX('tab');
+}
+
+function toggleMobileImmoScope() {
+  if (typeof immoScope !== 'undefined') {
+    immoScope = immoScope === 'total' ? 'part' : 'total';
+  }
+  if (typeof playFX === 'function') playFX('tab');
+  renderMinimalPatrimoine();
+  lucide.createIcons();
+}
+
+function openMobileImmoModal(propId = null) {
+  if (typeof immoSimMode !== 'undefined') immoSimMode = false;
+  if (propId) {
+    const prop = (state.immobilier || []).find(p => String(p.id) === String(propId));
+    if (prop && typeof openImmoModal === 'function') openImmoModal(prop);
+  } else if (typeof openImmoModal === 'function') {
+    openImmoModal(null);
+  }
+}
+
+function deleteImmoFromModal() {
+  const editId = document.getElementById('immo-edit-id')?.value;
+  if (!editId) return;
+  if (typeof closeImmoModal === 'function') closeImmoModal();
+  if (typeof deleteImmoProperty === 'function') deleteImmoProperty(editId);
+}
+
+function toggleMobileQuartierStats() {
+  mobileQuartierDetailsOpen = !mobileQuartierDetailsOpen;
+  const wrap = document.getElementById('q-mobile-extra-kpis');
+  const btn = document.getElementById('q-mobile-toggle-kpis-btn');
+  if (wrap) wrap.classList.toggle('q-mob-expanded', mobileQuartierDetailsOpen);
+  if (btn) {
+    btn.innerHTML = mobileQuartierDetailsOpen
+      ? `<span>Masquer détails P€</span><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>`
+      : `<span>Détails P€ & Coffres</span><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>`;
+  }
+  if (typeof playFX === 'function') playFX('tab');
+  lucide.createIcons();
 }
 
 function getMinimalEffectiveTheme() {
@@ -365,7 +419,7 @@ function buildMobileGoalsStripHtml(pStats, bStats, immoStats) {
       ? computeGoalProgress(g, pStats, bStats, immoStats)
       : { pct: 0, reached: false, curLabel: '0 €', tgtLabel: '0 €', unitType: 'eur', currentVal: 0, targetVal: 1 };
 
-    let etaLabel = pr.reached ? 'Objectif atteint ✓' : '';
+    let etaLabel = '';
     if (!pr.reached && pr.unitType === 'eur') {
       const remaining = Math.max(0, pr.targetVal - pr.currentVal);
       if (g.targetDate) {
@@ -389,18 +443,23 @@ function buildMobileGoalsStripHtml(pStats, bStats, immoStats) {
       ? 'bg-emerald-500'
       : 'bg-gradient-to-r from-blue-500 to-violet-500';
 
+    // Badge "✓ Atteint" en haut à droite pour éviter tout rognage des montants en bas !
+    const topRightBadge = pr.reached
+      ? `<span class="text-[10px] font-extrabold shrink-0 px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">✓ Atteint</span>`
+      : `<span class="text-[10px] font-extrabold shrink-0 text-blue-500">${pctVal.toFixed(0)} %</span>`;
+
     return `
       <button type="button" onclick="editGoal('${escMinHtml(g.id)}')" class="min-goal-card">
         <div class="flex items-center justify-between gap-2 w-full">
           <span class="text-xs font-extrabold truncate min-text-main">${escMinHtml(g.nom)}</span>
-          <span class="text-[10px] font-extrabold shrink-0 ${pr.reached ? 'text-emerald-500' : 'text-blue-500'}">${pctVal.toFixed(0)} %</span>
+          ${topRightBadge}
         </div>
         <div class="min-poste-track w-full">
           <div class="min-poste-fill ${barCls}" style="width:${pctVal.toFixed(0)}%"></div>
         </div>
         <div class="flex items-center justify-between gap-2 w-full text-[10px] min-text-muted">
           <span class="truncate pf-secret">${escMinHtml(pr.curLabel)} / ${escMinHtml(pr.tgtLabel)}</span>
-          ${etaLabel ? `<span class="shrink-0 font-bold ${pr.reached ? 'text-emerald-500' : 'min-text-muted'}">${escMinHtml(etaLabel)}</span>` : ''}
+          ${etaLabel ? `<span class="shrink-0 font-bold min-text-muted">${escMinHtml(etaLabel)}</span>` : ''}
         </div>
       </button>
     `;
@@ -434,6 +493,8 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
   if (!shell) return;
 
   const isSim = isSimplifiedMobileMode();
+  const isNet = typeof dashboardPatrimoineMode !== 'undefined' && dashboardPatrimoineMode === 'net';
+  const hasImmo = immoStats && immoStats.count > 0 && immoStats.valeur > 0;
   const patTotal = (typeof displayedTotal === 'number') ? displayedTotal : (pStats ? pStats.totalActuel : 0);
   const pv = pStats ? pStats.totalPlusValue : 0;
   const pvPct = pStats ? pStats.totalPerfPct : 0;
@@ -448,6 +509,18 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
   const alertHtml = buildMinimalNegativeAlertHtml(bStats);
   const goalsStripHtml = isSim ? buildMobileGoalsStripHtml(pStats, bStats, immoStats) : '';
 
+  const modeBadgeHtml = isSim && hasImmo
+    ? `<button type="button" onclick="toggleMobilePatrimoineMode()" title="Basculer Brut / Net"
+         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white/18 hover:bg-white/28 text-white transition active:scale-95">
+         <span>${isNet ? 'Net' : 'Brut'}</span>
+         <i data-lucide="repeat" class="w-3 h-3"></i>
+       </button>`
+    : '';
+
+  const subMetaRight = hasImmo && isSim
+    ? `<span class="text-[10.5px] font-semibold text-white/80 pf-secret">${formatEuroRound(pStats.totalActuel)} fin. · ${formatEuroRound(isNet ? immoStats.net : immoStats.valeur)} immo</span>`
+    : `<span class="text-[11px] font-semibold text-white/75">${activePochesCount} env. · ${totalAssetsCount} actifs</span>`;
+
   const actionsHtml = isSim
     ? `
       <div class="grid grid-cols-2 gap-2.5">
@@ -461,13 +534,12 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
         </button>
       </div>
 
-      <!-- Accès directs Ultra Ludiques (Simplifié) -->
       <div class="grid grid-cols-2 gap-2.5">
         <button type="button" onclick="switchView('analyses')" class="min-ludic-tile min-ludic-tile-3d">
           <span class="min-ludic-emoji">✨</span>
           <span class="min-w-0 text-left">
             <span class="block text-xs font-display font-extrabold text-white leading-tight">Univers 3D</span>
-            <span class="block text-[10px] text-white/80 font-medium">6 scènes interactives</span>
+            <span class="block text-[10px] text-white/80 font-medium">6 scènes & Graphiques</span>
           </span>
         </button>
         <button type="button" onclick="switchView('quartier')" class="min-ludic-tile min-ludic-tile-city">
@@ -490,19 +562,24 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     <!-- Carte Patrimoine Total compacte -->
     <div class="pf-hero-card min-hero-card p-5 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-white/80">Patrimoine total</span>
-        <button type="button" onclick="syncMarketPrices()" title="Actualiser les cours financiers"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white transition active:scale-95">
-          <i data-lucide="refresh-cw" class="w-3 h-3 sync-spin-target"></i>
-          <span>Cours</span>
-        </button>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-white/80">
+          ${hasImmo && isSim ? (isNet ? 'Patrimoine Net' : 'Patrimoine Brut') : 'Patrimoine total'}
+        </span>
+        <div class="flex items-center gap-1.5">
+          ${modeBadgeHtml}
+          <button type="button" onclick="syncMarketPrices()" title="Actualiser les cours financiers"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white transition active:scale-95">
+            <i data-lucide="refresh-cw" class="w-3 h-3 sync-spin-target"></i>
+            <span>Cours</span>
+          </button>
+        </div>
       </div>
       <div class="text-3xl font-display font-extrabold tracking-tight text-white pf-secret">${formatEuro(patTotal)}</div>
       <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white pf-secret">
           ${isPos ? '+' : ''}${formatEuro(pv)} (${formatPct(pvPct)})
         </span>
-        <span class="text-[11px] font-semibold text-white/75">${activePochesCount} env. · ${totalAssetsCount} actifs</span>
+        ${subMetaRight}
       </div>
     </div>
 
@@ -716,7 +793,7 @@ function renderMinimalBudget() {
           </button>
         </div>
         <div class="flex items-center gap-1.5">
-          <button type="button" onclick="openCatModal()" title="Catégories & Attendus" class="min-icon-btn">
+          <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-icon-btn">
             <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
           </button>
           <button type="button" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
@@ -765,16 +842,27 @@ function renderMinimalBudget() {
           ? `<span class="font-extrabold pf-secret ${isOver ? 'text-rose-500' : 'min-text-main'}">${formatEuroRound(p.spent)}</span><span class="min-text-muted pf-secret"> / ${formatEuroRound(p.expected)}</span>`
           : `<span class="font-extrabold pf-secret min-text-main">${formatEuroRound(p.spent)}</span>`;
 
+        const hasSub = isSim && typeof hasSubchargesFor === 'function' && hasSubchargesFor(selectedMonth, 'depense', p.cat);
+
         const detailHtml = isOpen
           ? `<div class="min-poste-detail">
                ${p.txs.length > 0
                  ? `<div class="divide-y min-divide">${p.txs.map(buildMinimalTxRowHtml).join('')}</div>`
                  : `<p class="py-2.5 text-center text-[11px] min-text-muted">Aucune dépense enregistrée sur ce poste.</p>`
                }
-               <button type="button" onclick="openMinimalTxSheet('depense', '${encCat}')" class="min-poste-add-btn">
-                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                 <span>Ajouter dans ${escMinHtml(p.cat)}</span>
-               </button>
+               <div class="flex items-center gap-2 mt-1.5">
+                 <button type="button" onclick="openMinimalTxSheet('depense', '${encCat}')" class="min-poste-add-btn !mt-0 flex-1">
+                   <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                   <span>Ajouter dans ${escMinHtml(p.cat)}</span>
+                 </button>
+                 ${isSim
+                   ? `<button type="button" onclick="openSubchargesModal('depense', '${encCat}')" title="Calculatrice sous-charges + marge"
+                        class="min-poste-add-btn !mt-0 !w-auto px-2.5 ${hasSub ? 'ring-1 ring-indigo-400' : ''}">
+                        <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+                      </button>`
+                   : ''
+                 }
+               </div>
              </div>`
           : '';
 
@@ -785,6 +873,7 @@ function renderMinimalBudget() {
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="text-xs font-bold truncate min-text-main">${escMinHtml(p.cat)}</span>
                   ${p.txs.length > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${p.txs.length}</span>` : ''}
+                  ${hasSub ? `<i data-lucide="calculator" class="w-3 h-3 text-indigo-400 shrink-0" title="Sous-charges détaillées"></i>` : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0 text-xs">
                   <span>${rightMeta}</span>
@@ -857,7 +946,7 @@ function renderMinimalBudget() {
         <button type="button" onclick="openDuplicateMonthModal()" title="Dupliquer les attendus / fixes du mois précédent" class="min-icon-btn">
           <i data-lucide="copy" class="w-4 h-4"></i>
         </button>
-        <button type="button" onclick="openCatModal()" title="Catégories & Attendus" class="min-icon-btn">
+        <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-icon-btn">
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
         </button>
         <button type="button" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
@@ -911,7 +1000,7 @@ function renderMinimalBudget() {
       </div>
     </div>
 
-    <!-- Poste par poste (Repliable pour voir le détail) -->
+    <!-- Poste par poste (Repliable pour voir le détail + calculatrice sous-charges) -->
     <div class="pf-card min-card p-4 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Poste par poste</h3>
@@ -947,7 +1036,7 @@ function renderMinimalBudget() {
 // ============================================================================
 // RENDU VUE 3 : PATRIMOINE / ACTIFS MOBILE-FIRST
 // - Minimaliste : Consultation pure + enveloppes repliées par défaut
-// - Simplifié   : Carrousel de Cartes Bancaires (Total · Enveloppes · Immo · + Enveloppe)
+// - Simplifié   : Portefeuille Global (Brut/Net) · Cartes Bancaires Enveloppes · Carte Maison Immo · + Enveloppe
 // ============================================================================
 function toggleMinimalEnvelope(key) {
   if (minimalExpandedEnvelopes.has(key)) minimalExpandedEnvelopes.delete(key);
@@ -1010,50 +1099,109 @@ function renderWalletFilteredBody() {
 
   const pStats = getPatrimoineStats();
   const orderedAllPoches = getOrderedPocheKeys(pStats.poches).map(k => pStats.poches[k]).filter(Boolean);
-  const immoStats = (typeof getImmoTotals === 'function') ? getImmoTotals(selectedMonth, 'part') : { count: 0 };
+  const scope = (typeof immoScope !== 'undefined' && immoScope === 'total') ? 'total' : 'part';
 
-  // Synchroniser les pastilles de pagination du carrousel
   document.querySelectorAll('.min-wallet-dot').forEach(dot => {
     dot.classList.toggle('active', dot.dataset.walletKey === mobileActiveWalletCard);
   });
 
-  // Vue Carte Immobilier
-  if (mobileActiveWalletCard === 'immo' && immoStats.count > 0) {
+  // --- VUE CARTE MAISON (IMMOBILIER COMPLET EN SIMPLIFIÉ) ---
+  if (mobileActiveWalletCard === 'immo') {
     const props = Array.isArray(state.immobilier) ? state.immobilier : [];
     const propCards = props.map(prop => {
       const m = getImmoPropertyMetrics(prop, selectedMonth);
-      const cfCls = m.myCashflow >= 0 ? 'text-emerald-500' : 'text-rose-500';
+      const val = scope === 'part' ? m.myValeur : m.valeur100;
+      const dette = scope === 'part' ? m.myDette : m.dette100;
+      const net = scope === 'part' ? m.myNet : m.net100;
+      const amorti = scope === 'part' ? m.myAmorti : m.amorti100;
+      const loyer = scope === 'part' ? m.myLoyer : m.loyerMensuel100;
+      const credit = scope === 'part' ? (m.myCreditM + m.myAssurM) : (m.creditM + m.assurM);
+      const charges = scope === 'part' ? m.myChargesHorsCredit : m.chargesHorsCredit100;
+      const cf = scope === 'part' ? m.myCashflow : m.cashflow100;
+      const cfCls = cf >= 0 ? 'text-emerald-500' : 'text-rose-500';
+      const amortPct = (dette + amorti) > 0 ? Math.min(100, Math.max(0, (amorti / (dette + amorti)) * 100)) : 100;
+      const safeId = escMinHtml(prop.id);
+
       return `
-        <div class="pf-card min-card px-4 py-3 space-y-2">
-          <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="openMobileImmoModal('${safeId}')" class="w-full text-left pf-card min-card p-4 space-y-3 hover:opacity-95 active:scale-[0.99] transition">
+          <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
-              <div class="text-xs font-display font-extrabold truncate min-text-main">${escMinHtml(prop.nom || 'Bien immobilier')}</div>
-              <div class="text-[10px] min-text-muted">Ma part : ${Math.round((m.ratio || 1) * 100)} % · Net : <strong class="pf-secret">${formatEuroRound(m.myValeur - m.myDette)}</strong></div>
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="home" class="w-3.5 h-3.5 text-orange-500 shrink-0"></i>
+                <span class="text-xs font-display font-extrabold truncate min-text-main">${escMinHtml(prop.nom || 'Bien immobilier')}</span>
+              </div>
+              <div class="text-[10px] min-text-muted mt-0.5">
+                ${prop.surface ? `${prop.surface} m² · ` : ''}${m.isCoprop ? `Ma part ${Math.round(m.ratio * 100)} %` : 'Pleine propriété (100 %)'}
+              </div>
             </div>
-            <div class="text-right shrink-0">
-              <div class="text-xs font-extrabold min-text-main pf-secret">${formatEuroRound(m.myValeur)}</div>
-              <div class="text-[10px] font-bold pf-secret ${cfCls}">${m.myCashflow >= 0 ? '+' : ''}${formatEuroRound(m.myCashflow)}/mois</div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="text-right">
+                <div class="text-xs font-extrabold min-text-main pf-secret">${formatEuroRound(val)}</div>
+                <div class="text-[10px] font-bold pf-secret ${cfCls}">${cf >= 0 ? '+' : ''}${formatEuroRound(cf)}/mois</div>
+              </div>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5 min-text-muted opacity-70"></i>
             </div>
           </div>
-          <div class="flex items-center justify-between text-[10px] min-text-muted pt-1 border-t min-border pf-secret">
-            <span>Loyers : +${formatEuroRound(m.myLoyer)}/m</span>
-            <span>Dette : -${formatEuroRound(m.myDette)}</span>
+
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="p-2 rounded-xl min-soft-box">
+              <div class="text-[9.5px] font-bold min-text-muted">Loyers</div>
+              <div class="text-[11px] font-extrabold text-emerald-500 pf-secret">+${formatEuroRound(loyer)}</div>
+            </div>
+            <div class="p-2 rounded-xl min-soft-box">
+              <div class="text-[9.5px] font-bold min-text-muted">Crédit+Ass.</div>
+              <div class="text-[11px] font-extrabold text-rose-500 pf-secret">-${formatEuroRound(credit)}</div>
+            </div>
+            <div class="p-2 rounded-xl min-soft-box">
+              <div class="text-[9.5px] font-bold min-text-muted">Charges</div>
+              <div class="text-[11px] font-extrabold text-amber-500 pf-secret">-${formatEuroRound(charges)}</div>
+            </div>
           </div>
-        </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] min-text-muted pf-secret">
+              <span>Net : <strong class="min-text-main">${formatEuroRound(net)}</strong> · Rdt net : <strong class="text-orange-500">${(m.rendementNet || 0).toFixed(1).replace('.', ',')} %</strong></span>
+              <span>Dette : -${formatEuroRound(dette)}</span>
+            </div>
+            <div class="min-poste-track">
+              <div class="min-poste-fill bg-gradient-to-r from-orange-500 to-amber-400" style="width:${amortPct.toFixed(0)}%"></div>
+            </div>
+          </div>
+        </button>
       `;
     }).join('');
 
     bodyEl.innerHTML = `
       <div class="flex items-center justify-between px-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">Biens immobiliers (${props.length})</span>
-        <span class="text-[10px] min-text-muted">Gestion avancée en Mode Expert</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">
+          Biens immobiliers (${props.length}) · ${scope === 'part' ? 'Ma part' : '100 %'}
+        </span>
+        <button type="button" onclick="openMobileImmoModal()" class="inline-flex items-center gap-1 text-[11px] font-bold text-orange-500">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Ajouter un bien</span>
+        </button>
       </div>
-      <div class="space-y-2.5">${propCards}</div>
+      ${props.length > 0
+        ? `<div class="space-y-2.5">${propCards}</div>`
+        : `<div class="pf-card min-card p-6 text-center space-y-3">
+             <div class="w-12 h-12 mx-auto rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center">
+               <i data-lucide="home" class="w-6 h-6"></i>
+             </div>
+             <div class="space-y-1">
+               <div class="text-xs font-display font-extrabold min-text-main">Aucun bien immobilier enregistré</div>
+               <p class="text-[11px] min-text-muted">Ajoutez votre résidence ou un investissement locatif (loyers, crédit, charges annexes et quote-part).</p>
+             </div>
+             <button type="button" onclick="openMobileImmoModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-extrabold shadow-md active:scale-95 transition">
+               <i data-lucide="plus" class="w-4 h-4"></i>
+               <span>Ajouter mon 1er bien</span>
+             </button>
+           </div>`
+      }
     `;
     return;
   }
 
-  // Vue Carte Enveloppe spécifique (liste filtrée et directement ouverte !)
+  // --- VUE CARTE ENVELOPPE SPÉCIFIQUE ---
   if (mobileActiveWalletCard !== 'all' && pStats.poches[mobileActiveWalletCard]) {
     const p = pStats.poches[mobileActiveWalletCard];
     const assets = [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
@@ -1082,7 +1230,7 @@ function renderWalletFilteredBody() {
     return;
   }
 
-  // Vue Carte 1 : Patrimoine Total => Toutes les enveloppes (repliées par défaut)
+  // --- VUE CARTE 1 (PORTEFEUILLE GLOBAL) => TOUTES LES ENVELOPPES REPLIÉES + RACCOURCI IMMO ---
   const envelopesHtml = orderedAllPoches.length > 0
     ? orderedAllPoches.map(p => {
         const isExpanded = minimalExpandedEnvelopes.has(p.key);
@@ -1131,6 +1279,26 @@ function renderWalletFilteredBody() {
       }).join('')
     : `<div class="pf-card min-card p-6 text-center text-xs min-text-muted">Aucune enveloppe disponible.</div>`;
 
+  const immoSummary = (typeof getImmoTotals === 'function') ? getImmoTotals(selectedMonth, 'part') : { count: 0, valeur: 0, net: 0 };
+  const immoShortcutRow = `
+    <button type="button" onclick="selectMobileWalletCard('immo')" class="w-full pf-card min-card px-4 py-3 flex items-center justify-between gap-2 text-left hover:opacity-95 transition">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-6 h-6 rounded-lg bg-orange-500/15 text-orange-500 flex items-center justify-center shrink-0">
+          <i data-lucide="home" class="w-3.5 h-3.5"></i>
+        </span>
+        <span class="text-xs font-display font-extrabold truncate min-text-main">Immobilier</span>
+        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${immoSummary.count}</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="text-right">
+          <div class="text-xs font-extrabold min-text-main pf-secret">${immoSummary.count > 0 ? formatEuroRound(immoSummary.valeur) : 'Ajouter'}</div>
+          ${immoSummary.count > 0 ? `<div class="text-[10px] font-bold text-orange-500 pf-secret">Net ${formatEuroRound(immoSummary.net)}</div>` : ''}
+        </div>
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5 min-text-muted"></i>
+      </div>
+    </button>
+  `;
+
   bodyEl.innerHTML = `
     <div class="flex items-center justify-between px-1">
       <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">Mes enveloppes (${orderedAllPoches.length})</span>
@@ -1139,7 +1307,10 @@ function renderWalletFilteredBody() {
         <span>Enveloppe</span>
       </button>
     </div>
-    <div class="space-y-2.5">${envelopesHtml}</div>
+    <div class="space-y-2.5">
+      ${envelopesHtml}
+      ${immoShortcutRow}
+    </div>
   `;
 }
 
@@ -1268,33 +1439,62 @@ function renderMinimalPatrimoine() {
     return;
   }
 
-  // --- MODE SIMPLIFIÉ MOBILE : Carrousel de Cartes Bancaires (Apple Wallet style) ---
+  // --- MODE SIMPLIFIÉ MOBILE : Portefeuille Global + Cartes Bancaires + Petite Maison Immo + Nouvelle enveloppe ---
   const orderedAllPoches = getOrderedPocheKeys(pStats.poches).map(k => pStats.poches[k]).filter(Boolean);
-  const immoStats = (typeof getImmoTotals === 'function') ? getImmoTotals(selectedMonth, 'part') : { count: 0 };
+  const scope = (typeof immoScope !== 'undefined' && immoScope === 'total') ? 'total' : 'part';
+  const immoPartStats = (typeof getImmoTotals === 'function') ? getImmoTotals(selectedMonth, 'part') : { count: 0, valeur: 0, dette: 0, net: 0, loyers: 0, cashflow: 0 };
+  const immoCardStats = (typeof getImmoTotals === 'function') ? getImmoTotals(selectedMonth, scope) : immoPartStats;
 
-  // Valider la carte active
-  const validKeys = ['all', ...orderedAllPoches.map(p => p.key)];
-  if (immoStats.count > 0) validKeys.push('immo');
+  const isNet = typeof dashboardPatrimoineMode !== 'undefined' && dashboardPatrimoineMode === 'net';
+  const pStatsNoCheck = getPatrimoineStats({ includeChecking: false });
+  const globalBrut = pStatsNoCheck.totalActuel + (immoPartStats.valeur || 0);
+  const globalNet = globalBrut - (immoPartStats.dette || 0);
+  const displayedGlobal = isNet ? globalNet : globalBrut;
+  const hasImmo = immoPartStats.count > 0 && immoPartStats.valeur > 0;
+
+  const validKeys = ['all', ...orderedAllPoches.map(p => p.key), 'immo'];
   if (!validKeys.includes(mobileActiveWalletCard)) mobileActiveWalletCard = 'all';
 
-  const totalCardHtml = `
-    <div data-wallet-key="all" class="min-wallet-card pf-hero-card">
-      <div class="flex items-center justify-between gap-2">
+  // 1. CARTE PORTEFEUILLE GLOBAL (Look portefeuille cousu + fermoir, pas carte bancaire)
+  const portfolioCardHtml = `
+    <div data-wallet-key="all" class="min-wallet-card min-wallet-card-portfolio pf-hero-card">
+      <div class="min-wallet-stitch" aria-hidden="true"></div>
+      <div class="min-wallet-clasp" aria-hidden="true"><span></span></div>
+
+      <div class="relative z-10 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">
-          <span class="min-wallet-chip"></span>
-          <span class="text-[11px] font-extrabold uppercase tracking-wider text-white/85">Patrimoine Total</span>
+          <span class="w-8 h-8 rounded-xl bg-white/18 border border-white/25 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-white/80 leading-none">Portefeuille global</div>
+            <div class="text-[11px] font-bold text-white leading-tight mt-0.5">${hasImmo ? (isNet ? 'Patrimoine Net' : 'Patrimoine Brut') : 'Patrimoine Total'}</div>
+          </div>
         </div>
-        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/18 text-white pf-secret">
-          ~${(pStats.globalExpectedRate || 0).toFixed(1).replace('.', ',')} %/an
-        </span>
+        ${hasImmo
+          ? `<button type="button" onclick="toggleMobilePatrimoineMode()" title="Basculer Brut / Net"
+               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-black/25 hover:bg-black/35 text-white border border-white/25 transition active:scale-95">
+               <span>${isNet ? 'Net' : 'Brut'}</span>
+               <i data-lucide="repeat" class="w-3 h-3"></i>
+             </button>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/18 text-white pf-secret">~${(pStats.globalExpectedRate || 0).toFixed(1).replace('.', ',')} %/an</span>`
+        }
       </div>
-      <div class="py-1">
-        <div class="text-[1.75rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">${formatEuro(pStats.totalActuel)}</div>
-        <div class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white pf-secret">
-          ${isPos ? '+' : ''}${formatEuro(pStats.totalPlusValue)} (${formatPct(pStats.totalPerfPct)})
+
+      <div class="relative z-10 py-1">
+        <div class="text-[1.8rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">${formatEuro(hasImmo ? displayedGlobal : pStats.totalActuel)}</div>
+        <div class="mt-1 flex flex-wrap items-center gap-1.5">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-white/20 text-white pf-secret">
+            ${isPos ? '+' : ''}${formatEuro(pStats.totalPlusValue)} (${formatPct(pStats.totalPerfPct)})
+          </span>
+          ${hasImmo
+            ? `<span class="text-[10px] font-semibold text-white/85 pf-secret">${formatEuroRound(pStats.totalActuel)} fin. · ${formatEuroRound(isNet ? immoPartStats.net : immoPartStats.valeur)} immo</span>`
+            : ''
+          }
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2 pt-1">
+
+      <div class="relative z-10 grid grid-cols-2 gap-2 pt-0.5">
         <button type="button" onclick="syncMarketPrices()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold backdrop-blur-xs transition active:scale-95">
           <i data-lucide="refresh-cw" class="w-3.5 h-3.5 sync-spin-target"></i>
           <span>Cours</span>
@@ -1304,13 +1504,15 @@ function renderMinimalPatrimoine() {
           <span>Actif</span>
         </button>
       </div>
-      <div class="flex items-center justify-between text-[10px] text-white/75 font-medium pt-0.5">
+
+      <div class="relative z-10 flex items-center justify-between text-[10px] text-white/75 font-medium">
         <span>${escMinHtml(lastSync)}</span>
         <span>Glisser →</span>
       </div>
     </div>
   `;
 
+  // 2. CARTES BANCAIRES PAR ENVELOPPE FINANCIÈRE
   const pocheCardsHtml = orderedAllPoches.map(p => {
     const baseHex = p.couleur || '#3B82F6';
     const darkHex = shadeHexColor(baseHex, 0.56);
@@ -1320,7 +1522,7 @@ function renderMinimalPatrimoine() {
     const showPerf = p.isInvestment && p.investi > 0;
     const perfLine = showPerf
       ? `${p.plusValue >= 0 ? '+' : ''}${formatEuro(p.plusValue)} (${formatPct(p.perfPct)})`
-      : `${(p.actifs || []).length} ligne${(p.actifs || []).length > 1 ? 's' : ''} · ${weight.toFixed(1).replace('.', ',')} % du total`;
+      : `${(p.actifs || []).length} ligne${(p.actifs || []).length > 1 ? 's' : ''} · ${weight.toFixed(1).replace('.', ',')} % du fin.`;
 
     return `
       <div data-wallet-key="${safeKey}" class="min-wallet-card" style="background: linear-gradient(135deg, ${darkHex} 0%, ${midHex} 52%, ${baseHex} 100%); box-shadow: 0 14px 30px -8px ${baseHex}66;">
@@ -1358,30 +1560,70 @@ function renderMinimalPatrimoine() {
     `;
   }).join('');
 
-  const immoCardHtml = immoStats.count > 0
-    ? `
-      <div data-wallet-key="immo" class="min-wallet-card" style="background: linear-gradient(135deg, #9A3412 0%, #EA580C 55%, #F59E0B 100%); box-shadow: 0 14px 30px -8px rgba(234, 88, 12, 0.45);">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2">
-            <span class="min-wallet-chip"></span>
-            <span class="text-xs font-display font-extrabold text-white">Immobilier (ma part)</span>
+  // 3. CARTE PETITE MAISON IMMOBILIER (Toujours visible, même à 0 bien !)
+  const houseCardHtml = `
+    <div data-wallet-key="immo" class="min-wallet-card min-wallet-card-house">
+      <!-- Toiture & Cheminée illustrées en haut de la carte Maison -->
+      <div class="min-house-roof" aria-hidden="true">
+        <svg viewBox="0 0 320 44" preserveAspectRatio="none" class="w-full h-full">
+          <rect x="242" y="8" width="20" height="24" rx="3" fill="rgba(255,255,255,0.22)"/>
+          <path d="M0 44 L160 4 L320 44 Z" fill="rgba(255,255,255,0.16)"/>
+          <path d="M6 42 L160 6 L314 42" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <!-- Petite fenêtre lumineuse décorative -->
+      <div class="min-house-window" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between gap-2 pt-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-white/22 border border-white/30 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="home" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="text-xs font-display font-extrabold text-white truncate">Immobilier</div>
+            <div class="text-[10px] font-semibold text-white/80">${immoCardStats.count} bien${immoCardStats.count > 1 ? 's' : ''}</div>
           </div>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white">${immoStats.count} bien${immoStats.count > 1 ? 's' : ''}</span>
         </div>
-        <div class="py-1">
-          <div class="text-[1.75rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">${formatEuroRound(immoStats.valeur)}</div>
-          <div class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white pf-secret">
-            Net ${formatEuroRound(immoStats.net)} · Cash-flow ${immoStats.cashflow >= 0 ? '+' : ''}${formatEuroRound(immoStats.cashflow)}/m
-          </div>
+        ${immoCardStats.count > 0
+          ? `<button type="button" onclick="toggleMobileImmoScope()" title="Basculer Ma part / 100 %"
+               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-black/20 hover:bg-black/30 text-white border border-white/25 transition active:scale-95">
+               <span>${scope === 'part' ? 'Ma part' : '100 %'}</span>
+               <i data-lucide="repeat" class="w-3 h-3"></i>
+             </button>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white">Pierre</span>`
+        }
+      </div>
+
+      <div class="relative z-10 py-0.5">
+        <div class="text-[1.7rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">
+          ${immoCardStats.count > 0 ? formatEuroRound(immoCardStats.valeur) : '0 €'}
         </div>
-        <div class="flex items-center justify-between text-[11px] text-white/85 font-semibold pt-2 border-t border-white/20 pf-secret">
-          <span>Loyers : +${formatEuroRound(immoStats.loyers)}/m</span>
-          <span>Dette : -${formatEuroRound(immoStats.dette)}</span>
+        <div class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-white/20 text-white pf-secret">
+          ${immoCardStats.count > 0
+            ? `Net ${formatEuroRound(immoCardStats.net)} · Cash-flow ${immoCardStats.cashflow >= 0 ? '+' : ''}${formatEuroRound(immoCardStats.cashflow)}/m`
+            : 'Ajoutez votre 1er bien locatif ou résidence'
+          }
         </div>
       </div>
-    `
-    : '';
 
+      <div class="relative z-10 flex items-center justify-between gap-2 pt-1">
+        <div class="text-[10px] text-white/85 font-semibold pf-secret leading-tight">
+          ${immoCardStats.count > 0
+            ? `<div>Loyers : +${formatEuroRound(immoCardStats.loyers)}/m</div><div>Dette : -${formatEuroRound(immoCardStats.dette)}</div>`
+            : `<div>Suivi crédit, loyers</div><div>& charges annexes</div>`
+          }
+        </div>
+        <button type="button" onclick="openMobileImmoModal()" class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl bg-white text-orange-700 hover:opacity-95 text-xs font-extrabold shadow-xs transition active:scale-95 shrink-0">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Bien</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  // 4. CARTE + NOUVELLE ENVELOPPE
   const addEnvelopeCardHtml = `
     <button type="button" data-wallet-key="__add__" onclick="openPocheModal()" class="min-wallet-card min-wallet-card-add">
       <span class="w-12 h-12 rounded-2xl bg-blue-500/15 text-blue-500 flex items-center justify-center">
@@ -1395,17 +1637,17 @@ function renderMinimalPatrimoine() {
   `;
 
   const dotsHtml = validKeys.map(k => {
-    const lbl = k === 'all' ? 'Total' : (k === 'immo' ? 'Immobilier' : (pStats.poches[k]?.nom || k));
+    const lbl = k === 'all' ? 'Portefeuille' : (k === 'immo' ? 'Immobilier' : (pStats.poches[k]?.nom || k));
     return `<button type="button" data-wallet-key="${escMinHtml(k)}" onclick="selectMobileWalletCard('${escMinHtml(k)}')" title="${escMinHtml(lbl)}" class="min-wallet-dot ${mobileActiveWalletCard === k ? 'active' : ''}"></button>`;
   }).join('');
 
   shell.innerHTML = `
-    <!-- Carrousel de Cartes Bancaires (Glisser latéralement) -->
+    <!-- Carrousel : Portefeuille Global · Cartes Bancaires · Petite Maison Immo · + Enveloppe -->
     <div class="space-y-2">
       <div id="min-wallet-carousel" class="min-wallet-carousel" onscroll="onMobileWalletScroll(this)">
-        ${totalCardHtml}
+        ${portfolioCardHtml}
         ${pocheCardsHtml}
-        ${immoCardHtml}
+        ${houseCardHtml}
         ${addEnvelopeCardHtml}
       </div>
       <div class="flex items-center justify-center gap-1.5 pt-0.5">
@@ -1413,13 +1655,12 @@ function renderMinimalPatrimoine() {
       </div>
     </div>
 
-    <!-- Contenu filtré selon la carte bancaire active -->
+    <!-- Contenu filtré selon la carte active -->
     <div id="min-wallet-list-slot" class="space-y-2.5"></div>
   `;
 
   renderWalletFilteredBody();
 
-  // Restaurer la position du carrousel sur la carte active
   if (mobileActiveWalletCard !== 'all') {
     requestAnimationFrame(() => {
       const track = document.getElementById('min-wallet-carousel');

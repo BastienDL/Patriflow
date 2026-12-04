@@ -26,6 +26,7 @@
 
   const a3d = {
     mode: 'classic',
+    userPickedMode: false,
     summitMode: 'patrimoine',
     balanceMode: 'debt',
     snowball: { monthly: null, rate: 7.5, years: 20 },
@@ -2041,14 +2042,22 @@
     }
   }
 
+  function ensureAnalysesDefaultMode() {
+    if (!a3d.userPickedMode) {
+      const isSim = typeof getUiMode === 'function' && getUiMode() === 'simplified';
+      a3d.mode = isSim ? 'ludic' : 'classic';
+    }
+  }
+
   function syncAnalysesModeUI() {
-    const isSim = typeof getUiMode === 'function' && getUiMode() === 'simplified';
-    if (isSim) a3d.mode = 'ludic';
+    ensureAnalysesDefaultMode();
     const isLudic = a3d.mode === 'ludic';
     const classicEl = document.getElementById('analyses-classic-panel');
     const ludicEl = document.getElementById('analyses-ludic-panel');
     const btnClassic = document.getElementById('btn-analyses-mode-classic');
     const btnLudic = document.getElementById('btn-analyses-mode-ludic');
+    const mobLudic = document.getElementById('btn-mob-analyses-ludic');
+    const mobClassic = document.getElementById('btn-mob-analyses-classic');
 
     if (classicEl) classicEl.classList.toggle('hidden', isLudic);
     if (ludicEl) ludicEl.classList.toggle('hidden', !isLudic);
@@ -2058,6 +2067,8 @@
     if (btnLudic) {
       btnLudic.className = `an3d-ludic-switch-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${isLudic ? 'bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 text-white shadow-lg ring-2 ring-fuchsia-400/50' : 'bg-gradient-to-r from-fuchsia-500/15 via-violet-500/15 to-cyan-500/15 text-fuchsia-700 dark:text-fuchsia-200 border border-fuchsia-400/45 hover:from-fuchsia-500/25 hover:to-cyan-500/25'}`;
     }
+    if (mobLudic) mobLudic.classList.toggle('active', isLudic);
+    if (mobClassic) mobClassic.classList.toggle('active', !isLudic);
     if (isLudic) applyAnalysesSpotlightUI();
   }
 
@@ -2065,7 +2076,11 @@
   // 8. API PUBLIQUE V7.6.2
   // ==========================================================================
 
+  window.ensureAnalysesDefaultMode = ensureAnalysesDefaultMode;
+  window.syncAnalysesModeUI = syncAnalysesModeUI;
+
   window.setAnalysesViewMode = function (mode, shouldRender = true) {
+    a3d.userPickedMode = true;
     a3d.mode = mode === 'ludic' ? 'ludic' : 'classic';
     syncAnalysesModeUI();
     if (typeof playFX === 'function') playFX('tab');
