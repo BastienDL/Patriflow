@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.5.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v9.0.2 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -46,13 +46,43 @@
     { id: 'ivoire', hex: 0xF8FAFC, css: '#E2E8F0' }
   ];
 
+  const BOTTOM_COLORS = [
+    { id: 'noir', label: 'Noir', hex: 0x1E293B, css: '#1E293B' },
+    { id: 'jean', label: 'Jean', hex: 0x1D4ED8, css: '#1D4ED8' },
+    { id: 'beige', label: 'Beige', hex: 0xD6C29F, css: '#D6C29F' },
+    { id: 'blanc', label: 'Blanc', hex: 0xF1F5F9, css: '#F1F5F9' },
+    { id: 'kaki', label: 'Kaki', hex: 0x4D7C0F, css: '#4D7C0F' },
+    { id: 'bordeaux', label: 'Bordeaux', hex: 0x881337, css: '#881337' },
+    { id: 'gris', label: 'Gris', hex: 0x64748B, css: '#64748B' }
+  ];
+
+  const SHOE_COLORS = [
+    { id: 'noir', label: 'Noir', hex: 0x1E293B, css: '#1E293B' },
+    { id: 'blanc', label: 'Blanc', hex: 0xF8FAFC, css: '#F8FAFC' },
+    { id: 'rouge', label: 'Rouge', hex: 0xDC2626, css: '#DC2626' },
+    { id: 'bleu', label: 'Bleu', hex: 0x2563EB, css: '#2563EB' },
+    { id: 'or', label: 'Doré', hex: 0xF59E0B, css: '#F59E0B' },
+    { id: 'rose', label: 'Rose', hex: 0xEC4899, css: '#EC4899' }
+  ];
+
+  const EYE_COLORS = [
+    { id: 'noir', label: 'Noir', hex: 0x0F172A, css: '#0F172A' },
+    { id: 'bleu', label: 'Bleu', hex: 0x0284C7, css: '#0284C7' },
+    { id: 'vert', label: 'Vert', hex: 0x15803D, css: '#15803D' },
+    { id: 'noisette', label: 'Noisette', hex: 0x92400E, css: '#92400E' },
+    { id: 'violet', label: 'Violet', hex: 0x7C3AED, css: '#7C3AED' }
+  ];
+
   const HAIR_STYLES = [
     { id: 'court', label: 'Courts' },
+    { id: 'milong', label: 'Mi-longs' },
     { id: 'carre', label: 'Carré' },
     { id: 'long', label: 'Longs' },
     { id: 'queue', label: 'Queue' },
     { id: 'boucle', label: 'Bouclés' },
     { id: 'chignon', label: 'Chignon' },
+    { id: 'crete', label: 'Crête' },
+    { id: 'rase', label: 'Rasé' },
     { id: 'casquette', label: 'Casquette' }
   ];
 
@@ -60,6 +90,43 @@
     { id: 'pantalon', label: 'Pantalon' },
     { id: 'short', label: 'Short' },
     { id: 'robe', label: 'Robe / Jupe' }
+  ];
+
+  const TOP_STYLES = [
+    { id: 'tshirt', label: 'T-shirt' },
+    { id: 'mariniere', label: 'Marinière' },
+    { id: 'veste', label: 'Veste' },
+    { id: 'sweat', label: 'Sweat' },
+    { id: 'costume', label: 'Costume' }
+  ];
+
+  const HAT_STYLES = [
+    { id: 'none', label: 'Aucun' },
+    { id: 'casquette', label: '🧢 Casquette' },
+    { id: 'paille', label: '👒 Paille' },
+    { id: 'bonnet', label: '🧶 Bonnet' },
+    { id: 'bob', label: '🪣 Bob' },
+    { id: 'couronne', label: '👑 Couronne' }
+  ];
+
+  const GLASSES_STYLES = [
+    { id: 'none', label: 'Aucunes' },
+    { id: 'classique', label: '👓 Rondes' },
+    { id: 'soleil', label: '🕶️ Soleil' },
+    { id: 'or', label: '✨ Dorées' }
+  ];
+
+  const BACK_ITEMS = [
+    { id: 'none', label: 'Aucun' },
+    { id: 'sac', label: '🎒 Sac à dos' },
+    { id: 'cape', label: '🦸 Cape' },
+    { id: 'ailes', label: '🪽 Ailes d’or' }
+  ];
+
+  const BEARD_STYLES = [
+    { id: 'none', label: 'Aucune' },
+    { id: 'barbe', label: 'Barbe' },
+    { id: 'moustache', label: 'Moustache' }
   ];
 
   const DOG_COATS = [
@@ -93,10 +160,17 @@
     citadine: { kind: 'car', speed: 12.5, cruiseSpeed: 6.2, turn: 2.6, label: 'Conduire la Citadine', engineType: 'city' },
     suv_elec: { kind: 'car', speed: 15.0, cruiseSpeed: 7.0, turn: 2.5, label: 'Conduire le SUV électrique', engineType: 'electric' },
     sportive_911: { kind: 'car', speed: 20.5, cruiseSpeed: 9.0, turn: 2.8, label: 'Conduire la Sportive 911', engineType: 'sport' },
+    kart_course: { kind: 'car', speed: 21.5, cruiseSpeed: 11.2, turn: 3.6, label: '🏁 Piloter le Kart de course', sporty: true, engineType: 'sport' },
+    van_camper: { kind: 'car', speed: 14.0, cruiseSpeed: 6.5, turn: 2.4, label: '🚐 Conduire le Van aménagé', engineType: 'city' },
+    suv_luxe: { kind: 'car', speed: 17.5, cruiseSpeed: 7.8, turn: 2.5, label: '🚘 Conduire le 4x4 de luxe', engineType: 'city' },
     supercar_ferrari: { kind: 'car', speed: 25.0, cruiseSpeed: 10.5, turn: 3.0, label: 'Conduire la Supercar Ferrari', sporty: true, engineType: 'supercar' },
+    hypercar_f1: { kind: 'car', speed: 31.0, cruiseSpeed: 14.5, turn: 3.3, label: '⚡ Piloter l’Hypercar Grand Prix', sporty: true, engineType: 'supercar' },
     bateau_moteur: { kind: 'boat', speed: 14.5, cruiseSpeed: 4.8, turn: 2.1, label: 'Naviguer en Bateau à moteur', engineType: 'boat' },
     voilier: { kind: 'boat', speed: 11.5, cruiseSpeed: 3.4, turn: 1.7, label: 'Naviguer en Voilier', engineType: 'sail' },
+    hors_bord_sport: { kind: 'boat', speed: 19.5, cruiseSpeed: 6.8, turn: 2.6, label: '🚤 Piloter le Hors-bord Offshore', engineType: 'boat' },
+    house_boat: { kind: 'boat', speed: 10.5, cruiseSpeed: 2.9, turn: 1.6, label: '⛵ Naviguer en Villa Flottante', engineType: 'boat' },
     yacht: { kind: 'boat', speed: 13.0, cruiseSpeed: 3.0, turn: 1.4, label: 'Prendre la barre du Yacht', engineType: 'boat' },
+    mega_yacht: { kind: 'boat', speed: 12.0, cruiseSpeed: 2.6, turn: 1.2, label: '🚢 Prendre la barre du Méga-Yacht', engineType: 'boat' },
     helicoptere: { kind: 'heli', speed: 22.0, cruiseSpeed: 7.5, turn: 2.2, label: "Piloter l'Hélicoptère", engineType: 'heli' },
     jet_prive: { kind: 'jet', speed: 34.0, cruiseSpeed: 13.5, turn: 1.8, label: '✈️ Décoller en Jet Privé', engineType: 'jet' },
     grande_roue: { kind: 'ferris', speed: 0, cruiseSpeed: 0, turn: 0, label: '🎡 Monter dans la Grande Roue', engineType: 'ferris' },
@@ -523,6 +597,15 @@
     if (!L.avatar.gender) L.avatar.gender = (L.avatar.silhouette === 'slim') ? 'femme' : 'homme';
     if (!L.avatar.outfitStyle) L.avatar.outfitStyle = (L.avatar.gender === 'femme') ? 'robe' : 'pantalon';
     if (typeof L.avatar.beard !== 'boolean') L.avatar.beard = false;
+    if (!L.avatar.beardStyle) L.avatar.beardStyle = L.avatar.beard ? 'barbe' : 'none';
+    if (!L.avatar.bottomColor) L.avatar.bottomColor = 'noir';
+    if (!L.avatar.shoeColor) L.avatar.shoeColor = 'noir';
+    if (!L.avatar.eyeColor) L.avatar.eyeColor = 'noir';
+    if (!L.avatar.topStyle) L.avatar.topStyle = 'tshirt';
+    if (!L.avatar.hat) L.avatar.hat = (L.avatar.hair === 'casquette') ? 'casquette' : 'none';
+    if (!L.avatar.glasses) L.avatar.glasses = 'none';
+    if (!L.avatar.backItem) L.avatar.backItem = 'none';
+    if (!L.avatar.heightMode) L.avatar.heightMode = 'normal';
     if (!L.avatar.name && typeof state !== 'undefined' && state && state.meta && state.meta.prenom) {
       L.avatar.name = state.meta.prenom.trim();
     }
@@ -559,48 +642,66 @@
   // 3. PERSONNAGES & CHIEN TOUT EN RONDEUR (STYLE ANIMAL CROSSING / SIMS LISSÉ)
   // ==========================================================================
 
-  function addRoundedLimb(parent, rTop, rBot, len, color, skinColor, isArm, isShort) {
-    const limbMat = smoothMat(color, { roughness: 0.65 });
-    const skinMat = smoothMat(skinColor, { roughness: 0.62 });
+  function addRoundedLimb(parent, rTop, rBot, len, color, skinColor, isArm, isShort, shoeHex = 0x1E293B) {
+    const limbMat = smoothMat(color, { roughness: 0.62 });
+    const skinMat = smoothMat(skinColor, { roughness: 0.60 });
+    const half = len * 0.5;
+    const rMid = (rTop + rBot) * 0.5;
 
-    // Articulation sphérique en haut
+    // Épaule ou Hanche
     const joint = new THREE.Mesh(new THREE.SphereGeometry(rTop, 12, 10), limbMat);
     joint.castShadow = true;
     parent.add(joint);
 
-    if (isShort && !isArm) {
-      // Short en haut + mollet peau en bas
-      const upper = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rTop * 0.96, len * 0.48, 12), limbMat);
-      upper.position.y = -len * 0.24;
-      upper.castShadow = true;
-      const lower = new THREE.Mesh(new THREE.CylinderGeometry(rBot * 1.02, rBot, len * 0.52, 12), skinMat);
-      lower.position.y = -len * 0.72;
-      lower.castShadow = true;
-      parent.add(upper, lower);
-    } else {
-      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, 12), limbMat);
-      shaft.position.y = -len / 2;
-      shaft.castShadow = true;
-      parent.add(shaft);
-    }
+    // Segment supérieur (bras / cuisse)
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rMid, half, 12), limbMat);
+    upper.position.y = -half / 2;
+    upper.castShadow = true;
+    parent.add(upper);
+
+    // Pivot articulé Coude / Genou
+    const lowerPivot = new THREE.Group();
+    lowerPivot.position.set(0, -half, 0);
+    const lowerMat = (isShort && !isArm) ? skinMat : limbMat;
+    const midJoint = new THREE.Mesh(new THREE.SphereGeometry(rMid * 0.98, 10, 8), lowerMat);
+    const lower = new THREE.Mesh(new THREE.CylinderGeometry(rMid * 0.96, rBot, half, 12), lowerMat);
+    lower.position.y = -half / 2;
+    lower.castShadow = true;
+    lowerPivot.add(midJoint, lower);
 
     if (isArm) {
-      // Main ronde
-      const hand = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.08, 12, 10), skinMat);
-      hand.position.y = -len - 0.04;
+      // Poignet + main articulée
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.12, 12, 10), skinMat);
+      hand.scale.set(0.95, 1.15, 0.85);
+      hand.position.y = -half - 0.035;
       hand.castShadow = true;
-      parent.add(hand);
+      lowerPivot.add(hand);
     } else {
-      // Basket / chaussure arrondie
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.25, 12, 10), smoothMat(0x1E293B, { roughness: 0.45 }));
-      shoe.scale.set(1.0, 0.65, 1.48);
-      shoe.position.set(0, -len - 0.03, 0.06);
+      // Basket bicolore (tige + semelle blanche stylisée)
+      const shoe = new THREE.Mesh(new THREE.SphereGeometry(rBot * 1.24, 12, 10), smoothMat(shoeHex !== undefined ? shoeHex : 0x1E293B, { roughness: 0.42 }));
+      shoe.scale.set(1.0, 0.62, 1.52);
+      shoe.position.set(0, -half - 0.025, 0.065);
       shoe.castShadow = true;
-      parent.add(shoe);
+      const sole = new THREE.Mesh(new THREE.CylinderGeometry(rBot * 1.18, rBot * 1.22, 0.04, 12), smoothMat(0xF8FAFC, { roughness: 0.5 }));
+      sole.scale.set(1.0, 1.0, 1.48);
+      sole.position.set(0, -half - 0.055, 0.065);
+      lowerPivot.add(shoe, sole);
     }
+
+    parent.add(lowerPivot);
+    parent.userData.lowerPivot = lowerPivot;
   }
 
   function buildCharacterMesh(opts) {
+    // Avatar du joueur : toujours en style V7 "Playmobil" ultra-personnalisable !
+    // Les PNJ / habitants autour conservent le style Kenney 3D quand il est actif.
+    if ((!opts || !opts.isPlayer) && window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.isKenneyActive()) {
+      const km = window.PatriFlowAssetsV8.buildCharacter(opts);
+      if (km) {
+        if (window.PatriFlowVisualsV8) window.PatriFlowVisualsV8.attachContactShadow(km, 0.92, 0.92, 0.025, 0.56);
+        return km;
+      }
+    }
     const g = new THREE.Group();
     const scale = opts.scale || 1.0;
     const isFemale = opts.gender === 'femme';
@@ -610,6 +711,13 @@
     const hairHex = opts.hairHex !== undefined ? opts.hairHex : 0x6B4226;
     const topHex = opts.topHex !== undefined ? opts.topHex : 0x2563EB;
     const bottomHex = opts.bottomHex !== undefined ? opts.bottomHex : 0x1E293B;
+    const shoeHex = opts.shoeHex !== undefined ? opts.shoeHex : 0x1E293B;
+    const eyeHex = opts.eyeHex !== undefined ? opts.eyeHex : 0x0F172A;
+    const topStyle = opts.topStyle || 'tshirt';
+    const hatStyle = opts.hat || 'none';
+    const glassesStyle = opts.glasses || 'none';
+    const backItem = opts.backItem || 'none';
+    const beardStyle = opts.beardStyle || (opts.beard ? 'barbe' : 'none');
     const hairStyle = opts.hairStyle || 'court';
 
     const skinM = smoothMat(skinHex, { roughness: 0.62 });
@@ -622,11 +730,11 @@
     const isShort = outfitStyle === 'short' || outfitStyle === 'robe';
     const leftLeg = new THREE.Group();
     leftLeg.position.set(-hipX, 0.74, 0);
-    addRoundedLimb(leftLeg, 0.105, 0.088, 0.66, outfitStyle === 'robe' ? skinHex : bottomHex, skinHex, false, isShort);
+    addRoundedLimb(leftLeg, 0.105, 0.088, 0.66, outfitStyle === 'robe' ? skinHex : bottomHex, skinHex, false, isShort, shoeHex);
 
     const rightLeg = new THREE.Group();
     rightLeg.position.set(hipX, 0.74, 0);
-    addRoundedLimb(rightLeg, 0.105, 0.088, 0.66, outfitStyle === 'robe' ? skinHex : bottomHex, skinHex, false, isShort);
+    addRoundedLimb(rightLeg, 0.105, 0.088, 0.66, outfitStyle === 'robe' ? skinHex : bottomHex, skinHex, false, isShort, shoeHex);
     g.add(leftLeg, rightLeg);
 
     // 2. Torse galbé (capsule / cylindre profilé + bassin doux)
@@ -668,12 +776,95 @@
       pelvis.castShadow = true;
       torso.add(pelvis);
     }
+    // Styles de haut détaillés (marinière, veste ouverte, sweat à capuche, costume + cravate)
+    if (topStyle === 'mariniere') {
+      const stripeM = smoothMat(0xFFFFFF, { roughness: 0.55 });
+      [-0.16, -0.02, 0.12].forEach(sy => {
+        const ringS = new THREE.Mesh(new THREE.CylinderGeometry(chestR * 0.99, chestR * 0.96, 0.055, 16), stripeM);
+        ringS.scale.set(1.11, 1.0, 0.79);
+        ringS.position.y = sy;
+        torso.add(ringS);
+      });
+    } else if (topStyle === 'veste') {
+      const shirtFront = new THREE.Mesh(new THREE.BoxGeometry(chestR * 0.68, 0.56, 0.07), smoothMat(0xF8FAFC, { roughness: 0.5 }));
+      shirtFront.position.set(0, -0.01, chestR * 0.74);
+      torso.add(shirtFront);
+      [-1, 1].forEach(side => {
+        const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.08), smoothMat(bottomHex, { roughness: 0.6 }));
+        lapel.position.set(side * chestR * 0.36, 0.02, chestR * 0.74);
+        lapel.rotation.z = side * -0.10;
+        torso.add(lapel);
+      });
+    } else if (topStyle === 'costume') {
+      const shirtV = new THREE.Mesh(new THREE.BoxGeometry(chestR * 0.58, 0.42, 0.07), smoothMat(0xFFFFFF, { roughness: 0.45 }));
+      shirtV.position.set(0, 0.08, chestR * 0.74);
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.34, 0.085), smoothMat(0xDC2626, { roughness: 0.35, metalness: 0.15 }));
+      tie.position.set(0, 0.04, chestR * 0.76);
+      const tieKnot = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), smoothMat(0xDC2626, { roughness: 0.35 }));
+      tieKnot.position.set(0, 0.22, chestR * 0.78);
+      const pocketSq = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.032, 0.05), smoothMat(0xFACC15, { roughness: 0.35 }));
+      pocketSq.position.set(chestR * 0.48, 0.08, chestR * 0.73);
+      torso.add(shirtV, tie, tieKnot, pocketSq);
+    } else if (topStyle === 'sweat') {
+      const pocket = new THREE.Mesh(new THREE.BoxGeometry(chestR * 1.15, 0.16, 0.08), smoothMat(topHex, { roughness: 0.72 }));
+      pocket.position.set(0, -0.15, chestR * 0.73);
+      const hood = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 10), topM);
+      hood.scale.set(1.15, 0.68, 0.85);
+      hood.position.set(0, 0.28, -chestR * 0.78);
+      [-0.06, 0.06].forEach(sx => {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), smoothMat(0xF8FAFC));
+        cord.position.set(sx, 0.14, chestR * 0.76);
+        torso.add(cord);
+      });
+      torso.add(pocket, hood);
+    }
+
+    // Accessoires de dos (sac à dos, cape de super-investisseur, ailes dorées)
+    if (backItem === 'sac') {
+      const pack = new THREE.Group();
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.20), smoothMat(0xB45309, { roughness: 0.72 }));
+      bag.position.set(0, 0.04, -chestR * 0.96);
+      bag.castShadow = true;
+      const bagFlap = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.22), smoothMat(0xD97706, { roughness: 0.65 }));
+      bagFlap.position.set(0, 0.22, -chestR * 0.96);
+      const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.04), smoothMat(0xFACC15, { metalness: 0.7, roughness: 0.25 }));
+      buckle.position.set(0, 0.14, -chestR * 1.07);
+      pack.add(bag, bagFlap, buckle);
+      torso.add(pack);
+    } else if (backItem === 'cape') {
+      const cape = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.86, 0.045),
+        smoothMat(0xDC2626, { roughness: 0.55, side: THREE.DoubleSide })
+      );
+      cape.position.set(0, -0.10, -chestR * 0.92);
+      cape.rotation.x = 0.20;
+      cape.castShadow = true;
+      const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), smoothMat(0xFACC15, { metalness: 0.75, roughness: 0.2 }));
+      clasp.position.set(0, 0.28, chestR * 0.74);
+      torso.add(cape, clasp);
+      g.userData.capeMesh = cape;
+    } else if (backItem === 'ailes') {
+      const wingM = smoothMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.35, metalness: 0.65, roughness: 0.22 });
+      [-1, 1].forEach(side => {
+        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), wingM);
+        wing.scale.set(1.45, 0.58, 0.16);
+        wing.position.set(side * 0.38, 0.14, -chestR * 0.95);
+        wing.rotation.z = side * 0.36;
+        wing.rotation.y = side * -0.35;
+        wing.castShadow = true;
+        torso.add(wing);
+      });
+    }
+
     g.add(torso);
 
-    // Cou lisse
+    // Col de tenue & cou lisse
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.028, 8, 16), smoothMat(0xF8FAFC, { roughness: 0.55 }));
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, 1.43, 0.02);
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.105, 0.16, 12), skinM);
     neck.position.set(0, 1.50, 0);
-    g.add(neck);
+    g.add(collar, neck);
 
     // 3. Bras arrondis (pivots aux épaules)
     const armX = chestR * 1.15 + 0.06;
@@ -703,7 +894,7 @@
     });
 
     // Yeux brillants + petit reflet blanc + joues rosées + nez + sourire
-    const eyeDarkM = smoothMat(0x0F172A, { roughness: 0.15, metalness: 0.2 });
+    const eyeDarkM = smoothMat(eyeHex, { roughness: 0.15, metalness: 0.2 });
     const eyeShineM = smoothMat(0xFFFFFF, { emissive: 0xFFFFFF, emissiveIntensity: 0.5 });
     const blushM = smoothMat(0xFDA4AF, { roughness: 0.85, transparent: true, opacity: 0.45 });
     [-0.095, 0.095].forEach(ex => {
@@ -712,7 +903,10 @@
       head.add(eye);
       const shine = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 8), eyeShineM);
       shine.position.set(ex + 0.012, 0.044, 0.286);
-      head.add(shine);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.015, 0.02), hairM);
+      brow.position.set(ex, 0.082, 0.264);
+      brow.rotation.z = ex < 0 ? 0.10 : -0.10;
+      head.add(shine, brow);
       const blush = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), blushM);
       blush.scale.set(1.2, 0.65, 0.4);
       blush.position.set(ex * 1.45, -0.04, 0.242);
@@ -736,8 +930,8 @@
     smile.position.set(0, -0.065, 0.256);
     head.add(smile);
 
-    // Option Barbe légère (Homme)
-    if (opts.beard && !isFemale) {
+    // Option Barbe / Moustache (Homme)
+    if (!isFemale && beardStyle === 'barbe') {
       const beard = new THREE.Mesh(
         new THREE.SphereGeometry(0.268, 14, 12, 0, Math.PI * 2, Math.PI * 0.56, Math.PI * 0.44),
         hairM
@@ -745,22 +939,71 @@
       beard.position.set(0, -0.025, 0.025);
       beard.scale.set(0.99, 1.0, 0.98);
       head.add(beard);
+    } else if (!isFemale && beardStyle === 'moustache') {
+      [-0.048, 0.048].forEach(mx => {
+        const stache = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), hairM);
+        stache.scale.set(1.45, 0.55, 0.65);
+        stache.position.set(mx, -0.042, 0.272);
+        stache.rotation.z = mx < 0 ? 0.18 : -0.18;
+        head.add(stache);
+      });
+    }
+
+    // Lunettes personnalisables (Rondes, Soleil, Dorées)
+    if (glassesStyle !== 'none') {
+      const frameCol = glassesStyle === 'or' ? 0xFACC15 : (glassesStyle === 'soleil' ? 0x0F172A : 0x334155);
+      const frameM = smoothMat(frameCol, { metalness: glassesStyle === 'or' ? 0.75 : 0.35, roughness: 0.25 });
+      const lensM = glassesStyle === 'soleil'
+        ? smoothMat(0x0F172A, { metalness: 0.75, roughness: 0.12 })
+        : smoothMat(0xBAE6FD, { transparent: true, opacity: 0.32, roughness: 0.1 });
+      [-0.098, 0.098].forEach(gx => {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.011, 8, 16), frameM);
+        rim.position.set(gx, 0.032, 0.285);
+        head.add(rim);
+        const lens = new THREE.Mesh(new THREE.CircleGeometry(0.056, 14), lensM);
+        lens.position.set(gx, 0.032, 0.286);
+        head.add(lens);
+      });
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.014, 0.014), frameM);
+      bridge.position.set(0, 0.038, 0.288);
+      head.add(bridge);
     }
 
     // 5. Coiffures rondes et volumineuses
-    const capDome = new THREE.Mesh(
-      new THREE.SphereGeometry(0.305, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      hairStyle === 'casquette' ? topM : hairM
-    );
-    capDome.position.set(0, 0.02, -0.015);
-    capDome.castShadow = true;
-    head.add(capDome);
+    if (hairStyle !== 'rase') {
+      const capDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.305, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        hairStyle === 'casquette' ? topM : hairM
+      );
+      capDome.position.set(0, 0.02, -0.015);
+      capDome.castShadow = true;
+      head.add(capDome);
+    }
 
     if (hairStyle === 'court') {
       const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), hairM);
       tuft.scale.set(1.3, 0.72, 1.1);
       tuft.position.set(0.02, 0.25, 0.10);
       head.add(tuft);
+    } else if (hairStyle === 'milong') {
+      [-0.24, 0.24].forEach(hx => {
+        const wave = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), hairM);
+        wave.scale.set(0.72, 1.45, 1.15);
+        wave.position.set(hx, 0.01, -0.03);
+        head.add(wave);
+      });
+      const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), hairM);
+      fringe.scale.set(1.45, 0.58, 0.82);
+      fringe.position.set(0, 0.21, 0.16);
+      head.add(fringe);
+    } else if (hairStyle === 'crete') {
+      for (let ci = 0; ci < 5; ci++) {
+        const spk = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.22, 10), hairM);
+        spk.position.set(0, 0.34 - ci * 0.02, 0.14 - ci * 0.09);
+        spk.rotation.x = -0.25 - ci * 0.15;
+        spk.castShadow = true;
+        head.add(spk);
+      }
     } else if (hairStyle === 'carre') {
       [-0.25, 0.25].forEach(hx => {
         const side = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), hairM);
@@ -817,6 +1060,56 @@
       head.add(brim);
     }
 
+    // 5b. Couvre-chefs indépendants (cumulables avec la coiffure !)
+    if (hatStyle === 'casquette' && hairStyle !== 'casquette') {
+      const hDome = new THREE.Mesh(new THREE.SphereGeometry(0.322, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52), topM);
+      hDome.position.set(0, 0.06, -0.01);
+      const hBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.31, 0.045, 16, 1, false, -Math.PI * 0.45, Math.PI * 0.9), topM);
+      hBrim.position.set(0, 0.15, 0.17);
+      hBrim.scale.set(0.96, 1, 1.32);
+      head.add(hDome, hBrim);
+    } else if (hatStyle === 'paille') {
+      const strawM = smoothMat(0xFDE047, { roughness: 0.78 });
+      const brimS = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.045, 20), strawM);
+      brimS.position.set(0, 0.21, 0);
+      const crownS = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, 0.18, 16), strawM);
+      crownS.position.set(0, 0.30, 0);
+      const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.295, 0.30, 0.05, 16), smoothMat(0xEF4444, { roughness: 0.5 }));
+      rib.position.set(0, 0.245, 0);
+      head.add(brimS, crownS, rib);
+    } else if (hatStyle === 'bonnet') {
+      const bM = smoothMat(topHex, { roughness: 0.85 });
+      const bDome = new THREE.Mesh(new THREE.SphereGeometry(0.325, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.54), bM);
+      bDome.position.set(0, 0.07, 0);
+      const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.048, 8, 18), bM);
+      cuff.rotation.x = Math.PI / 2;
+      cuff.position.set(0, 0.14, 0);
+      const pom = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), smoothMat(0xF8FAFC, { roughness: 0.8 }));
+      pom.position.set(0, 0.42, 0);
+      head.add(bDome, cuff, pom);
+    } else if (hatStyle === 'bob') {
+      const bobM = smoothMat(0x38BDF8, { roughness: 0.72 });
+      const bTop = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 0.17, 16), bobM);
+      bTop.position.set(0, 0.28, 0);
+      const bRim = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.40, 0.09, 18, 1, true), bobM);
+      bRim.material.side = THREE.DoubleSide;
+      bRim.position.set(0, 0.19, 0);
+      head.add(bTop, bRim);
+    } else if (hatStyle === 'couronne') {
+      const goldM = smoothMat(0xFACC15, { emissive: 0xCA8A04, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.18 });
+      const baseC = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.21, 0.11, 16), goldM);
+      baseC.position.set(0, 0.31, 0);
+      head.add(baseC);
+      for (let k = 0; k < 5; k++) {
+        const ang = (k / 5) * Math.PI * 2;
+        const pt = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.14, 6), goldM);
+        pt.position.set(Math.cos(ang) * 0.19, 0.41, Math.sin(ang) * 0.19);
+        const gem = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), smoothMat(k % 2 === 0 ? 0xEF4444 : 0x38BDF8, { emissive: k % 2 === 0 ? 0xEF4444 : 0x38BDF8, emissiveIntensity: 0.6 }));
+        gem.position.set(Math.cos(ang) * 0.225, 0.32, Math.sin(ang) * 0.225);
+        head.add(pt, gem);
+      }
+    }
+
     // Anneau doré discret sur le conjoint
     if (opts.isSpouse) {
       const ring = new THREE.Mesh(
@@ -841,20 +1134,50 @@
     }
 
     g.add(head);
+    if (window.PatriFlowVisualsV8) {
+      window.PatriFlowVisualsV8.attachContactShadow(g, 0.88, 0.88, 0.025, 0.54);
+    }
     g.scale.setScalar(scale);
     g.userData.parts = { leftLeg, rightLeg, leftArm, rightArm, head, torso };
     return g;
   }
 
-  function animateCharacterLimbs(group, phase, isMoving) {
+  function animateCharacterLimbs(group, phase, isMoving, isRidingBike = false) {
+    if (group && group.userData && group.userData.kenneyMixer && window.PatriFlowAssetsV8) {
+      let mode = isRidingBike ? 'drive' : (isMoving ? 'walk' : 'idle');
+      if (group.userData.waveTimer && group.userData.waveTimer > 0) {
+        group.userData.waveTimer = Math.max(0, group.userData.waveTimer - 0.016);
+        mode = 'wave';
+      }
+      window.PatriFlowAssetsV8.updateCharacterAnim(group, 0.016, mode);
+      return;
+    }
     if (!group || !group.userData || !group.userData.parts) return;
     const p = group.userData.parts;
-    const amp = isMoving ? 0.62 : 0.025;
+    if (isRidingBike) {
+      // Posture assise naturelle en selle : genoux pliés sur les cale-pieds, mains vers le guidon
+      p.leftLeg.rotation.x = -0.78;
+      p.rightLeg.rotation.x = -0.78;
+      if (p.leftLeg.userData.lowerPivot) p.leftLeg.userData.lowerPivot.rotation.x = 0.95;
+      if (p.rightLeg.userData.lowerPivot) p.rightLeg.userData.lowerPivot.rotation.x = 0.95;
+      p.leftArm.rotation.x = -0.68;
+      p.rightArm.rotation.x = -0.68;
+      if (p.leftArm.userData.lowerPivot) p.leftArm.userData.lowerPivot.rotation.x = -0.35;
+      if (p.rightArm.userData.lowerPivot) p.rightArm.userData.lowerPivot.rotation.x = -0.35;
+      if (p.torso) p.torso.position.y = 1.10;
+      if (group.userData.playerMarker) group.userData.playerMarker.rotation.y += 0.04;
+      return;
+    }
+    const amp = isMoving ? 0.60 : 0.025;
     const s = Math.sin(phase);
     p.leftLeg.rotation.x = s * amp;
     p.rightLeg.rotation.x = -s * amp;
-    p.leftArm.rotation.x = -s * amp * 0.82;
-    p.rightArm.rotation.x = s * amp * 0.82;
+    if (p.leftLeg.userData.lowerPivot) p.leftLeg.userData.lowerPivot.rotation.x = isMoving ? Math.max(0, -s) * 0.55 : 0.03;
+    if (p.rightLeg.userData.lowerPivot) p.rightLeg.userData.lowerPivot.rotation.x = isMoving ? Math.max(0, s) * 0.55 : 0.03;
+    p.leftArm.rotation.x = -s * amp * 0.80;
+    p.rightArm.rotation.x = s * amp * 0.80;
+    if (p.leftArm.userData.lowerPivot) p.leftArm.userData.lowerPivot.rotation.x = isMoving ? -0.22 - Math.max(0, s) * 0.25 : -0.10;
+    if (p.rightArm.userData.lowerPivot) p.rightArm.userData.lowerPivot.rotation.x = isMoving ? -0.22 - Math.max(0, -s) * 0.25 : -0.10;
     if (p.torso) {
       p.torso.position.y = 1.12 + (isMoving ? Math.abs(Math.cos(phase)) * 0.035 : 0);
     }
@@ -1089,29 +1412,53 @@
       smoothMat(0xE0F2FE, { emissive: 0xBAE6FD, emissiveIntensity: 0.45, transparent: true, opacity: 0.72 })
     );
     ring.rotation.x = Math.PI / 2;
-    ring.position.set(x, -0.44, z);
+    ring.position.set(x, -0.34, z);
+    ring.renderOrder = 4;
     ring.userData.life = 1.0;
     scene.add(ring);
     lifeRuntime.boatWakeRings.push(ring);
+  }
+
+  let _petHeartTex = null;
+  function getPetHeartTexture() {
+    if (_petHeartTex || typeof document === 'undefined' || typeof THREE === 'undefined') return _petHeartTex;
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.font = '88px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('❤️', 64, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    _petHeartTex = tex;
+    return tex;
   }
 
   function spawnPetHearts(x, y, z) {
     const B = getBridge();
     const scene = B ? B.getScene() : null;
     if (!scene) return;
-    for (let i = 0; i < 6; i++) {
-      const h = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.16, 0),
-        smoothMat(0xEC4899, { emissive: 0xF43F5E, emissiveIntensity: 0.9, transparent: true, opacity: 0.95 })
-      );
-      h.position.set(x + (Math.random() - 0.5) * 0.6, y + 0.55 + Math.random() * 0.3, z + (Math.random() - 0.5) * 0.6);
-      h.userData.vx = (Math.random() - 0.5) * 0.6;
-      h.userData.vy = 2.0 + Math.random() * 0.9;
-      h.userData.vz = (Math.random() - 0.5) * 0.6;
-      h.userData.noGravity = true;
-      h.userData.life = 1.1;
-      scene.add(h);
-      lifeRuntime.fireworkParticles.push(h);
+    const hTex = getPetHeartTexture();
+    for (let i = 0; i < 8; i++) {
+      const sp = hTex
+        ? new THREE.Sprite(new THREE.SpriteMaterial({ map: hTex, transparent: true, opacity: 1.0, depthTest: false }))
+        : new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.22, 0),
+            smoothMat(0xEC4899, { emissive: 0xF43F5E, emissiveIntensity: 0.95, transparent: true, opacity: 0.95 })
+          );
+      if (hTex) sp.scale.set(0.65, 0.65, 1);
+      sp.renderOrder = 10;
+      sp.position.set(x + (Math.random() - 0.5) * 0.9, y + 0.65 + Math.random() * 0.45, z + (Math.random() - 0.5) * 0.9);
+      sp.userData.vx = (Math.random() - 0.5) * 0.85;
+      sp.userData.vy = 2.1 + Math.random() * 1.1;
+      sp.userData.vz = (Math.random() - 0.5) * 0.85;
+      sp.userData.noGravity = true;
+      sp.userData.life = 1.35;
+      scene.add(sp);
+      lifeRuntime.fireworkParticles.push(sp);
     }
   }
 
@@ -1182,7 +1529,51 @@
     const hasWest = isZoneOpen('ext_west');
     const hasNorth = isZoneOpen('ext_north');
     const hasIsland = isZoneOpen('ext_island');
+    const hasCircuit = isZoneOpen('ext_circuit');
+    const hasGolf = isZoneOpen('ext_golf');
+    const hasSuburb = isZoneOpen('ext_suburb');
     const minXLand = hasWest ? -51.0 : -29.0;
+
+    if (hasSuburb) {
+      // 1. Grand Pont Suspendu Ouest (z = 9.4, x = -50.5 .. -116.5)
+      if (z >= 6.8 && z <= 12.0 && x >= -116.8 && x <= -50.2) {
+        const f = Math.max(0, Math.min(1, (-50.5 - x) / 66.0));
+        return 0.25 + f * (2.35 - 0.25) + Math.pow(Math.sin(f * Math.PI), 0.58) * 9.6;
+      }
+      // Bretelle côtière Sud-Ouest vers le Pont Ouest (même sans Extension Ouest)
+      if (!hasWest && z >= 6.8 && z <= 12.0 && x >= -50.8 && x <= -24.0) {
+        return 0.25;
+      }
+      // 2. Grand Pont Suspendu Nord (x = -24.0, z = -42.5 .. -80.2)
+      if (x >= -26.6 && x <= -21.4 && z >= -80.5 && z <= -42.2) {
+        const f = Math.max(0, Math.min(1, (-42.5 - z) / 37.7));
+        return 2.60 + f * (2.35 - 2.60) + Math.pow(Math.sin(f * Math.PI), 0.65) * 8.2;
+      }
+      // Bretelle Nord sur Hauteurs Ouest vers le Viaduc Nord (même sans Extension Nord)
+      if (!hasNorth && x >= -26.5 && x <= -21.5 && z >= -42.6 && z <= -28.5) {
+        return 2.6;
+      }
+      // 3. Banlieue Ouest (x = -135.8 .. -116.0, z = -80.2 .. +15.8) & Banlieue Nord (x = -135.8 .. -4.2, z = -101.8 .. -80.0)
+      if (x >= -135.8 && x <= -116.0 && z >= -80.5 && z <= 15.8) return 2.35;
+      if (x >= -135.8 && x <= -4.2 && z >= -101.8 && z <= -80.0) return 2.35;
+    }
+
+    if (hasGolf) {
+      // Grand Viaduc en arche haute au-dessus du fleuve (x = 42, z = -28.6 .. -60.6)
+      if (x >= 39.2 && x <= 44.8 && z >= -60.8 && z <= -28.4) {
+        const f = Math.max(0, Math.min(1, (-28.6 - z) / 32.0));
+        return 1.1 + Math.sin(f * Math.PI) * 8.2;
+      }
+      // Domaine Grand Golf & Country Club (Rive Nord-Est du Fleuve)
+      if (x >= 2.0 && x <= 58.0 && z >= -96.0 && z <= -60.0) {
+        return 1.1;
+      }
+    }
+
+    if (hasCircuit) {
+      if (x >= -92.0 && x <= -36.0 && z >= -56.0 && z <= -14.0) return 0.25;
+      if (x >= -50.0 && x <= -24.0 && z >= -15.2 && z <= -10.0) return 0.25;
+    }
     const minZHill = hasNorth ? -42.0 : -29.5;
 
     if (x >= 36.2 && x <= 59.8 && z >= -28.6 && z <= -15.4) {
@@ -1213,6 +1604,9 @@
       if (x >= 33.0 && x <= 57.5 && z >= 20.0 && z <= 40.8) {
         return 1.1;
       }
+      if (x >= 44.5 && x <= 54.0 && z >= 38.4 && z <= 43.8) {
+        return 0.18;
+      }
     }
     if (z > 13.8 && z <= 28.5) {
       const onAccess = Math.abs(x - 1) < 2.2 && z <= 20.5;
@@ -1231,10 +1625,13 @@
   }
 
   function isWalkable(x, z) {
-    const minX = isZoneOpen('ext_west') ? -50.5 : -28.5;
-    const minZ = isZoneOpen('ext_north') ? -41.5 : -28.5;
+    const hasCirc = isZoneOpen('ext_circuit');
+    const hasGolf = isZoneOpen('ext_golf');
+    const hasSub = isZoneOpen('ext_suburb');
+    const minX = hasSub ? -135.2 : (hasCirc ? -91.2 : (isZoneOpen('ext_west') ? -50.5 : -28.5));
+    const minZ = hasSub ? -101.2 : (hasGolf ? -95.2 : (hasCirc ? -55.2 : (isZoneOpen('ext_north') ? -41.5 : -28.5)));
     const maxX = Math.max(59.4, isZoneOpen('ext_island') ? 57.0 : 46.5);
-    const maxZ = isZoneOpen('ext_island') ? 40.5 : 28.2;
+    const maxZ = isZoneOpen('ext_island') ? 43.6 : 28.2;
     if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
     if (isOnNorthCliffWall(x, z)) return false;
     if (getTerrainHeightAt(x, z) <= -0.2) return false;
@@ -1243,8 +1640,11 @@
   }
 
   function isDriveable(x, z) {
-    const minX = isZoneOpen('ext_west') ? -50.0 : -27.0;
-    const minZ = isZoneOpen('ext_north') ? -40.0 : -26.0;
+    const hasCirc = isZoneOpen('ext_circuit');
+    const hasGolf = isZoneOpen('ext_golf');
+    const hasSub = isZoneOpen('ext_suburb');
+    const minX = hasSub ? -134.8 : (hasCirc ? -90.8 : (isZoneOpen('ext_west') ? -50.0 : -27.0));
+    const minZ = hasSub ? -100.8 : (hasGolf ? -94.5 : (hasCirc ? -54.8 : (isZoneOpen('ext_north') ? -40.0 : -26.0)));
     const maxX = Math.max(58.5, isZoneOpen('ext_island') ? 56.0 : 45.0);
     const maxZ = isZoneOpen('ext_island') ? 39.5 : 13.8;
     if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
@@ -1255,14 +1655,104 @@
   }
 
   function isSailable(x, z) {
-    if (x < -45 || x > 55 || z < 21.5 || z > 58) return false;
-    if (x > 24 && z < 16) return false;
+    // Grande enveloppe navigable : Mer Sud + Estuaire Ouest + Grand Fleuve Nord + Estuaire Est
+    if (x < -114.0 || x > 84.5 || z < -78.0 || z > 66.0) return false;
+
+    // 1. Exclure les rives extérieures du Grand Fleuve (Ouest, Nord, Est)
+    if (x < -114.5 && z < 17.5) return false;
+    if (z < -78.2 && x < -3.0) return false;
+    if (z < -74.5 && x > 61.0) return false;
+    if (x > 84.2 && z < 17.0) return false;
+
+    // 2. Exclure les terres fermes du cœur de ville (Plage, Cœur côtier, Hauteurs, Cap, Aérodrome)
+    if (x > -30.5 && x < 30.5 && z > -31.0 && z < 20.5) return false; // Cœur + Hauteurs + Plage
+    if (x > 23.0 && x < 49.5 && z > -12.0 && z < 14.5) return false;  // Cap Privé
+    if (x > 34.5 && x < 61.2 && z > -30.0 && z < -14.0) return false; // Aérodrome Privé
+    if (Math.hypot(x - (-31), z - 16) < 8.2) return false;            // Pointe du Phare
+    if (Math.hypot(x - (-29), z - (-16)) < 6.8) return false;         // Belvédère Monolithe
+
+    // 3. Exclure les extensions terrestres débloquées (les bateaux contournent proprement !)
+    if (isZoneOpen('ext_west') && x > -52.5 && x < -28.0 && z > -16.5 && z < 20.5) return false;
+    if (isZoneOpen('ext_north') && x > -30.5 && x < 30.5 && z > -43.5 && z < -28.0) return false;
+    if (isZoneOpen('ext_circuit') && x > -93.5 && x < -34.5 && z > -57.5 && z < -12.5) return false;
+    if (isZoneOpen('ext_island') && x > 31.5 && x < 59.0 && z > 19.0 && z < 41.8) return false;
+    if (isZoneOpen('ext_golf') && x > 0.5 && x < 59.5 && z > -97.0 && z < -58.8) return false;
+
     return true;
+  }
+
+  const RIVER_LOOP_WAYPOINTS = [
+    { x: 10, z: 44 }, { x: -45, z: 44 }, { x: -88, z: 34 },
+    { x: -104, z: 16 }, { x: -104, z: -28 }, { x: -102, z: -66 },
+    { x: -54, z: -68 }, { x: -10, z: -58 }, { x: 28, z: -50 },
+    { x: 72, z: -46 }, { x: 74, z: -8 }, { x: 74, z: 24 },
+    { x: 66, z: 48 }, { x: 35, z: 52 }
+  ];
+
+  function sampleRiverLoop(u) {
+    const pts = RIVER_LOOP_WAYPOINTS;
+    const n = pts.length;
+    const segLens = [];
+    let totalLen = 0;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      const l = Math.hypot(b.x - a.x, b.z - a.z);
+      segLens.push(l);
+      totalLen += l;
+    }
+    let d = (((u % 1) + 1) % 1) * totalLen;
+    for (let i = 0; i < n; i++) {
+      if (d <= segLens[i] || i === n - 1) {
+        const a = pts[i], b = pts[(i + 1) % n];
+        const f = segLens[i] > 0 ? d / segLens[i] : 0;
+        return {
+          x: a.x + (b.x - a.x) * f,
+          z: a.z + (b.z - a.z) * f,
+          angle: Math.atan2(b.x - a.x, b.z - a.z)
+        };
+      }
+      d -= segLens[i];
+    }
+    return { x: 10, z: 44, angle: -Math.PI / 2 };
   }
 
   // ==========================================================================
   // 6. TRAFIC AUTONOME DES VÉHICULES (VOITURES, BATEAUX, HÉLICOPTÈRE)
   // ==========================================================================
+
+  const CIRCUIT_WAYPOINTS = [
+    { x: -44, z: -20 }, { x: -64, z: -20 }, { x: -82, z: -20 },
+    { x: -87, z: -26 }, { x: -87, z: -45 }, { x: -81, z: -51 },
+    { x: -60, z: -51 }, { x: -53, z: -47 }, { x: -52, z: -39 },
+    { x: -43, z: -38 }, { x: -40, z: -30 }, { x: -40, z: -23 }
+  ];
+
+  function sampleCircuitLoop(u) {
+    const pts = CIRCUIT_WAYPOINTS;
+    const n = pts.length;
+    const segLens = [];
+    let totalLen = 0;
+    for (let i = 0; i < n; i++) {
+      const a = pts[i], b = pts[(i + 1) % n];
+      const l = Math.hypot(b.x - a.x, b.z - a.z);
+      segLens.push(l);
+      totalLen += l;
+    }
+    let d = (((u % 1) + 1) % 1) * totalLen;
+    for (let i = 0; i < n; i++) {
+      if (d <= segLens[i] || i === n - 1) {
+        const a = pts[i], b = pts[(i + 1) % n];
+        const f = segLens[i] > 0 ? d / segLens[i] : 0;
+        return {
+          x: a.x + (b.x - a.x) * f,
+          z: a.z + (b.z - a.z) * f,
+          angle: Math.atan2(-(b.z - a.z), b.x - a.x)
+        };
+      }
+      d -= segLens[i];
+    }
+    return { x: -64, z: -20, angle: Math.PI };
+  }
 
   function sampleRoadLoop(u) {
     const westOpen = isZoneOpen('ext_west');
@@ -1305,7 +1795,11 @@
   function spinVehicleWheels(group, amount) {
     if (!group || !group.userData || !Array.isArray(group.userData.wheels)) return;
     group.userData.wheels.forEach(w => {
-      w.rotation.z -= amount;
+      if (w.userData && w.userData.spinAxis === 'x') {
+        w.rotation.x += amount;
+      } else {
+        w.rotation.z -= amount;
+      }
     });
   }
 
@@ -1329,7 +1823,7 @@
           nextStates[p.id] = { kind: 'car', progress: (carIdx * 0.23) % 1 };
           carIdx++;
         } else if (spec.kind === 'boat') {
-          nextStates[p.id] = { kind: 'boat', angle: boatIdx * 1.9, radiusX: 20 + boatIdx * 4.5, radiusZ: 7.5 + boatIdx * 2.2 };
+          nextStates[p.id] = { kind: 'boat', progress: (boatIdx * 0.27) % 1, angle: boatIdx * 1.9, radiusX: 20 + boatIdx * 4.5, radiusZ: 7.5 + boatIdx * 2.2 };
           boatIdx++;
         } else if (spec.kind === 'heli') {
           nextStates[p.id] = { kind: 'heli', angle: heliIdx * 2.0 };
@@ -1373,9 +1867,14 @@
       if (!spec || !grp || !st) return;
 
       if (spec.kind === 'car') {
-        // Avance fluide sur la boucle côtière (~135 m de périmètre)
-        st.progress = (st.progress + (spec.cruiseSpeed / 138) * dt) % 1;
-        const pose = sampleRoadLoop(st.progress);
+        const slotObj = B.getSlotById ? B.getSlotById(p.slotId) : null;
+        const onCircuit = Boolean(slotObj && slotObj.extId === 'ext_circuit' && isZoneOpen('ext_circuit'));
+        if (onCircuit) {
+          st.progress = (st.progress + ((spec.cruiseSpeed * 1.45) / 165) * dt) % 1;
+        } else {
+          st.progress = (st.progress + (spec.cruiseSpeed / 138) * dt) % 1;
+        }
+        const pose = onCircuit ? sampleCircuitLoop(st.progress) : sampleRoadLoop(st.progress);
         grp.position.set(pose.x, 0.28, pose.z);
         // Lissage angulaire dans les virages
         let diff = pose.angle - grp.rotation.y;
@@ -1386,16 +1885,18 @@
         grp.rotation.z = 0;
         spinVehicleWheels(grp, spec.cruiseSpeed * dt * 2.1);
       } else if (spec.kind === 'boat') {
-        st.angle += (spec.cruiseSpeed / Math.max(12, st.radiusX)) * dt;
-        const bx = 2 + Math.cos(st.angle) * st.radiusX;
-        const bz = 36 + Math.sin(st.angle) * st.radiusZ;
-        const dx = -Math.sin(st.angle) * st.radiusX;
-        const dz = Math.cos(st.angle) * st.radiusZ;
-        grp.position.set(bx, -0.32 + Math.sin(t * 2.2 + st.angle) * 0.08, bz);
-        grp.rotation.y = Math.atan2(dx, dz);
-        grp.rotation.z = Math.sin(t * 1.6 + st.angle) * 0.035;
-        if (Math.random() < 0.08) {
-          spawnVehicleSpark(bx, -0.38, bz, 0xE0F2FE);
+        // Grand tour nautique complet autour de la ville par les 2 estuaires et le Grand Fleuve (~520 m)
+        if (typeof st.progress !== 'number') st.progress = 0;
+        st.progress = (st.progress + ((spec.cruiseSpeed * 2.2) / 520) * dt) % 1;
+        const pose = sampleRiverLoop(st.progress);
+        grp.position.set(pose.x, -0.32 + Math.sin(t * 2.2 + st.progress * 20) * 0.08, pose.z);
+        let bDiff = pose.angle - grp.rotation.y;
+        while (bDiff > Math.PI) bDiff -= Math.PI * 2;
+        while (bDiff < -Math.PI) bDiff += Math.PI * 2;
+        grp.rotation.y += bDiff * Math.min(1, dt * 4.5);
+        grp.rotation.z = Math.sin(t * 1.6 + st.progress * 18) * 0.035;
+        if (Math.random() < 0.12) {
+          spawnVehicleSpark(pose.x, -0.36, pose.z, 0xE0F2FE);
         }
       } else if (spec.kind === 'heli') {
         st.angle += 0.24 * dt;
@@ -1459,18 +1960,26 @@
     const L = ensureLifeData();
     if (!L) return;
     const av = L.avatar;
+    const hScale = av.heightMode === 'petit' ? 0.92 : (av.heightMode === 'grand' ? 1.15 : 1.04);
     const grp = buildCharacterMesh({
       gender: av.gender || 'homme',
       silhouette: av.silhouette || 'classic',
       outfitStyle: av.outfitStyle || (av.gender === 'femme' ? 'robe' : 'pantalon'),
+      topStyle: av.topStyle || 'tshirt',
       beard: Boolean(av.beard),
+      beardStyle: av.beardStyle || (av.beard ? 'barbe' : 'none'),
       skinHex: lookupHex(SKIN_TONES, av.skin, 0xE8B48A),
+      eyeHex: lookupHex(EYE_COLORS, av.eyeColor, 0x0F172A),
       hairStyle: av.hair || 'court',
       hairHex: lookupHex(HAIR_COLORS, av.hairColor, 0x6B4226),
       topHex: lookupHex(OUTFIT_COLORS, av.topColor, 0x2563EB),
-      bottomHex: lookupHex(HAIR_COLORS, av.bottomColor, 0x1E293B),
+      bottomHex: lookupHex(BOTTOM_COLORS, av.bottomColor, 0x1E293B),
+      shoeHex: lookupHex(SHOE_COLORS, av.shoeColor, 0x1E293B),
+      hat: av.hat || 'none',
+      glasses: av.glasses || 'none',
+      backItem: av.backItem || 'none',
       isPlayer: true,
-      scale: 1.04
+      scale: hScale
     });
     grp.position.set(lifeRuntime.playerPos.x, lifeRuntime.playerPos.y, lifeRuntime.playerPos.z);
     grp.rotation.y = lifeRuntime.playerRotY;
@@ -1533,6 +2042,7 @@
 
     candidates.forEach((def, idx) => {
       const grp = buildCharacterMesh({
+        npcId: def.id,
         gender: def.gender,
         silhouette: def.silhouette,
         outfitStyle: def.outfitStyle,
@@ -1564,6 +2074,7 @@
     if (L.spouse) {
       const sp = L.spouse;
       const grp = buildCharacterMesh({
+        npcId: sp.id,
         gender: sp.gender || (sp.silhouette === 'slim' ? 'femme' : 'homme'),
         silhouette: sp.silhouette || 'slim',
         outfitStyle: sp.outfitStyle || (sp.silhouette === 'slim' ? 'robe' : 'pantalon'),
@@ -1632,13 +2143,15 @@
       grp.position.set(dx, dy, dz);
       scene.add(grp);
       lifeRuntime.petEntities.push({
+        id: (pet && pet.id) ? pet.id : ('pet_' + idx),
         pet,
         isCat,
         idx,
         group: grp,
         pos: { x: dx, y: dy, z: dz },
         rotY: 0,
-        phase: idx * 1.3
+        phase: idx * 1.3,
+        happyTimer: 0
       });
     });
 
@@ -1685,6 +2198,10 @@
     if ((spec.kind === 'heli' || spec.kind === 'jet') && typeof B.setAerialExposure === 'function') {
       B.setAerialExposure(0.66);
     }
+    if (spec.kind === 'boat' && !isSailable(grp.position.x, grp.position.z)) {
+      grp.position.z = Math.max(23.5, grp.position.z);
+      grp.position.x = Math.max(-44, Math.min(50, grp.position.x));
+    }
     lifeRuntime.playerPos.x = grp.position.x;
     lifeRuntime.playerPos.y = grp.position.y;
     lifeRuntime.playerPos.z = grp.position.z;
@@ -1726,8 +2243,13 @@
       lifeRuntime.playerPos.z = Math.min(13.2, R.origZ + 4.4);
       lifeRuntime.playerPos.y = getTerrainHeightAt(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
     } else if (R.kind === 'boat') {
-      lifeRuntime.playerPos.x = Math.max(-18, Math.min(20, R.origX));
-      lifeRuntime.playerPos.z = 19.0;
+      if (isZoneOpen('ext_island') && R.group.position.x > 30 && R.group.position.z > 20) {
+        lifeRuntime.playerPos.x = 46.0;
+        lifeRuntime.playerPos.z = 39.4;
+      } else {
+        lifeRuntime.playerPos.x = Math.max(-18, Math.min(20, R.origX));
+        lifeRuntime.playerPos.z = 19.0;
+      }
       lifeRuntime.playerPos.y = getTerrainHeightAt(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
     } else if (R.kind === 'heli' || R.kind === 'jet') {
       lifeRuntime.playerPos.x = R.origX;
@@ -1789,6 +2311,20 @@
     const def = NPC_ROSTER.find(n => n.id === npcId);
     if (!L || !def) return;
     playNpcVoiceChirp(def.gender === 'femme');
+    // Déclenche le salut animé (Wave) du PNJ / conjoint en mode Réaliste !
+    const talkEnt = (L.spouse && L.spouse.id === npcId)
+      ? lifeRuntime.spouseEntity
+      : lifeRuntime.npcEntities.find(e => e.def && e.def.id === npcId);
+    if (talkEnt && talkEnt.group) {
+      talkEnt.group.userData.waveTimer = 2.4;
+      talkEnt.waitTimer = Math.max(talkEnt.waitTimer || 0, 2.5);
+      const dxP = lifeRuntime.playerPos.x - talkEnt.pos.x;
+      const dzP = lifeRuntime.playerPos.z - talkEnt.pos.z;
+      if (Math.hypot(dxP, dzP) > 0.1) {
+        talkEnt.rotY = Math.atan2(dxP, dzP);
+        talkEnt.group.rotation.y = talkEnt.rotY;
+      }
+    }
     if (L.spouse && L.spouse.id === npcId) {
       if (typeof showToast === 'function') showToast(`💕 ${L.spouse.name} : « Tellement heureux(se) de vivre ici avec toi ! »`, 'success');
       return;
@@ -2232,8 +2768,15 @@
       tennis: '🎾 Défi Service Ace (+1 500 P€)',
       football: '⚽ Défi Penalty (+1 500 P€)',
       petanque: '⚪ Défi Pétanque (+1 500 P€)',
-      basket: '🏀 Défi Lancer-Franc (+1 500 P€)'
+      basket: '🏀 Défi Lancer-Franc (+1 500 P€)',
+      mini_golf: '⛳ Défi Mini-Golf (+1 500 P€)'
     };
+    if (isZoneOpen('ext_golf')) {
+      const dg = Math.hypot(11 - px, -68 - pz);
+      if (dg <= 7.2 && (!best || dg < best.dist)) {
+        best = { type: 'skill', id: 'golf', label: '⛳ Défi Grand Golf · Trou-en-Un (+1 500 P€)', dist: dg };
+      }
+    }
     (q.placements || []).forEach(p => {
       if (!sportPrompts[p.itemId]) return;
       const grp = groups[p.id];
@@ -2373,9 +2916,22 @@
     }
 
     if (raceStartBtn && raceHud) {
-      const inRoadVehicle = Boolean(isWalk && lifeRuntime.riding && lifeRuntime.riding.kind === 'car');
-      raceStartBtn.classList.toggle('hidden', !inRoadVehicle || Boolean(lifeRuntime.roadChallenge));
+      const inChronoVehicle = Boolean(isWalk && lifeRuntime.riding && (lifeRuntime.riding.kind === 'car' || lifeRuntime.riding.kind === 'boat'));
+      if (inChronoVehicle && !lifeRuntime.roadChallenge) {
+        if (lifeRuntime.riding.kind === 'boat') {
+          raceStartBtn.textContent = '⛵ Chrono Tour du Fleuve';
+        } else {
+          const inCircuit = isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
+          raceStartBtn.textContent = inCircuit ? '🏁 Chrono Grand Prix (Circuit)' : '⏱️ Chrono Boucle Côtière';
+        }
+      }
+      raceStartBtn.classList.toggle('hidden', !inChronoVehicle || Boolean(lifeRuntime.roadChallenge));
       raceHud.classList.toggle('hidden', !lifeRuntime.roadChallenge);
+      const subRaceBtn = document.getElementById('q-suburb-race-btn');
+      if (subRaceBtn) {
+        const showSubRace = Boolean(isWalk && lifeRuntime.riding && lifeRuntime.riding.kind === 'car' && isZoneOpen('ext_suburb') && !lifeRuntime.roadChallenge);
+        subRaceBtn.classList.toggle('hidden', !showSubRace);
+      }
     }
 
     if (interactBtn && exitBtn) {
@@ -2524,16 +3080,21 @@
     });
 
     lifeRuntime.petEntities.forEach(pe => {
+      if (!pe || !pe.group) return;
       if (!pe.isCat && lifeRuntime.mode === 'walk' && lifeRuntime.riding && lifeRuntime.riding.kind === 'boat') {
         const boatGrp = lifeRuntime.riding.group;
-        const rot = boatGrp.rotation.y;
-        const bx = boatGrp.position.x + Math.sin(rot) * 1.15;
-        const bz = boatGrp.position.z + Math.cos(rot) * 1.15;
-        pe.pos.x = bx;
-        pe.pos.z = bz;
-        pe.mesh.position.set(bx, boatGrp.position.y + 0.85, bz);
-        pe.mesh.rotation.y = rot;
-        if (pe.mesh.userData && pe.mesh.userData.tail) pe.mesh.userData.tail.rotation.z = Math.sin(t * 14) * 0.45;
+        if (boatGrp) {
+          const rot = boatGrp.rotation.y;
+          const bx = boatGrp.position.x + Math.sin(rot) * 1.15;
+          const bz = boatGrp.position.z + Math.cos(rot) * 1.15;
+          pe.pos.x = bx;
+          pe.pos.z = bz;
+          pe.group.position.set(bx, boatGrp.position.y + 0.72, bz);
+          pe.group.rotation.y = rot;
+          if (pe.group.userData && pe.group.userData.dogTail) {
+            pe.group.userData.dogTail.rotation.z = Math.sin(t * 16) * 0.55;
+          }
+        }
         return;
       }
       const angleOff = pe.idx * 1.25;
@@ -2544,6 +3105,14 @@
       const tx = baseX + Math.cos(angleOff) * (offDist + pe.idx * 0.35);
       const tz = baseZ + Math.sin(angleOff) * (offDist + pe.idx * 0.35);
       updateFollowerEntity(pe, tx, tz, 1.35, pe.isCat ? 7.2 : 8.8, dt, true);
+      if (pe.happyTimer && pe.happyTimer > 0) {
+        pe.happyTimer = Math.max(0, pe.happyTimer - dt);
+        const hop = Math.abs(Math.sin(pe.happyTimer * 14)) * 0.42;
+        pe.group.position.y = pe.pos.y + hop;
+        if (pe.group.userData && pe.group.userData.dogTail) {
+          pe.group.userData.dogTail.rotation.z = Math.sin(t * 24) * 0.75;
+        }
+      }
     });
 
     if (lifeRuntime.mode !== 'walk') {
@@ -2586,8 +3155,8 @@
       } else if (R.kind === 'jet') {
         R.altitude += (22.0 - R.altitude) * Math.min(1, dt * 2.2);
         if (mag > 0.08) {
-          R.group.position.x = Math.max(-62, Math.min(68, R.group.position.x + worldDX * spec.speed * dt));
-          R.group.position.z = Math.max(-52, Math.min(62, R.group.position.z + worldDZ * spec.speed * dt));
+          R.group.position.x = Math.max(-142, Math.min(96, R.group.position.x + worldDX * spec.speed * dt));
+          R.group.position.z = Math.max(-114, Math.min(68, R.group.position.z + worldDZ * spec.speed * dt));
           R.group.rotation.y = Math.atan2(worldDX, worldDZ);
           R.group.rotation.z = -ix * 0.28;
           if (Math.random() < 0.45) spawnVehicleSpark(R.group.position.x, R.altitude, R.group.position.z, 0xFFFFFF);
@@ -2598,8 +3167,8 @@
       } else if (R.kind === 'heli') {
         R.altitude += (14.5 - R.altitude) * Math.min(1, dt * 2.4);
         if (mag > 0.08) {
-          R.group.position.x = Math.max(-42, Math.min(52, R.group.position.x + worldDX * spec.speed * dt));
-          R.group.position.z = Math.max(-36, Math.min(50, R.group.position.z + worldDZ * spec.speed * dt));
+          R.group.position.x = Math.max(-138, Math.min(84, R.group.position.x + worldDX * spec.speed * dt));
+          R.group.position.z = Math.max(-108, Math.min(62, R.group.position.z + worldDZ * spec.speed * dt));
           R.group.rotation.y = Math.atan2(worldDX, worldDZ);
           R.group.rotation.x = 0.14;
         } else {
@@ -2613,15 +3182,23 @@
           if (isSailable(nx, nz)) {
             R.group.position.x = nx;
             R.group.position.z = nz;
+          } else if (isSailable(nx, R.group.position.z)) {
+            R.group.position.x = nx;
+          } else if (isSailable(R.group.position.x, nz)) {
+            R.group.position.z = nz;
           }
-          R.group.rotation.y = Math.atan2(worldDX, worldDZ);
-          if (Math.random() < 0.28) {
+          const targetRot = Math.atan2(worldDX, worldDZ);
+          let rDiff = targetRot - R.group.rotation.y;
+          while (rDiff > Math.PI) rDiff -= Math.PI * 2;
+          while (rDiff < -Math.PI) rDiff += Math.PI * 2;
+          R.group.rotation.y += rDiff * Math.min(1, dt * 7.5);
+          if (Math.random() < 0.34) {
             const backX = R.group.position.x - Math.sin(R.group.rotation.y) * 2.1;
             const backZ = R.group.position.z - Math.cos(R.group.rotation.y) * 2.1;
             spawnBoatWakeRing(backX, backZ);
           }
         }
-        R.group.position.y = -0.30 + Math.sin(t * 2.6) * 0.10;
+        R.group.position.y = -0.32 + Math.sin(t * 2.6) * 0.09;
       } else {
         if (mag > 0.08) {
           const nx = R.group.position.x + worldDX * spec.speed * dt;
@@ -2644,11 +3221,21 @@
       lifeRuntime.playerPos.z = R.group.position.z;
       if (lifeRuntime.playerGroup && (R.itemId === 'moto' || R.itemId === 'scooter')) {
         lifeRuntime.playerGroup.visible = true;
-        lifeRuntime.playerGroup.position.set(R.group.position.x, R.group.position.y + 0.36, R.group.position.z);
+        lifeRuntime.playerGroup.position.set(R.group.position.x, R.group.position.y + 0.22, R.group.position.z);
         lifeRuntime.playerGroup.rotation.y = R.group.rotation.y + Math.PI / 2;
+        animateCharacterLimbs(lifeRuntime.playerGroup, 0, false, true);
       }
-      if (lifeRuntime.roadChallenge && R.kind === 'car') {
-        updateRoadChallenge(dt);
+      if (R.kind === 'car' || R.kind === 'boat') {
+        if (lifeRuntime.roadChallenge) {
+          updateRoadChallenge(dt);
+        } else if (R.kind === 'car') {
+          const rBtn = document.getElementById('q-race-start-btn');
+          if (rBtn && !rBtn.classList.contains('hidden')) {
+            const onCirc = isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
+            const wantedTxt = onCirc ? '🏁 Chrono Grand Prix (Circuit)' : '⏱️ Chrono Boucle Côtière';
+            if (rBtn.textContent !== wantedTxt) rBtn.textContent = wantedTxt;
+          }
+        }
       }
     } else {
       stopVehicleEngineSound();
@@ -2766,9 +3353,9 @@
           style="background:${item.css}" title="${item.label || item.id}"></button>
       `).join('');
 
-      const hairBtns = HAIR_STYLES.map(h => `
-        <button type="button" onclick="window.quartierUpdateAvatar('hair', '${h.id}')"
-          class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${av.hair === h.id ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${h.label}</button>
+      const pillRow = (list, activeId, field) => list.map(item => `
+        <button type="button" onclick="window.quartierUpdateAvatar('${field}', '${item.id}')"
+          class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${activeId === item.id ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${item.label}</button>
       `).join('');
 
       const outfitBtns = OUTFIT_STYLES.map(o => `
@@ -2779,6 +3366,11 @@
       innerHtml = `
         <div class="space-y-3 overflow-y-auto pr-1">
           <div class="pf-soft-panel p-3 rounded-xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-500">✨ Atelier Avatar V7+</span>
+              <button type="button" onclick="window.quartierRandomizeAvatar()" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-300/50 hover:opacity-90 transition">🎲 Look aléatoire</button>
+            </div>
+
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Prénom de l'avatar</label>
               <input type="text" value="${String(av.name || '').replace(/"/g, '&quot;')}" onchange="window.quartierUpdateAvatar('name', this.value)"
@@ -2786,15 +3378,20 @@
             </div>
 
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Genre</label>
-              <div class="grid grid-cols-2 gap-1.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Genre & Taille</label>
+              <div class="grid grid-cols-2 gap-1.5 mb-1.5">
                 <button type="button" onclick="window.quartierSetAvatarGender('homme')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${av.gender !== 'femme' ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">♂ Homme</button>
                 <button type="button" onclick="window.quartierSetAvatarGender('femme')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${av.gender === 'femme' ? 'bg-pink-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">♀ Femme</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1">
+                <button type="button" onclick="window.quartierUpdateAvatar('heightMode', 'petit')" class="py-1 rounded-lg text-[10px] font-bold ${av.heightMode === 'petit' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Petit</button>
+                <button type="button" onclick="window.quartierUpdateAvatar('heightMode', 'normal')" class="py-1 rounded-lg text-[10px] font-bold ${av.heightMode !== 'petit' && av.heightMode !== 'grand' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Normal</button>
+                <button type="button" onclick="window.quartierUpdateAvatar('heightMode', 'grand')" class="py-1 rounded-lg text-[10px] font-bold ${av.heightMode === 'grand' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Grand</button>
               </div>
             </div>
 
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Silhouette & Style de tenue</label>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Silhouette & Bas de tenue</label>
               <div class="grid grid-cols-2 gap-1.5 mb-1.5">
                 <button type="button" onclick="window.quartierUpdateAvatar('silhouette', 'classic')" class="py-1 rounded-lg text-[10px] font-bold ${av.silhouette !== 'slim' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Classique</button>
                 <button type="button" onclick="window.quartierUpdateAvatar('silhouette', 'slim')" class="py-1 rounded-lg text-[10px] font-bold ${av.silhouette === 'slim' ? 'bg-indigo-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">Élancée</button>
@@ -2802,20 +3399,26 @@
               <div class="grid grid-cols-3 gap-1">${outfitBtns}</div>
             </div>
 
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Style de haut</label>
+              <div class="flex flex-wrap gap-1.5">${pillRow(TOP_STYLES, av.topStyle || 'tshirt', 'topStyle')}</div>
+            </div>
+
             ${av.gender !== 'femme' ? `
-            <div class="flex items-center justify-between pt-0.5">
-              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Barbe légère</span>
-              <button type="button" onclick="window.quartierToggleAvatarBeard()" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition ${av.beard ? 'bg-amber-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'}">${av.beard ? 'Activée ✓' : 'Aucune'}</button>
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Pilosité faciale</label>
+              <div class="flex flex-wrap gap-1.5">${pillRow(BEARD_STYLES, av.beardStyle || (av.beard ? 'barbe' : 'none'), 'beardStyle')}</div>
             </div>` : ''}
 
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Teint</label>
-              <div class="flex flex-wrap gap-2">${swatchRow(SKIN_TONES, av.skin, 'quartierSetAvatarSkin')}</div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Teint & Couleur des yeux</label>
+              <div class="flex flex-wrap items-center gap-2 mb-1.5">${swatchRow(SKIN_TONES, av.skin, 'quartierSetAvatarSkin')}</div>
+              <div class="flex flex-wrap items-center gap-2">${swatchRow(EYE_COLORS, av.eyeColor || 'noir', 'quartierSetAvatarEyeColor')}</div>
             </div>
 
             <div>
               <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Coiffure</label>
-              <div class="flex flex-wrap gap-1.5">${hairBtns}</div>
+              <div class="flex flex-wrap gap-1.5">${pillRow(HAIR_STYLES, av.hair, 'hair')}</div>
             </div>
 
             <div>
@@ -2824,8 +3427,33 @@
             </div>
 
             <div>
-              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Couleur tenue</label>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Couleur du haut</label>
               <div class="flex flex-wrap gap-2">${swatchRow(OUTFIT_COLORS, av.topColor, 'quartierSetAvatarTopColor')}</div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Couleur du bas / ceinture</label>
+              <div class="flex flex-wrap gap-2">${swatchRow(BOTTOM_COLORS, av.bottomColor || 'noir', 'quartierSetAvatarBottomColor')}</div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Couleur des baskets</label>
+              <div class="flex flex-wrap gap-2">${swatchRow(SHOE_COLORS, av.shoeColor || 'noir', 'quartierSetAvatarShoeColor')}</div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Chapeau / Couvre-chef</label>
+              <div class="flex flex-wrap gap-1.5">${pillRow(HAT_STYLES, av.hat || 'none', 'hat')}</div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Lunettes</label>
+              <div class="flex flex-wrap gap-1.5">${pillRow(GLASSES_STYLES, av.glasses || 'none', 'glasses')}</div>
+            </div>
+
+            <div>
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Accessoire de dos</label>
+              <div class="flex flex-wrap gap-1.5">${pillRow(BACK_ITEMS, av.backItem || 'none', 'backItem')}</div>
             </div>
           </div>
 
@@ -2995,16 +3623,17 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V7.5.1
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V9.0.2
   // ==========================================================================
 
   function petCompanion(petId) {
-    const pe = lifeRuntime.petEntities.find(p => p.id === petId) || lifeRuntime.petEntities[0];
-    if (!pe) return;
-    spawnPetHearts(pe.pos.x, pe.mesh.position.y + 0.25, pe.pos.z);
+    const pe = lifeRuntime.petEntities.find(p => p.id === petId || (p.pet && p.pet.id === petId)) || lifeRuntime.petEntities[0];
+    if (!pe || !pe.group) return;
+    pe.happyTimer = 1.35;
+    spawnPetHearts(pe.pos.x, pe.group.position.y + 0.25, pe.pos.z);
     if (typeof playFX === 'function') playFX('success');
     if (typeof showToast === 'function') {
-      showToast(pe.isCat ? '🐱 Ronronnements ! Votre chat adore vos caresses 💕' : '🐶 Ouaf ! Votre chien remue la queue de bonheur 💕', 'success');
+      showToast(pe.isCat ? '🐱 Ronronnements ! Votre chat adore vos caresses 💕' : '🐶 Ouaf ! Votre chien bondit de bonheur 💕', 'success');
     }
   }
 
@@ -3015,12 +3644,42 @@
     { name: 'Arrivée Promenade', x: -16.0, z: 9.4 }
   ];
 
+  const CIRCUIT_CHECKPOINTS = [
+    { name: 'Virage Ouest', x: -85.0, z: -22.5 },
+    { name: 'Ligne Droite Ouest', x: -87.0, z: -42.0 },
+    { name: 'Épingle Nord', x: -72.0, z: -51.0 },
+    { name: 'Chicane S de la Baie', x: -51.5, z: -41.0 },
+    { name: 'Courbe Est', x: -40.5, z: -27.5 },
+    { name: 'Ligne d’Arrivée GP', x: -62.0, z: -20.0 }
+  ];
+
+  const RIVER_CHECKPOINTS = [
+    { name: 'Estuaire Ouest (Entrée)', x: -104.0, z: 10.0 },
+    { name: 'Méandre Nord-Ouest', x: -102.0, z: -58.0 },
+    { name: 'Grand Fleuve Nord', x: -34.0, z: -64.0 },
+    { name: 'Passage du Viaduc', x: 34.0, z: -49.0 },
+    { name: 'Estuaire Est (Sortie)', x: 74.0, z: 12.0 },
+    { name: 'Arrivée Baie & Marina', x: 6.0, z: 42.0 }
+  ];
+
+  const SUBURB_CHECKPOINTS = [
+    { name: 'Entrée Pont Ouest', x: -50.0, z: 9.4 },
+    { name: 'Sommet Pont Suspendu Ouest', x: -83.5, z: 9.4 },
+    { name: 'Boulevard Banlieue Ouest', x: -119.5, z: -26.0 },
+    { name: 'Virage Nord-Ouest', x: -119.5, z: -83.5 },
+    { name: 'Boulevard Banlieue Nord', x: -64.0, z: -84.0 },
+    { name: 'Sommet Viaduc Nord', x: -24.0, z: -61.3 },
+    { name: 'Descente des Hauteurs', x: -24.0, z: -13.0 },
+    { name: 'Arrivée Promenade Sud', x: 0.0, z: 9.4 }
+  ];
+
   function createRaceGateMesh(x, z) {
     const B = getBridge();
     const scene = B ? B.getScene() : null;
     if (!scene || typeof THREE === 'undefined') return null;
     const g = new THREE.Group();
-    g.position.set(x, 0.35, z);
+    const gy = Math.max(0.25, getTerrainHeightAt(x, z));
+    g.position.set(x, gy + 0.10, z);
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(2.6, 0.16, 8, 22),
       smoothMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.95, transparent: true, opacity: 0.88 })
@@ -3032,16 +3691,54 @@
   }
 
   function startRoadChallenge() {
-    if (!lifeRuntime.riding || lifeRuntime.riding.kind !== 'car') return;
+    if (!lifeRuntime.riding || (lifeRuntime.riding.kind !== 'car' && lifeRuntime.riding.kind !== 'boat')) return;
     stopRoadChallenge(false);
-    const cp0 = RACE_CHECKPOINTS[0];
+    const isRiverRace = lifeRuntime.riding.kind === 'boat';
+    const isCircuitRace = !isRiverRace && isZoneOpen('ext_circuit') && lifeRuntime.playerPos.x < -34 && lifeRuntime.playerPos.z < -13;
+    const cps = isRiverRace ? RIVER_CHECKPOINTS : (isCircuitRace ? CIRCUIT_CHECKPOINTS : RACE_CHECKPOINTS);
+    const cp0 = cps[0];
     lifeRuntime.roadChallenge = {
+      isRiver: isRiverRace,
+      isCircuit: isCircuitRace,
+      checkpoints: cps,
       startTime: performance.now(),
       cpIndex: 0,
       gateMesh: createRaceGateMesh(cp0.x, cp0.z)
     };
     if (typeof playFX === 'function') playFX('success');
-    if (typeof showToast === 'function') showToast('🏁 Chrono lancé ! Passez les 4 anneaux dorés autour de la boucle côtière !', 'info');
+    if (typeof showToast === 'function') {
+      showToast(isRiverRace
+        ? '⛵ Chrono Tour du Fleuve lancé ! Entrez par l’Estuaire Ouest et faites le tour complet !'
+        : (isCircuitRace
+          ? '🏁 Chrono Grand Prix lancé ! Enchaînez les 6 portes dorées du circuit !'
+          : '🏁 Chrono lancé ! Passez les 4 anneaux dorés autour de la boucle côtière !'), 'info');
+    }
+    updateWalkHUD();
+    updateRoadChallenge(0);
+  }
+
+  function startSuburbChallenge() {
+    if (!lifeRuntime.riding || lifeRuntime.riding.kind !== 'car') return;
+    if (!isZoneOpen('ext_suburb')) {
+      if (typeof showToast === 'function') showToast('Débloquez d’abord l’extension Banlieue Résidentielle !', 'info');
+      return;
+    }
+    stopRoadChallenge(false);
+    const cps = SUBURB_CHECKPOINTS;
+    const cp0 = cps[0];
+    lifeRuntime.roadChallenge = {
+      isSuburb: true,
+      isRiver: false,
+      isCircuit: false,
+      checkpoints: cps,
+      startTime: performance.now(),
+      cpIndex: 0,
+      gateMesh: createRaceGateMesh(cp0.x, cp0.z)
+    };
+    if (typeof playFX === 'function') playFX('success');
+    if (typeof showToast === 'function') {
+      showToast('🌉 Chrono Grand Tour Banlieue lancé ! Traversez les 2 Grands Ponts et la Banlieue (8 portes dorées) !', 'info');
+    }
     updateWalkHUD();
     updateRoadChallenge(0);
   }
@@ -3062,49 +3759,54 @@
     const R = lifeRuntime.riding;
     if (!rc || !R) return;
     const elapsed = (performance.now() - rc.startTime) / 1000;
-    const cp = RACE_CHECKPOINTS[rc.cpIndex];
+    const cps = rc.checkpoints || RACE_CHECKPOINTS;
+    const cp = cps[rc.cpIndex];
     const hud = document.getElementById('q-race-hud');
     const B = getBridge();
     const q = B ? B.ensureQuartierState() : null;
-    const best = (q && q.records && q.records.bestLapSec) ? Number(q.records.bestLapSec) : null;
+    const recKey = rc.isSuburb ? 'bestSuburbLapSec' : (rc.isRiver ? 'bestBoatLapSec' : (rc.isCircuit ? 'bestCircuitLapSec' : 'bestLapSec'));
+    const best = (q && q.records && q.records[recKey]) ? Number(q.records[recKey]) : null;
 
     if (rc.gateMesh) rc.gateMesh.rotation.y += dt * 1.8;
 
     if (hud) {
-      hud.innerHTML = `<span>⏱️ ${elapsed.toFixed(1)}s</span><span class="text-amber-300">· Porte ${rc.cpIndex + 1}/${RACE_CHECKPOINTS.length} (${cp.name})</span>${best ? `<span class="text-emerald-300 text-[10px]">Record ${best.toFixed(1)}s</span>` : ''}<button type="button" onclick="window.quartierStopRoadChallenge()" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px]">✕</button>`;
+      const iconC = rc.isSuburb ? '🌉' : (rc.isRiver ? '⛵' : (rc.isCircuit ? '🏁' : '⏱️'));
+      hud.innerHTML = `<span>${iconC} ${elapsed.toFixed(1)}s</span><span class="text-amber-300">· Porte ${rc.cpIndex + 1}/${cps.length} (${cp.name})</span>${best ? `<span class="text-emerald-300 text-[10px]">Record ${best.toFixed(1)}s</span>` : ''}<button type="button" onclick="window.quartierStopRoadChallenge()" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px]">✕</button>`;
     }
 
     const dist = Math.hypot(R.group.position.x - cp.x, R.group.position.z - cp.z);
-    if (dist <= 4.4) {
+    const gateRadius = rc.isRiver ? 7.5 : (rc.isSuburb ? 5.6 : 4.8);
+    if (dist <= gateRadius) {
       if (typeof playFX === 'function') playFX('tab');
       const scene = B ? B.getScene() : null;
       if (rc.gateMesh && scene) scene.remove(rc.gateMesh);
       rc.cpIndex++;
-      if (rc.cpIndex >= RACE_CHECKPOINTS.length) {
+      if (rc.cpIndex >= cps.length) {
         const finalSec = Number(elapsed.toFixed(2));
         const isNewRecord = !best || finalSec < best;
         if (q && isNewRecord) {
-          q.records.bestLapSec = finalSec;
+          q.records[recKey] = finalSec;
           if (typeof saveState === 'function') saveState();
         }
-        const reward = isNewRecord ? 3000 : 1000;
+        const reward = rc.isSuburb ? (isNewRecord ? 5000 : 2000) : ((rc.isCircuit || rc.isRiver) ? (isNewRecord ? 4000 : 1500) : (isNewRecord ? 3000 : 1000));
+        const raceTitle = rc.isSuburb ? 'Grand Tour Banlieue' : (rc.isRiver ? 'Tour du Fleuve' : (rc.isCircuit ? 'Chrono Grand Prix' : 'Chrono Boucle Côtière'));
         const awarded = B && typeof B.addChallengeRewardPE === 'function'
-          ? B.addChallengeRewardPE(reward, `🏁 Chrono Boucle Côtière (${finalSec.toFixed(1)}s)`, isNewRecord ? `lap_${Math.floor(finalSec * 10)}` : `lap_day_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`)
+          ? B.addChallengeRewardPE(reward, `🏁 ${raceTitle} (${finalSec.toFixed(1)}s)`, isNewRecord ? `${recKey}_${Math.floor(finalSec * 10)}` : `${recKey}_day_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`)
           : false;
         launch3DFireworks(R.group.position.x, R.group.position.y + 2, R.group.position.z, 2);
         if (typeof playFX === 'function') playFX('success');
         if (typeof showToast === 'function') {
-          showToast(`🏆 Tour bouclé en ${finalSec.toFixed(1)}s ! ${isNewRecord ? 'Nouveau record personnel ! ' : ''}${awarded ? `+${B.formatPE(reward)} !` : ''}`, 'success');
+          showToast(`🏆 ${raceTitle} bouclé en ${finalSec.toFixed(1)}s ! ${isNewRecord ? 'Nouveau record personnel ! ' : ''}${awarded ? `+${B.formatPE(reward)} !` : ''}`, 'success');
         }
         stopRoadChallenge(false);
       } else {
-        const nextCp = RACE_CHECKPOINTS[rc.cpIndex];
+        const nextCp = cps[rc.cpIndex];
         rc.gateMesh = createRaceGateMesh(nextCp.x, nextCp.z);
       }
     }
   }
 
-  const SKILL_CONFIGS = {
+    const SKILL_CONFIGS = {
     tennis: {
       title: '🎾 Défi Tennis · Service Ace',
       hint: 'Frappez quand le curseur passe dans la zone verte pour claquer un Ace !',
@@ -3140,6 +3842,24 @@
       history: '🏀 Panier parfait (Basket)',
       miss: '🏀 Rebond sur l’arceau ! Retentez votre chance !',
       speed: 2.4
+    },
+    mini_golf: {
+      title: '⛳ Défi Mini-Golf · Putting',
+      hint: 'Putter au bon moment dans la zone verte pour franchir le moulin !',
+      btn: '⛳ Putter !',
+      winTitle: '⛳ Birdie ! Balle en plein dans le trou !',
+      history: '⛳ Birdie parfait (Mini-Golf)',
+      miss: '⛳ La balle frôle le trou ! Retentez votre putt !',
+      speed: 2.35
+    },
+    golf: {
+      title: '⛳ Défi Grand Golf · Trou-en-Un',
+      hint: 'Déclenchez votre swing dans la zone verte pour réussir un Eagle !',
+      btn: '⛳ Swinguer !',
+      winTitle: '⛳ TROU-EN-UN ! Ovation au Country Club !',
+      history: '⛳ Trou-en-Un (Grand Golf)',
+      miss: '⛳ Dans le bunker ! Retentez votre swing !',
+      speed: 2.55
     }
   };
 
@@ -3231,6 +3951,11 @@
 
   window._Q3D_getMode = () => lifeRuntime.mode;
   window._Q3D_onFrame = onFrameUpdate;
+  window._Q3D_onAssetsReady = function () {
+    rebuildPlayerAvatar();
+    rebuildLivingEntities();
+    initTrafficStates();
+  };
   window._Q3D_customCamera = customWalkCamera;
   window._Q3D_renderFamilyTab = renderFamilyTab;
   window._Q3D_syncUI = function () {
@@ -3295,6 +4020,7 @@
     const B = getBridge();
     if (!L) return;
     L.avatar[field] = String(val || '').trim() || L.avatar[field];
+    if (field === 'beardStyle') L.avatar.beard = (L.avatar.beardStyle === 'barbe');
     if (typeof saveState === 'function') saveState();
     rebuildPlayerAvatar();
     if (B) B.renderQuartierHUD();
@@ -3334,6 +4060,35 @@
   window.quartierSetAvatarSkin = id => window.quartierUpdateAvatar('skin', id);
   window.quartierSetAvatarHairColor = id => window.quartierUpdateAvatar('hairColor', id);
   window.quartierSetAvatarTopColor = id => window.quartierUpdateAvatar('topColor', id);
+  window.quartierSetAvatarBottomColor = id => window.quartierUpdateAvatar('bottomColor', id);
+  window.quartierSetAvatarShoeColor = id => window.quartierUpdateAvatar('shoeColor', id);
+  window.quartierSetAvatarEyeColor = id => window.quartierUpdateAvatar('eyeColor', id);
+
+  window.quartierRandomizeAvatar = function () {
+    const L = ensureLifeData();
+    const B = getBridge();
+    if (!L) return;
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)].id;
+    L.avatar.skin = pick(SKIN_TONES);
+    L.avatar.eyeColor = pick(EYE_COLORS);
+    L.avatar.hair = pick(HAIR_STYLES);
+    L.avatar.hairColor = pick(HAIR_COLORS);
+    L.avatar.topStyle = pick(TOP_STYLES);
+    L.avatar.topColor = pick(OUTFIT_COLORS);
+    L.avatar.bottomColor = pick(BOTTOM_COLORS);
+    L.avatar.shoeColor = pick(SHOE_COLORS);
+    L.avatar.hat = pick(HAT_STYLES);
+    L.avatar.glasses = pick(GLASSES_STYLES);
+    L.avatar.backItem = pick(BACK_ITEMS);
+    if (L.avatar.gender !== 'femme') {
+      L.avatar.beardStyle = pick(BEARD_STYLES);
+      L.avatar.beard = L.avatar.beardStyle === 'barbe';
+    }
+    if (typeof saveState === 'function') saveState();
+    if (typeof playFX === 'function') playFX('tab');
+    rebuildPlayerAvatar();
+    if (B) B.renderQuartierHUD();
+  };
 
   window.quartierTalkNpc = talkToNpc;
   window.quartierGiftNpc = giftNpc;
@@ -3352,6 +4107,7 @@
     updateWalkHUD();
   };
   window.quartierStartRoadChallenge = startRoadChallenge;
+  window.quartierStartSuburbChallenge = startSuburbChallenge;
   window.quartierStopRoadChallenge = () => stopRoadChallenge(false);
   window.quartierPlaySportChallenge = function (kind, placementId) {
     const B = getBridge();

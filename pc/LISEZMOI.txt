@@ -1,12 +1,242 @@
-PatriFlow v7.5.1 — Guide d'utilisation & Sauvegarde Disque Directe
+================================================================================
+PatriFlow v9.0.2 — Habitants 3D Réalistes Animés (Quaternius Hommes & Femmes)
+================================================================================
+Nouveautés de la v9.0.2 :
+
+1. +8 HABITANTS 3D RÉALISTES ANIMÉS DANS LE MODE « 🌍 RÉALISTE » (CC0 QUATERNIUS)
+   - Conversion et optimisation en .glb binaire compact (24,04 Mo -> 7,30 Mo, -70 %)
+     en conservant les 5 animations squelettiques fluides (Idle, Walk, Run, Wave, Interact).
+   - Chaque habitant du quartier dispose de sa tenue dédiée en mode Réaliste :
+     * Femmes : Léa (Tailleur chic), Chloé (Casual), Emma (Aventurière outdoor), Sofia (Tenue élégante).
+     * Hommes : Lucas (Tenue plage/skipper), Théo (Costume investisseur), Nathan (Hoodie sport), Hugo (Casual).
+   - Le conjoint et les enfants adoptent également le rendu Quaternius réaliste,
+     tandis que votre Avatar joueur V7+ "Playmobil" reste 100 % préservé et personnalisable !
+
+2. INTERACTION SALUT ANIMÉ (« WAVE ») EN BALADE 3D
+   - Lorsque vous parlez à un voisin ou à votre conjoint en Balade 3D, le personnage
+     se tourne vers vous et vous fait un grand signe de la main animé (Wave) !
+
+3. PACK RÉALISTE COMPLET (35 MODÈLES .GLB EN CHARGEMENT À LA DEMANDE)
+   - Toujours 0 Mo téléchargé si vous utilisez le mode Kenney ou Classique ;
+     mise en cache PWA dédiée (patriflow-realistic-v9.0.2) au clic sur 🌍 Réaliste.
+
+================================================================================
+PatriFlow v9.0.1 — Extension « Banlieue » (-50 % Logements), 2 Grands Ponts & Grand Tour
+================================================================================
+Nouveautés de la v9.0.1 :
+
+1. NOUVELLE EXTENSION ACCESSIBLE DÈS LE DÉBUT : BANLIEUE RÉSIDENTIELLE (150 000 P€)
+   - Rend constructibles les 2 grandes rives du fond (Rive Ouest & Rive Nord)
+     unifiées en une grande Banlieue résidentielle arborée (+11 parcelles
+     exclusivement dédiées aux logements habitables : de la Yourte au Gratte-ciel).
+   - Tarif préférentiel -50 % : tous les logements construits en Banlieue coûtent
+     moitié prix par rapport à la ville (ex. Studio à 60k P€, Maison à 160k P€,
+     Villa à 625k P€), avec revente alignée sur le prix réellement payé et
+     protection anti-arbitrage lors des déplacements.
+   - Raccourci caméra dédié "🏘️ Banlieue" dans la barre du Quartier.
+
+2. DEUX GRANDS PONTS SUSPENDUS (ACCÈS DIRECT DÈS LE DÉBUT + PASSAGE DES BATEAUX)
+   - Grand Pont Suspendu Ouest (Viaduc de l'Estuaire, pylônes rouges à haubans) :
+     relie directement la Promenade Sud à la Banlieue Ouest (fonctionne même
+     sans l'Extension Ouest), culminant à ~10,9 m au-dessus de l'Estuaire Ouest.
+   - Grand Pont Suspendu Nord (Viaduc du Fleuve, pylônes bleus à haubans) :
+     relie les Hauteurs Ouest à la Banlieue Nord (fonctionne même sans
+     l'Extension Nord), culminant à ~10,7 m au-dessus du Grand Fleuve pour
+     laisser passer tous les bateaux, voiliers et Méga-Yachts dessous !
+
+3. NOUVEAU DÉFI : CHRONO GRAND TOUR BANLIEUE (VOITURE · 8 PORTES DORÉES)
+   - Dès que la Banlieue est débloquée et que vous conduisez un véhicule terrestre,
+     le bouton "🌉 Chrono Grand Tour Banlieue" vous lance sur un grand tour
+     panoramique complet (~470 m) traversant les 2 Grands Ponts suspendus, les
+     boulevards de la Banlieue Ouest & Nord, la descente des Hauteurs et la
+     Promenade Sud (+5 000 P€ au nouveau record personnel !).
+
+================================================================================
+PatriFlow v9.0.0 (Étape 1) — Le 3e Monde « Réaliste » (27 Modèles 3D HD)
+================================================================================
+Nouveautés de cette Étape 1 (v9.0.0) :
+
+1. SÉLECTEUR 3 MONDES DANS LA BARRE DU QUARTIER 3D :
+   - Cliquez sur le bouton de style pour alterner librement entre :
+     * 🎮 Kenney 3D (univers stylisé Nintendo — 28 modèles .glb)
+     * 🌍 Réaliste (27 nouveaux modèles 3D détaillés issus de votre pack)
+     * 🧱 Classique (rendu procédural léger, repli automatique en file://)
+
+2. PACK 3D RÉALISTE OPTIMISÉ (assets/glb_realistic/ — 27 MODÈLES) :
+   - Compression automatique des textures embarquées (16,2 Mo -> 5,06 Mo, -69 %)
+     sans perte visuelle pour un affichage rapide sur smartphone et GitHub Pages.
+   - 10 véhicules terrestres : Scooter, Moto, Citadine, SUV, Kart, Van, Humvee 4x4,
+     Sportive, Supercar Lamborghini Aventador et Cabriolet/Hypercar.
+   - 8 navires & aéronefs : Bateau à moteur, Offshore, Voilier, Grand Voilier,
+     Yacht, Paquebot/Méga-Yacht, Hélicoptère (avec disque rotor) et Jet Privé.
+   - 9 logements & gratte-ciel : Studio, Studio Moderne, Maison, Villa d'Architecte,
+     Immeuble, Villa + Piscine, Manoir, Tour et Gratte-ciel.
+   - Ton Avatar V7+ personnalisable reste 100 % préservé, et les arbres/PNJ
+     utilisent un repli fluide sans aucun trou visuel.
+
+3. CHARGEMENT À LA DEMANDE & CACHE PWA DÉDIÉ (sw.js) :
+   - Les 27 modèles réalistes ne sont téléchargés qu'au premier clic sur "🌍 Réaliste"
+     (0 Mo consommé si vous restez en Kenney ou Classique), puis mis en cache
+     hors-ligne dans patriflow-realistic-v9.0.0.
+   - Palette de pelouse naturelle dédiée au mode Réaliste.
+
+================================================================================
+PatriFlow v8.3.0 — Le Grand Fleuve & 2 Estuaires, Extension Grand Golf & Mini-Golf
+================================================================================
+Nouveautés de la v8.3.0 :
+
+1. LE GRAND FLEUVE & LES 2 ESTUAIRES (TOUR COMPLET DE LA VILLE EN BATEAU !)
+   - Toute la ville devient une île côtière entourée par la mer au Sud et un
+     Grand Fleuve navigable au Nord, encadré par des rives boisées et balisé
+     par des bouées flottantes rouge & verte aux 2 estuaires (Estuaire Ouest
+     en entrée, Estuaire Est en sortie).
+   - Navigation libre 360° autour de la ville (y compris sous le grand Viaduc
+     en arche haute du Golf, qui laisse passer Voiliers, Yachts et Méga-Yacht).
+   - Trafic nautique autonome sur le Grand Tour du Fleuve + nouveau défi
+     "⛵ Chrono Tour du Fleuve" (6 portes dorées, record dédié & +4 000 P€).
+
+2. NOUVELLE EXTENSION : GRAND GOLF & COUNTRY CLUB (+1 HÉLIPORT VIP UNIQUEMENT)
+   - Immense domaine de 56m x 36m sur la Rive Nord-Est du fleuve (4 500 000 P€)
+     relié à l'Aérodrome/Cap Privé par un grand Viaduc panoramique en arche haute.
+   - Parcours 3 trous vivant : fairways tondus en bandes, 3 greens surélevés &
+     drapeaux, 4 bunkers, lac central avec passerelle en bois, Club-House VIP
+     illuminé, 4 golfeurs animés (avec balles qui s'envolent en arc !) et
+     2 voiturettes de golf circulant en continu.
+   - 1 seul emplacement constructible : "Héliport du Country Club" (heli_2),
+     sans aucune autre place. Nouveau bouton caméra "⛳ Golf" + Défi Trou-en-Un.
+
+3. MINI-GOLF LUDIQUE ANIMÉ (PARCELLE DE POCHE)
+   - Refonte complète du Mini-Golf achetable (160 000 P€) : moulin à vent aux
+     pales rotatives, arche colorée, piste bordée bois, joueur animé qui putte,
+     balle en mouvement & Défi Mini-Golf (+1 500 P€) en Balade 3D.
+
+================================================================================
+PatriFlow v8.2.0 — Grand Circuit Automobile, Ponton Île Privée & +11 Biens 3D
+================================================================================
+Nouveautés de la v8.2.0 :
+
+1. NOUVELLE EXTENSION DE TERRAIN : GRAND CIRCUIT AUTOMOBILE (F1 & DRIFT)
+   - Complexe dédié de 56m x 42m au Nord-Ouest (4 000 000 P€) relié au quartier
+     par une bretelle routière asphaltée : tracé Grand Prix avec ligne droite des
+     stands, courbes rapides, chicane S de la Baie, vibreurs rouge/blanc, damier,
+     portique de départ à 5 feux rouges, grande tribune spectateurs, tour Race
+     Control et éclairage nocturne.
+   - +4 places supplémentaires pour véhicules terrestres dans le Paddock (Stands #1 à #4).
+   - Les voitures garées sur le Paddock font la course automatiquement sur le tracé
+     quand le trafic est activé !
+   - Mode "🏁 Chrono Grand Prix" dédié (6 portes dorées, record personnel & +4 000 P€).
+   - Nouveau raccourci caméra "🏁 Circuit" dans la barre du Quartier.
+
+2. ÎLE PRIVÉE : +1 PLACE DE BATEAU SUPPLÉMENTAIRE
+   - Nouveau ponton en bois PBR + bollards côté Sud-Est de l'Île Privée
+     ("Ponton Privé de l'Île") en plus du Quai Yacht existant.
+
+3. +11 NOUVEAUX BIENS & VÉHICULES ACHETABLES (+8 MODÈLES 3D KENNEY .GLB)
+   - Véhicules terrestres : Kart de compétition (12k P€), Van aménagé Road-trip (68k P€),
+     4x4 / Limousine de luxe (125k P€), Hypercar / Proto Grand Prix (950k P€).
+   - Nautique : Hors-bord Offshore de course (95k P€), Villa Flottante / Catamaran (520k P€),
+     Méga-Yacht Impérial (8,5M P€).
+   - Immobilier & Loisirs : Villa d'Architecte & Patio (890k P€), Jardin Japonais Zen
+     (Torii & Bassin Koï, 165k P€), Parcours de Golf & Club-House (240k P€),
+     Observatoire Astronomique à coupole rotative (1,45M P€).
+
+================================================================================
+PatriFlow v8.1.0 — L'Arbre Centenaire (7 Stades & 3 Essences) + v8.0.0 Complète
+================================================================================
+Nouveautés majeures de la v8.1.0 :
+
+1. L'ARBRE DE L'ÉPARGNE 3D — REFONTE CENTENAIRE (7 STADES & 3 ESSENCES) :
+   - Sculpture organique 3D : tronc sinueux effilé (TubeGeometry sur mesure),
+     racines contreforts noueuses, écorce PBR avec Normal Map dédiée par essence,
+     ramification sur 2 à 3 niveaux et canopée multi-strates nuancée.
+   - 7 étapes spectaculaires et bien marquées :
+     * Stade 1/7 — La Petite Tige (Départ · 0 mois / 0 €) : fine tige souple à 1–2 feuilles + rosée
+     * Stade 2/7 — Jeune Pousse (1 mois ou 250 €) : tige lignifiée, 3 rameaux & 9 feuilles
+     * Stade 3/7 — Arbrisseau Vigoureux (3 mois ou 1 000 €) : premier tronc écorcé & couronne aérée
+     * Stade 4/7 — Jeune Arbre (6 mois ou 2 500 €) : racines, 5 branches & feuillage fourni
+     * Stade 5/7 — Grand Arbre Florissant (9 mois ou 7 500 €) : fleurs, champignons & papillons
+     * Stade 6/7 — Vénérable Ancêtre (12 mois ou 20 000 €) : tronc massif, double canopée & lanterne dorée
+     * Stade 7/7 — Arbre Centenaire Légendaire (18 mois ou 50 000 €) : monument patrimonial,
+       canopée cathédrale, fruits d'or, 3 lanternes suspendues, oiseaux en vol, poussière dorée & halo.
+   - 3 essences au choix (+ Auto) : Chêne Centenaire, Cerisier Sakura Impérial & Séquoia / Pin Centenaire.
+   - Aperçu interactif des 7 stades en 1 clic dans Analyses & 3D + caméra adaptative (gros plan
+     sur la petite tige -> recul majestueux sur le Centenaire) + synchro directe sur le Quartier 3D.
+
+2. HARMONISATION FINALE DES 6 SCÈNES "ANALYSES & 3D" & FINITIONS QUARTIER v8.0.0 :
+   - Système Solaire : atmosphères Fresnel GLSL, planètes PBR & ceinture d'astéroïdes instanciée.
+   - Vases Communicants : verre Fresnel réfléchissant, colliers métalliques & marbre PBR.
+   - Ascension du Sommet : vraie montagne alpine sculptée par heightmap avec neige selon pente/altitude.
+   - Balance d'Équilibre : vrais lingots chanfreinés 3D + piles de pièces dorées.
+   - Boule de Neige : enveloppe givrée Fresnel, rampe glacée PBR & sillon de neige.
+   - Quartier 3D : phares/feux nocturnes sur les voitures Kenney, lanternes de façade sur les
+     maisons Kenney, Atelier Avatar V7+, Eau physique GLSL, Ciel atmosphérique & PBR 512px.
+
+================================================================================
+PatriFlow v8.0.0 (Étape 2b) — Correctifs Bateau & Animaux + Atelier Avatar V7+
+================================================================================
+Correctifs & nouveautés intégrés :
+- Avatar joueur revenu en style V7 "Playmobil" articulé et enrichi (les PNJ
+  autour conservent le style Kenney 3D animé) :
+  * 5 styles de haut (T-shirt, Marinière, Veste ouverte, Sweat à capuche, Costume + cravate)
+  * 6 couvre-chefs indépendants (Casquette, Paille, Bonnet, Bob, Couronne dorée)
+  * 4 styles de lunettes (Rondes, Soleil, Dorées)
+  * 4 accessoires de dos (Sac à dos, Cape flottante, Ailes d'or)
+  * Couleurs dédiées pour le bas/ceinture, les baskets et les yeux
+  * Coiffures étendues (Mi-longs, Crête, Rasé), Barbe/Moustache, Taille (Petit/Normal/Grand)
+  * Bouton "Look aléatoire"
+- Correctif navigation bateau : suppression du crash JavaScript (pe.mesh -> pe.group)
+  qui bloquait la barre dès qu'on possédait un chien, embarquement effectif du chien
+  à la proue, glissement fluide le long des côtes et sillage d'écume rehaussé.
+- Correctif "Caresser le chien / chat" : correction de la référence pe.group + id,
+  cœurs flottants bien visibles, saut joyeux de l'animal, battement de queue et toast.
+
+================================================================================
+PatriFlow v8.0.0 (Étape 2) — Eau Physique GLSL, Ciel Atmosphérique & PBR 512px
+================================================================================
+Nouveautés de cette Étape 2 (v8.0.0 — visuals_v8.js) :
+- Eau physique GLSL réfléchissante : ondes multi-directions, effet Fresnel
+  (turquoise près de la plage -> reflets du ciel à l'horizon), piste lumineuse
+  solaire/lunaire en temps réel et écume côtière dynamique autour des plages,
+  du Cap Privé, du Phare et de l'Île Privée.
+- Dôme céleste atmosphérique GLSL : diffusion Rayleigh/Mie, disque solaire/lunaire
+  avec halo doré au coucher du soleil, voile de cirrus doux, étoiles nocturnes
+  et carte d'environnement dynamique (les carrosseries et yachts reflètent
+  réellement l'ambiance Jour / Coucher de soleil / Nuit).
+- Textures PBR haute définition (512×512) avec Normal Maps (filtre Sobel) et
+  Roughness Maps sur le bitume des routes, les pavés de la promenade, le sable
+  ondulé, les pelouses, la falaise en pierre stratifiée et les pontons en bois.
+- Ombres de contact au sol (Ambient Occlusion douce) sous chaque maison,
+  voiture, personnage et arbre + halos lumineux chaleureux sur les lampadaires
+  la nuit et au coucher du soleil.
+- Adaptation automatique Éco / Standard / Ultra pour préserver la fluidité sur
+  smartphone tout en sublimant le rendu sur PC.
+
+================================================================================
+PatriFlow v8.0.0 (Étape 1) — Modèles 3D Kenney (.glb), Qualité GPU & Lanceur PC
+================================================================================
+Nouveautés de cette Étape 1 (v8.0.0) :
+- Pack 3D Kenney (CC0) intégré dans assets/glb/ (20 modèles autonomes : personnages
+  articulés avec animations squelettiques idle/walk/drive, véhicules à roues
+  mobiles, logements évolutifs, bateaux/yachts, arbres et rochers).
+- Bascule instantanée "Kenney 3D / Classique" dans la barre du Quartier 3D.
+- Sélecteur de qualité graphique "Éco / Standard / Ultra" (adapté mobile & PC).
+- Repli 100 % automatique vers le rendu Classique en cas d'ouverture directe en
+  file:// ou hors-ligne sans cache.
+- Lanceur local PC Git-friendly : double-cliquez sur Lancer_PatriFlow.bat
+  (Windows) ou Lancer_PatriFlow.command (macOS/Linux) pour ouvrir en local avec
+  les modèles 3D .glb actifs (aucune installation requise sur Windows).
+- Sur GitHub Pages (https://bastiendl.github.io/Patriflow/), les modèles .glb
+  se chargent automatiquement sans lanceur et sont mis en cache PWA (sw.js).
+
+PatriFlow v7.6.2 — Guide d'utilisation & Sauvegarde Disque Directe
 ================================================================
 
-1. Décompressez "PatriFlow-v7.5.1" dans votre dossier Finance.
+1. Décompressez "PatriFlow-v7.6.2" dans votre dossier Finance.
 2. Ouvrez "index.html" dans Google Chrome ou Microsoft Edge.
 
 3. ACTIVER L'ÉCRITURE DIRECTE SUR VOTRE DISQUE (1 fichier JSON par utilisateur) :
    - Cliquez sur le bouton vert "Lier le dossier data/" en bas à gauche.
-   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v7.5.1".
+   - Sélectionnez le sous-dossier "data" situé dans "PatriFlow-v7.6.2".
    - Autorisez la modification des fichiers lorsque le navigateur vous le demande.
    - Dès cet instant :
        * Chaque profil utilisateur possède son propre fichier (ex: data-<id10>.json).
@@ -78,7 +308,7 @@ PatriFlow v7.5.1 — Guide d'utilisation & Sauvegarde Disque Directe
    - Bouton "Installer l'app" intégré (installation 1 clic sur Android/PC + guide iPhone).
 
 12. COMMENT PARTAGER & INSTALLER PATRIFLOW SUR TÉLÉPHONE (GRATUIT EN 2 MIN) :
-   - Déposez simplement le dossier "PatriFlow-v7.5.1" sur Netlify Drop (https://app.netlify.com/drop)
+   - Déposez simplement le dossier "PatriFlow-v7.6.2" sur Netlify Drop (https://app.netlify.com/drop)
      ou sur GitHub Pages / Cloudflare Pages.
    - Les données de chaque utilisateur restent 100 % stockées sur SON appareil (zéro serveur).
    - Sur Android / Chrome / Edge : cliquez sur "Installer l'app" dans PatriFlow.
@@ -419,7 +649,7 @@ PatriFlow v7.5.1 — Guide d'utilisation & Sauvegarde Disque Directe
            6. La Boule de Neige 3D des Intérêts Composés (2 couches + curseurs + Point de Bascule).
 
 ===============================================================================
-NOUVEAUTÉS PATRIFLOW V7.5.1 — COCKPIT 3D INTERACTIF, PERSONNALISATION & MOBILE
+NOUVEAUTÉS PATRIFLOW V7.6.2 — COCKPIT 3D INTERACTIF, PERSONNALISATION & MOBILE
 ===============================================================================
 1. Ergonomie Mobile :
    - En-tête supérieur fluide au scroll sur mobile (libère 1/3 de l'écran).
@@ -448,3 +678,37 @@ NOUVEAUTÉS PATRIFLOW V7.5.1 — COCKPIT 3D INTERACTIF, PERSONNALISATION & MOBIL
 4. Optimisation silencieuse du moteur 3D :
    - Plafonnement pixelRatio à 1.5, ombres 1024 sur mobile, marquages routiers instanciés,
      géométries allégées et IntersectionObserver dans Analyses & 3D.
+
+===============================================================================
+NOUVEAUTÉS PATRIFLOW V7.6.2 — RENDU STYLISÉ HAUT DE GAMME (100 % CODE)
+===============================================================================
+1. Studio Lumière & Matériaux PBR (Quartier 3D & Analyses 3D) :
+   - Tone-mapping cinématographique ACESFilmic + carte d'environnement studio
+     procédurale pour de vrais reflets sur carrosseries, vitres, verre et métaux.
+   - Textures procédurales générées en mémoire (0 Ko externe) : asphalte, pavés,
+     prairie nuancée, sable, crépi, tuiles, boiseries, vagues animées, écorce,
+     strates rocheuses, marbre veiné et surfaces planétaires.
+2. Véhicules profilés & Architecture enrichie :
+   - Carrosseries vernies (clearcoat), vitrages sculptés avec montants, calandres,
+     jantes alliage à rayons, rétroviseurs, feux LED et moto détaillée.
+   - Ponts en teck sur les bateaux/yachts, baies vitrées réfléchissantes et
+     toitures tuilées sur les résidences.
+3. Personnages articulés & expressifs :
+   - Membres en 2 segments (coudes, genoux, mains, baskets détaillées) avec
+     posture assise naturelle en selle sur moto/scooter.
+   - Visages enrichis (sourcils, yeux brillants avec reflet, col de tenue).
+4. Graphiques 3D Ludiques (Analyses & 3D) :
+   - Planètes texturées par classe d'actifs + Soleil solaire animé.
+   - Vases Communicants en verre physique réfléchissant et colliers acier brossé.
+   - Arbre de l'Épargne à écorce striée, Montagne stratifiée, Balance en marbre
+     et laiton avec piles de lingots 3D, et Boule de Neige cristalline.
+
+===============================================================================
+NOUVEAUTÉS PATRIFLOW V7.6.2 — BOULE DE NEIGE OUVERTE, LISIBILITÉ & NAVIGATION
+===============================================================================
+- Boule de Neige 3D des Intérêts Composés affichée directement ouverte par défaut
+  dans l'Univers 3D Ludique aux côtés des 5 autres expériences.
+- Étiquettes 3D agrandies et plus nettes sur les Vases Communicants et la Balance
+  d'Équilibre Patrimonial pour une lecture immédiate sur smartphone.
+- Barre de navigation mobile sur toute la largeur de l'écran (retrait de la
+  marge réservée à Netlify suite au passage sur GitHub Pages).

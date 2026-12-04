@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v7.5.1 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
+ * PatriFlow v9.0.2 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
  * - Mode Simplifié : 100 % absent des onglets sérieux (Vue d'ensemble & Budget)
  * - Mode Expert : replié par défaut dans l'accordéon discret
  *   « Lien avec mon quartier patrimonial 3D »
@@ -105,6 +105,16 @@
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   }
 
+  const SAVINGS_TREE_STAGES = [
+    { s: 1, label: 'La Petite Tige', minMonths: 0, minSaved: 0, req: 'Départ (0 mois)' },
+    { s: 2, label: 'Jeune Pousse', minMonths: 1, minSaved: 250, req: '1 mois ou 250 €' },
+    { s: 3, label: 'Arbrisseau Vigoureux', minMonths: 3, minSaved: 1000, req: '3 mois ou 1 000 €' },
+    { s: 4, label: 'Jeune Arbre', minMonths: 6, minSaved: 2500, req: '6 mois ou 2 500 €' },
+    { s: 5, label: 'Grand Arbre Florissant', minMonths: 9, minSaved: 7500, req: '9 mois ou 7 500 €' },
+    { s: 6, label: 'Vénérable Ancêtre', minMonths: 12, minSaved: 20000, req: '12 mois ou 20 000 €' },
+    { s: 7, label: 'Arbre Centenaire Légendaire', minMonths: 18, minSaved: 50000, req: '18 mois ou 50 000 €' }
+  ];
+
   function getSavingsTreeMetrics() {
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : (typeof getCurrentMonthStr === 'function' ? getCurrentMonthStr() : '2026-12');
     const months = getDistinctBudgetMonths();
@@ -135,27 +145,30 @@
     const currentRate = Number(curB.revenus || 0) > 0 ? Number(curB.tauxEpargneReel || 0) : 0;
     const isFlowering = currentRate >= 15;
 
-    let stage = 1;
-    let stageLabel = 'Jeune pousse';
-    if (monthsWithSavings >= 8 || totalSavedAllTime >= 10000) {
-      stage = 5; stageLabel = 'Arbre Patrimonial Majestueux';
-    } else if (monthsWithSavings >= 5 || totalSavedAllTime >= 5000) {
-      stage = 4; stageLabel = 'Grand Arbre en Fleurs';
-    } else if (monthsWithSavings >= 3 || totalSavedAllTime >= 2000) {
-      stage = 3; stageLabel = 'Bel Arbre Vigoureux';
-    } else if (monthsWithSavings >= 1) {
-      stage = 2; stageLabel = 'Arbrisseau prometteur';
+    let stageObj = SAVINGS_TREE_STAGES[0];
+    for (let i = SAVINGS_TREE_STAGES.length - 1; i >= 1; i--) {
+      const stDef = SAVINGS_TREE_STAGES[i];
+      if (monthsWithSavings >= stDef.minMonths || totalSavedAllTime >= stDef.minSaved) {
+        stageObj = stDef;
+        break;
+      }
     }
 
     const q = ensureGamifState();
     const theme = typeof getCurrentTheme === 'function' ? getCurrentTheme() : 'dark';
-    const pref = (q && q.treeStyle) ? q.treeStyle : 'auto';
-    const isSakura = pref === 'sakura' || (pref === 'auto' && (theme === 'girly' || isFlowering));
+    const pref = (q && ['auto', 'oak', 'sakura', 'sequoia'].includes(q.treeStyle)) ? q.treeStyle : 'auto';
+    const species = pref === 'auto'
+      ? ((theme === 'girly' || isFlowering) ? 'sakura' : 'oak')
+      : pref;
+    const isSakura = species === 'sakura';
+    const isSequoia = species === 'sequoia';
 
     return {
       monthStr: mStr,
-      stage,
-      stageLabel,
+      stage: stageObj.s,
+      maxStage: 7,
+      stageLabel: stageObj.label,
+      stagesDef: SAVINGS_TREE_STAGES,
       monthsWithSavings,
       monthsAbove15,
       streakMonths,
@@ -164,11 +177,13 @@
       currentSaved: Number(curB.epargne || 0),
       isFlowering,
       isSakura,
+      isSequoia,
+      species,
       treeStyle: pref
     };
   }
 
-  function getNoSpendStreakStatus() {
+    function getNoSpendStreakStatus() {
     const q = ensureGamifState();
     const cats = (q && Array.isArray(q.noSpendCategories)) ? q.noSpendCategories : ['Shopping', 'Loisirs & Sorties'];
     const txs = (typeof state !== 'undefined' && state && state.budget && Array.isArray(state.budget.transactions))
@@ -392,139 +407,886 @@
     });
   }
 
+  let _gamBarkTex = null;
+  const _gamBarkCache = {};
+  let _gamLanternGlowTex = null;
+
+  function getBarkTextureSet(species) {
+    const sp = species || 'oak';
+    if (_gamBarkCache[sp] || typeof document === 'undefined' || typeof THREE === 'undefined') {
+      return _gamBarkCache[sp] || { map: null, normalMap: null };
+    }
+    const size = 256;
+    const c = document.createElement('canvas');
+    c.width = size; c.height = size;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(size, size);
+    const d = img.data;
+    const hBuf = new Float32Array(size * size);
+
+    const baseRGB = sp === 'sakura'
+      ? [78, 48, 46]
+      : (sp === 'sequoia' ? [124, 48, 22] : [114, 70, 38]);
+
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const u = x / size;
+        const v = y / size;
+        const ridge = Math.sin(u * Math.PI * (sp === 'sequoia' ? 28 : 20) + Math.sin(v * Math.PI * 6) * 1.4) * 0.5 + 0.5;
+        const fine = Math.sin(u * Math.PI * 52 + v * Math.PI * 8) * 0.25 + 0.5;
+        const crack = Math.sin(u * Math.PI * 10 + Math.cos(v * Math.PI * 4) * 2.1);
+        const lenticel = sp === 'sakura' ? (Math.sin(v * Math.PI * 36) > 0.86 && Math.sin(u * Math.PI * 10 + y) > 0.2 ? 0.25 : 0) : 0;
+        const h = Math.max(0, Math.min(1, ridge * 0.55 + fine * 0.28 + (crack > 0.72 ? -0.22 : 0.08) + lenticel));
+        hBuf[y * size + x] = h;
+        const shade = 0.62 + h * 0.65;
+        const idx = (y * size + x) * 4;
+        d[idx]     = Math.max(0, Math.min(255, Math.round(baseRGB[0] * shade + (lenticel > 0 ? 35 : 0))));
+        d[idx + 1] = Math.max(0, Math.min(255, Math.round(baseRGB[1] * shade + (lenticel > 0 ? 22 : 0))));
+        d[idx + 2] = Math.max(0, Math.min(255, Math.round(baseRGB[2] * shade + (lenticel > 0 ? 18 : 0))));
+        d[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+
+    const nc = document.createElement('canvas');
+    nc.width = size; nc.height = size;
+    const nctx = nc.getContext('2d');
+    const nimg = nctx.createImageData(size, size);
+    const nd = nimg.data;
+    const str = 2.6;
+    for (let y = 0; y < size; y++) {
+      const ym = (y - 1 + size) % size;
+      const yp = (y + 1) % size;
+      for (let x = 0; x < size; x++) {
+        const xm = (x - 1 + size) % size;
+        const xp = (x + 1) % size;
+        const dx = (hBuf[ym * size + xp] + 2 * hBuf[y * size + xp] + hBuf[yp * size + xp] - hBuf[ym * size + xm] - 2 * hBuf[y * size + xm] - hBuf[yp * size + xm]) * str;
+        const dy = (hBuf[yp * size + xm] + 2 * hBuf[yp * size + x] + hBuf[yp * size + xp] - hBuf[ym * size + xm] - 2 * hBuf[ym * size + x] - hBuf[ym * size + xp]) * str;
+        const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+        const idx = (y * size + x) * 4;
+        nd[idx]     = Math.round(((-dx * inv) * 0.5 + 0.5) * 255);
+        nd[idx + 1] = Math.round(((-dy * inv) * 0.5 + 0.5) * 255);
+        nd[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+        nd[idx + 3] = 255;
+      }
+    }
+    nctx.putImageData(nimg, 0, 0);
+
+    const map = new THREE.CanvasTexture(c);
+    map.wrapS = THREE.RepeatWrapping; map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(2, 3);
+    if (THREE.sRGBEncoding) map.encoding = THREE.sRGBEncoding;
+
+    const normalMap = new THREE.CanvasTexture(nc);
+    normalMap.wrapS = THREE.RepeatWrapping; normalMap.wrapT = THREE.RepeatWrapping;
+    normalMap.repeat.set(2, 3);
+
+    _gamBarkCache[sp] = { map, normalMap };
+    return _gamBarkCache[sp];
+  }
+
+  function getLanternGlowTex() {
+    if (_gamLanternGlowTex || typeof document === 'undefined' || typeof THREE === 'undefined') return _gamLanternGlowTex;
+    const c = document.createElement('canvas');
+    c.width = 96; c.height = 96;
+    const ctx = c.getContext('2d');
+    const g = ctx.createRadialGradient(48, 48, 2, 48, 48, 46);
+    g.addColorStop(0.0, 'rgba(255, 248, 196, 0.95)');
+    g.addColorStop(0.35, 'rgba(251, 191, 36, 0.48)');
+    g.addColorStop(1.0, 'rgba(245, 158, 11, 0.0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 96, 96);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true;
+    _gamLanternGlowTex = tex;
+    return tex;
+  }
+
+  function makeTaperedCurveMesh(points, rStart, rEnd, tubularSegs, radialSegs, material, flareBase = 1.0) {
+    const curve = new THREE.CatmullRomCurve3(points);
+    const frames = curve.computeFrenetFrames(tubularSegs, false);
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+
+    for (let i = 0; i <= tubularSegs; i++) {
+      const t = i / tubularSegs;
+      const pt = curve.getPointAt(t);
+      const N = frames.normals[i];
+      const B = frames.binormals[i];
+      const flare = (flareBase > 1.0 && t < 0.25) ? (1 + (flareBase - 1) * Math.pow(1 - t / 0.25, 2)) : 1.0;
+      const r = (rStart + (rEnd - rStart) * Math.pow(t, 0.88)) * flare;
+
+      for (let j = 0; j <= radialSegs; j++) {
+        const v = (j / radialSegs) * Math.PI * 2;
+        const cosV = Math.cos(v);
+        const sinV = Math.sin(v);
+        const groove = (flareBase > 1.15 && t < 0.45) ? (1 + Math.sin(v * 5) * 0.08 * (1 - t / 0.45)) : 1.0;
+        const rad = r * groove;
+        const vx = pt.x + rad * (cosV * N.x + sinV * B.x);
+        const vy = pt.y + rad * (cosV * N.y + sinV * B.y);
+        const vz = pt.z + rad * (cosV * N.z + sinV * B.z);
+        positions.push(vx, vy, vz);
+        uvs.push(j / radialSegs, t * 2.5);
+      }
+    }
+
+    const row = radialSegs + 1;
+    for (let i = 0; i < tubularSegs; i++) {
+      for (let j = 0; j < radialSegs; j++) {
+        const a = i * row + j;
+        const b = (i + 1) * row + j;
+        const c = (i + 1) * row + (j + 1);
+        const d = i * row + (j + 1);
+        indices.push(a, b, d, b, c, d);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  function makeSculptedLeaf(len, wid, mat, veinMat) {
+    const grp = new THREE.Group();
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0);
+    sh.bezierCurveTo(wid * 0.72, len * 0.22, wid * 0.68, len * 0.74, 0, len);
+    sh.bezierCurveTo(-wid * 0.68, len * 0.74, -wid * 0.72, len * 0.22, 0, 0);
+    const geo = new THREE.ExtrudeGeometry(sh, {
+      depth: len * 0.045,
+      bevelEnabled: true,
+      bevelThickness: len * 0.015,
+      bevelSize: len * 0.015,
+      bevelSegments: 2,
+      curveSegments: 10
+    });
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const py = pos.getY(i);
+      const px = pos.getX(i);
+      const f = py / Math.max(0.001, len);
+      pos.setZ(i, pos.getZ(i) + Math.sin(f * Math.PI) * len * 0.14 - Math.abs(px) * 0.18);
+    }
+    geo.computeVertexNormals();
+    const blade = new THREE.Mesh(geo, mat);
+    blade.rotation.x = Math.PI * 0.34;
+    blade.castShadow = true;
+    grp.add(blade);
+    if (veinMat) {
+      const vein = new THREE.Mesh(new THREE.CylinderGeometry(len * 0.012, len * 0.022, len * 0.82, 5), veinMat);
+      vein.position.set(0, len * 0.26, len * 0.36);
+      vein.rotation.x = Math.PI * 0.34;
+      grp.add(vein);
+    }
+    return grp;
+  }
+
+  function makeFoliageCluster(rad, materials, seed, scaleY = 0.72) {
+    const grp = new THREE.Group();
+    const mainGeo = new THREE.IcosahedronGeometry(rad, 1);
+    const pAttr = mainGeo.attributes.position;
+    for (let i = 0; i < pAttr.count; i++) {
+      const x = pAttr.getX(i), y = pAttr.getY(i), z = pAttr.getZ(i);
+      const bump = 1 + (Math.sin(x * 4.2 + seed) * Math.cos(y * 3.8 - seed) * Math.sin(z * 4.5 + seed * 1.7)) * 0.19;
+      pAttr.setXYZ(i, x * bump * 1.15, y * bump * scaleY, z * bump * 1.12);
+    }
+    mainGeo.computeVertexNormals();
+    const m0 = materials[Math.abs(Math.round(seed)) % materials.length];
+    const mainMesh = new THREE.Mesh(mainGeo, m0);
+    mainMesh.castShadow = true;
+    mainMesh.receiveShadow = true;
+    grp.add(mainMesh);
+
+    for (let k = 0; k < 2; k++) {
+      const ang = seed * 1.9 + k * 2.6;
+      const subR = rad * (0.64 - k * 0.1);
+      const sub = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(subR, 1),
+        materials[(Math.abs(Math.round(seed)) + k + 1) % materials.length]
+      );
+      sub.scale.set(1.12, scaleY * 0.95, 1.08);
+      sub.position.set(Math.cos(ang) * rad * 0.55, (k === 0 ? 0.24 : -0.10) * rad, Math.sin(ang) * rad * 0.55);
+      sub.castShadow = true;
+      grp.add(sub);
+    }
+    return grp;
+  }
+
+  function makeHangingLantern(scale) {
+    const pivot = new THREE.Group();
+    const metalM = smoothMat(0x1E293B, { metalness: 0.75, roughness: 0.3 });
+    const goldM = smoothMat(0xF59E0B, { metalness: 0.82, roughness: 0.22 });
+    const glowM = smoothMat(0xFEF08A, { emissive: 0xF59E0B, emissiveIntensity: 1.25, roughness: 0.2 });
+
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.012 * scale, 0.012 * scale, 0.36 * scale, 5), metalM);
+    cord.position.y = -0.18 * scale;
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.14 * scale, 0.11 * scale, 6), goldM);
+    cap.position.y = -0.38 * scale;
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * scale, 0.075 * scale, 0.22 * scale, 8), glowM);
+    core.position.y = -0.52 * scale;
+    const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * scale, 0.04 * scale, 0.06 * scale, 6), goldM);
+    bot.position.y = -0.65 * scale;
+    pivot.add(cord, cap, core, bot);
+
+    const gTex = getLanternGlowTex();
+    if (gTex) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: gTex, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      sp.position.y = -0.52 * scale;
+      sp.scale.set(0.85 * scale, 0.85 * scale, 1);
+      pivot.add(sp);
+    }
+    return pivot;
+  }
+
+  function makeButterfly(colHex, scale) {
+    const g = new THREE.Group();
+    const wMat = smoothMat(colHex, { emissive: colHex, emissiveIntensity: 0.4, side: THREE.DoubleSide, roughness: 0.4 });
+    const lw = new THREE.Mesh(new THREE.CircleGeometry(0.11 * scale, 7), wMat);
+    lw.position.x = -0.06 * scale;
+    lw.rotation.x = Math.PI / 2;
+    const rw = new THREE.Mesh(new THREE.CircleGeometry(0.11 * scale, 7), wMat);
+    rw.position.x = 0.06 * scale;
+    rw.rotation.x = Math.PI / 2;
+    const lwPiv = new THREE.Group(); lwPiv.add(lw);
+    const rwPiv = new THREE.Group(); rwPiv.add(rw);
+    g.add(lwPiv, rwPiv);
+    g.userData.leftWing = lwPiv;
+    g.userData.rightWing = rwPiv;
+    return g;
+  }
+
+  function makeSoaringBird(scale) {
+    const g = new THREE.Group();
+    const bMat = smoothMat(0xF8FAFC, { emissive: 0xFEF9C3, emissiveIntensity: 0.25, roughness: 0.45 });
+    const body = new THREE.Mesh(new THREE.ConeGeometry(0.055 * scale, 0.26 * scale, 6), bMat);
+    body.rotation.x = Math.PI / 2;
+    const lwPiv = new THREE.Group();
+    const lw = new THREE.Mesh(new THREE.BoxGeometry(0.28 * scale, 0.02 * scale, 0.10 * scale), bMat);
+    lw.position.x = -0.14 * scale;
+    lwPiv.add(lw);
+    const rwPiv = new THREE.Group();
+    const rw = new THREE.Mesh(new THREE.BoxGeometry(0.28 * scale, 0.02 * scale, 0.10 * scale), bMat);
+    rw.position.x = 0.14 * scale;
+    rwPiv.add(rw);
+    g.add(body, lwPiv, rwPiv);
+    g.userData.leftWing = lwPiv;
+    g.userData.rightWing = rwPiv;
+    return g;
+  }
+
   function buildSavingsTreeMesh(metrics, scale = 1.0) {
     const g = new THREE.Group();
-    const st = Math.max(1, Math.min(5, metrics.stage || 1));
-    const sakura = Boolean(metrics.isSakura);
+    const st = Math.max(1, Math.min(7, Number(metrics.stage) || 1));
+    const species = metrics.species || (metrics.isSequoia ? 'sequoia' : (metrics.isSakura ? 'sakura' : 'oak'));
+    const sakura = species === 'sakura';
+    const sequoia = species === 'sequoia';
     const flowering = Boolean(metrics.isFlowering);
 
-    const mound = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.75 * scale, 2.2 * scale, 0.42 * scale, 14),
-      smoothMat(sakura ? 0x34D399 : 0x22C55E, { roughness: 0.92 })
-    );
-    mound.position.y = 0.21 * scale;
+    const swayRoot = new THREE.Group();
+    g.add(swayRoot);
+
+    const lanterns = [];
+    const butterflies = [];
+    const birds = [];
+    const petals = [];
+    const motes = [];
+
+    const moundRad = (st === 1 ? 1.05 : (st === 2 ? 1.35 : (1.55 + st * 0.22))) * scale;
+    const moundH = (st <= 2 ? 0.28 : (0.34 + st * 0.03)) * scale;
+    const moundCol = sakura ? 0x34D399 : (sequoia ? 0x15803D : 0x22C55E);
+    const moundGeo = new THREE.SphereGeometry(moundRad, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.48);
+    const mound = new THREE.Mesh(moundGeo, smoothMat(moundCol, { roughness: 0.88 }));
+    mound.scale.set(1.0, moundH / moundRad * 1.45, 1.0);
     mound.receiveShadow = true;
     g.add(mound);
 
-    const trunkH = (1.1 + st * 0.72) * scale;
-    const trunkRBot = (0.14 + st * 0.085) * scale;
-    const trunkRTop = (0.08 + st * 0.05) * scale;
-    const barkMat = smoothMat(sakura ? 0x6B4423 : 0x78350F, { roughness: 0.88 });
+    const soilRad = (st <= 2 ? 0.55 : (0.45 + st * 0.12)) * scale;
+    const soil = new THREE.Mesh(
+      new THREE.CylinderGeometry(soilRad * 0.85, soilRad, 0.12 * scale, 14),
+      smoothMat(0x5C3A21, { roughness: 0.95 })
+    );
+    soil.position.y = moundH * 1.15;
+    soil.receiveShadow = true;
+    g.add(soil);
 
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(trunkRTop, trunkRBot, trunkH, 14), barkMat);
-    trunk.position.y = 0.35 * scale + trunkH / 2;
-    trunk.castShadow = true;
-    g.add(trunk);
+    const baseY = moundH * 1.24;
 
-    if (st >= 3) {
-      for (let i = 0; i < 4; i++) {
-        const a = (i / 4) * Math.PI * 2 + 0.3;
-        const root = new THREE.Mesh(new THREE.CylinderGeometry(trunkRBot * 0.28, trunkRBot * 0.45, 0.85 * scale, 8), barkMat);
-        root.position.set(Math.cos(a) * trunkRBot * 0.9, 0.52 * scale, Math.sin(a) * trunkRBot * 0.9);
-        root.rotation.z = -Math.cos(a) * 0.65;
-        root.rotation.x = Math.sin(a) * 0.65;
-        g.add(root);
+    const stoneM = smoothMat(0x64748B, { roughness: 0.88, flatShading: true });
+    const mossStoneM = smoothMat(0x4D7C0F, { roughness: 0.85, flatShading: true });
+    const grassM = smoothMat(sakura ? 0x10B981 : 0x16A34A, { roughness: 0.82 });
+    const rockCount = st === 1 ? 2 : (st <= 3 ? 4 : (st <= 5 ? 6 : 10));
+    for (let i = 0; i < rockCount; i++) {
+      const a = i * 2.39996 + 0.5;
+      const dist = moundRad * (0.48 + ((i * 37) % 100) / 100 * 0.38);
+      const rSz = (0.09 + (st >= 6 ? 0.12 : 0.05) + (i % 3) * 0.04) * scale;
+      const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(rSz, 0), (st >= 6 && i % 2 === 0) ? mossStoneM : stoneM);
+      rk.scale.set(1.35, 0.62, 1.05);
+      rk.position.set(Math.cos(a) * dist, baseY * 0.72, Math.sin(a) * dist);
+      rk.rotation.y = a;
+      g.add(rk);
+    }
+
+    const grassCount = st === 1 ? 3 : (st * 2 + 2);
+    for (let i = 0; i < grassCount; i++) {
+      const a = i * 1.9 + 0.2;
+      const dist = moundRad * (0.38 + ((i * 53) % 100) / 100 * 0.44);
+      const gh = (0.14 + (i % 3) * 0.06) * scale;
+      const blade = new THREE.Mesh(new THREE.ConeGeometry(0.055 * scale, gh, 5), grassM);
+      blade.position.set(Math.cos(a) * dist, baseY * 0.82 + gh * 0.35, Math.sin(a) * dist);
+      blade.rotation.z = (i % 2 === 0 ? 0.18 : -0.18);
+      g.add(blade);
+    }
+
+    if (st >= 4) {
+      const wfCols = sakura ? [0xF9A8D4, 0xFFF1F2, 0xF472B6] : [0xFDE047, 0xF472B6, 0xFFFFFF, 0x38BDF8];
+      const wfCount = st >= 6 ? 12 : (st === 5 ? 8 : 4);
+      for (let i = 0; i < wfCount; i++) {
+        const a = i * 2.1 + 1.1;
+        const dist = moundRad * (0.42 + ((i * 41) % 100) / 100 * 0.42);
+        const col = wfCols[i % wfCols.length];
+        const fl = new THREE.Mesh(
+          new THREE.SphereGeometry(0.065 * scale, 7, 6),
+          smoothMat(col, { emissive: col, emissiveIntensity: st >= 6 ? 0.45 : 0.2 })
+        );
+        fl.position.set(Math.cos(a) * dist, baseY * 0.88 + 0.06 * scale, Math.sin(a) * dist);
+        g.add(fl);
       }
     }
 
-    const topY = 0.35 * scale + trunkH;
-    const branchCount = st >= 4 ? 5 : (st >= 2 ? 3 : 0);
-    const branchEnds = [{ x: 0, y: topY + 0.35 * scale, z: 0, r: (0.65 + st * 0.22) * scale }];
-    for (let i = 0; i < branchCount; i++) {
-      const a = (i / branchCount) * Math.PI * 2;
-      const bLen = (0.7 + st * 0.24) * scale;
-      const br = new THREE.Mesh(new THREE.CylinderGeometry(trunkRTop * 0.45, trunkRTop * 0.72, bLen, 10), barkMat);
-      const bx = Math.cos(a) * bLen * 0.42;
-      const bz = Math.sin(a) * bLen * 0.42;
-      const by = topY - 0.15 * scale + bLen * 0.28;
-      br.position.set(bx, by, bz);
-      br.rotation.z = -Math.cos(a) * 0.68;
-      br.rotation.x = Math.sin(a) * 0.68;
-      br.castShadow = true;
-      g.add(br);
-      branchEnds.push({
-        x: Math.cos(a) * bLen * 0.85,
-        y: topY + bLen * 0.52,
-        z: Math.sin(a) * bLen * 0.85,
-        r: (0.48 + st * 0.16) * scale
-      });
+    if (st >= 5) {
+      const capM = smoothMat(st === 7 ? 0xF59E0B : 0xEF4444, { emissive: st === 7 ? 0xD97706 : 0x000000, emissiveIntensity: st === 7 ? 0.55 : 0 });
+      const stemM = smoothMat(0xFEF3C7, { roughness: 0.7 });
+      const mCount = st >= 7 ? 5 : 3;
+      for (let i = 0; i < mCount; i++) {
+        const a = i * 1.45 + 0.8;
+        const dist = moundRad * (0.36 + (i % 2) * 0.18);
+        const mg = new THREE.Group();
+        mg.position.set(Math.cos(a) * dist, baseY * 0.88, Math.sin(a) * dist);
+        const ms = (0.75 + (i % 3) * 0.25) * scale;
+        const sMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * ms, 0.035 * ms, 0.12 * ms, 6), stemM);
+        sMesh.position.y = 0.06 * ms;
+        const cMesh = new THREE.Mesh(new THREE.SphereGeometry(0.085 * ms, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), capM);
+        cMesh.position.y = 0.11 * ms;
+        mg.add(sMesh, cMesh);
+        g.add(mg);
+      }
     }
 
-    const leafColors = sakura
-      ? [0xF9A8D4, 0xF472B6, 0xFBCFE8]
-      : [0x15803D, 0x22C55E, 0x4ADE80];
-    branchEnds.forEach((pt, idx) => {
-      const col = leafColors[idx % leafColors.length];
-      const puff = new THREE.Mesh(
-        new THREE.SphereGeometry(pt.r, 12, 10),
-        smoothMat(col, {
-          roughness: 0.58,
-          emissive: sakura && flowering ? 0xEC4899 : (flowering ? 0x16A34A : 0x000000),
-          emissiveIntensity: flowering ? 0.12 : 0
-        })
-      );
-      puff.scale.set(1.12, 0.86, 1.08);
-      puff.position.set(pt.x, pt.y, pt.z);
-      puff.castShadow = true;
-      g.add(puff);
-
-      if (flowering && st >= 2) {
-        const flCol = sakura ? 0xFFF1F2 : 0xFDE047;
-        const flMat = smoothMat(flCol, { emissive: flCol, emissiveIntensity: 0.45 });
-        for (let f = 0; f < 4; f++) {
-          const fa = (f / 4) * Math.PI * 2 + idx;
-          const bl = new THREE.Mesh(new THREE.SphereGeometry(0.11 * scale, 8, 8), flMat);
-          bl.position.set(
-            pt.x + Math.cos(fa) * pt.r * 0.92,
-            pt.y + (Math.sin(fa * 2) * 0.35) * pt.r,
-            pt.z + Math.sin(fa) * pt.r * 0.92
-          );
-          g.add(bl);
-        }
-      }
+    const barkSet = getBarkTextureSet(species);
+    const barkMat = new THREE.MeshStandardMaterial({
+      color: 0xFFFFFF,
+      map: barkSet.map,
+      normalMap: barkSet.normalMap,
+      normalScale: new THREE.Vector2(0.9, 0.9),
+      roughness: 0.86,
+      metalness: 0.04
     });
 
-    const petals = [];
-    if (flowering) {
+    const leafHexPalette = sakura
+      ? [0xF472B6, 0xF9A8D4, 0xFBCFE8, 0xFFF1F2]
+      : (sequoia
+          ? [0x14532D, 0x166534, 0x15803D, 0x22C55E]
+          : [0x14532D, 0x15803D, 0x22C55E, 0x4ADE80]);
+
+    const leafMats = leafHexPalette.map((hex, idx) => smoothMat(hex, {
+      roughness: 0.56,
+      metalness: 0.04,
+      emissive: sakura ? 0xEC4899 : (flowering && idx === 3 ? 0x16A34A : 0x000000),
+      emissiveIntensity: sakura ? (flowering ? 0.16 : 0.08) : (flowering ? 0.10 : 0)
+    }));
+
+    const stemGreenMat = smoothMat(0x4ADE80, { roughness: 0.52 });
+    const leafVeinMat = smoothMat(0xBBF7D0, { roughness: 0.45 });
+
+    let crownTopY = baseY + 1.0 * scale;
+
+    if (st === 1) {
+      const h1 = 0.88 * scale;
+      const stemPts = [
+        new THREE.Vector3(0, baseY, 0),
+        new THREE.Vector3(0.05 * scale, baseY + h1 * 0.42, 0.03 * scale),
+        new THREE.Vector3(-0.02 * scale, baseY + h1 * 0.82, 0.05 * scale),
+        new THREE.Vector3(0.04 * scale, baseY + h1, 0.02 * scale)
+      ];
+      swayRoot.add(makeTaperedCurveMesh(stemPts, 0.042 * scale, 0.016 * scale, 10, 8, stemGreenMat, 1.35));
+
+      const leafCol1 = sakura ? leafMats[1] : smoothMat(0x22C55E, { roughness: 0.48, emissive: 0x15803D, emissiveIntensity: 0.12 });
+      const leaf1 = makeSculptedLeaf(0.46 * scale, 0.26 * scale, leafCol1, leafVeinMat);
+      leaf1.position.set(0.03 * scale, baseY + h1 * 0.92, 0.02 * scale);
+      leaf1.rotation.y = 0.55;
+      leaf1.rotation.z = -0.22;
+      swayRoot.add(leaf1);
+
+      const leaf2 = makeSculptedLeaf(0.28 * scale, 0.16 * scale, smoothMat(sakura ? 0xFBCFE8 : 0x4ADE80, { roughness: 0.45 }), leafVeinMat);
+      leaf2.position.set(0.01 * scale, baseY + h1 * 0.62, 0.04 * scale);
+      leaf2.rotation.y = -2.45;
+      leaf2.rotation.z = 0.18;
+      swayRoot.add(leaf2);
+
+      const dew = new THREE.Mesh(
+        new THREE.SphereGeometry(0.038 * scale, 8, 8),
+        smoothMat(0xE0F2FE, { emissive: 0x38BDF8, emissiveIntensity: 0.75, roughness: 0.08, metalness: 0.2 })
+      );
+      dew.position.set(0.16 * scale, baseY + h1 * 1.06, 0.18 * scale);
+      swayRoot.add(dew);
+      crownTopY = baseY + h1 * 1.35;
+
+    } else if (st === 2) {
+      const h2 = 1.55 * scale;
+      const pts = [
+        new THREE.Vector3(0, baseY, 0),
+        new THREE.Vector3(0.08 * scale, baseY + h2 * 0.35, -0.04 * scale),
+        new THREE.Vector3(-0.06 * scale, baseY + h2 * 0.72, 0.06 * scale),
+        new THREE.Vector3(0.02 * scale, baseY + h2, 0.01 * scale)
+      ];
+      swayRoot.add(makeTaperedCurveMesh(pts, 0.085 * scale, 0.026 * scale, 12, 8, barkMat, 1.3));
+
+      const twigs = [
+        { y: 0.48, a: 0.5, len: 0.55 },
+        { y: 0.68, a: 2.6, len: 0.52 },
+        { y: 0.84, a: 4.7, len: 0.44 }
+      ];
+      twigs.forEach((tw, ti) => {
+        const sy = baseY + h2 * tw.y;
+        const ex = Math.cos(tw.a) * tw.len * scale;
+        const ez = Math.sin(tw.a) * tw.len * scale;
+        const ey = sy + 0.32 * scale;
+        const tPts = [
+          new THREE.Vector3(0, sy, 0),
+          new THREE.Vector3(ex * 0.55, sy + 0.12 * scale, ez * 0.55),
+          new THREE.Vector3(ex, ey, ez)
+        ];
+        swayRoot.add(makeTaperedCurveMesh(tPts, 0.030 * scale, 0.012 * scale, 7, 6, barkMat, 1.0));
+        for (let k = 0; k < 2; k++) {
+          const lf = makeSculptedLeaf((0.36 - k * 0.06) * scale, (0.20 - k * 0.03) * scale, leafMats[(ti + k + 1) % leafMats.length], leafVeinMat);
+          lf.position.set(ex * (0.75 + k * 0.25), ey - (1 - k) * 0.06 * scale, ez * (0.75 + k * 0.25));
+          lf.rotation.y = tw.a + (k === 0 ? 0.6 : -0.7);
+          swayRoot.add(lf);
+        }
+      });
+
+      for (let k = 0; k < 3; k++) {
+        const a = (k / 3) * Math.PI * 2 + 0.3;
+        const lf = makeSculptedLeaf(0.40 * scale, 0.22 * scale, leafMats[(k + 1) % leafMats.length], leafVeinMat);
+        lf.position.set(0.02 * scale, baseY + h2, 0.01 * scale);
+        lf.rotation.y = a;
+        swayRoot.add(lf);
+      }
+      crownTopY = baseY + h2 + 0.45 * scale;
+
+    } else if (sequoia) {
+      const hMap = { 3: 2.85, 4: 3.95, 5: 5.05, 6: 6.15, 7: 7.25 };
+      const rBotMap = { 3: 0.16, 4: 0.26, 5: 0.38, 6: 0.52, 7: 0.68 };
+      const trH = hMap[st] * scale;
+      const rBot = rBotMap[st] * scale;
+      const rTop = rBot * 0.18;
+
+      const tPts = [
+        new THREE.Vector3(0, baseY - 0.06 * scale, 0),
+        new THREE.Vector3(0.05 * scale, baseY + trH * 0.35, -0.04 * scale),
+        new THREE.Vector3(-0.04 * scale, baseY + trH * 0.72, 0.03 * scale),
+        new THREE.Vector3(0, baseY + trH, 0)
+      ];
+      swayRoot.add(makeTaperedCurveMesh(tPts, rBot, rTop, 16, 12, barkMat, st >= 5 ? 1.55 : 1.25));
+
+      const rootCount = st >= 6 ? 7 : (st >= 4 ? 5 : 3);
+      for (let i = 0; i < rootCount; i++) {
+        const a = (i / rootCount) * Math.PI * 2 + 0.25;
+        const rLen = (0.55 + st * 0.22) * scale;
+        const rPts = [
+          new THREE.Vector3(Math.cos(a) * rBot * 0.55, baseY + (0.35 + st * 0.10) * scale, Math.sin(a) * rBot * 0.55),
+          new THREE.Vector3(Math.cos(a) * rLen * 0.65, baseY + 0.12 * scale, Math.sin(a) * rLen * 0.65),
+          new THREE.Vector3(Math.cos(a) * rLen, baseY - 0.18 * scale, Math.sin(a) * rLen)
+        ];
+        g.add(makeTaperedCurveMesh(rPts, rBot * 0.42, rBot * 0.10, 8, 7, barkMat, 1.0));
+      }
+
+      const tierCount = st + 2;
+      const startFrac = st >= 6 ? 0.26 : 0.30;
+      const coneBaseW = (0.92 + st * 0.24) * scale;
+      for (let ti = 0; ti < tierCount; ti++) {
+        const f = ti / Math.max(1, tierCount - 1);
+        const y = baseY + trH * (startFrac + f * (1.02 - startFrac));
+        const tierR = coneBaseW * Math.pow(1 - f * 0.84, 0.92);
+        const boughCount = Math.max(4, Math.round(7 - f * 3) + (st >= 6 ? 2 : 0));
+
+        const coreC = new THREE.Mesh(
+          new THREE.ConeGeometry(tierR * 0.88, (0.65 + (1 - f) * 0.45) * scale, 9),
+          leafMats[ti % leafMats.length]
+        );
+        coreC.position.y = y + 0.15 * scale;
+        coreC.castShadow = true;
+        swayRoot.add(coreC);
+
+        for (let b = 0; b < boughCount; b++) {
+          const ba = (b / boughCount) * Math.PI * 2 + ti * 0.58;
+          const bx = Math.cos(ba) * tierR;
+          const bz = Math.sin(ba) * tierR;
+          if (st >= 4 && ti < tierCount - 2) {
+            const bPts = [
+              new THREE.Vector3(0, y + 0.10 * scale, 0),
+              new THREE.Vector3(bx * 0.55, y - 0.04 * scale, bz * 0.55),
+              new THREE.Vector3(bx * 0.95, y - 0.14 * scale, bz * 0.95)
+            ];
+            swayRoot.add(makeTaperedCurveMesh(bPts, rBot * 0.22 * (1 - f * 0.5), 0.025 * scale, 6, 5, barkMat, 1.0));
+          }
+          const tuft = makeFoliageCluster(tierR * 0.38, leafMats, ti * 7 + b * 3, 0.52);
+          tuft.position.set(bx * 0.82, y - 0.06 * scale, bz * 0.82);
+          swayRoot.add(tuft);
+
+          if ((st === 6 && ti === 0 && b === 0) || (st === 7 && ti === 0 && (b === 0 || b === 3 || b === 6))) {
+            const lan = makeHangingLantern(scale * 1.05);
+            lan.position.set(bx * 0.92, y - 0.14 * scale, bz * 0.92);
+            lan.userData.phase = b * 1.4;
+            swayRoot.add(lan);
+            lanterns.push(lan);
+          }
+
+          if ((st >= 5 && (flowering || st === 7)) && (b % 2 === 0) && ti < tierCount - 1) {
+            const gCol = st === 7 ? 0xFACC15 : 0xFEF08A;
+            const orb = new THREE.Mesh(
+              new THREE.SphereGeometry(0.085 * scale, 8, 8),
+              smoothMat(gCol, { emissive: 0xF59E0B, emissiveIntensity: st === 7 ? 0.85 : 0.45, metalness: 0.55, roughness: 0.2 })
+            );
+            orb.position.set(bx * 0.96, y - 0.18 * scale, bz * 0.96);
+            swayRoot.add(orb);
+          }
+        }
+      }
+
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.32 * scale, 0.95 * scale, 8), leafMats[3]);
+      tip.position.y = baseY + trH + 0.42 * scale;
+      tip.castShadow = true;
+      swayRoot.add(tip);
+      crownTopY = baseY + trH + 0.95 * scale;
+
+    } else {
+      const hMap = { 3: 2.05, 4: 2.75, 5: 3.45, 6: 4.15, 7: 4.95 };
+      const rBotMap = { 3: 0.15, 4: 0.26, 5: 0.38, 6: 0.54, 7: 0.72 };
+      const trH = hMap[st] * scale;
+      const rBot = rBotMap[st] * scale;
+      const rTop = rBot * 0.46;
+      const lean = sakura ? 0.34 : 0.16;
+
+      const trPts = [
+        new THREE.Vector3(0, baseY - 0.08 * scale, 0),
+        new THREE.Vector3(lean * 0.55 * scale, baseY + trH * 0.32, 0.10 * scale),
+        new THREE.Vector3(-lean * 0.35 * scale, baseY + trH * 0.68, -0.08 * scale),
+        new THREE.Vector3(lean * 0.20 * scale, baseY + trH, 0.04 * scale)
+      ];
+      swayRoot.add(makeTaperedCurveMesh(trPts, rBot, rTop, 16, 12, barkMat, st >= 5 ? 1.62 : 1.28));
+
+      const topX = lean * 0.20 * scale;
+      const topY = baseY + trH;
+      const topZ = 0.04 * scale;
+
+      const rootCount = st >= 7 ? 8 : (st >= 6 ? 7 : (st >= 4 ? 5 : 3));
+      for (let i = 0; i < rootCount; i++) {
+        const a = (i / rootCount) * Math.PI * 2 + 0.32;
+        const rLen = (0.55 + st * 0.24) * scale;
+        const twist = (i % 2 === 0 ? 0.25 : -0.25);
+        const rPts = [
+          new THREE.Vector3(Math.cos(a) * rBot * 0.52, baseY + (0.30 + st * 0.12) * scale, Math.sin(a) * rBot * 0.52),
+          new THREE.Vector3(Math.cos(a + twist) * rLen * 0.62, baseY + 0.14 * scale, Math.sin(a + twist) * rLen * 0.62),
+          new THREE.Vector3(Math.cos(a) * rLen, baseY - 0.20 * scale, Math.sin(a) * rLen)
+        ];
+        g.add(makeTaperedCurveMesh(rPts, rBot * 0.44, rBot * 0.10, 8, 7, barkMat, 1.0));
+      }
+
+      const mainBranches = st === 3 ? 4 : (st === 4 ? 5 : (st === 5 ? 6 : (st === 6 ? 7 : 8)));
+      const canopyNodes = [];
+
+      canopyNodes.push({
+        x: topX,
+        y: topY + (0.72 + st * 0.14) * scale,
+        z: topZ,
+        r: (0.62 + st * 0.15) * scale,
+        seed: 11
+      });
+
+      for (let i = 0; i < mainBranches; i++) {
+        const a = (i / mainBranches) * Math.PI * 2 + (sakura ? 0.4 : 0.18);
+        const isHigh = (st >= 6 && i % 2 === 1);
+        const startY = topY - (isHigh ? 0.12 : 0.35 + (i % 3) * 0.14) * scale;
+        const reach = ((sakura ? 1.12 : 0.96) + st * 0.30 + (isHigh ? -0.22 : 0.22)) * scale;
+        const lift = ((isHigh ? 1.15 : 0.58) + st * 0.14) * scale;
+
+        const mx = topX + Math.cos(a) * reach * 0.52;
+        const mz = topZ + Math.sin(a) * reach * 0.52;
+        const my = startY + lift * 0.58;
+        const ex = topX + Math.cos(a + (sakura ? 0.14 : 0.05)) * reach;
+        const ez = topZ + Math.sin(a + (sakura ? 0.14 : 0.05)) * reach;
+        const ey = startY + lift;
+
+        const bPts = [
+          new THREE.Vector3(topX, startY, topZ),
+          new THREE.Vector3(mx, my, mz),
+          new THREE.Vector3(ex, ey, ez)
+        ];
+        const brR0 = rTop * (isHigh ? 0.58 : 0.72);
+        const brR1 = brR0 * 0.34;
+        swayRoot.add(makeTaperedCurveMesh(bPts, brR0, brR1, 10, 8, barkMat, 1.0));
+
+        canopyNodes.push({
+          x: ex,
+          y: ey + 0.18 * scale,
+          z: ez,
+          r: (0.48 + st * 0.11) * scale,
+          seed: i * 5 + 3
+        });
+
+        if ((st === 6 && i === 0) || (st === 7 && (i === 0 || i === 2 || i === 5))) {
+          const lan = makeHangingLantern(scale * 1.05);
+          lan.position.set(mx * 0.55 + ex * 0.45, (my + ey) * 0.5 - 0.05 * scale, mz * 0.55 + ez * 0.45);
+          lan.userData.phase = i * 1.7;
+          swayRoot.add(lan);
+          lanterns.push(lan);
+        }
+
+        if (st >= 4) {
+          const subCount = st >= 6 ? 3 : 2;
+          for (let sb = 0; sb < subCount; sb++) {
+            const sa = a + (sb - (subCount - 1) / 2) * 0.72;
+            const sLen = reach * (0.46 + (sb % 2) * 0.16);
+            const sx = mx + Math.cos(sa) * sLen;
+            const sz = mz + Math.sin(sa) * sLen;
+            const sy = my + (0.36 + (sb % 2) * 0.34 + (st >= 6 ? 0.25 : 0)) * scale;
+            const sPts = [
+              new THREE.Vector3(mx, my, mz),
+              new THREE.Vector3((mx + sx) * 0.5, (my + sy) * 0.5 + 0.12 * scale, (mz + sz) * 0.5),
+              new THREE.Vector3(sx, sy, sz)
+            ];
+            swayRoot.add(makeTaperedCurveMesh(sPts, brR0 * 0.45, brR1 * 0.42, 6, 6, barkMat, 1.0));
+            canopyNodes.push({
+              x: sx,
+              y: sy + 0.16 * scale,
+              z: sz,
+              r: (0.36 + st * 0.085) * scale,
+              seed: i * 13 + sb * 7 + 19
+            });
+          }
+        }
+      }
+
+      if (st >= 6) {
+        const crownRing = st === 7 ? 6 : 4;
+        for (let k = 0; k < crownRing; k++) {
+          const a = (k / crownRing) * Math.PI * 2 + 0.5;
+          const rOff = (0.75 + st * 0.14) * scale;
+          canopyNodes.push({
+            x: topX + Math.cos(a) * rOff,
+            y: topY + (1.28 + (k % 2) * 0.32 + (st === 7 ? 0.35 : 0)) * scale,
+            z: topZ + Math.sin(a) * rOff,
+            r: (0.58 + st * 0.09) * scale,
+            seed: 41 + k * 9
+          });
+        }
+      }
+
+      let maxCanopyY = topY + 1.0 * scale;
+      canopyNodes.forEach((cn, idx) => {
+        const cl = makeFoliageCluster(cn.r, leafMats, cn.seed, sakura ? 0.64 : 0.74);
+        cl.position.set(cn.x, cn.y, cn.z);
+        swayRoot.add(cl);
+        if (cn.y + cn.r > maxCanopyY) maxCanopyY = cn.y + cn.r;
+
+        if ((flowering && st >= 3) || st >= 5) {
+          const blCount = st >= 6 ? 3 : 2;
+          const isGoldenFruit = st === 7 && !sakura && idx % 2 === 0;
+          const bCol = isGoldenFruit ? 0xFACC15 : (sakura ? 0xFFF1F2 : 0xFEF08A);
+          const bMat = smoothMat(bCol, {
+            emissive: isGoldenFruit ? 0xF59E0B : (sakura ? 0xF472B6 : 0xFACC15),
+            emissiveIntensity: isGoldenFruit ? 0.85 : 0.48,
+            metalness: isGoldenFruit ? 0.72 : 0.05,
+            roughness: isGoldenFruit ? 0.2 : 0.45
+          });
+          for (let f = 0; f < blCount; f++) {
+            const fa = cn.seed + f * 2.1;
+            const bl = new THREE.Mesh(new THREE.SphereGeometry((isGoldenFruit ? 0.11 : 0.085) * scale, 7, 7), bMat);
+            bl.position.set(
+              cn.x + Math.cos(fa) * cn.r * 0.92,
+              cn.y + (isGoldenFruit ? -0.22 : Math.sin(fa * 2) * 0.32) * cn.r,
+              cn.z + Math.sin(fa) * cn.r * 0.92
+            );
+            swayRoot.add(bl);
+          }
+        }
+      });
+      crownTopY = maxCanopyY;
+    }
+
+    if (st >= 5) {
+      const bfCols = sakura ? [0xF9A8D4, 0xFDE047, 0xE0F2FE, 0xC4B5FD] : [0xFACC15, 0x38BDF8, 0xF472B6, 0xA7F3D0];
+      const bfCount = st === 7 ? 4 : (st === 6 ? 3 : 2);
+      for (let i = 0; i < bfCount; i++) {
+        const bf = makeButterfly(bfCols[i % bfCols.length], scale);
+        const rad = (1.35 + (i % 3) * 0.55 + st * 0.12) * scale;
+        const by = (1.1 + (i % 3) * 0.75) * scale;
+        bf.position.set(Math.cos(i * 1.8) * rad, by, Math.sin(i * 1.8) * rad);
+        bf.userData.orbitR = rad;
+        bf.userData.baseY = by;
+        bf.userData.ang = i * 1.9;
+        bf.userData.speed = 0.65 + (i % 3) * 0.22;
+        g.add(bf);
+        butterflies.push(bf);
+      }
+    }
+
+    if (st === 7) {
+      const haloCol = sakura ? 0xF9A8D4 : 0xFACC15;
+      const haloRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.55 * scale, 0.035 * scale, 8, 36),
+        smoothMat(haloCol, { emissive: haloCol, emissiveIntensity: 0.95, transparent: true, opacity: 0.68 })
+      );
+      haloRing.rotation.x = Math.PI / 2;
+      haloRing.position.y = crownTopY + 0.55 * scale;
+      g.add(haloRing);
+      g.userData.legendaryHalo = haloRing;
+
+      for (let i = 0; i < 3; i++) {
+        const bird = makeSoaringBird(scale * 1.08);
+        const rad = (2.4 + i * 0.55) * scale;
+        const by = crownTopY + (0.25 + i * 0.42) * scale;
+        bird.position.set(Math.cos(i * 2.1) * rad, by, Math.sin(i * 2.1) * rad);
+        bird.userData.orbitR = rad;
+        bird.userData.baseY = by;
+        bird.userData.ang = i * 2.1;
+        bird.userData.speed = 0.42 + i * 0.09;
+        g.add(bird);
+        birds.push(bird);
+      }
+
+      const moteMat = smoothMat(0xFEF08A, { emissive: 0xF59E0B, emissiveIntensity: 1.0, transparent: true, opacity: 0.85 });
+      for (let i = 0; i < 14; i++) {
+        const mt = new THREE.Mesh(new THREE.OctahedronGeometry(0.055 * scale, 0), moteMat);
+        const a = (i / 14) * Math.PI * 2;
+        const rad = (0.9 + (i % 4) * 0.65) * scale;
+        const y0 = (0.5 + (i % 5) * 0.95) * scale;
+        mt.position.set(Math.cos(a) * rad, y0, Math.sin(a) * rad);
+        mt.userData = { ang: a, rad, minY: 0.45 * scale, maxY: crownTopY + 0.65 * scale, speed: (0.45 + (i % 3) * 0.16) * scale };
+        g.add(mt);
+        motes.push(mt);
+      }
+    }
+
+    if (flowering || (sakura && st >= 4)) {
+      const pCount = st >= 6 ? 24 : (st >= 4 ? 16 : 10);
       const pCol = sakura ? 0xFBCFE8 : 0xFEF08A;
       const pMat = smoothMat(pCol, { emissive: sakura ? 0xF472B6 : 0xFACC15, emissiveIntensity: 0.55, transparent: true, opacity: 0.88 });
-      for (let i = 0; i < 18; i++) {
-        const pet = new THREE.Mesh(new THREE.SphereGeometry(0.085 * scale, 6, 6), pMat);
-        pet.scale.set(1.4, 0.35, 1.0);
-        const ang = (i / 18) * Math.PI * 2;
-        const rad = (0.7 + (i % 5) * 0.42) * scale;
-        const baseY = (1.1 + (i % 6) * 0.65) * scale;
-        pet.position.set(Math.cos(ang) * rad, baseY, Math.sin(ang) * rad);
+      for (let i = 0; i < pCount; i++) {
+        const pet = new THREE.Mesh(new THREE.SphereGeometry(0.075 * scale, 6, 6), pMat);
+        pet.scale.set(1.45, 0.32, 1.0);
+        const ang = (i / pCount) * Math.PI * 2;
+        const rad = (0.55 + (i % 6) * 0.42) * scale;
+        const py = (0.7 + (i % 6) * 0.68) * scale;
+        pet.position.set(Math.cos(ang) * rad, py, Math.sin(ang) * rad);
         pet.userData = {
           ang,
           rad,
-          maxY: topY + 1.4 * scale,
-          minY: 0.42 * scale,
-          speed: (0.45 + (i % 4) * 0.16) * scale,
-          phase: i * 0.7
+          maxY: crownTopY + 0.35 * scale,
+          minY: 0.35 * scale,
+          speed: (0.42 + (i % 4) * 0.14) * scale,
+          phase: i * 0.72
         };
         g.add(pet);
         petals.push(pet);
       }
     }
+
+    g.userData.swayRoot = swayRoot;
+    g.userData.treeStage = st;
+    g.userData.crownTopY = crownTopY;
+    g.userData.lanterns = lanterns;
+    g.userData.butterflies = butterflies;
+    g.userData.birds = birds;
     g.userData.petals = petals;
+    g.userData.motes = motes;
     return g;
   }
 
   function animateSavingsTreePetals(treeGroup, dt, t) {
-    if (!treeGroup || !treeGroup.userData || !Array.isArray(treeGroup.userData.petals)) return;
-    treeGroup.userData.petals.forEach(p => {
-      const u = p.userData;
-      p.position.y -= u.speed * dt;
-      if (p.position.y < u.minY) p.position.y = u.maxY;
-      p.position.x = Math.cos(u.ang + t * 0.55 + u.phase) * u.rad;
-      p.position.z = Math.sin(u.ang + t * 0.55 + u.phase) * u.rad;
-      p.rotation.x += dt * 1.8;
-      p.rotation.z += dt * 1.4;
-    });
+    if (!treeGroup || !treeGroup.userData) return;
+    const u = treeGroup.userData;
+    const d = Math.min(0.05, dt || 0.016);
+
+    if (u.swayRoot) {
+      const swayAmp = u.treeStage === 1 ? 0.055 : (u.treeStage === 2 ? 0.032 : 0.014);
+      u.swayRoot.rotation.z = Math.sin(t * 1.35) * swayAmp;
+      u.swayRoot.rotation.x = Math.cos(t * 1.05) * swayAmp * 0.65;
+    }
+
+    if (Array.isArray(u.petals)) {
+      u.petals.forEach(p => {
+        const pu = p.userData;
+        p.position.y -= pu.speed * d;
+        if (p.position.y < pu.minY) p.position.y = pu.maxY;
+        p.position.x = Math.cos(pu.ang + t * 0.55 + pu.phase) * pu.rad;
+        p.position.z = Math.sin(pu.ang + t * 0.55 + pu.phase) * pu.rad;
+        p.rotation.x += d * 1.8;
+        p.rotation.z += d * 1.4;
+      });
+    }
+
+    if (Array.isArray(u.lanterns)) {
+      u.lanterns.forEach(lan => {
+        const ph = (lan.userData && lan.userData.phase) || 0;
+        lan.rotation.z = Math.sin(t * 2.1 + ph) * 0.14;
+        lan.rotation.x = Math.cos(t * 1.7 + ph) * 0.09;
+      });
+    }
+
+    if (Array.isArray(u.butterflies)) {
+      u.butterflies.forEach((bf, idx) => {
+        bf.userData.ang += d * bf.userData.speed;
+        const a = bf.userData.ang;
+        const r = bf.userData.orbitR + Math.sin(t * 1.6 + idx) * 0.18;
+        bf.position.set(Math.cos(a) * r, bf.userData.baseY + Math.sin(t * 2.8 + idx * 1.3) * 0.22, Math.sin(a) * r);
+        bf.rotation.y = -a;
+        const flap = Math.sin(t * 16 + idx * 2) * 0.85;
+        if (bf.userData.leftWing) bf.userData.leftWing.rotation.z = flap;
+        if (bf.userData.rightWing) bf.userData.rightWing.rotation.z = -flap;
+      });
+    }
+
+    if (Array.isArray(u.birds)) {
+      u.birds.forEach((bird, idx) => {
+        bird.userData.ang += d * bird.userData.speed;
+        const a = bird.userData.ang;
+        const r = bird.userData.orbitR;
+        bird.position.set(Math.cos(a) * r, bird.userData.baseY + Math.sin(t * 1.5 + idx * 2) * 0.25, Math.sin(a) * r);
+        bird.rotation.y = -a;
+        const flap = Math.sin(t * 6.5 + idx * 1.7) * 0.42;
+        if (bird.userData.leftWing) bird.userData.leftWing.rotation.z = flap;
+        if (bird.userData.rightWing) bird.userData.rightWing.rotation.z = -flap;
+      });
+    }
+
+    if (Array.isArray(u.motes)) {
+      u.motes.forEach((mt) => {
+        const mu = mt.userData;
+        mt.position.y += mu.speed * d;
+        if (mt.position.y > mu.maxY) mt.position.y = mu.minY;
+        mt.position.x = Math.cos(mu.ang + t * 0.32) * mu.rad;
+        mt.position.z = Math.sin(mu.ang + t * 0.32) * mu.rad;
+        mt.rotation.y += d * 2.0;
+      });
+    }
+    if (u.legendaryHalo) {
+      u.legendaryHalo.rotation.z += d * 0.35;
+      u.legendaryHalo.scale.setScalar(1 + Math.sin(t * 1.8) * 0.045);
+    }
   }
 
-  // ==========================================================================
+    // ==========================================================================
   // 6. ACCORDÉONS REPLIÉS PAR DÉFAUT (EXPERT UNIQUEMENT · ABSENT EN SIMPLIFIÉ)
   // ==========================================================================
 
@@ -851,7 +1613,7 @@
   window.setSavingsTreeStyle = function (styleId) {
     const q = ensureGamifState();
     if (!q) return;
-    q.treeStyle = ['auto', 'oak', 'sakura'].includes(styleId) ? styleId : 'auto';
+    q.treeStyle = ['auto', 'oak', 'sakura', 'sequoia'].includes(styleId) ? styleId : 'auto';
     if (typeof saveState === 'function') saveState();
     if (typeof playFX === 'function') playFX('tab');
     if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();

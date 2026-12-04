@@ -1,12 +1,12 @@
 /* ============================================================================
- * PatriFlow v7.5.1 — Analyses Ludiques 3D (Cockpit Interactif)
- * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + IntersectionObserver
- *   1. L'Arbre de l'Épargne 3D (Cerisier rose auto en floraison + paliers cliquables)
- *   2. Le Système Solaire du Patrimoine 3D (Planètes & Soleil cliquables + fiche actif)
- *   3. Les Vases Communicants 3D (Design verre/fintech, étiquettes 3D & détails cliquables)
- *   4. L'Ascension du Sommet 3D (Balise "Vous êtes ici" + camps cliquables avec ETA)
- *   5. La Balance 3D d'Équilibre (Étiquettes 3D + détail Actifs/Dettes ou Risque au clic)
- *   6. La Boule de Neige 3D (Repliée par défaut en accordéon, chargement paresseux)
+ * PatriFlow v9.0.2 — Analyses Ludiques 3D (Arbre Centenaire 7 Stades, Fresnel, Heightmap, Lingots PBR)
+ * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + ACESFilmic + EnvMap
+ *   1. L'Arbre de l'Épargne 3D (Écorce striée, cerisier rose auto & paliers cliquables)
+ *   2. Le Système Solaire du Patrimoine 3D (Planètes texturées, Soleil solaire & fiche actif)
+ *   3. Les Vases Communicants 3D (Verre physique réfléchissant, graduations & étiquettes 3D)
+ *   4. L'Ascension du Sommet 3D (Relief stratifié, brume d'altitude, balise & camps ETA)
+ *   5. La Balance 3D d'Équilibre (Marbre veiné, laiton brossé & piles de lingots 3D)
+ *   6. La Boule de Neige 3D (Cœur cristallin facetté & enveloppe givrée, repliée par défaut)
  * ============================================================================ */
 
 (function () {
@@ -28,16 +28,19 @@
     summitMode: 'patrimoine',
     balanceMode: 'debt',
     snowball: { monthly: null, rate: 7.5, years: 20 },
-    snowballExpanded: false,
+    snowballExpanded: true,
     selectedSolarKey: null,
     selectedVesselKey: null,
     selectedSummitIdx: null,
     selectedBalanceSide: null,
     treeStagesOpen: false,
+    previewTreeStage: null,
     pausedViews: {},
     visibleCanvases: new Set(),
     observer: null,
     renderer: null,
+    envMap: null,
+    texCache: {},
     webglReady: false,
     animId: null,
     clock: 0,
@@ -46,17 +49,302 @@
     views: {}
   };
 
+  function getStudioEnvMap() {
+    if (a3d.envMap || typeof THREE === 'undefined' || typeof document === 'undefined') return a3d.envMap;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createLinearGradient(0, 0, 0, 128);
+    grad.addColorStop(0.0, '#1E3A8A');
+    grad.addColorStop(0.32, '#7DD3FC');
+    grad.addColorStop(0.49, '#FEF3C7');
+    grad.addColorStop(0.54, '#334155');
+    grad.addColorStop(1.0, '#0F172A');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 128);
+
+    // Points lumineux studio pour reflets spéculaires doux
+    const spot1 = ctx.createRadialGradient(64, 34, 2, 64, 34, 26);
+    spot1.addColorStop(0, 'rgba(255,255,255,0.85)');
+    spot1.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = spot1;
+    ctx.fillRect(36, 6, 56, 56);
+
+    const spot2 = ctx.createRadialGradient(196, 40, 2, 196, 40, 22);
+    spot2.addColorStop(0, 'rgba(254,240,138,0.65)');
+    spot2.addColorStop(1, 'rgba(254,240,138,0)');
+    ctx.fillStyle = spot2;
+    ctx.fillRect(172, 16, 48, 48);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    a3d.envMap = tex;
+    return tex;
+  }
+
+  function getProcTex(kind) {
+    if (a3d.texCache[kind] || typeof THREE === 'undefined' || typeof document === 'undefined') return a3d.texCache[kind] || null;
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext('2d');
+
+    if (kind === 'sun_surface') {
+      ctx.fillStyle = '#F59E0B';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 42; i++) {
+        const x = (i * 59) % 256;
+        const y = (i * 97) % 256;
+        const r = 10 + (i % 4) * 7;
+        const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+        g.addColorStop(0, i % 2 === 0 ? 'rgba(254,249,195,0.85)' : 'rgba(234,88,12,0.55)');
+        g.addColorStop(1, 'rgba(245,158,11,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (kind === 'planet_gas') {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 8) {
+        const wave = Math.sin(y * 0.08) * 0.14;
+        ctx.fillStyle = wave > 0 ? `rgba(255,255,255,${0.22 + wave})` : `rgba(15,23,42,${0.18 - wave})`;
+        ctx.fillRect(0, y, 256, 7);
+      }
+    } else if (kind === 'planet_ocean') {
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      [[55, 70, 38, 22], [160, 120, 48, 26], [110, 195, 42, 18], [210, 55, 28, 20]].forEach(([x, y, rx, ry]) => {
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (kind === 'planet_rock') {
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 26; i++) {
+        const x = (i * 73) % 256;
+        const y = (i * 113) % 256;
+        const r = 6 + (i % 5) * 4;
+        ctx.strokeStyle = 'rgba(15,23,42,0.28)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (kind === 'planet_gold') {
+      const gr = ctx.createLinearGradient(0, 0, 256, 256);
+      gr.addColorStop(0, '#FEF08A');
+      gr.addColorStop(0.5, '#F59E0B');
+      gr.addColorStop(1, '#B45309');
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 3;
+      for (let k = -256; k < 512; k += 28) {
+        ctx.beginPath();
+        ctx.moveTo(k, 0);
+        ctx.lineTo(k + 256, 256);
+        ctx.stroke();
+      }
+    } else if (kind === 'rock_strata') {
+      ctx.fillStyle = '#64748B';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 14) {
+        ctx.fillStyle = (y % 28 === 0) ? 'rgba(30,41,59,0.34)' : 'rgba(203,213,225,0.18)';
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(128, y + 6);
+        ctx.lineTo(256, y - 3);
+        ctx.lineTo(256, y + 11);
+        ctx.lineTo(0, y + 14);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else if (kind === 'marble_vein') {
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(148,163,184,0.24)';
+      ctx.lineWidth = 2.2;
+      for (let i = 0; i < 9; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, i * 30);
+        ctx.bezierCurveTo(85, i * 30 + 18, 170, i * 30 - 16, 256, i * 30 + 10);
+        ctx.stroke();
+      }
+    } else if (kind === 'snow_frost') {
+      ctx.fillStyle = '#BAE6FD';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 65; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.45)' : 'rgba(56,189,248,0.22)';
+        ctx.beginPath();
+        ctx.arc((i * 47) % 256, (i * 89) % 256, 4 + (i % 4) * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.needsUpdate = true;
+    a3d.texCache[kind] = tex;
+    return tex;
+  }
+
+  function getA3DQuality() {
+    if (window.PatriFlowAssetsV8 && typeof window.PatriFlowAssetsV8.getQuality === 'function') {
+      return window.PatriFlowAssetsV8.getQuality();
+    }
+    return window.innerWidth < 768 ? 'standard' : 'ultra';
+  }
+
+  function buildSobelNormalTex(sourceTex, strength = 2.0) {
+    if (!sourceTex || !sourceTex.image || typeof document === 'undefined' || getA3DQuality() === 'eco') return null;
+    const key = '_nm_' + (sourceTex.uuid || '') + '_' + strength;
+    if (a3d.texCache[key]) return a3d.texCache[key];
+    const srcCanvas = sourceTex.image;
+    const w = srcCanvas.width || 256;
+    const h = srcCanvas.height || 256;
+    const sCtx = srcCanvas.getContext ? srcCanvas.getContext('2d') : null;
+    if (!sCtx) return null;
+    const srcData = sCtx.getImageData(0, 0, w, h).data;
+    const lum = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      lum[i] = (srcData[i * 4] * 0.299 + srcData[i * 4 + 1] * 0.587 + srcData[i * 4 + 2] * 0.114) / 255;
+    }
+    const outC = document.createElement('canvas');
+    outC.width = w;
+    outC.height = h;
+    const oCtx = outC.getContext('2d');
+    const oImg = oCtx.createImageData(w, h);
+    const od = oImg.data;
+    for (let y = 0; y < h; y++) {
+      const ym = (y - 1 + h) % h;
+      const yp = (y + 1) % h;
+      for (let x = 0; x < w; x++) {
+        const xm = (x - 1 + w) % w;
+        const xp = (x + 1) % w;
+        const dx = (lum[ym * w + xp] + 2 * lum[y * w + xp] + lum[yp * w + xp] - lum[ym * w + xm] - 2 * lum[y * w + xm] - lum[yp * w + xm]) * strength;
+        const dy = (lum[yp * w + xm] + 2 * lum[yp * w + x] + lum[yp * w + xp] - lum[ym * w + xm] - 2 * lum[ym * w + x] - lum[ym * w + xp]) * strength;
+        const inv = 1 / Math.sqrt(dx * dx + dy * dy + 1);
+        const idx = (y * w + x) * 4;
+        od[idx]     = Math.round(((-dx * inv) * 0.5 + 0.5) * 255);
+        od[idx + 1] = Math.round(((-dy * inv) * 0.5 + 0.5) * 255);
+        od[idx + 2] = Math.round((inv * 0.5 + 0.5) * 255);
+        od[idx + 3] = 255;
+      }
+    }
+    oCtx.putImageData(oImg, 0, 0);
+    const nt = new THREE.CanvasTexture(outC);
+    nt.wrapS = THREE.RepeatWrapping;
+    nt.wrapT = THREE.RepeatWrapping;
+    nt.needsUpdate = true;
+    a3d.texCache[key] = nt;
+    return nt;
+  }
+
+  const FRESNEL_VERT = [
+    'varying vec3 vNormW;',
+    'varying vec3 vViewW;',
+    'void main() {',
+    '  vec4 wp = modelMatrix * vec4(position, 1.0);',
+    '  vNormW = normalize(mat3(modelMatrix) * normal);',
+    '  vViewW = normalize(cameraPosition - wp.xyz);',
+    '  gl_Position = projectionMatrix * viewMatrix * wp;',
+    '}'
+  ].join('\n');
+
+  const FRESNEL_FRAG = [
+    'uniform vec3 uColor;',
+    'uniform float uPower;',
+    'uniform float uOpacity;',
+    'varying vec3 vNormW;',
+    'varying vec3 vViewW;',
+    'void main() {',
+    '  float ndv = clamp(abs(dot(normalize(vNormW), normalize(vViewW))), 0.0, 1.0);',
+    '  float rim = pow(1.0 - ndv, uPower);',
+    '  gl_FragColor = vec4(uColor, rim * uOpacity);',
+    '}'
+  ].join('\n');
+
+  function createFresnelMat(colorHex, power = 2.4, opacity = 0.78, additive = true) {
+    return new THREE.ShaderMaterial({
+      vertexShader: FRESNEL_VERT,
+      fragmentShader: FRESNEL_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      side: THREE.FrontSide,
+      uniforms: {
+        uColor: { value: new THREE.Color(colorHex) },
+        uPower: { value: power },
+        uOpacity: { value: opacity }
+      }
+    });
+  }
+
+  let _ingotGeoCache = null;
+  function getBeveledIngotGeo() {
+    if (_ingotGeoCache) return _ingotGeoCache;
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.22, -0.09);
+    shape.lineTo(0.22, -0.09);
+    shape.lineTo(0.16, 0.09);
+    shape.lineTo(-0.16, 0.09);
+    shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.78,
+      bevelEnabled: true,
+      bevelThickness: 0.045,
+      bevelSize: 0.032,
+      bevelSegments: 3
+    });
+    geo.translate(0, 0, -0.39);
+    geo.computeVertexNormals();
+    _ingotGeoCache = geo;
+    return geo;
+  }
+
   function sMat(color, opts = {}) {
-    return new THREE.MeshStandardMaterial({
+    const cfg = {
       color,
-      roughness: opts.roughness !== undefined ? opts.roughness : 0.45,
-      metalness: opts.metalness !== undefined ? opts.metalness : 0.12,
+      map: opts.map || null,
+      normalMap: opts.normalMap || null,
+      roughnessMap: opts.roughnessMap || null,
+      roughness: opts.roughness !== undefined ? opts.roughness : 0.42,
+      metalness: opts.metalness !== undefined ? opts.metalness : 0.14,
+      envMapIntensity: opts.envMapIntensity !== undefined ? opts.envMapIntensity : 0.85,
       flatShading: Boolean(opts.flatShading),
+      vertexColors: Boolean(opts.vertexColors),
       emissive: opts.emissive !== undefined ? opts.emissive : 0x000000,
       emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : 0,
       transparent: Boolean(opts.transparent),
       opacity: opts.opacity !== undefined ? opts.opacity : 1
-    });
+    };
+    if (opts.normalScale) cfg.normalScale = opts.normalScale;
+    return new THREE.MeshStandardMaterial(cfg);
+  }
+
+  function glassPhysMat(color, opacity = 0.26) {
+    if (typeof THREE.MeshPhysicalMaterial === 'function') {
+      return new THREE.MeshPhysicalMaterial({
+        color,
+        roughness: 0.08,
+        metalness: 0.05,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+        envMapIntensity: 1.15,
+        transparent: true,
+        opacity,
+        depthWrite: false
+      });
+    }
+    return sMat(color, { roughness: 0.08, metalness: 0.25, transparent: true, opacity });
   }
 
   function hexStrToNum(hexStr, fallback = 0x3B82F6) {
@@ -73,19 +361,19 @@
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  function makeLabelSprite(title, subtitle, accentHex = '#38BDF8', scaleW = 2.6) {
+  function makeLabelSprite(title, subtitle, accentHex = '#38BDF8', scaleW = 2.85) {
     const c = document.createElement('canvas');
-    c.width = 320;
-    c.height = subtitle ? 116 : 74;
+    c.width = 380;
+    c.height = subtitle ? 138 : 86;
     const ctx = c.getContext('2d');
-    const r = 22;
+    const r = 24;
     const w = c.width - 12;
     const h = c.height - 12;
     ctx.clearRect(0, 0, c.width, c.height);
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
     ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(6 + r, 6);
     ctx.lineTo(6 + w - r, 6);
@@ -103,13 +391,13 @@
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#F8FAFC';
-    ctx.font = '800 30px system-ui, -apple-system, sans-serif';
-    ctx.fillText(title, c.width / 2, subtitle ? 40 : c.height / 2 + 1);
+    ctx.font = '800 38px system-ui, -apple-system, sans-serif';
+    ctx.fillText(title, c.width / 2, subtitle ? 46 : c.height / 2 + 1);
 
     if (subtitle) {
       ctx.fillStyle = accentHex;
-      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
-      ctx.fillText(subtitle, c.width / 2, 78);
+      ctx.font = '800 30px system-ui, -apple-system, sans-serif';
+      ctx.fillText(subtitle, c.width / 2, 94);
     }
 
     const tex = new THREE.CanvasTexture(c);
@@ -148,9 +436,18 @@
     if (typeof THREE === 'undefined') return false;
     try {
       a3d.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false });
-      a3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-      a3d.renderer.shadowMap.enabled = window.innerWidth >= 768;
+      const qp = (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.getQualityProfile)
+        ? window.PatriFlowAssetsV8.getQualityProfile()
+        : { maxPixelRatio: 1.5, shadows: window.innerWidth >= 768, exposure: 1.06 };
+      a3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qp.maxPixelRatio));
+      a3d.renderer.shadowMap.enabled = Boolean(qp.shadows);
       a3d.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      if (THREE.sRGBEncoding) a3d.renderer.outputEncoding = THREE.sRGBEncoding;
+      if (THREE.ACESFilmicToneMapping) {
+        a3d.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        a3d.renderer.toneMappingExposure = 1.06;
+      }
+      getStudioEnvMap();
       a3d.raycaster = new THREE.Raycaster();
       a3d.pointerVec = new THREE.Vector2();
       a3d.webglReady = true;
@@ -165,16 +462,23 @@
   function createBaseScene(camPos, lookAt, bgHex = null) {
     const sc = new THREE.Scene();
     if (bgHex !== null) sc.background = new THREE.Color(bgHex);
+    const env = getStudioEnvMap();
+    if (env) sc.environment = env;
+
     const cam = new THREE.PerspectiveCamera(42, 1.6, 0.2, 140);
     cam.position.set(camPos[0], camPos[1], camPos[2]);
     cam.lookAt(lookAt[0], lookAt[1], lookAt[2]);
 
-    sc.add(new THREE.AmbientLight(0xFFFFFF, 0.62));
-    sc.add(new THREE.HemisphereLight(0xE0F2FE, 0x0F172A, 0.56));
-    const dir = new THREE.DirectionalLight(0xFFFBEB, 1.05);
+    sc.add(new THREE.AmbientLight(0xFFFFFF, 0.56));
+    sc.add(new THREE.HemisphereLight(0xE0F2FE, 0x0F172A, 0.58));
+    const dir = new THREE.DirectionalLight(0xFFFBEB, 1.12);
     dir.position.set(10, 16, 12);
     dir.castShadow = window.innerWidth >= 768;
     sc.add(dir);
+
+    const rim = new THREE.DirectionalLight(0x38BDF8, 0.35);
+    rim.position.set(-10, 8, -10);
+    sc.add(rim);
 
     const root = new THREE.Group();
     sc.add(root);
@@ -256,48 +560,75 @@
   function buildTreeView() {
     const m = typeof window.getSavingsTreeMetrics === 'function'
       ? window.getSavingsTreeMetrics()
-      : { stage: 2, stageLabel: 'Arbrisseau', monthsWithSavings: 1, currentRate: 0, totalSavedAllTime: 0, isFlowering: false, isSakura: false, treeStyle: 'auto' };
+      : { stage: 1, maxStage: 7, stageLabel: 'La Petite Tige', monthsWithSavings: 0, currentRate: 0, totalSavedAllTime: 0, isFlowering: false, isSakura: false, isSequoia: false, species: 'oak', treeStyle: 'auto' };
 
-    const stagesDef = [
-      { s: 1, label: 'Jeune pousse', req: 'Départ (0 mois)' },
-      { s: 2, label: 'Arbrisseau prometteur', req: '1 mois épargné' },
-      { s: 3, label: 'Bel Arbre Vigoureux', req: '3 mois ou 2 000 € cumulés' },
-      { s: 4, label: 'Grand Arbre en Fleurs', req: '5 mois ou 5 000 € cumulés' },
-      { s: 5, label: 'Arbre Patrimonial Majestueux', req: '8 mois ou 10 000 € cumulés' }
+    const stagesDef = (Array.isArray(m.stagesDef) && m.stagesDef.length === 7) ? m.stagesDef : [
+      { s: 1, label: 'La Petite Tige', minMonths: 0, minSaved: 0, req: 'Départ (0 mois)' },
+      { s: 2, label: 'Jeune Pousse', minMonths: 1, minSaved: 250, req: '1 mois ou 250 €' },
+      { s: 3, label: 'Arbrisseau Vigoureux', minMonths: 3, minSaved: 1000, req: '3 mois ou 1 000 €' },
+      { s: 4, label: 'Jeune Arbre', minMonths: 6, minSaved: 2500, req: '6 mois ou 2 500 €' },
+      { s: 5, label: 'Grand Arbre Florissant', minMonths: 9, minSaved: 7500, req: '9 mois ou 7 500 €' },
+      { s: 6, label: 'Vénérable Ancêtre', minMonths: 12, minSaved: 20000, req: '12 mois ou 20 000 €' },
+      { s: 7, label: 'Arbre Centenaire Légendaire', minMonths: 18, minSaved: 50000, req: '18 mois ou 50 000 €' }
     ];
 
-    const nextStageReq = m.stage < 5 ? (() => {
-      if (m.stage === 1) return 'Enregistrez votre 1er mois d’épargne positive pour passer au Stade 2.';
-      if (m.stage === 2) return `Encore ${Math.max(0, 3 - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, 2000 - m.totalSavedAllTime))} cumulés pour le Stade 3.`;
-      if (m.stage === 3) return `Encore ${Math.max(0, 5 - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, 5000 - m.totalSavedAllTime))} cumulés pour le Stade 4.`;
-      return `Encore ${Math.max(0, 8 - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, 10000 - m.totalSavedAllTime))} cumulés pour le Stade 5/5 !`;
-    })() : '🌟 Stade maximal 5/5 atteint ! Votre arbre patrimonial est à son apogée.';
+    const previewSt = (a3d.previewTreeStage >= 1 && a3d.previewTreeStage <= 7) ? a3d.previewTreeStage : null;
+    const displayStage = previewSt || m.stage;
+    const isPreviewing = Boolean(previewSt && previewSt !== m.stage);
+    const displayStageObj = stagesDef.find(x => x.s === displayStage) || stagesDef[0];
+    const displayMetrics = Object.assign({}, m, { stage: displayStage, stageLabel: displayStageObj.label });
+
+    const nextDef = stagesDef.find(x => x.s === m.stage + 1) || null;
+    const nextStageReq = nextDef
+      ? `Prochain cap (Stade ${nextDef.s}/7 · ${nextDef.label}) : encore ${Math.max(0, nextDef.minMonths - m.monthsWithSavings)} mois épargné(s) ou ${eurR(Math.max(0, nextDef.minSaved - m.totalSavedAllTime))} cumulés.`
+      : '👑 Stade maximal 7/7 atteint ! Votre Arbre Centenaire Légendaire règne sur votre patrimoine.';
+
+    const spIcon = m.species === 'sequoia' ? '🌲' : (m.isSakura ? '🌸' : '🌳');
 
     const infoEl = document.getElementById('an3d-tree-stats');
     if (infoEl) {
       const styleBtns = [
         { id: 'auto', label: 'Auto' },
         { id: 'oak', label: '🌳 Chêne' },
-        { id: 'sakura', label: '🌸 Cerisier' }
+        { id: 'sakura', label: '🌸 Cerisier' },
+        { id: 'sequoia', label: '🌲 Séquoia' }
       ].map(b => `
         <button type="button" onclick="window.setSavingsTreeStyle('${b.id}')"
-          class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition ${m.treeStyle === b.id ? 'bg-pink-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${b.label}</button>
+          class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition ${m.treeStyle === b.id ? 'bg-pink-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${b.label}</button>
       `).join('');
 
+      const stagePills = stagesDef.map(st => {
+        const unlocked = m.stage >= st.s;
+        const isDisp = displayStage === st.s;
+        const isReal = m.stage === st.s;
+        return `<button type="button" onclick="window.previewAnalysesTreeStage(${st.s})" title="Aperçu Stade ${st.s}/7 · ${st.label} (${st.req})"
+          class="flex-1 min-w-[30px] py-1 rounded-lg text-[10px] font-extrabold transition cursor-pointer ${isDisp ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-xs ring-1 ring-white/40' : (unlocked ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/25' : 'bg-slate-100 dark:bg-slate-800/90 text-slate-400 hover:text-slate-200 border border-slate-200/60 dark:border-slate-700/60')}">
+          ${st.s}${isReal ? '★' : ''}
+        </button>`;
+      }).join('');
+
+      const previewBanner = isPreviewing ? `
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[10px] text-amber-700 dark:text-amber-200 font-bold">
+          <span>👀 Aperçu : <strong>Stade ${displayStage}/7 · ${displayStageObj.label}</strong> (${displayStageObj.req})</span>
+          <button type="button" onclick="window.previewAnalysesTreeStage(null)" class="px-2 py-0.5 rounded-lg bg-amber-500 text-white font-extrabold hover:opacity-90 shrink-0">↩ Mon stade (${m.stage}/7)</button>
+        </div>
+      ` : '';
+
       const stageDetailHtml = a3d.treeStagesOpen ? `
-        <div class="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-pink-300/50 dark:border-pink-500/30 space-y-2 text-[11px]">
+        <div class="p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-emerald-300/50 dark:border-emerald-500/30 space-y-2 text-[11px]">
           <div class="flex items-center justify-between">
-            <span class="font-extrabold text-pink-600 dark:text-pink-300">🌱 Paliers de croissance de l’Arbre</span>
+            <span class="font-extrabold text-emerald-600 dark:text-emerald-300">🌱 Les 7 stades de l’Arbre Centenaire (cliquez pour prévisualiser)</span>
             <button type="button" onclick="window.toggleAnalysesTreeStages()" class="text-slate-400 hover:text-slate-200 font-bold">✕</button>
           </div>
           <div class="space-y-1">
             ${stagesDef.map(st => {
               const ok = m.stage >= st.s;
               const cur = m.stage === st.s;
-              return `<div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg ${cur ? 'bg-pink-500/15 border border-pink-400/40 font-bold' : ''}">
-                <span class="${ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}">${ok ? '✓' : '○'} Stade ${st.s} · ${st.label}</span>
+              const disp = displayStage === st.s;
+              return `<button type="button" onclick="window.previewAnalysesTreeStage(${st.s})" class="w-full text-left flex items-center justify-between gap-2 px-2 py-1 rounded-lg transition cursor-pointer ${disp ? 'bg-emerald-500/20 border border-emerald-400/50 font-bold' : (cur ? 'bg-pink-500/15 border border-pink-400/40 font-bold' : 'hover:bg-slate-200/50 dark:hover:bg-slate-700/50')}">
+                <span class="${ok ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-slate-400'}">${ok ? '✓' : '○'} Stade ${st.s} · ${st.label}${cur ? ' (Vous)' : ''}</span>
                 <span class="text-[10px] text-slate-400 shrink-0">${st.req}</span>
-              </div>`;
+              </button>`;
             }).join('')}
           </div>
           <p class="text-[10px] font-semibold text-indigo-600 dark:text-indigo-300 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">${nextStageReq}</p>
@@ -306,48 +637,97 @@
 
       infoEl.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <button type="button" onclick="window.toggleAnalysesTreeStages()" title="Voir les paliers de croissance"
+          <button type="button" onclick="window.toggleAnalysesTreeStages()" title="Voir et prévisualiser les 7 paliers de croissance"
             class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold transition hover:opacity-90 cursor-pointer ${m.isFlowering ? 'bg-pink-100 dark:bg-pink-500/20 text-pink-700 dark:text-pink-300 ring-1 ring-pink-400/40' : 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-400/40'}">
-            ${m.isSakura ? '🌸' : '🌳'} Stade ${m.stage}/5 · ${m.stageLabel} <span class="opacity-70 ml-0.5">${a3d.treeStagesOpen ? '▴' : '▾'}</span>
+            ${spIcon} Stade ${displayStage}/7 · ${displayStageObj.label} <span class="opacity-70 ml-0.5">${a3d.treeStagesOpen ? '▴' : '▾'}</span>
           </button>
-          <div class="flex items-center gap-1">${styleBtns}</div>
+          <div class="flex flex-wrap items-center gap-1">${styleBtns}</div>
         </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+            <span>Aperçu rapide des 7 étapes (★ = votre stade réel)</span>
+            <span>${m.stage}/7 débloqués</span>
+          </div>
+          <div class="flex items-center gap-1">${stagePills}</div>
+        </div>
+        ${previewBanner}
         ${stageDetailHtml}
         <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60">
-            <div class="text-[10px] text-slate-500 dark:text-slate-400">Mois épargnés</div>
-            <div class="text-sm font-display font-extrabold">${m.monthsWithSavings}</div>
-          </div>
-          <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60">
-            <div class="text-[10px] text-slate-500 dark:text-slate-400">Taux réel</div>
-            <div class="text-sm font-display font-extrabold ${m.isFlowering ? 'text-pink-500' : 'text-blue-600 dark:text-blue-400'}">${m.currentRate.toFixed(1).replace('.', ',')} %</div>
-          </div>
-          <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60">
-            <div class="text-[10px] text-slate-500 dark:text-slate-400">Épargné cumulé</div>
-            <div class="text-xs font-display font-extrabold pf-secret">${eurR(m.totalSavedAllTime)}</div>
-          </div>
+          <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60"><div class="text-[10px] text-slate-500 dark:text-slate-400">Mois épargnés</div><div class="text-sm font-display font-extrabold">${m.monthsWithSavings}</div></div>
+          <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60"><div class="text-[10px] text-slate-500 dark:text-slate-400">Taux réel</div><div class="text-sm font-display font-extrabold ${m.isFlowering ? 'text-pink-500' : 'text-blue-600 dark:text-blue-400'}">${m.currentRate.toFixed(1).replace('.', ',')} %</div></div>
+          <div class="pf-soft-panel p-2 rounded-xl bg-slate-50/80 dark:bg-slate-800/60"><div class="text-[10px] text-slate-500 dark:text-slate-400">Épargné cumulé</div><div class="text-xs font-display font-extrabold pf-secret">${eurR(m.totalSavedAllTime)}</div></div>
         </div>
         <p class="text-[11px] text-slate-500 dark:text-slate-400">
-          ${m.isFlowering ? '✨ <strong>Floraison active !</strong> Taux ≥ 15 % ce mois-ci : cerisier rose & pétales animés.' : '🎯 Atteignez <strong>15 % d’épargne réelle</strong> ce mois pour déclencher la floraison !'}
+          ${m.isFlowering ? '✨ <strong>Floraison active !</strong> Taux ≥ 15 % ce mois-ci : fleurs lumineuses & pluie de pétales animés.' : `🎯 ${nextStageReq}`}
         </p>
       `;
     }
 
     if (!a3d.webglReady) return;
-    const base = createBaseScene([0, 4.6, 10.6], [0, 2.7, 0]);
-    const stoneRim = new THREE.Mesh(new THREE.CylinderGeometry(3.85, 4.15, 0.28, 18), sMat(0x475569, { roughness: 0.85 }));
+
+    const isSeq = displayMetrics.species === 'sequoia';
+    const camTable = {
+      1: { pos: [0, 1.45, 3.55], look: [0, 0.72, 0] },
+      2: { pos: [0, 2.20, 5.15], look: [0, 1.25, 0] },
+      3: { pos: [0, 3.25, 7.55], look: [0, 1.95, 0] },
+      4: { pos: [0, 4.25, 10.0], look: [0, 2.65, 0] },
+      5: { pos: [0, 5.20, 12.2], look: [0, 3.25, 0] },
+      6: { pos: [0, 6.20, 14.5], look: [0, 3.85, 0] },
+      7: { pos: [0, isSeq ? 7.6 : 7.0, isSeq ? 17.8 : 16.4], look: [0, isSeq ? 4.6 : 4.25, 0] }
+    };
+    const camCfg = camTable[displayStage] || camTable[4];
+    const base = createBaseScene(camCfg.pos, camCfg.look);
+
+    const V8 = window.PatriFlowVisualsV8 || null;
+    const grassPBR = V8 && V8.getPBRSet ? V8.getPBRSet('grass_rich', a3d.renderer, 2, 2) : null;
+    const stonePBR = V8 && V8.getPBRSet ? V8.getPBRSet('stone_cliff', a3d.renderer, 3, 1) : null;
+
+    const pedRad = displayStage <= 2 ? 2.2 : (displayStage <= 4 ? 3.4 : (displayStage <= 6 ? 4.2 : 4.8));
+    const stoneRim = new THREE.Mesh(
+      new THREE.CylinderGeometry(pedRad, pedRad + 0.34, 0.34, 32),
+      sMat(0x475569, stonePBR ? { map: stonePBR.map, normalMap: stonePBR.normalMap, normalScale: stonePBR.normalScale, roughness: 0.76, metalness: 0.18 } : { roughness: 0.72, metalness: 0.25 })
+    );
     stoneRim.position.y = -0.18;
-    const grassTop = new THREE.Mesh(new THREE.CylinderGeometry(3.65, 3.72, 0.14, 18), sMat(0x16A34A, { roughness: 0.92 }));
+    const goldTrim = new THREE.Mesh(
+      new THREE.TorusGeometry(pedRad, displayStage === 7 ? 0.065 : 0.045, 8, 40),
+      sMat(0xF59E0B, { emissive: displayStage === 7 ? 0xD97706 : 0x000000, emissiveIntensity: displayStage === 7 ? 0.45 : 0, metalness: 0.85, roughness: 0.18, envMapIntensity: 1.25 })
+    );
+    goldTrim.rotation.x = Math.PI / 2;
+    goldTrim.position.y = -0.01;
+    const grassTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(pedRad - 0.14, pedRad - 0.08, 0.16, 32),
+      sMat(displayMetrics.isSequoia ? 0x15803D : 0x22C55E, grassPBR ? { map: grassPBR.map, normalMap: grassPBR.normalMap, normalScale: grassPBR.normalScale, roughness: 0.86 } : { roughness: 0.88 })
+    );
     grassTop.position.y = -0.02;
     grassTop.receiveShadow = true;
-    base.root.add(stoneRim, grassTop);
+    base.root.add(stoneRim, goldTrim, grassTop);
 
     let treeMesh = null;
     if (typeof window.buildSavingsTreeMesh === 'function') {
-      treeMesh = window.buildSavingsTreeMesh(m, 1.0);
+      treeMesh = window.buildSavingsTreeMesh(displayMetrics, 1.0);
       treeMesh.userData.pickKey = 'tree';
       treeMesh.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = 'tree'; });
+      if (V8 && V8.attachContactShadow) {
+        const shR = displayStage <= 2 ? 1.4 : (displayStage * 0.65 + 1.2);
+        V8.attachContactShadow(treeMesh, shR, shR, 0.07, 0.45);
+      }
       base.root.add(treeMesh);
+    }
+
+    const fireflies = [];
+    const ffCount = getA3DQuality() === 'eco' ? Math.min(6, displayStage + 2) : (4 + displayStage * 2);
+    const ffCol = displayMetrics.isSakura ? 0xF472B6 : 0xFDE047;
+    const ffMat = sMat(ffCol, { emissive: ffCol, emissiveIntensity: 1.0, transparent: true, opacity: 0.88 });
+    const ffMaxR = pedRad * 0.82;
+    const ffMaxH = (treeMesh && treeMesh.userData.crownTopY) ? treeMesh.userData.crownTopY : (1.5 + displayStage * 0.7);
+    for (let i = 0; i < ffCount; i++) {
+      const ff = new THREE.Mesh(new THREE.SphereGeometry(0.058, 6, 6), ffMat);
+      const ang = (i / ffCount) * Math.PI * 2;
+      const rad = Math.max(0.55, ffMaxR * (0.45 + (i % 3) * 0.25));
+      const baseY = Math.max(0.5, ffMaxH * (0.28 + (i % 4) * 0.2));
+      ff.position.set(Math.cos(ang) * rad, baseY, Math.sin(ang) * rad);
+      base.root.add(ff);
+      fireflies.push({ mesh: ff, ang, rad, baseY, spd: 0.42 + (i % 3) * 0.16 });
     }
 
     const prevYaw = a3d.views.tree ? a3d.views.tree.yaw : 0.4;
@@ -361,8 +741,12 @@
       pickables: treeMesh ? [treeMesh] : [],
       onPick() { window.toggleAnalysesTreeStages(); },
       update(dt, t) {
-        if (!this.dragging && !a3d.pausedViews.tree) this.yaw += dt * 0.26;
+        if (!this.dragging && !a3d.pausedViews.tree) this.yaw += dt * 0.22;
         this.root.rotation.y = this.yaw;
+        fireflies.forEach((f, idx) => {
+          f.ang += dt * f.spd;
+          f.mesh.position.set(Math.cos(f.ang) * f.rad, f.baseY + Math.sin(t * 2.2 + idx) * 0.24, Math.sin(f.ang) * f.rad);
+        });
         if (treeMesh && typeof window.animateSavingsTreePetals === 'function') {
           window.animateSavingsTreePetals(treeMesh, dt, t);
         }
@@ -372,8 +756,8 @@
     registerCanvasInteraction('tree', 'an3d-tree-canvas');
   }
 
-  // ==========================================================================
-  // 2. SCÈNE 2 : LE SYSTÈME SOLAIRE DU PATRIMOINE 3D
+    // ==========================================================================
+  // 2. SCÈNE 2 : LE SYSTÈME SOLAIRE DU PATRIMOINE 3D (PLANÈTES TEXTURÉES)
   // ==========================================================================
 
   function buildSolarView() {
@@ -532,29 +916,58 @@
     if (!a3d.webglReady) return;
     const maxOrbit = 2.4 + Math.max(0, bodies.length - 1) * 0.92;
     const camScale = Math.max(1.0, (maxOrbit + 1.4) / 7.2);
-    const base = createBaseScene([0, 10.2 * camScale, 15.8 * camScale], [0, 0, 0], 0x070B19);
+    const base = createBaseScene([0, 10.2 * camScale, 15.8 * camScale], [0, 0, 0], 0x050914);
 
-    const starPos = new Float32Array(150 * 3);
-    for (let i = 0; i < 150; i++) {
-      starPos[i * 3] = (Math.random() - 0.5) * 48;
-      starPos[i * 3 + 1] = (Math.random() - 0.5) * 28;
-      starPos[i * 3 + 2] = (Math.random() - 0.5) * 48;
+    const qMode = getA3DQuality();
+    const starCount = qMode === 'eco' ? 140 : 280;
+    const starPos = new Float32Array(starCount * 3);
+    const starCol = new Float32Array(starCount * 3);
+    const starPal = [new THREE.Color(0xF8FAFC), new THREE.Color(0xBAE6FD), new THREE.Color(0xFEF08A), new THREE.Color(0xC4B5FD)];
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 56;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 32;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 56;
+      const sc = starPal[i % starPal.length];
+      starCol[i * 3] = sc.r; starCol[i * 3 + 1] = sc.g; starCol[i * 3 + 2] = sc.b;
     }
     const starGeo = new THREE.BufferGeometry();
     starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    base.scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xE2E8F0, size: 0.14 })));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+    base.scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ vertexColors: true, size: 0.16, transparent: true, opacity: 0.9 })));
 
+    const sunTex = getProcTex('sun_surface');
     const sun = new THREE.Mesh(
-      new THREE.SphereGeometry(1.28, 18, 16),
-      sMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: selKey === 'sun' ? 1.35 : 0.95, roughness: 0.25 })
+      new THREE.SphereGeometry(1.30, 28, 22),
+      sMat(0xFDE047, { map: sunTex, normalMap: buildSobelNormalTex(sunTex, 1.4), emissive: 0xF59E0B, emissiveIntensity: selKey === 'sun' ? 1.25 : 0.88, roughness: 0.28 })
     );
     sun.userData.pickKey = 'sun';
     const corona = new THREE.Mesh(
-      new THREE.SphereGeometry(1.58, 16, 14),
-      sMat(0xFDE047, { emissive: 0xF59E0B, emissiveIntensity: 0.45, transparent: true, opacity: selKey === 'sun' ? 0.38 : 0.22 })
+      new THREE.SphereGeometry(1.74, 24, 18),
+      createFresnelMat(0xFBBF24, 1.85, selKey === 'sun' ? 0.95 : 0.72, true)
     );
     corona.userData.pickKey = 'sun';
-    base.root.add(sun, corona);
+    const sunPtLight = new THREE.PointLight(0xFDE68A, 1.25, 32, 1.4);
+    base.root.add(sun, corona, sunPtLight);
+
+    const beltCount = qMode === 'eco' ? 45 : (qMode === 'ultra' ? 110 : 75);
+    const beltRadius = Math.max(4.6, maxOrbit + 0.95);
+    const astGeo = new THREE.DodecahedronGeometry(0.085, 0);
+    const astMat = sMat(0x94A3B8, { roughness: 0.85, metalness: 0.22, flatShading: true });
+    const astBelt = new THREE.InstancedMesh(astGeo, astMat, beltCount);
+    const astDummy = new THREE.Object3D();
+    for (let i = 0; i < beltCount; i++) {
+      const a = (i / beltCount) * Math.PI * 2 + (Math.sin(i * 17.3) * 0.25);
+      const rOff = beltRadius + ((i * 37) % 100) / 100 * 1.15 - 0.55;
+      const yOff = (((i * 53) % 100) / 100 - 0.5) * 0.55;
+      astDummy.position.set(Math.cos(a) * rOff, yOff, Math.sin(a) * rOff);
+      astDummy.rotation.set(i * 0.7, i * 1.1, i * 0.4);
+      const sc = 0.55 + ((i * 29) % 100) / 100 * 1.15;
+      astDummy.scale.set(sc * 1.2, sc * 0.75, sc);
+      astDummy.updateMatrix();
+      astBelt.setMatrixAt(i, astDummy.matrix);
+    }
+    astBelt.instanceMatrix.needsUpdate = true;
+    base.root.add(astBelt);
 
     const pickables = [sun, corona];
     const prevAngles = (a3d.views.solar && a3d.views.solar.angles) ? a3d.views.solar.angles : {};
@@ -581,12 +994,31 @@
       const pGrp = new THREE.Group();
       pGrp.userData.pickKey = b.key;
 
+      // Texture dédiée selon la classe d'actif !
+      let pTex = getProcTex('planet_gas');
+      let pMetal = 0.16;
+      let pRough = 0.36;
+      if (b.key === 'livrets' || b.key === 'compte_courant') {
+        pTex = getProcTex('planet_ocean'); pRough = 0.24; pMetal = 0.22;
+      } else if (b.key === 'immobilier') {
+        pTex = getProcTex('planet_rock'); pRough = 0.72; pMetal = 0.08;
+      } else if (b.key === 'crypto') {
+        pTex = getProcTex('planet_gold'); pRough = 0.22; pMetal = 0.65;
+      }
+
+      const pNorm = buildSobelNormalTex(pTex, b.key === 'immobilier' ? 2.6 : 1.6);
       const sphere = new THREE.Mesh(
-        new THREE.SphereGeometry(pRad, 14, 12),
-        sMat(pCol, { roughness: 0.32, metalness: 0.2, emissive: isSelected ? pCol : 0x000000, emissiveIntensity: isSelected ? 0.48 : 0 })
+        new THREE.SphereGeometry(pRad, 24, 20),
+        sMat(pCol, { map: pTex, normalMap: pNorm, normalScale: new THREE.Vector2(0.75, 0.75), roughness: pRough, metalness: pMetal, emissive: isSelected ? pCol : 0x000000, emissiveIntensity: isSelected ? 0.42 : 0.06 })
       );
       sphere.userData.pickKey = b.key;
       pGrp.add(sphere);
+      const atmoShell = new THREE.Mesh(
+        new THREE.SphereGeometry(pRad * 1.16, 20, 16),
+        createFresnelMat(pCol, 2.6, isSelected ? 0.95 : 0.62, true)
+      );
+      atmoShell.userData.pickKey = b.key;
+      pGrp.add(atmoShell);
 
       const hitSphere = new THREE.Mesh(
         new THREE.SphereGeometry(Math.max(0.68, pRad * 1.45), 8, 8),
@@ -608,8 +1040,8 @@
 
       if (b.value >= maxVal * 0.95) {
         const satRing = new THREE.Mesh(
-          new THREE.TorusGeometry(pRad * 1.65, 0.055, 6, 24),
-          sMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.3, transparent: true, opacity: 0.7 })
+          new THREE.TorusGeometry(pRad * 1.68, 0.06, 6, 28),
+          sMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.35, transparent: true, opacity: 0.72 })
         );
         satRing.rotation.x = Math.PI / 2.2;
         satRing.userData.pickKey = b.key;
@@ -649,6 +1081,8 @@
         const freeze = Boolean(a3d.pausedViews.solar) || Boolean(a3d.selectedSolarKey);
         if (!this.dragging && !freeze) this.yaw += dt * 0.10;
         this.root.rotation.y = this.yaw;
+        sun.rotation.y += dt * 0.35;
+        if (astBelt && !a3d.pausedViews.solar) astBelt.rotation.y += dt * 0.055;
         corona.scale.setScalar(1 + Math.sin(t * 2.2) * 0.05);
         const speedFactor = a3d.pausedViews.solar ? 0 : (a3d.selectedSolarKey ? 0.08 : 1);
         planetObjs.forEach(p => {
@@ -666,7 +1100,7 @@
   }
 
   // ==========================================================================
-  // 3. SCÈNE 3 : LES VASES COMMUNICANTS 3D
+  // 3. SCÈNE 3 : LES VASES COMMUNICANTS 3D (VERRE PHYSIQUE RÉFLÉCHISSANT)
   // ==========================================================================
 
   function buildVesselsView() {
@@ -746,18 +1180,22 @@
 
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 4.9, 13.6], [0, 2.35, 0]);
-    const glassM = sMat(0xE0F2FE, { roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.24 });
-    const ringM = sMat(0x94A3B8, { metalness: 0.78, roughness: 0.20 });
-    const gradRingM = sMat(0xE2E8F0, { transparent: true, opacity: 0.32, roughness: 0.2 });
+    const glassM = glassPhysMat(0xE0F2FE, 0.25);
+    const ringM = sMat(0xCBD5E1, { metalness: 0.85, roughness: 0.16, envMapIntensity: 1.1 });
+    const gradRingM = sMat(0xF8FAFC, { transparent: true, opacity: 0.35, roughness: 0.15 });
 
-    const deckBase = new THREE.Mesh(new THREE.CylinderGeometry(5.55, 5.85, 0.30, 32), sMat(0x0F172A, { metalness: 0.55, roughness: 0.32 }));
+    const marbleTexV = getProcTex('marble_vein');
+    const deckBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.55, 5.85, 0.30, 32),
+      sMat(0x0F172A, { map: marbleTexV, normalMap: buildSobelNormalTex(marbleTexV, 1.8), normalScale: new THREE.Vector2(0.55, 0.55), metalness: 0.48, roughness: 0.24, envMapIntensity: 1.15 })
+    );
     deckBase.scale.set(1.06, 1, 0.56);
     deckBase.position.set(0, -0.18, 0);
-    const deckRim = new THREE.Mesh(new THREE.TorusGeometry(5.52, 0.06, 8, 36), sMat(0x38BDF8, { emissive: 0x0EA5E9, emissiveIntensity: 0.42, transparent: true, opacity: 0.68 }));
+    const deckRim = new THREE.Mesh(new THREE.TorusGeometry(5.52, 0.06, 8, 36), sMat(0x38BDF8, { emissive: 0x0EA5E9, emissiveIntensity: 0.48, transparent: true, opacity: 0.72 }));
     deckRim.rotation.x = Math.PI / 2;
     deckRim.scale.set(1.06, 0.56, 1);
     deckRim.position.y = -0.02;
-    const supportPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 3.05, 12), ringM);
+    const supportPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 3.05, 14), ringM);
     supportPillar.position.set(-0.4, 1.5, -1.05);
     base.root.add(deckBase, deckRim, supportPillar);
 
@@ -770,20 +1208,29 @@
       tg.position.set(x, y, 0);
       tg.userData.pickKey = key;
 
-      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20, 1, true), glassM);
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 28, 1, true), glassM);
       cyl.position.y = h / 2;
+      const fresnelCyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(r * 1.015, r * 1.015, h, 28, 1, true),
+        createFresnelMat(isSel ? liquidCol : 0xBAE6FD, 2.1, isSel ? 0.85 : 0.48, true)
+      );
+      fresnelCyl.position.y = h / 2;
+      tg.add(fresnelCyl);
+      if (window.PatriFlowVisualsV8 && window.PatriFlowVisualsV8.attachContactShadow && y <= 0.05) {
+        window.PatriFlowVisualsV8.attachContactShadow(tg, r * 2.55, r * 2.55, 0.02, 0.46);
+      }
       const topRim = new THREE.Mesh(
-        new THREE.TorusGeometry(r, isSel ? 0.08 : 0.052, 8, 22),
+        new THREE.TorusGeometry(r, isSel ? 0.08 : 0.055, 8, 24),
         isSel ? sMat(liquidCol, { emissive: liquidCol, emissiveIntensity: 0.9 }) : ringM
       );
       topRim.rotation.x = Math.PI / 2;
       topRim.position.y = h;
-      const botRim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.07, r * 1.12, 0.16, 20), ringM);
+      const botRim = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.07, r * 1.12, 0.16, 22), ringM);
       botRim.position.y = 0.06;
       tg.add(cyl, topRim, botRim);
 
       [0.25, 0.5, 0.75].forEach(frac => {
-        const gr = new THREE.Mesh(new THREE.TorusGeometry(r * 1.01, 0.015, 4, 20), gradRingM);
+        const gr = new THREE.Mesh(new THREE.TorusGeometry(r * 1.01, 0.015, 4, 22), gradRingM);
         gr.rotation.x = Math.PI / 2;
         gr.position.y = 0.12 + frac * (h - 0.24);
         tg.add(gr);
@@ -791,16 +1238,16 @@
 
       const fh = Math.max(0.16, Math.min(0.94, fillRatio) * (h - 0.22));
       const liq = new THREE.Mesh(
-        new THREE.CylinderGeometry(r * 0.87, r * 0.87, fh, 18),
-        sMat(liquidCol, { emissive: liquidCol, emissiveIntensity: isSel ? 0.45 : 0.24, roughness: 0.18, transparent: true, opacity: 0.88 })
+        new THREE.CylinderGeometry(r * 0.87, r * 0.87, fh, 20),
+        sMat(liquidCol, { emissive: liquidCol, emissiveIntensity: isSel ? 0.45 : 0.24, roughness: 0.14, metalness: 0.1, transparent: true, opacity: 0.88 })
       );
       liq.position.y = 0.13 + fh / 2;
-      const surf = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 18), sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.65, transparent: true, opacity: 0.55 }));
+      const surf = new THREE.Mesh(new THREE.CircleGeometry(r * 0.86, 20), sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.65, transparent: true, opacity: 0.58 }));
       surf.rotation.x = -Math.PI / 2;
       surf.position.y = 0.14 + fh;
       tg.add(liq, surf);
 
-      const bMat = sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.7, transparent: true, opacity: 0.75 });
+      const bMat = sMat(0xFFFFFF, { emissive: liquidCol, emissiveIntensity: 0.7, transparent: true, opacity: 0.78 });
       for (let i = 0; i < 4; i++) {
         const bub = new THREE.Mesh(new THREE.SphereGeometry(0.065, 6, 6), bMat);
         const ba = (i / 4) * Math.PI * 2;
@@ -810,8 +1257,8 @@
         bubbles.push({ mesh: bub, minY: 0.18, maxY: Math.max(0.28, 0.12 + fh), speed: 0.35 + (i % 3) * 0.14 });
       }
 
-      const sp = makeLabelSprite(label, sub, accentCss, 2.35);
-      sp.position.set(0, h + 0.62, 0.15);
+      const sp = makeLabelSprite(label, sub, accentCss, 2.85);
+      sp.position.set(0, h + 0.72, 0.18);
       tg.add(sp);
 
       tg.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = key; });
@@ -830,8 +1277,13 @@
 
     const addPipe = (pts, col) => {
       const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], p[1], p[2] || 0)));
-      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.09, 8, false), sMat(0xCBD5E1, { metalness: 0.35, roughness: 0.2, transparent: true, opacity: 0.45 }));
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.095, 10, false), glassPhysMat(0xE2E8F0, 0.40));
       base.root.add(tube);
+      [pts[0], pts[pts.length - 1]].forEach(ep => {
+        const flange = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), ringM);
+        flange.position.set(ep[0], ep[1], ep[2] || 0);
+        base.root.add(flange);
+      });
       const drops = [];
       for (let i = 0; i < 4; i++) {
         const dr = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), sMat(col, { emissive: col, emissiveIntensity: 0.95 }));
@@ -882,7 +1334,7 @@
   }
 
   // ==========================================================================
-  // 4. SCÈNE 4 : L'ASCENSION DU SOMMET 3D
+  // 4. SCÈNE 4 : L'ASCENSION DU SOMMET 3D (MONTAGNE STRATIFIÉE & BRUME)
   // ==========================================================================
 
   function buildSummitView() {
@@ -980,25 +1432,83 @@
 
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 5.2, 11.6], [0, 2.5, 0]);
-    const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.0, 0.3, 18), sMat(0x22C55E, { roughness: 0.9 }));
-    baseDisc.position.y = -0.15;
-    const mtn = new THREE.Mesh(new THREE.ConeGeometry(4.2, 5.6, 9), sMat(0x64748B, { roughness: 0.82, flatShading: true }));
-    mtn.position.y = 2.8;
-    const snowCap = new THREE.Mesh(new THREE.ConeGeometry(1.55, 2.1, 9), sMat(0xF8FAFC, { roughness: 0.55, flatShading: true }));
-    snowCap.position.y = 4.62;
-    const subPeak = new THREE.Mesh(new THREE.ConeGeometry(2.1, 2.9, 7), sMat(0x475569, { roughness: 0.85, flatShading: true }));
-    subPeak.position.set(-2.5, 1.45, -1.2);
-    base.root.add(baseDisc, mtn, snowCap, subPeak);
+    const rockTex = getProcTex('rock_strata');
+    const rockNorm = buildSobelNormalTex(rockTex, 2.8);
+    const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(4.75, 5.15, 0.34, 28), sMat(0x1E293B, { roughness: 0.82, metalness: 0.18 }));
+    baseDisc.position.y = -0.18;
+    const goldBaseRim = new THREE.Mesh(new THREE.TorusGeometry(4.74, 0.045, 6, 36), sMat(0xF59E0B, { metalness: 0.8, roughness: 0.22 }));
+    goldBaseRim.rotation.x = Math.PI / 2;
+    goldBaseRim.position.y = -0.01;
+    base.root.add(baseDisc, goldBaseRim);
+
+    const sampleMountainH = (x, z) => {
+      const r = Math.hypot(x, z);
+      const tR = Math.max(0, 1 - r / 4.65);
+      if (tR <= 0) return 0;
+      const ang = Math.atan2(z, x);
+      const mainCone = Math.pow(tR, 1.12) * 5.45;
+      const ridges = (Math.sin(ang * 4 + r * 0.9) * 0.28 + Math.cos(ang * 7 - r * 1.35) * 0.15) * tR * (1 - tR * 0.55);
+      const subW = Math.exp(-((x + 2.15) * (x + 2.15) + (z + 1.05) * (z + 1.05)) / 1.8) * 1.95;
+      const subE = Math.exp(-((x - 2.1) * (x - 2.1) + (z + 1.35) * (z + 1.35)) / 1.55) * 1.55;
+      const crag = (Math.sin(x * 2.7 + z * 1.9) * Math.cos(z * 2.4 - x * 1.4)) * 0.16 * tR;
+      return Math.max(0, mainCone + ridges + subW + subE + crag);
+    };
+
+    const segs = getA3DQuality() === 'eco' ? 32 : 48;
+    const mtnGeo = new THREE.PlaneGeometry(9.3, 9.3, segs, segs);
+    mtnGeo.rotateX(-Math.PI / 2);
+    const posA = mtnGeo.attributes.position;
+    for (let i = 0; i < posA.count; i++) {
+      const vx = posA.getX(i), vz = posA.getZ(i);
+      const r = Math.hypot(vx, vz);
+      if (r > 4.65) {
+        const s = 4.65 / r;
+        posA.setX(i, vx * s); posA.setZ(i, vz * s); posA.setY(i, 0);
+      } else {
+        posA.setY(i, sampleMountainH(vx, vz));
+      }
+    }
+    mtnGeo.computeVertexNormals();
+    const normA = mtnGeo.attributes.normal;
+    const colorsA = new Float32Array(posA.count * 3);
+    const colGrass = new THREE.Color(0x16A34A), colScree = new THREE.Color(0x64748B);
+    const colCliff = new THREE.Color(0x334155), colSnow = new THREE.Color(0xF8FAFC);
+    const tmpC = new THREE.Color();
+    for (let i = 0; i < posA.count; i++) {
+      const y = posA.getY(i), ny = normA.getY(i);
+      if (y < 0.72) tmpC.copy(colGrass).lerp(colScree, Math.max(0, (y - 0.25) / 0.55));
+      else if (y > 3.15 && ny > 0.52) tmpC.copy(colScree).lerp(colSnow, Math.min(1, (y - 3.15) / 0.95) * Math.min(1, (ny - 0.45) / 0.28));
+      else tmpC.copy(colCliff).lerp(colScree, Math.max(0, Math.min(1, (ny - 0.35) / 0.45)));
+      colorsA[i * 3] = tmpC.r; colorsA[i * 3 + 1] = tmpC.g; colorsA[i * 3 + 2] = tmpC.b;
+    }
+    mtnGeo.setAttribute('color', new THREE.BufferAttribute(colorsA, 3));
+    const mtn = new THREE.Mesh(mtnGeo, sMat(0xFFFFFF, { map: rockTex, normalMap: rockNorm, normalScale: new THREE.Vector2(0.85, 0.85), vertexColors: true, roughness: 0.78, metalness: 0.06, flatShading: false }));
+    mtn.receiveShadow = true; mtn.castShadow = true;
+    base.root.add(mtn);
+
+    const pineLeafM = sMat(0x15803D, { roughness: 0.75 });
+    const pineTrunkM = sMat(0x78350F, { roughness: 0.88 });
+    [[-3.6, 1.5], [-3.2, 2.3], [3.5, 1.6], [3.1, -2.5], [-1.8, 3.6], [1.4, 3.7], [-3.8, -1.1]].forEach(([tx, tz], k) => {
+      const ty = sampleMountainH(tx, tz);
+      const tg = new THREE.Group(); tg.position.set(tx, ty, tz);
+      const s = 0.75 + (k % 3) * 0.16;
+      const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * s, 0.06 * s, 0.22 * s, 6), pineTrunkM); tr.position.y = 0.11 * s;
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.24 * s, 0.52 * s, 7), pineLeafM); c1.position.y = 0.42 * s;
+      tg.add(tr, c1); base.root.add(tg);
+    });
+
+    const mistRing = new THREE.Mesh(new THREE.TorusGeometry(2.95, 0.22, 8, 36), sMat(0xE0F2FE, { transparent: true, opacity: 0.24, roughness: 0.9 }));
+    mistRing.rotation.x = Math.PI / 2; mistRing.position.y = 2.55;
+    base.root.add(mistRing);
 
     const pathPts = [];
-    for (let i = 0; i <= 36; i++) {
-      const f = i / 36;
-      const ang = f * Math.PI * 3.1;
-      const rad = (1 - f * 0.88) * 3.95;
-      pathPts.push(new THREE.Vector3(Math.cos(ang) * rad, 0.18 + f * 5.25, Math.sin(ang) * rad));
+    for (let i = 0; i <= 40; i++) {
+      const f = i / 40, ang = f * Math.PI * 3.1, rad = (1 - f * 0.90) * 3.95;
+      const px = Math.cos(ang) * rad, pz = Math.sin(ang) * rad;
+      pathPts.push(new THREE.Vector3(px, Math.max(0.14 + f * 5.2, sampleMountainH(px, pz) + 0.14), pz));
     }
     const trailCurve = new THREE.CatmullRomCurve3(pathPts);
-    const trail = new THREE.Mesh(new THREE.TubeGeometry(trailCurve, 42, 0.08, 6, false), sMat(0xFACC15, { emissive: 0xD97706, emissiveIntensity: 0.35 }));
+    const trail = new THREE.Mesh(new THREE.TubeGeometry(trailCurve, 42, 0.08, 6, false), sMat(0xFACC15, { emissive: 0xD97706, emissiveIntensity: 0.38 }));
     base.root.add(trail);
 
     const pickables = [];
@@ -1011,7 +1521,7 @@
       fGrp.position.set(pt.x, pt.y, pt.z);
       fGrp.userData.pickKey = idx;
 
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.78, 6), sMat(0xE2E8F0));
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.78, 6), sMat(0xE2E8F0, { metalness: 0.6 }));
       pole.position.y = 0.39;
       const flagCol = isSel ? 0xFACC15 : (ok ? 0x10B981 : 0x94A3B8);
       const flag = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.26, 0.06), sMat(flagCol, { emissive: flagCol, emissiveIntensity: (ok || isSel) ? 0.65 : 0.05 }));
@@ -1054,6 +1564,7 @@
       update(dt, t) {
         if (!this.dragging && !a3d.pausedViews.summit) this.yaw += dt * 0.22;
         this.root.rotation.y = this.yaw;
+        mistRing.rotation.z += dt * 0.25;
         beacon.rotation.y += dt * 2.5;
         beacon.position.y = myPt.y + 0.55 + Math.sin(t * 3.0) * 0.14;
         pulseRing.scale.setScalar(0.95 + Math.sin(t * 3.2) * 0.18);
@@ -1064,7 +1575,7 @@
   }
 
   // ==========================================================================
-  // 5. SCÈNE 5 : LA BALANCE 3D D'ÉQUILIBRE PATRIMONIAL
+  // 5. SCÈNE 5 : LA BALANCE 3D (MARBRE VEINÉ, LAITON & PILES DE LINGOTS 3D)
   // ==========================================================================
 
   function buildBalanceView() {
@@ -1151,20 +1662,24 @@
 
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 4.3, 11.4], [0, 2.55, 0]);
-    const goldM = sMat(0xF59E0B, { metalness: 0.78, roughness: 0.22 });
-    const darkM = sMat(0x1E293B, { metalness: 0.35, roughness: 0.45 });
+    const goldM = sMat(0xF59E0B, { metalness: 0.86, roughness: 0.18, envMapIntensity: 1.15 });
+    const marbleTexB = getProcTex('marble_vein');
+    const marbleM = sMat(0x0F172A, { map: marbleTexB, normalMap: buildSobelNormalTex(marbleTexB, 2.0), normalScale: new THREE.Vector2(0.6, 0.6), metalness: 0.42, roughness: 0.24, envMapIntensity: 1.15 });
 
-    const socle = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.8, 0.45, 18), darkM);
+    const socle = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.85, 0.45, 22), marbleM);
     socle.position.y = 0.22;
-    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 4.2, 12), goldM);
+    const socleRing = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.04, 6, 24), goldM);
+    socleRing.rotation.x = Math.PI / 2;
+    socleRing.position.y = 0.45;
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, 4.2, 14), goldM);
     pillar.position.y = 2.4;
-    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), goldM);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), goldM);
     finial.position.y = 4.55;
-    base.root.add(socle, pillar, finial);
+    base.root.add(socle, socleRing, pillar, finial);
 
     const beamGrp = new THREE.Group();
     beamGrp.position.y = 4.35;
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.2, 10), goldM);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 6.2, 12), goldM);
     bar.rotation.z = Math.PI / 2;
     beamGrp.add(bar);
 
@@ -1181,17 +1696,38 @@
         ch.position.set(Math.cos(a) * 0.42, -0.92, Math.sin(a) * 0.42);
         panGrp.add(ch);
       }
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 0.92, 0.14, 18), goldM);
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 0.92, 0.14, 20), goldM);
       plate.position.y = -1.85;
       panGrp.add(plate);
 
-      const stackH = Math.max(0.20, Math.min(1.65, ratio * 2.1));
-      const weight = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.80, stackH, 16), sMat(weightCol, { emissive: weightCol, emissiveIntensity: isSel ? 0.55 : 0.22, roughness: 0.3 }));
-      weight.position.y = -1.78 + stackH / 2;
-      panGrp.add(weight);
+      const layers = Math.max(1, Math.min(7, Math.round(ratio * 8)));
+      const ingotGeo = getBeveledIngotGeo();
+      const ingotMat = sMat(weightCol, { emissive: weightCol, emissiveIntensity: isSel ? 0.52 : 0.18, roughness: 0.18, metalness: 0.78, envMapIntensity: 1.25 });
+      const coinMat = sMat(0xFACC15, { metalness: 0.88, roughness: 0.16, envMapIntensity: 1.3 });
+      const layerH = 0.22;
+      for (let lv = 0; lv < layers; lv++) {
+        const yPos = -1.76 + lv * layerH + layerH / 2;
+        const twist = (lv % 2) * (Math.PI / 2);
+        [-0.27, 0.27].forEach(off => {
+          const barM = new THREE.Mesh(ingotGeo, ingotMat);
+          barM.position.set(Math.cos(twist) * off, yPos, Math.sin(twist) * off);
+          barM.rotation.y = twist;
+          panGrp.add(barM);
+        });
+      }
+      const coinCount = Math.max(2, Math.min(6, layers + 1));
+      [-0.64, 0.64].forEach((cx, ci) => {
+        const cnt = Math.max(2, coinCount - ci);
+        for (let k = 0; k < cnt; k++) {
+          const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.055, 16), coinMat);
+          coin.position.set(cx, -1.75 + k * 0.06, 0.34);
+          panGrp.add(coin);
+        }
+      });
+      const topY = -1.76 + layers * layerH;
 
-      const sp = makeLabelSprite(shortLabel, `${Math.round(ratio * 100)} %`, cssCol, 2.3);
-      sp.position.set(0, -1.78 + stackH + 0.65, 0.15);
+      const sp = makeLabelSprite(shortLabel, `${Math.round(ratio * 100)} %`, cssCol, 2.85);
+      sp.position.set(0, topY + 0.74, 0.18);
       panGrp.add(sp);
 
       panGrp.traverse(ch => { if (ch.isMesh) ch.userData.pickKey = sideKey; });
@@ -1230,7 +1766,7 @@
   }
 
   // ==========================================================================
-  // 6. SCÈNE 6 : LA BOULE DE NEIGE 3D (REPLIÉE PAR DÉFAUT)
+  // 6. SCÈNE 6 : LA BOULE DE NEIGE 3D CRISTALLINE (REPLIÉE PAR DÉFAUT)
   // ==========================================================================
 
   function computeSnowballMetrics() {
@@ -1294,13 +1830,18 @@
 
     if (!a3d.webglReady) return;
     const base = createBaseScene([0, 4.4, 10.6], [0, 2.0, 0]);
-    const ramp = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.32, 3.8), sMat(0x38BDF8, { roughness: 0.45, metalness: 0.15, transparent: true, opacity: 0.55 }));
-    ramp.rotation.z = -0.22;
-    ramp.position.set(0, 0.5, 0);
-    const rampRim = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.12, 3.9), sMat(0x1E293B, { roughness: 0.7 }));
-    rampRim.rotation.z = -0.22;
-    rampRim.position.set(0, 0.32, 0);
-    base.root.add(ramp, rampRim);
+    const frostTex = getProcTex('snow_frost');
+    const frostNorm = buildSobelNormalTex(frostTex, 2.0);
+    const ramp = new THREE.Mesh(
+      new THREE.BoxGeometry(8.5, 0.32, 3.8),
+      sMat(0xBAE6FD, { map: frostTex, normalMap: frostNorm, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.28, metalness: 0.18, transparent: true, opacity: 0.78 })
+    );
+    ramp.rotation.z = -0.22; ramp.position.set(0, 0.5, 0);
+    const rampRim = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.12, 3.9), sMat(0x0F172A, { roughness: 0.45, metalness: 0.35 }));
+    rampRim.rotation.z = -0.22; rampRim.position.set(0, 0.32, 0);
+    const trailMark = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.04, 1.35), sMat(0xE0F2FE, { emissive: 0x7DD3FC, emissiveIntensity: 0.28, transparent: true, opacity: 0.58 }));
+    trailMark.rotation.z = -0.22; trailMark.position.set(-1.6, 1.02, 0);
+    base.root.add(ramp, rampRim, trailMark);
 
     const outerR = Math.min(2.2, Math.max(0.85, 0.72 + Math.log10(Math.max(1000, bal) / 1000) * 0.54));
     const coreRatio = bal > 0 ? Math.cbrt(Math.max(0.05, contrib / bal)) : 0.9;
@@ -1309,9 +1850,10 @@
     const ballGrp = new THREE.Group();
     ballGrp.position.set(0.6, 0.68 + outerR, 0);
     ballGrp.add(
-      new THREE.Mesh(new THREE.SphereGeometry(coreR, 16, 14), sMat(0x2563EB, { emissive: 0x1D4ED8, emissiveIntensity: 0.35, roughness: 0.35 })),
-      new THREE.Mesh(new THREE.SphereGeometry(outerR, 18, 16), sMat(0x34D399, { emissive: 0x10B981, emissiveIntensity: 0.25, roughness: 0.22, transparent: true, opacity: 0.42 })),
-      new THREE.Mesh(new THREE.TorusGeometry(outerR * 0.99, 0.045, 6, 22), sMat(0xFFFFFF, { emissive: 0xE0F2FE, emissiveIntensity: 0.4, transparent: true, opacity: 0.75 }))
+      new THREE.Mesh(new THREE.IcosahedronGeometry(coreR, 1), sMat(0x2563EB, { emissive: 0x1D4ED8, emissiveIntensity: 0.55, roughness: 0.18, metalness: 0.48, flatShading: true })),
+      new THREE.Mesh(new THREE.SphereGeometry(outerR, 26, 22), glassPhysMat(0x34D399, 0.34)),
+      new THREE.Mesh(new THREE.SphereGeometry(outerR * 1.04, 24, 20), createFresnelMat(0x6EE7B7, 2.2, 0.82, true)),
+      new THREE.Mesh(new THREE.TorusGeometry(outerR * 0.99, 0.045, 8, 28), sMat(0xFFFFFF, { emissive: 0xE0F2FE, emissiveIntensity: 0.55, transparent: true, opacity: 0.82 }))
     );
     base.root.add(ballGrp);
 
@@ -1445,7 +1987,7 @@
   }
 
   // ==========================================================================
-  // 8. API PUBLIQUE V7.5.1
+  // 8. API PUBLIQUE V7.6.2
   // ==========================================================================
 
   window.setAnalysesViewMode = function (mode, shouldRender = true) {
@@ -1487,6 +2029,12 @@
   };
   window.toggleAnalysesTreeStages = function () {
     a3d.treeStagesOpen = !a3d.treeStagesOpen;
+    if (typeof playFX === 'function') playFX('tab');
+    buildTreeView();
+  };
+  window.previewAnalysesTreeStage = function (stageNum) {
+    const n = Number(stageNum);
+    a3d.previewTreeStage = (stageNum !== null && n >= 1 && n <= 7) ? n : null;
     if (typeof playFX === 'function') playFX('tab');
     buildTreeView();
   };
@@ -1535,5 +2083,14 @@
   window.updateSnowballParam = function (field, val) {
     a3d.snowball[field] = Number(val);
     buildSnowballView();
+  };
+  window.refreshAnalyses3DQuality = function () {
+    if (!a3d.renderer) return;
+    const qp = (window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.getQualityProfile)
+      ? window.PatriFlowAssetsV8.getQualityProfile()
+      : { maxPixelRatio: 1.5, shadows: window.innerWidth >= 768 };
+    a3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qp.maxPixelRatio));
+    a3d.renderer.shadowMap.enabled = Boolean(qp.shadows);
+    if (a3d.mode === 'ludic') renderAnalysesLudic3D();
   };
 })();

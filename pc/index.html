@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <title>PatriFlow v7.5.1 — Gestion de Patrimoine & Quartier 3D</title>
+  <title>PatriFlow v9.0.2 — Gestion de Patrimoine & Quartier 3D</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g1%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2338BDF8%27/%3E%3Cstop offset=%2750%25%27 stop-color=%27%23A855F7%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23EC4899%27/%3E%3C/linearGradient%3E%3ClinearGradient id=%27g2%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2310B981%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23F59E0B%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230F172A%27/%3E%3Cpath d=%27M18 48V24c0-7 5-12 13-12h4l-4-5 11 7-11 7 4-5h-4c-4 0-6 2-6 8v24h-7z%27 fill=%27url(%23g1)%27/%3E%3Cpath d=%27M32 48V33c0-5 4-9 10-9h4l-3-4 10 6-10 6 3-4h-4c-2 0-3 1-3 5v15h-7z%27 fill=%27url(%23g2)%27/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
@@ -30,9 +30,10 @@
 
   <!-- Three.js r147 (Mon Quartier Patrimonial 3D Low-Poly, compatible local file://) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 
   <!-- Styles personnalisés PatriFlow -->
-  <link rel="stylesheet" href="style.css?v=7.5.1" />
+  <link rel="stylesheet" href="style.css?v=9.0.2" />
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
@@ -69,7 +70,7 @@
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v7.5.1 · Quartier 3D & PWA</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v9.0.2 · Quartier 3D & PWA</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -978,7 +979,7 @@
           </div>
         </div>
 
-        <!-- PANNEAU B (MASQUÉ PAR DÉFAUT) : EXPÉRIENCES 3D LUDIQUES INTERACTIVES V7.5.1 -->
+        <!-- PANNEAU B (MASQUÉ PAR DÉFAUT) : EXPÉRIENCES 3D LUDIQUES INTERACTIVES V9.0.2 -->
         <div id="analyses-ludic-panel" class="hidden space-y-5">
           <!-- Mini-sommaire en pilules pour accès rapide sur mobile & PC -->
           <div id="an3d-quick-nav" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -997,12 +998,12 @@
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h2 class="text-base font-display font-extrabold">🌳 L'Arbre de l'Épargne (3D)</h2>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Pousse au fil des mois · Cerisier rose & pétales animés dès 15 % d’épargne</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">7 stades de la Petite Tige à l’Arbre Centenaire · Chêne, Cerisier & Séquoia 🌲</p>
                 </div>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pink-50 dark:bg-pink-500/15 text-pink-600 dark:text-pink-300 shrink-0">Croissance</span>
               </div>
               <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-sky-100/70 via-pink-50/40 to-emerald-50/70 dark:from-slate-900 dark:to-slate-950">
-                <canvas id="an3d-tree-canvas" class="w-full h-[250px] block"></canvas>
+                <canvas id="an3d-tree-canvas" class="w-full h-[295px] sm:h-[330px] block"></canvas>
                 <div class="absolute top-2 right-2 flex items-center gap-1 z-10">
                   <button type="button" id="an3d-pause-tree" onclick="window.toggleAnalyses3DPause('tree')" title="Mettre en pause ou reprendre la rotation" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⏸</button>
                   <button type="button" onclick="window.resetAnalyses3DView('tree')" title="Recentrer la caméra" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⌖</button>
@@ -1073,7 +1074,7 @@
             </div>
 
             <!-- 5. La Balance 3D d'Équilibre Patrimonial -->
-            <div id="an3d-card-balance" class="pf-card p-4 sm:p-5 space-y-3 lg:col-span-2">
+            <div id="an3d-card-balance" class="pf-card p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h2 class="text-base font-display font-extrabold">⚖️ Balance d'Équilibre Patrimonial</h2>
@@ -1092,31 +1093,24 @@
               <div id="an3d-balance-stats" class="space-y-2.5"></div>
             </div>
 
-            <!-- 6. La Boule de Neige 3D des Intérêts Composés (Repliée par défaut en v7.5.1) -->
-            <div id="an3d-card-snowball" class="pf-card overflow-hidden border border-slate-200/70 dark:border-slate-700/70 lg:col-span-2">
-              <button type="button" onclick="window.toggleAnalysesSnowballFold()" class="w-full p-4 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                <div class="min-w-0">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="text-sm sm:text-base font-display font-extrabold">❄️ Boule de Neige Intérêts Composés</h2>
-                    <span id="an3d-snowball-summary-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300">Projection optionnelle</span>
-                  </div>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Analyse repliée par défaut · Dépliez pour simuler l’effet boule de neige en 3D</p>
+            <!-- 6. La Boule de Neige 3D des Intérêts Composés (Affichée directement par défaut en v9.0.2) -->
+            <div id="an3d-card-snowball" class="pf-card p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-display font-extrabold">❄️ Boule de Neige Intérêts Composés</h2>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Cœur cristallin (capital versé) + enveloppe givrée (intérêts générés)</p>
                 </div>
-                <span id="an3d-snowball-fold-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
-                  <span>Déplier</span><span>▾</span>
-                </span>
-              </button>
-              <div id="an3d-snowball-body" class="hidden p-4 sm:p-5 pt-2 border-t border-slate-200/60 dark:border-slate-700/60 space-y-3">
-                <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-sky-100/80 to-blue-50/60 dark:from-slate-900 dark:to-sky-950">
-                  <canvas id="an3d-snowball-canvas" class="w-full h-[245px] block"></canvas>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300 shrink-0">Projection</span>
+              </div>
+              <div class="relative rounded-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/70 bg-gradient-to-b from-sky-100/80 to-blue-50/60 dark:from-slate-900 dark:to-sky-950">
+                <canvas id="an3d-snowball-canvas" class="w-full h-[255px] block"></canvas>
                 <div class="absolute top-2 right-2 flex items-center gap-1 z-10">
                   <button type="button" id="an3d-pause-snowball" onclick="window.toggleAnalyses3DPause('snowball')" title="Mettre en pause ou reprendre la rotation" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⏸</button>
                   <button type="button" onclick="window.resetAnalyses3DView('snowball')" title="Recentrer la caméra" class="px-2 py-1 rounded-lg text-[10px] font-bold shadow-xs transition bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 border border-slate-200/70 dark:border-slate-700/70">⌖</button>
                 </div>
-                  <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez pour tourner</span>
-                </div>
-                <div id="an3d-snowball-stats" class="space-y-2.5"></div>
+                <span class="pointer-events-none absolute bottom-2 left-2.5 text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-white/75 dark:bg-slate-900/75 px-2 py-0.5 rounded-full">Glissez pour tourner</span>
               </div>
+              <div id="an3d-snowball-stats" class="space-y-2.5"></div>
             </div>
 
           </div>
@@ -1630,7 +1624,7 @@
       </section>
 
       <!-- ================================================================== -->
-      <!-- VUE 7 : MON QUARTIER PATRIMONIAL (VILLE CÔTIÈRE 3D · V7.5.1) -->
+      <!-- VUE 7 : MON QUARTIER PATRIMONIAL (VILLE CÔTIÈRE 3D · V9.0.2) -->
       <!-- ================================================================== -->
       <section id="view-quartier" class="view-section hidden space-y-5">
 
@@ -1701,7 +1695,7 @@
         <!-- Scène 3D Grand Format (100 % largeur) + Tiroir de gestion rétractable à droite -->
         <div id="q-stage-card" class="pf-card p-3 sm:p-4 space-y-3 relative overflow-hidden">
 
-          <!-- Barre de contrôle unifiée & compacte V7.5.1 -->
+          <!-- Barre de contrôle unifiée & compacte V9.0.2 -->
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
               <div class="flex items-center gap-1.5">
@@ -1732,10 +1726,15 @@
                 <button type="button" onclick="window.quartierSetCameraPreset('centre')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">Centre</button>
                 <button type="button" onclick="window.quartierSetCameraPreset('hauteurs')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">Hauteurs</button>
                 <button type="button" onclick="window.quartierSetCameraPreset('cap')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">Cap / Île</button>
+                <button type="button" onclick="window.quartierSetCameraPreset('circuit')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">🏁 Circuit</button>
+                <button type="button" onclick="window.quartierSetCameraPreset('golf')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">⛳ Golf</button>
+                <button type="button" onclick="window.quartierSetCameraPreset('banlieue')" class="pill-btn px-2 py-1 rounded-lg transition shrink-0">🏘️ Banlieue</button>
               </div>
 
               <div class="inline-flex items-center gap-1 flex-nowrap overflow-x-auto max-w-full no-scrollbar">
                 <button type="button" id="q-btn-traffic-toggle" onclick="window.quartierToggleTraffic()" title="Activer ou garer la circulation autonome des véhicules" class="q-toolbar-btn px-2 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300/60 dark:border-emerald-500/35 transition shrink-0">🚗 <span class="hidden sm:inline">Trafic</span></button>
+                <button type="button" id="q-btn-style-toggle" onclick="window.quartierToggleVisualStyle()" title="Changer de style de monde 3D (Kenney 3D → Réaliste → Classique)" class="q-toolbar-btn px-2 py-1 rounded-xl text-[11px] font-bold bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-300/60 dark:border-indigo-500/35 transition shrink-0">🎮 <span class="hidden sm:inline">Kenney 3D</span></button>
+                <button type="button" id="q-btn-quality-toggle" onclick="window.quartierCycleQuality()" title="Régler la qualité graphique 3D (Éco / Standard / Ultra)" class="q-toolbar-btn px-2 py-1 rounded-xl text-[11px] font-bold bg-violet-50 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 border border-violet-300/60 dark:border-violet-500/35 transition shrink-0">⚡ <span class="hidden sm:inline">Standard</span></button>
                 <button type="button" id="q-btn-light-toggle" onclick="window.quartierCycleLightMode()" title="Changer l'ambiance lumineuse (Auto / Jour / Coucher de soleil / Nuit)" class="q-toolbar-btn px-2 py-1 rounded-xl text-[11px] font-bold bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300/60 dark:border-amber-500/35 transition shrink-0">🌓 <span class="hidden sm:inline">Auto</span></button>
                 <button type="button" id="q-btn-ambient-toggle" onclick="window.quartierToggleAmbient()" title="Activer ou couper l'ambiance sonore 3D" class="q-toolbar-btn px-2 py-1 rounded-xl text-[11px] font-bold bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-300/60 dark:border-sky-500/35 transition shrink-0">🔊</button>
                 <button type="button" onclick="window.quartierTakePhoto()" title="Prendre une carte postale PNG du quartier (sans boutons)" class="q-toolbar-btn px-2 py-1 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-50 dark:hover:bg-blue-500/20 transition shrink-0">📷</button>
@@ -1751,6 +1750,12 @@
             <!-- Couche flash photo -->
             <div id="q-photo-flash-layer" class="hidden pointer-events-none absolute inset-0 bg-white z-40"></div>
 
+            <!-- Bandeau discret si ouvert en file:// (propose le lanceur local PC pour activer les modèles .glb Kenney) -->
+            <div id="q-file-protocol-notice" class="hidden absolute top-2.5 left-2.5 right-2.5 sm:right-auto sm:max-w-md px-3 py-2 rounded-xl bg-slate-950/90 backdrop-blur-md border border-indigo-400/50 text-white text-[11px] flex items-center justify-between gap-2 shadow-xl z-30">
+              <span>💡 <b>Mode fichier local :</b> lancez <code class="px-1 py-0.5 rounded bg-slate-800 text-indigo-300">Lancer_PatriFlow.bat</code> (ou <code class="px-1 py-0.5 rounded bg-slate-800 text-indigo-300">.command</code>) pour charger les modèles 3D Kenney (.glb).</span>
+              <button type="button" onclick="this.parentElement.classList.add('hidden')" class="px-1.5 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold shrink-0">✕</button>
+            </div>
+
             <!-- Barre d'action contextuelle flottante (Mode Architecte : couleurs, conduite, pivoter, vendre, terrains) -->
             <div id="q-canvas-action-bar" class="hidden absolute bottom-3 left-3 right-3 sm:max-w-2xl p-2.5 rounded-xl bg-slate-950/90 backdrop-blur-md border border-slate-700/80 text-white shadow-2xl z-20"></div>
 
@@ -1758,7 +1763,10 @@
             <div id="q-walk-hud" class="hidden pointer-events-none absolute inset-0 z-10">
               <div id="q-walk-top-banner" class="pointer-events-auto absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div id="q-race-hud" class="hidden inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-amber-400/50 text-white text-xs font-extrabold shadow-lg"></div>
-                <button type="button" id="q-race-start-btn" onclick="window.quartierStartRoadChallenge()" class="hidden px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-white bg-gradient-to-r from-amber-500 to-orange-600 shadow-lg border border-white/25 hover:opacity-95 transition">⏱️ Chrono Boucle Côtière</button>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="q-race-start-btn" onclick="window.quartierStartRoadChallenge()" class="hidden px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-white bg-gradient-to-r from-amber-500 to-orange-600 shadow-lg border border-white/25 hover:opacity-95 transition">⏱️ Chrono Boucle Côtière</button>
+                  <button type="button" id="q-suburb-race-btn" onclick="window.quartierStartSuburbChallenge()" class="hidden px-3 py-1.5 rounded-xl text-[11px] font-extrabold text-white bg-gradient-to-r from-teal-500 to-indigo-600 shadow-lg border border-white/25 hover:opacity-95 transition">🌉 Chrono Grand Tour Banlieue</button>
+                </div>
               </div>
               <div id="q-skill-challenge-overlay" class="hidden pointer-events-auto absolute inset-x-3 top-1/2 -translate-y-1/2 max-w-xs mx-auto p-4 rounded-2xl bg-slate-950/92 backdrop-blur-md border border-indigo-400/50 text-white shadow-2xl space-y-3"></div>
               <div class="pointer-events-auto absolute bottom-3 left-3">
@@ -1801,7 +1809,7 @@
           <!-- Aide commandes PC & Mobile -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
             <span id="q-controls-help-text"><strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un panneau « À vendre » · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.</span>
-            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V7.5.1 · Cockpit 3D Interactif & Quartier Personnalisable</span>
+            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V9.0.2 · 3 Mondes (Classique · Kenney 3D · Réaliste), Fleuve, Golf, Circuit & Arbre Centenaire</span>
           </div>
         </div>
       </section>
@@ -2944,7 +2952,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v7.5.1. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v9.0.2. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -2963,7 +2971,7 @@
 
   <!-- BARRE DE NAVIGATION INFÉRIEURE MOBILE (App Native PWA < lg) -->
   <nav id="mobile-bottom-nav" aria-label="Navigation mobile" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 px-1 pt-1.5 pb-1.5">
-    <div class="grid grid-cols-7 gap-0.5 max-w-lg mx-auto">
+    <div class="grid grid-cols-7 gap-0.5 w-full">
       <button type="button" data-view="dashboard" class="mobile-nav-item active flex flex-col items-center justify-center py-1 rounded-xl">
         <span class="mobile-nav-pill px-2.5 py-1 rounded-full"><i data-lucide="layout-dashboard" class="w-4 h-4"></i></span>
         <span class="text-[10px] font-bold mt-0.5 leading-none">Accueil</span>
@@ -3108,10 +3116,12 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="app.js?v=7.5.1"></script>
-  <script src="quartier3d.js?v=7.5.1"></script>
-  <script src="quartier_life.js?v=7.5.1"></script>
-  <script src="gamification.js?v=7.5.1"></script>
-  <script src="analyses3d.js?v=7.5.1"></script>
+  <script src="app.js?v=9.0.2"></script>
+  <script src="assets_loader_v8.js?v=9.0.2"></script>
+  <script src="visuals_v8.js?v=9.0.2"></script>
+  <script src="quartier3d.js?v=9.0.2"></script>
+  <script src="quartier_life.js?v=9.0.2"></script>
+  <script src="gamification.js?v=9.0.2"></script>
+  <script src="analyses3d.js?v=9.0.2"></script>
 </body>
 </html>
