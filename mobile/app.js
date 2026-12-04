@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.5.1 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.6.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.5.1",
+    "version": "10.6.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -454,7 +454,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '10.5.1';
+  parsed.meta.version = '10.6.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -1367,7 +1367,7 @@ function applyComplexityMode(modeOrBool) {
 
   const forbiddenViews = isMin
     ? ['immobilier', 'analyses', 'simulateurs', 'quartier']
-    : (isSim ? ['immobilier', 'simulateurs'] : []);
+    : (isSim ? ['immobilier'] : []);
   if (forbiddenViews.includes(currentView)) {
     if (currentView === 'quartier' && typeof window.pauseQuartier3D === 'function') {
       window.pauseQuartier3D();
@@ -1872,8 +1872,15 @@ function syncLinkedCheckingAccount() {
   }
 }
 
+function getTxBudgetMonth(t) {
+  if (t && typeof t.budgetMonth === 'string' && /^\d{4}-\d{2}$/.test(t.budgetMonth)) {
+    return t.budgetMonth;
+  }
+  return (t && typeof t.date === 'string') ? t.date.slice(0, 7) : '';
+}
+
 function getBudgetStats(monthStr) {
-  const txs = state.budget.transactions.filter(t => t.date.startsWith(monthStr));
+  const txs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === monthStr);
   const activeTxs = txs.filter(t => !t.isNeutral);
   const soldeDebut = Number((state.budget.soldesDebutMois && state.budget.soldesDebutMois[monthStr]) || 0);
 
@@ -1948,6 +1955,10 @@ function getBudgetStats(monthStr) {
 function getOrInitEChart(key, elementId) {
   const el = document.getElementById(elementId);
   if (!el) return null;
+  if (echartsInstances[key] && typeof echartsInstances[key].getDom === 'function' && echartsInstances[key].getDom() !== el) {
+    try { echartsInstances[key].dispose(); } catch (e) {}
+    delete echartsInstances[key];
+  }
   if (!echartsInstances[key]) {
     echartsInstances[key] = echarts.init(el);
   }
@@ -2886,6 +2897,7 @@ function setEvoRange(rangeKey) {
     b.classList.toggle('active', b.dataset.evoRange === currentEvoRange);
   });
   renderEvolutionChart();
+  if (typeof renderMobileDashOpenExpertCharts === 'function') renderMobileDashOpenExpertCharts();
 }
 
 function parseIsoDateToTs(dateStr) {
@@ -2895,8 +2907,8 @@ function parseIsoDateToTs(dateStr) {
   return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0).getTime();
 }
 
-function renderEvolutionChart() {
-  const chart = getOrInitEChart('evolution', 'chart-evolution');
+function renderEvolutionChart(targetKey = 'evolution', targetElementId = 'chart-evolution') {
+  const chart = getOrInitEChart(targetKey, targetElementId);
   if (!chart) return;
 
   const tok = getChartThemeTokens();
@@ -3013,8 +3025,8 @@ function renderEvolutionChart() {
   }, true);
 }
 
-function renderTreemapChart(pStats) {
-  const chart = getOrInitEChart('treemap', 'chart-treemap');
+function renderTreemapChart(pStats, targetKey = 'treemap', targetElementId = 'chart-treemap') {
+  const chart = getOrInitEChart(targetKey, targetElementId);
   if (!chart) return;
 
   const dark = isDarkMode();
@@ -4584,7 +4596,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.5.1</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.6.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -7170,7 +7182,7 @@ function getPreviousMonthStr(monthStr) {
 
 function openDuplicateMonthModal() {
   const prevMonthStr = getPreviousMonthStr(selectedMonth);
-  const prevTxs = state.budget.transactions.filter(t => t.date.startsWith(prevMonthStr));
+  const prevTxs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === prevMonthStr);
   const fixedTxs = prevTxs.filter(t => !t.isNeutral && (t.type === 'revenu' || isSavingsTx(t) || (t.type === 'depense' && t.depenseTag === 'fixe')));
 
   document.getElementById('dup-month-subtitle').textContent = `${formatMonthLabel(prevMonthStr)} → ${formatMonthLabel(selectedMonth)}`;
@@ -7222,7 +7234,7 @@ function executeDuplicatePreviousMonth(mode = 'caps_only') {
 
   let copiedTxCount = 0;
   if (mode === 'caps_and_fixed' || mode === 'caps_and_all') {
-    const prevTxs = state.budget.transactions.filter(t => t.date.startsWith(prevMonthStr));
+    const prevTxs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === prevMonthStr);
     const toCopy = mode === 'caps_and_fixed'
       ? prevTxs.filter(t => !t.isNeutral && (t.type === 'revenu' || isSavingsTx(t) || (t.type === 'depense' && t.depenseTag === 'fixe')))
       : prevTxs;
@@ -7571,7 +7583,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.5.1',
+      version: '10.6.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -8878,7 +8890,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.5.1). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.6.0). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -8957,7 +8969,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=10.5.1', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=10.6.0', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);

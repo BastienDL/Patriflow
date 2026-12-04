@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <title>PatriFlow v10.5.1 — Gestion de Patrimoine & Quartier 3D</title>
+  <title>PatriFlow v10.6.0 — Gestion de Patrimoine & Quartier 3D</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g1%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2338BDF8%27/%3E%3Cstop offset=%2750%25%27 stop-color=%27%23A855F7%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23EC4899%27/%3E%3C/linearGradient%3E%3ClinearGradient id=%27g2%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2310B981%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23F59E0B%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230F172A%27/%3E%3Cpath d=%27M18 48V24c0-7 5-12 13-12h4l-4-5 11 7-11 7 4-5h-4c-4 0-6 2-6 8v24h-7z%27 fill=%27url(%23g1)%27/%3E%3Cpath d=%27M32 48V33c0-5 4-9 10-9h4l-3-4 10 6-10 6 3-4h-4c-2 0-3 1-3 5v15h-7z%27 fill=%27url(%23g2)%27/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
@@ -33,7 +33,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 
   <!-- Styles personnalisés PatriFlow -->
-  <link rel="stylesheet" href="style.css?v=10.5.1" />
+  <link rel="stylesheet" href="style.css?v=10.6.0" />
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
@@ -70,7 +70,7 @@
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v10.5.1 · Mobile & PC</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v10.6.0 · Mobile Complet</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -99,7 +99,7 @@
           <i data-lucide="pie-chart" class="w-4 h-4"></i>
           <span>Analyses & 3D</span>
         </button>
-        <button data-view="simulateurs" class="pf-expert-only nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-left">
+        <button data-view="simulateurs" class="pf-non-minimal nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-left">
           <i data-lucide="calculator" class="w-4 h-4"></i>
           <span>Simulateurs</span>
         </button>
@@ -1936,7 +1936,7 @@
           <!-- Aide commandes PC & Mobile -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
             <span id="q-controls-help-text"><strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un panneau « À vendre » · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.</span>
-            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V10.5.1 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
+            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V10.6.0 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
           </div>
         </div>
       </section>
@@ -3179,7 +3179,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p id="demo-end-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v10.5.1. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v10.6.0. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -3222,7 +3222,7 @@
         <span class="mobile-nav-pill px-2.5 py-1 rounded-full"><i data-lucide="pie-chart" class="w-4 h-4"></i></span>
         <span class="text-[10px] font-bold mt-0.5 leading-none">3D</span>
       </button>
-      <button type="button" data-view="simulateurs" class="pf-expert-only mobile-nav-item flex flex-col items-center justify-center py-1 rounded-xl">
+      <button type="button" data-view="simulateurs" class="pf-non-minimal mobile-nav-item flex flex-col items-center justify-center py-1 rounded-xl">
         <span class="mobile-nav-pill px-2.5 py-1 rounded-full"><i data-lucide="calculator" class="w-4 h-4"></i></span>
         <span class="text-[10px] font-bold mt-0.5 leading-none">Simul.</span>
       </button>
@@ -3353,7 +3353,7 @@
         <div class="flex items-center gap-2">
           <span class="min-brand-dot"></span>
           <span class="font-display font-extrabold text-sm min-text-main">PatriFlow</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v10.5.1</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v10.6.0</span>
         </div>
         <button type="button" onclick="closeMinimalDrawer()" class="min-icon-btn" aria-label="Fermer le menu">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -3503,11 +3503,24 @@
         <div class="grid grid-cols-12 gap-2">
           <div class="col-span-5">
             <label for="min-sheet-date" class="block text-[10px] font-bold uppercase tracking-wider min-text-muted mb-1 px-0.5">Date</label>
-            <input type="date" id="min-sheet-date" required class="pf-input w-full px-2.5 py-2 text-xs font-semibold rounded-xl" />
+            <input type="date" id="min-sheet-date" required onchange="onMinimalSheetDateChange()" class="pf-input w-full px-2.5 py-2 text-xs font-semibold rounded-xl" />
           </div>
           <div class="col-span-7">
             <label for="min-sheet-note" class="block text-[10px] font-bold uppercase tracking-wider min-text-muted mb-1 px-0.5">Note (optionnel)</label>
             <input type="text" id="min-sheet-note" placeholder="Ex : Courses, Café..." class="pf-input w-full px-3 py-2 text-xs rounded-xl" />
+          </div>
+        </div>
+
+        <!-- Attribution au budget du mois adjacent (précédent / mois de la date / suivant) -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider min-text-muted">Compter dans le budget de</span>
+            <span id="min-sheet-bmonth-hint" class="text-[10px] font-bold text-blue-500 hidden">Mois décalé</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl min-soft-box">
+            <button type="button" data-bmonth-offset="-1" onclick="setMinimalSheetBudgetOffset(-1)" id="min-sheet-bm-prev" class="min-bmonth-btn">‹ Préc.</button>
+            <button type="button" data-bmonth-offset="0" onclick="setMinimalSheetBudgetOffset(0)" id="min-sheet-bm-curr" class="min-bmonth-btn active">Mois</button>
+            <button type="button" data-bmonth-offset="1" onclick="setMinimalSheetBudgetOffset(1)" id="min-sheet-bm-next" class="min-bmonth-btn">Suiv. ›</button>
           </div>
         </div>
 
@@ -3528,13 +3541,13 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="app.js?v=10.5.1"></script>
-  <script src="minimal_v10.js?v=10.5.1"></script>
-  <script src="assets_loader_v8.js?v=10.5.1"></script>
-  <script src="visuals_v8.js?v=10.5.1"></script>
-  <script src="quartier3d.js?v=10.5.1"></script>
-  <script src="quartier_life.js?v=10.5.1"></script>
-  <script src="gamification.js?v=10.5.1"></script>
-  <script src="analyses3d.js?v=10.5.1"></script>
+  <script src="app.js?v=10.6.0"></script>
+  <script src="minimal_v10.js?v=10.6.0"></script>
+  <script src="assets_loader_v8.js?v=10.6.0"></script>
+  <script src="visuals_v8.js?v=10.6.0"></script>
+  <script src="quartier3d.js?v=10.6.0"></script>
+  <script src="quartier_life.js?v=10.6.0"></script>
+  <script src="gamification.js?v=10.6.0"></script>
+  <script src="analyses3d.js?v=10.6.0"></script>
 </body>
 </html>

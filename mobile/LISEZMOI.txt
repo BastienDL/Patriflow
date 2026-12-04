@@ -1,4 +1,29 @@
 ================================================================================
+PatriFlow v10.6.0 Mobile — Graphiques Accueil, Poste par poste v2, DnD & Simul.
+================================================================================
+Nouveautés de cette version v10.6.0 Mobile :
+1. Onglet Accueil (Mode Simplifié) — 3 cartouches experts dépliables (repliés au démarrage) :
+   - Répartition Treemap (façon Finary) interactive.
+   - Évolution du patrimoine avec pilules de période (1M · 3M · 6M · 1A · Tout).
+   - Analyse des revenus passifs (couverture des dépenses, sources & toggle livrets).
+2. Onglet Budget amélioré :
+   - Nouveau style épuré « Poste par poste » : intitulé et montant attendu
+     modifiables en 1 clic directement dans la ligne, plus poignée Drag & Drop
+     vertical (⠿) pour réordonner vos catégories de dépenses.
+   - Correctif jauge Taux d'épargne : remplissage calibré sur l'objectif avec
+     passage en vert émeraude et badge « ✓ Atteint / +X € » dès dépassement.
+   - Attribution au mois budgétaire adjacent (mois précédent / mois de la date /
+     mois suivant) dans la Bottom Sheet en ajout comme en modification.
+3. Onglet Actifs — Drag & Drop vertical complet :
+   - Poignée ⠿ pour réordonner verticalement vos enveloppes (synchronisé en
+     direct avec l'ordre des cartes bancaires du carrousel !).
+   - Poignée ⠿ pour réordonner verticalement les actifs/comptes au sein de
+     chaque enveloppe (ordre personnalisé mémorisé).
+4. Onglet Simulateurs disponible en Mode Simplifié :
+   - Accès direct depuis la barre basse (6 onglets : Accueil · Budget · Actifs ·
+     3D · Simul. · Quartier) aux simulateurs Intérêts composés & Crédit immobilier.
+
+================================================================================
 PatriFlow v10.5.1 Mobile (Patch) — Bouton Export Patrimoine PDF sur Accueil
 ================================================================================
 Nouveauté de ce patch v10.5.1 Mobile :

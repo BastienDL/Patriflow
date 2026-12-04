@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.5.1 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v10.6.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -16,8 +16,12 @@ const MOBILE_VIEW_TITLES = {
   budget: 'Budget',
   patrimoine: 'Patrimoine',
   analyses: 'Analyses & 3D',
+  simulateurs: 'Simulateurs',
   quartier: 'Quartier 3D'
 };
+
+let mobileDashExpertOpen = { treemap: false, evo: false, passive: false };
+let mobileDragCtx = null;
 
 let minimalJournalFilter = 'all'; // 'all' | 'depense' | 'revenu' | 'epargne'
 let minimalJournalSearch = '';
@@ -31,6 +35,7 @@ let minimalSheetState = {
   editId: null,
   type: 'depense',
   categorie: '',
+  budgetOffset: 0,
   confirmDelete: false,
   confirmTimer: null
 };
@@ -62,6 +67,402 @@ function formatShortDateFr(isoDate) {
   const m = parseInt(parts[1], 10) - 1;
   if (isNaN(d) || isNaN(m) || m < 0 || m > 11) return isoDate;
   return `${String(d).padStart(2, '0')} ${months[m]}`;
+}
+
+
+function shiftIsoMonthStr(ymStr, delta) {
+  if (!ymStr || ymStr.length < 7) return getCurrentMonthStr();
+  const [y, m] = ymStr.slice(0, 7).split('-').map(Number);
+  const d = new Date(y, (m || 1) - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatMonthShortFr(ymStr) {
+  if (!ymStr || ymStr.length < 7) return '';
+  const names = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
+  const m = parseInt(ymStr.slice(5, 7), 10) - 1;
+  return (m >= 0 && m < 12) ? names[m] : ymStr;
+}
+
+function monthDiffYm(fromYm, toYm) {
+  if (!fromYm || !toYm || fromYm.length < 7 || toYm.length < 7) return 0;
+  const [y1, m1] = fromYm.slice(0, 7).split('-').map(Number);
+  const [y2, m2] = toYm.slice(0, 7).split('-').map(Number);
+  return (y2 - y1) * 12 + (m2 - m1);
+}
+
+// --- ACCUEIL SIMPLIFIÉ : 3 CARTOUCHES EXPERTS DÉPLIABLES (Repliés initialement) ---
+function toggleMobileDashExpertPanel(key) {
+  if (!(key in mobileDashExpertOpen)) return;
+  mobileDashExpertOpen[key] = !mobileDashExpertOpen[key];
+  if (typeof playFX === 'function') playFX('tab');
+  renderCurrentView();
+  if (mobileDashExpertOpen[key]) {
+    requestAnimationFrame(() => {
+      renderMobileDashOpenExpertCharts();
+      setTimeout(() => { if (typeof resizeAllCharts === 'function') resizeAllCharts(); }, 90);
+    });
+  }
+}
+
+function setMobileEvoRange(rangeKey) {
+  if (typeof setEvoRange === 'function') {
+    setEvoRange(rangeKey);
+  }
+  document.querySelectorAll('.min-evo-range-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.evoRange === currentEvoRange);
+  });
+}
+
+function toggleMobilePassivePrecaution(checked) {
+  if (state && state.meta) {
+    state.meta.includePrecautionInterestInPassive = Boolean(checked);
+    saveState();
+    renderCurrentView();
+  }
+}
+
+function renderMobileDashOpenExpertCharts() {
+  if (!isSimplifiedMobileMode() || currentView !== 'dashboard') return;
+  if (mobileDashExpertOpen.treemap && document.getElementById('min-chart-treemap')) {
+    const pStats = getPatrimoineStats({ includeChecking: false });
+    if (typeof renderTreemapChart === 'function') {
+      renderTreemapChart(pStats, 'min_treemap', 'min-chart-treemap');
+    }
+  }
+  if (mobileDashExpertOpen.evo && document.getElementById('min-chart-evo')) {
+    if (typeof renderEvolutionChart === 'function') {
+      renderEvolutionChart('min_evo', 'min-chart-evo');
+    }
+  }
+}
+
+function buildMobileDashExpertAccordionsHtml(pStats, bStats) {
+  const fullPStatsPassive = getPatrimoineStats({ includeChecking: true });
+  const precautionMonthlyEst = (fullPStatsPassive.precautionExpectedAnnualGain || 0) / 12;
+  const includePrec = Boolean(state && state.meta && state.meta.includePrecautionInterestInPassive);
+  const passiveMonthly = (bStats.revenusPassifs || 0) + (includePrec ? precautionMonthlyEst : 0);
+  const baseExp = bStats.totalDepensesAttendues || 0;
+  const coverage = baseExp > 0 ? (passiveMonthly / baseExp) * 100 : 0;
+  const srcList = [...(bStats.passiveSources || [])];
+  if (includePrec && precautionMonthlyEst > 0) srcList.push('Intérêts livrets (est.)');
+
+  const evoRanges = [
+    { k: '1m', lbl: '1M' },
+    { k: '3m', lbl: '3M' },
+    { k: '6m', lbl: '6M' },
+    { k: '1y', lbl: '1A' },
+    { k: 'all', lbl: 'Tout' }
+  ];
+  const curRange = typeof currentEvoRange !== 'undefined' ? currentEvoRange : 'all';
+
+  return `
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between px-0.5">
+        <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Analyses expertes</h3>
+        <span class="text-[10px] min-text-muted">Touchez pour déplier</span>
+      </div>
+
+      <!-- 1. Graphique Finary (Treemap) -->
+      <div class="pf-card min-card overflow-hidden">
+        <button type="button" onclick="toggleMobileDashExpertPanel('treemap')" aria-expanded="${mobileDashExpertOpen.treemap ? 'true' : 'false'}"
+          class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center shrink-0">
+              <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-display font-extrabold truncate min-text-main">Répartition Treemap (Finary)</div>
+              <div class="text-[10px] min-text-muted truncate">Cartographie interactive par enveloppe & actif</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-down" class="w-4 h-4 min-text-muted shrink-0 transition-transform duration-200 ${mobileDashExpertOpen.treemap ? 'rotate-180' : ''}"></i>
+        </button>
+        ${mobileDashExpertOpen.treemap
+          ? `<div class="px-3 pb-3 pt-1 border-t min-border">
+               <div id="min-chart-treemap" class="w-full" style="height:260px;"></div>
+             </div>`
+          : ''
+        }
+      </div>
+
+      <!-- 2. Évolution du patrimoine -->
+      <div class="pf-card min-card overflow-hidden">
+        <button type="button" onclick="toggleMobileDashExpertPanel('evo')" aria-expanded="${mobileDashExpertOpen.evo ? 'true' : 'false'}"
+          class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center shrink-0">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-display font-extrabold truncate min-text-main">Évolution du patrimoine</div>
+              <div class="text-[10px] min-text-muted truncate">Courbe historique & zoom temporel</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-down" class="w-4 h-4 min-text-muted shrink-0 transition-transform duration-200 ${mobileDashExpertOpen.evo ? 'rotate-180' : ''}"></i>
+        </button>
+        ${mobileDashExpertOpen.evo
+          ? `<div class="px-3 pb-3 pt-2 border-t min-border space-y-2">
+               <div class="flex items-center justify-end gap-1">
+                 ${evoRanges.map(r => `
+                   <button type="button" data-evo-range="${r.k}" onclick="setMobileEvoRange('${r.k}')"
+                     class="min-evo-range-btn px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition ${curRange === r.k ? 'active bg-blue-500 text-white' : 'min-soft-box min-text-muted'}">
+                     ${r.lbl}
+                   </button>
+                 `).join('')}
+               </div>
+               <div id="min-chart-evo" class="w-full" style="height:230px;"></div>
+             </div>`
+          : ''
+        }
+      </div>
+
+      <!-- 3. Analyse des revenus passifs -->
+      <div class="pf-card min-card overflow-hidden">
+        <button type="button" onclick="toggleMobileDashExpertPanel('passive')" aria-expanded="${mobileDashExpertOpen.passive ? 'true' : 'false'}"
+          class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+              <i data-lucide="sprout" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-display font-extrabold truncate min-text-main">Analyse des revenus passifs</div>
+              <div class="text-[10px] min-text-muted truncate pf-secret">${formatEuro(passiveMonthly)}/mois · ${coverage.toFixed(1).replace('.', ',')} % des dépenses</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-down" class="w-4 h-4 min-text-muted shrink-0 transition-transform duration-200 ${mobileDashExpertOpen.passive ? 'rotate-180' : ''}"></i>
+        </button>
+        ${mobileDashExpertOpen.passive
+          ? `<div class="px-4 pb-4 pt-3 border-t min-border space-y-3">
+               <div class="flex items-baseline justify-between gap-2">
+                 <div>
+                   <div class="text-xl font-display font-extrabold text-emerald-500 pf-secret">${formatEuro(passiveMonthly)} / mois</div>
+                   <div class="text-[11px] min-text-muted pf-secret">Soit ${formatEuroRound(passiveMonthly * 12)} / an</div>
+                 </div>
+                 <div class="text-right">
+                   <div class="text-xs font-extrabold text-emerald-500">${coverage.toFixed(1).replace('.', ',')} %</div>
+                   <div class="text-[10px] min-text-muted">Couverture dépenses</div>
+                 </div>
+               </div>
+               <div class="min-poste-track">
+                 <div class="min-poste-fill bg-gradient-to-r from-emerald-400 to-teal-500" style="width:${Math.min(100, coverage).toFixed(1)}%"></div>
+               </div>
+               <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl min-soft-box cursor-pointer">
+                 <span class="text-[11px] font-bold min-text-main">Inclure intérêts livrets (<span class="text-emerald-500 pf-secret">+${formatEuro(precautionMonthlyEst)}/m</span>)</span>
+                 <input type="checkbox" ${includePrec ? 'checked' : ''} onchange="toggleMobilePassivePrecaution(this.checked)" class="accent-emerald-500 w-4 h-4 rounded cursor-pointer" />
+               </label>
+               <div class="text-[10.5px] min-text-muted leading-relaxed">
+                 ${srcList.length ? `Sources incluses : <strong class="min-text-main">${escMinHtml(srcList.join(', '))}</strong>` : 'Taguez vos revenus passifs (Immo, Crowdlending, Dividendes) dans Budget.'}
+               </div>
+             </div>`
+          : ''
+        }
+      </div>
+    </div>
+  `;
+}
+
+// --- DRAG & DROP VERTICAL UNIFIÉ (Tactile Mobile + Souris PC) ---
+function initMobileVerticalDrag(e, kind, itemKey, pocheKey = '') {
+  if (e.cancelable) e.preventDefault();
+  e.stopPropagation();
+
+  const row = e.currentTarget ? e.currentTarget.closest('[data-drag-row]') : null;
+  if (!row) return;
+  const container = row.parentElement;
+  if (!container) return;
+
+  const isTouch = e.type === 'touchstart';
+  const startY = isTouch ? e.touches[0].clientY : e.clientY;
+  const rows = Array.from(container.querySelectorAll(`[data-drag-row="${kind}"]`));
+  const fromIdx = rows.indexOf(row);
+  if (fromIdx < 0) return;
+
+  row.classList.add('min-dragging');
+  document.body.style.userSelect = 'none';
+
+  let currentOverIdx = fromIdx;
+
+  const updateTarget = clientY => {
+    const dy = clientY - startY;
+    row.style.transform = `translateY(${dy}px) scale(1.01)`;
+    rows.forEach(r => r.classList.remove('min-drop-above', 'min-drop-below'));
+    let bestIdx = fromIdx;
+    for (let i = 0; i < rows.length; i++) {
+      const rect = rows[i].getBoundingClientRect();
+      const mid = rect.top + rect.height / 2;
+      if (clientY >= rect.top && clientY <= rect.bottom) {
+        bestIdx = i;
+        if (i !== fromIdx) {
+          rows[i].classList.add(i < fromIdx ? 'min-drop-above' : 'min-drop-below');
+        }
+        break;
+      } else if (i === 0 && clientY < mid) {
+        bestIdx = 0;
+        if (fromIdx !== 0) rows[0].classList.add('min-drop-above');
+        break;
+      } else if (i === rows.length - 1 && clientY > mid) {
+        bestIdx = rows.length - 1;
+        if (fromIdx !== bestIdx) rows[bestIdx].classList.add('min-drop-below');
+      }
+    }
+    currentOverIdx = bestIdx;
+  };
+
+  const onMove = ev => {
+    if (ev.cancelable) ev.preventDefault();
+    const y = ev.type === 'touchmove' ? ev.touches[0].clientY : ev.clientY;
+    updateTarget(y);
+  };
+
+  const onEnd = () => {
+    window.removeEventListener(isTouch ? 'touchmove' : 'mousemove', onMove);
+    window.removeEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+    if (isTouch) window.removeEventListener('touchcancel', onEnd);
+    row.classList.remove('min-dragging');
+    row.style.transform = '';
+    rows.forEach(r => r.classList.remove('min-drop-above', 'min-drop-below'));
+    document.body.style.userSelect = '';
+
+    if (currentOverIdx !== fromIdx) {
+      const toKey = rows[currentOverIdx] ? rows[currentOverIdx].dataset.dragKey : null;
+      if (toKey && toKey !== itemKey) {
+        commitMobileVerticalReorder(kind, itemKey, toKey, pocheKey);
+      }
+    }
+  };
+
+  window.addEventListener(isTouch ? 'touchmove' : 'mousemove', onMove, { passive: false });
+  window.addEventListener(isTouch ? 'touchend' : 'mouseup', onEnd);
+  if (isTouch) window.addEventListener('touchcancel', onEnd);
+}
+
+function commitMobileVerticalReorder(kind, fromKey, toKey, pocheKey = '') {
+  if (kind === 'budget_cat') {
+    const fromCat = decodeURIComponent(fromKey);
+    const toCat = decodeURIComponent(toKey);
+    const list = state.budget.categoriesDepenses || [];
+    const fi = list.indexOf(fromCat);
+    const ti = list.indexOf(toCat);
+    if (fi < 0 || ti < 0 || fi === ti) return;
+    const [moved] = list.splice(fi, 1);
+    list.splice(ti, 0, moved);
+    saveState();
+    if (typeof playFX === 'function') playFX('tab');
+    renderMinimalBudget();
+    lucide.createIcons();
+    return;
+  }
+
+  if (kind === 'poche') {
+    const ordered = getOrderedPocheKeys(state.patrimoine);
+    const fi = ordered.indexOf(fromKey);
+    const ti = ordered.indexOf(toKey);
+    if (fi < 0 || ti < 0 || fi === ti) return;
+    const [moved] = ordered.splice(fi, 1);
+    ordered.splice(ti, 0, moved);
+    state.meta.patrimoineOrder = ordered;
+    saveState();
+    if (typeof playFX === 'function') playFX('tab');
+    renderMinimalPatrimoine();
+    lucide.createIcons();
+    return;
+  }
+
+  if (kind === 'asset' && pocheKey && state.patrimoine[pocheKey]) {
+    const p = state.patrimoine[pocheKey];
+    const list = p.actifs || [];
+    const fi = list.findIndex(a => String(a.id) === String(fromKey));
+    const ti = list.findIndex(a => String(a.id) === String(toKey));
+    if (fi < 0 || ti < 0 || fi === ti) return;
+    const [moved] = list.splice(fi, 1);
+    list.splice(ti, 0, moved);
+    p.customAssetOrder = true;
+    saveState();
+    if (typeof playFX === 'function') playFX('tab');
+    renderWalletFilteredBody();
+    lucide.createIcons();
+  }
+}
+
+// --- ÉDITION 1-CLIC INLINE DANS "POSTE PAR POSTE" (Intitulé + Montant attendu) ---
+function startMobilePosteRename(ev, spanEl, encodedCat) {
+  ev.stopPropagation();
+  if (!isSimplifiedMobileMode() || !spanEl || spanEl.dataset.editing === '1') return;
+  const oldName = decodeURIComponent(encodedCat);
+  if (oldName === 'Épargne') return;
+  spanEl.dataset.editing = '1';
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = oldName;
+  input.className = 'pf-input px-2 py-0.5 text-xs font-bold rounded-lg w-36';
+  input.onclick = e => e.stopPropagation();
+
+  spanEl.innerHTML = '';
+  spanEl.appendChild(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  const commit = () => {
+    if (done) return;
+    done = true;
+    const newName = input.value.trim();
+    if (newName && newName !== oldName && typeof renameBudgetCategory === 'function') {
+      if (minimalOpenCats.has(oldName)) {
+        minimalOpenCats.delete(oldName);
+        minimalOpenCats.add(newName);
+      }
+      renameBudgetCategory('depense', oldName, newName);
+    } else {
+      renderMinimalBudget();
+      lucide.createIcons();
+    }
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(); }
+    if (e.key === 'Escape') { done = true; renderMinimalBudget(); lucide.createIcons(); }
+  });
+}
+
+function startMobilePosteExpectedEdit(ev, btnEl, encodedCat, currentExpected) {
+  ev.stopPropagation();
+  if (!isSimplifiedMobileMode() || !btnEl || btnEl.dataset.editing === '1') return;
+  btnEl.dataset.editing = '1';
+
+  const input = document.createElement('input');
+  input.type = 'number';
+  input.inputMode = 'decimal';
+  input.step = '5';
+  input.min = '0';
+  input.value = currentExpected > 0 ? currentExpected : '';
+  input.placeholder = '0';
+  input.className = 'pf-input w-20 px-2 py-0.5 text-xs font-extrabold text-right rounded-lg';
+  input.onclick = e => e.stopPropagation();
+
+  btnEl.innerHTML = '';
+  btnEl.appendChild(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  const commit = () => {
+    if (done) return;
+    done = true;
+    const val = parseFloat(input.value);
+    if (!isNaN(val) && val >= 0 && typeof updateCategoryExpected === 'function') {
+      updateCategoryExpected('depense', encodedCat, val);
+    }
+    renderMinimalBudget();
+    lucide.createIcons();
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); commit(); }
+    if (e.key === 'Escape') { done = true; renderMinimalBudget(); lucide.createIcons(); }
+  });
 }
 
 function shadeHexColor(hex, factor) {
@@ -434,7 +835,9 @@ function buildMinimalTxRowHtml(tx) {
   const iconWrapCls = isRev
     ? 'bg-emerald-500/12 text-emerald-500'
     : (isSav ? 'bg-violet-500/12 text-violet-500' : 'bg-rose-500/12 text-rose-500');
-  const noteText = tx.note ? ` · ${escMinHtml(tx.note)}` : '';
+  const isShiftedMonth = tx.budgetMonth && tx.date && tx.budgetMonth !== tx.date.slice(0, 7);
+  const shiftedBadge = isShiftedMonth ? ` · 📅 décalé` : '';
+  const noteText = (tx.note ? ` · ${escMinHtml(tx.note)}` : '') + shiftedBadge;
 
   return `
     <button type="button" onclick="openMinimalTxSheetById('${escMinHtml(tx.id)}')" class="min-tx-row">
@@ -641,6 +1044,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
 
     ${actionsHtml}
     ${goalsStripHtml}
+    ${isSim ? buildMobileDashExpertAccordionsHtml(pStats, bStats) : ''}
 
     <!-- Dernières opérations -->
     <div class="pf-card min-card p-4 space-y-2.5">
@@ -654,6 +1058,9 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       }
     </div>
   `;
+  if (isSim && (mobileDashExpertOpen.treemap || mobileDashExpertOpen.evo)) {
+    requestAnimationFrame(() => renderMobileDashOpenExpertCharts());
+  }
 }
 
 // ============================================================================
@@ -851,8 +1258,13 @@ function renderMinimalBudget() {
   const canEditStartBal = isMinimalStartBalanceWindowOpen();
   const startVal = b.soldeDebut ? b.soldeDebut : '';
 
-  const savRealPct = Math.max(0, Math.min(100, b.tauxEpargneEnCours || 0));
   const savTargetPct = Math.max(0, b.tauxEpargneAttendu || 0);
+  const savProgressRatio = b.epargneAttendue > 0
+    ? (b.epargne / b.epargneAttendue) * 100
+    : (savTargetPct > 0 ? ((b.tauxEpargneEnCours || 0) / savTargetPct) * 100 : (b.epargne > 0 ? 100 : 0));
+  const savRealPct = Math.max(0, Math.min(100, savProgressRatio));
+  const savReached = (b.epargneAttendue > 0 && b.epargne >= b.epargneAttendue) || (savTargetPct > 0 && (b.tauxEpargneEnCours || 0) >= savTargetPct);
+  const savSurplus = b.epargneAttendue > 0 ? (b.epargne - b.epargneAttendue) : 0;
 
   const allDepCats = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne');
   Object.keys(b.parCatDepense || {}).forEach(c => {
@@ -868,7 +1280,7 @@ function renderMinimalBudget() {
         .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
       return { cat, spent, expected, txs };
     })
-    .filter(p => p.spent > 0 || p.expected > 0);
+    .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
   const postesHtml = activePostes.length > 0
     ? activePostes.map(p => {
@@ -876,12 +1288,24 @@ function renderMinimalBudget() {
         const encCat = encodeURIComponent(p.cat);
         const pct = p.expected > 0 ? Math.min(100, (p.spent / p.expected) * 100) : (p.spent > 0 ? 100 : 0);
         const isOver = p.expected > 0 && p.spent > p.expected;
-        const barColor = isOver ? 'bg-rose-500' : (pct >= 85 ? 'bg-amber-400' : 'bg-blue-500');
-        const rightMeta = p.expected > 0
-          ? `<span class="font-extrabold pf-secret ${isOver ? 'text-rose-500' : 'min-text-main'}">${formatEuroRound(p.spent)}</span><span class="min-text-muted pf-secret"> / ${formatEuroRound(p.expected)}</span>`
-          : `<span class="font-extrabold pf-secret min-text-main">${formatEuroRound(p.spent)}</span>`;
-
+        const barColor = isOver ? 'bg-rose-500' : (pct >= 85 ? 'bg-amber-400' : 'bg-emerald-500');
         const hasSub = isSim && typeof hasSubchargesFor === 'function' && hasSubchargesFor(selectedMonth, 'depense', p.cat);
+
+        const dragHandle = isSim
+          ? `<span class="min-drag-handle" title="Glisser verticalement pour réordonner"
+               ontouchstart="initMobileVerticalDrag(event, 'budget_cat', '${encCat}')"
+               onmousedown="initMobileVerticalDrag(event, 'budget_cat', '${encCat}')">⠿</span>`
+          : '';
+
+        const catTitleHtml = isSim
+          ? `<span role="button" tabindex="0" onclick="startMobilePosteRename(event, this, '${encCat}')" title="Cliquer pour renommer"
+               class="text-xs font-extrabold truncate min-text-main hover:text-blue-500 border-b border-dashed border-transparent hover:border-blue-400 cursor-text">${escMinHtml(p.cat)}</span>`
+          : `<span class="text-xs font-bold truncate min-text-main">${escMinHtml(p.cat)}</span>`;
+
+        const expectedEditBtn = isSim
+          ? `<button type="button" onclick="startMobilePosteExpectedEdit(event, this, '${encCat}', ${p.expected})" title="Cliquer pour modifier l'attendu"
+               class="min-inline-exp-btn pf-secret">/ ${formatEuroRound(p.expected)}</button>`
+          : (p.expected > 0 ? `<span class="min-text-muted pf-secret">/ ${formatEuroRound(p.expected)}</span>` : '');
 
         const detailHtml = isOpen
           ? `<div class="min-poste-detail">
@@ -906,23 +1330,25 @@ function renderMinimalBudget() {
           : '';
 
         return `
-          <div class="min-poste-item ${isOpen ? 'open' : ''}">
-            <button type="button" onclick="toggleMinimalCategory('${encCat}')" class="min-poste-trigger" aria-expanded="${isOpen ? 'true' : 'false'}">
+          <div data-drag-row="budget_cat" data-drag-key="${encCat}" class="min-poste-card ${isOpen ? 'open' : ''}">
+            <div onclick="toggleMinimalCategory('${encCat}')" class="min-poste-header" role="button" aria-expanded="${isOpen ? 'true' : 'false'}">
               <div class="flex items-center justify-between gap-2 w-full">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="text-xs font-bold truncate min-text-main">${escMinHtml(p.cat)}</span>
-                  ${p.txs.length > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${p.txs.length}</span>` : ''}
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  ${dragHandle}
+                  ${catTitleHtml}
+                  ${p.txs.length > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft shrink-0">${p.txs.length}</span>` : ''}
                   ${hasSub ? `<i data-lucide="calculator" class="w-3 h-3 text-indigo-400 shrink-0" title="Sous-charges détaillées"></i>` : ''}
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0 text-xs">
-                  <span>${rightMeta}</span>
-                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 min-text-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}"></i>
+                <div class="flex items-center gap-1 shrink-0 text-xs">
+                  <span class="font-extrabold pf-secret ${isOver ? 'text-rose-500' : 'min-text-main'}">${formatEuroRound(p.spent)}</span>
+                  ${expectedEditBtn}
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 min-text-muted ml-0.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}"></i>
                 </div>
               </div>
-              <div class="min-poste-track">
+              <div class="min-poste-track-thin">
                 <div class="min-poste-fill ${barColor}" style="width:${pct.toFixed(0)}%"></div>
               </div>
-            </button>
+            </div>
             ${detailHtml}
           </div>
         `;
@@ -1025,27 +1451,36 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Fine barre Taux d'épargne -->
+    <!-- Fine barre Taux d'épargne (calibrée sur l'objectif + badge atteint/dépassé) -->
     <div class="pf-card min-card px-4 py-3 space-y-1.5">
-      <div class="flex items-center justify-between text-xs">
-        <span class="font-bold min-text-main">Taux d'épargne</span>
-        <span class="font-extrabold text-violet-500">
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="font-bold min-text-main">Taux d'épargne</span>
+          ${savReached
+            ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-500 whitespace-nowrap">✓ ${savSurplus > 0 ? `+${formatEuroRound(savSurplus)}` : 'Atteint'}</span>`
+            : ''
+          }
+        </div>
+        <span class="font-extrabold shrink-0 ${savReached ? 'text-emerald-500' : 'text-violet-500'}">
           ${(b.tauxEpargneEnCours || 0).toFixed(1).replace('.', ',')} %
           <span class="text-[11px] font-semibold min-text-muted">(obj. ${savTargetPct.toFixed(0)} %)</span>
         </span>
       </div>
       <div class="min-poste-track">
-        <div class="min-poste-fill bg-gradient-to-r from-violet-500 to-fuchsia-500" style="width:${savRealPct.toFixed(0)}%"></div>
+        <div class="min-poste-fill ${savReached ? 'bg-gradient-to-r from-emerald-400 to-teal-500' : 'bg-gradient-to-r from-violet-500 to-fuchsia-500'}" style="width:${savRealPct.toFixed(0)}%"></div>
       </div>
     </div>
 
-    <!-- Poste par poste (Repliable pour voir le détail + calculatrice sous-charges) -->
+    <!-- Poste par poste (Édition 1-clic, Drag & Drop vertical, Accordéon & 🧮) -->
     <div class="pf-card min-card p-4 space-y-2.5">
       <div class="flex items-center justify-between gap-2">
-        <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Poste par poste</h3>
-        <span class="text-[11px] font-bold min-text-muted pf-secret">${formatEuroRound(b.depenses)} / ${formatEuroRound(b.totalDepensesAttendues)}</span>
+        <div>
+          <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Poste par poste</h3>
+          ${isSim ? `<span class="text-[10px] min-text-muted">1 clic pour renommer ou modifier · ⠿ pour réordonner</span>` : ''}
+        </div>
+        <span class="text-[11px] font-bold min-text-muted pf-secret shrink-0">${formatEuroRound(b.depenses)} / ${formatEuroRound(b.totalDepensesAttendues)}</span>
       </div>
-      <div class="space-y-1.5">${postesHtml}</div>
+      <div class="space-y-2">${postesHtml}</div>
     </div>
 
     <!-- Journal des opérations (Cliquable pour modifier/supprimer) -->
@@ -1127,7 +1562,16 @@ function buildMobileAssetRowHtml(p, a, editable) {
   `;
 
   if (editable) {
-    return `<button type="button" onclick="editAsset('${escMinHtml(p.key)}', '${escMinHtml(a.id)}')" class="w-full py-2.5 flex items-center justify-between gap-3 hover:opacity-80 active:opacity-65 transition">${inner}</button>`;
+    const safePKey = escMinHtml(p.key);
+    const safeAId = escMinHtml(a.id);
+    return `
+      <div data-drag-row="asset" data-drag-key="${safeAId}" class="flex items-center gap-1.5 py-2.5">
+        <span class="min-drag-handle shrink-0" title="Glisser verticalement pour réordonner"
+          ontouchstart="initMobileVerticalDrag(event, 'asset', '${safeAId}', '${safePKey}')"
+          onmousedown="initMobileVerticalDrag(event, 'asset', '${safeAId}', '${safePKey}')">⠿</span>
+        <button type="button" onclick="editAsset('${safePKey}', '${safeAId}')" class="flex-1 min-w-0 flex items-center justify-between gap-3 hover:opacity-80 active:opacity-65 transition">${inner}</button>
+      </div>
+    `;
   }
   return `<div class="py-2.5 flex items-center justify-between gap-3">${inner}</div>`;
 }
@@ -1243,7 +1687,7 @@ function renderWalletFilteredBody() {
   // --- VUE CARTE ENVELOPPE SPÉCIFIQUE ---
   if (mobileActiveWalletCard !== 'all' && pStats.poches[mobileActiveWalletCard]) {
     const p = pStats.poches[mobileActiveWalletCard];
-    const assets = [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
+    const assets = p.customAssetOrder ? [...(p.actifs || [])] : [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
     const safeKey = escMinHtml(p.key);
     bodyEl.innerHTML = `
       <div class="flex items-center justify-between px-1">
@@ -1273,7 +1717,7 @@ function renderWalletFilteredBody() {
   const envelopesHtml = orderedAllPoches.length > 0
     ? orderedAllPoches.map(p => {
         const isExpanded = minimalExpandedEnvelopes.has(p.key);
-        const assets = [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
+        const assets = p.customAssetOrder ? [...(p.actifs || [])] : [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
         const showPochePerf = p.isInvestment && p.investi > 0;
         const pochePerfCls = p.plusValue >= 0 ? 'text-emerald-500' : 'text-rose-500';
         const safeKey = escMinHtml(p.key);
@@ -1297,21 +1741,26 @@ function renderWalletFilteredBody() {
           : '';
 
         return `
-          <div class="pf-card min-card px-4 py-3">
-            <button type="button" onclick="toggleMinimalEnvelope('${safeKey}')" class="w-full flex items-center justify-between gap-2 text-left" aria-expanded="${isExpanded ? 'true' : 'false'}">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escMinHtml(p.couleur || '#3B82F6')}"></span>
-                <span class="text-xs font-display font-extrabold truncate min-text-main">${escMinHtml(p.nom)}</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${assets.length}</span>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <div class="text-right">
-                  <div class="text-xs font-extrabold min-text-main pf-secret">${formatEuro(p.actuel)}</div>
-                  ${showPochePerf ? `<div class="text-[10px] font-bold pf-secret ${pochePerfCls}">${formatPct(p.perfPct)}</div>` : ''}
+          <div data-drag-row="poche" data-drag-key="${safeKey}" class="pf-card min-card px-3.5 py-3">
+            <div class="w-full flex items-center gap-1.5">
+              <span class="min-drag-handle shrink-0" title="Glisser verticalement pour réordonner l'enveloppe et sa carte"
+                ontouchstart="initMobileVerticalDrag(event, 'poche', '${safeKey}')"
+                onmousedown="initMobileVerticalDrag(event, 'poche', '${safeKey}')">⠿</span>
+              <button type="button" onclick="toggleMinimalEnvelope('${safeKey}')" class="flex-1 min-w-0 flex items-center justify-between gap-2 text-left" aria-expanded="${isExpanded ? 'true' : 'false'}">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escMinHtml(p.couleur || '#3B82F6')}"></span>
+                  <span class="text-xs font-display font-extrabold truncate min-text-main">${escMinHtml(p.nom)}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${assets.length}</span>
                 </div>
-                <i data-lucide="chevron-down" class="w-3.5 h-3.5 min-text-muted transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}"></i>
-              </div>
-            </button>
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="text-right">
+                    <div class="text-xs font-extrabold min-text-main pf-secret">${formatEuro(p.actuel)}</div>
+                    ${showPochePerf ? `<div class="text-[10px] font-bold pf-secret ${pochePerfCls}">${formatPct(p.perfPct)}</div>` : ''}
+                  </div>
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 min-text-muted transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}"></i>
+                </div>
+              </button>
+            </div>
             ${rowsHtml}
           </div>
         `;
@@ -1420,7 +1869,7 @@ function renderMinimalPatrimoine() {
     const envelopesHtml = orderedPoches.length > 0
       ? orderedPoches.map(p => {
           const isExpanded = minimalExpandedEnvelopes.has(p.key);
-          const assets = [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
+          const assets = p.customAssetOrder ? [...(p.actifs || [])] : [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
           const showPochePerf = p.isInvestment && p.investi > 0;
           const pochePerfCls = p.plusValue >= 0 ? 'text-emerald-500' : 'text-rose-500';
           const safeKey = escMinHtml(p.key);
@@ -1811,6 +2260,45 @@ function selectMinimalSheetCategory(encodedCat) {
   renderMinimalSheetCategories();
 }
 
+function refreshMinimalSheetBudgetPills() {
+  const dateEl = document.getElementById('min-sheet-date');
+  const baseYm = (dateEl && dateEl.value && dateEl.value.length >= 7)
+    ? dateEl.value.slice(0, 7)
+    : selectedMonth;
+  const prevYm = shiftIsoMonthStr(baseYm, -1);
+  const nextYm = shiftIsoMonthStr(baseYm, 1);
+
+  const bPrev = document.getElementById('min-sheet-bm-prev');
+  const bCurr = document.getElementById('min-sheet-bm-curr');
+  const bNext = document.getElementById('min-sheet-bm-next');
+  const hint = document.getElementById('min-sheet-bmonth-hint');
+
+  if (bPrev) bPrev.textContent = `‹ ${formatMonthShortFr(prevYm)}`;
+  if (bCurr) bCurr.textContent = formatMonthShortFr(baseYm);
+  if (bNext) bNext.textContent = `${formatMonthShortFr(nextYm)} ›`;
+
+  document.querySelectorAll('.min-bmonth-btn').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.bmonthOffset) === Number(minimalSheetState.budgetOffset));
+  });
+  if (hint) {
+    const off = Number(minimalSheetState.budgetOffset) || 0;
+    hint.classList.toggle('hidden', off === 0);
+    if (off !== 0) {
+      const targetYm = shiftIsoMonthStr(baseYm, off);
+      hint.textContent = `Compté en ${formatMonthShortFr(targetYm)}`;
+    }
+  }
+}
+
+function setMinimalSheetBudgetOffset(offset) {
+  minimalSheetState.budgetOffset = Math.max(-1, Math.min(1, Number(offset) || 0));
+  refreshMinimalSheetBudgetPills();
+}
+
+function onMinimalSheetDateChange() {
+  refreshMinimalSheetBudgetPills();
+}
+
 function openMinimalTxSheet(defaultType = 'depense', preselectedEncodedCat = null, tx = null) {
   const backdrop = document.getElementById('minimal-tx-sheet');
   if (!backdrop) return;
@@ -1832,8 +2320,17 @@ function openMinimalTxSheet(defaultType = 'depense', preselectedEncodedCat = nul
   const dateEl = document.getElementById('min-sheet-date');
   const noteEl = document.getElementById('min-sheet-note');
   if (amtEl) amtEl.value = tx ? tx.montant : '';
-  if (dateEl) dateEl.value = tx ? tx.date : getDefaultTxDate(selectedMonth);
+  const resolvedDate = tx ? tx.date : getDefaultTxDate(selectedMonth);
+  if (dateEl) dateEl.value = resolvedDate;
   if (noteEl) noteEl.value = tx ? (tx.note || '') : '';
+
+  let initOffset = 0;
+  if (tx && tx.budgetMonth && tx.date) {
+    const diff = monthDiffYm(tx.date.slice(0, 7), tx.budgetMonth);
+    if (diff === -1 || diff === 1) initOffset = diff;
+  }
+  minimalSheetState.budgetOffset = initOffset;
+  refreshMinimalSheetBudgetPills();
 
   setMinimalSheetType(resolvedType);
 
@@ -1902,6 +2399,10 @@ function saveMinimalTxFromSheet(keepOpen = false) {
     : undefined;
   const isNeutral = existing ? Boolean(existing.isNeutral) : false;
 
+  const baseDateYm = date.slice(0, 7);
+  const off = Number(minimalSheetState.budgetOffset) || 0;
+  const effectiveBudgetMonth = off !== 0 ? shiftIsoMonthStr(baseDateYm, off) : baseDateYm;
+
   const txObj = {
     id: editId ? existing.id : Date.now(),
     date,
@@ -1913,6 +2414,7 @@ function saveMinimalTxFromSheet(keepOpen = false) {
     isNeutral
   };
   if (depenseTag) txObj.depenseTag = depenseTag;
+  if (off !== 0) txObj.budgetMonth = effectiveBudgetMonth;
 
   if (editId && existing) {
     const idx = state.budget.transactions.findIndex(t => String(t.id) === String(editId));
@@ -1923,9 +2425,8 @@ function saveMinimalTxFromSheet(keepOpen = false) {
 
   saveState();
 
-  const txMonth = date.slice(0, 7);
-  if (txMonth && txMonth !== selectedMonth) {
-    selectedMonth = txMonth;
+  if (effectiveBudgetMonth && effectiveBudgetMonth !== selectedMonth) {
+    selectedMonth = effectiveBudgetMonth;
     const monthInput = document.getElementById('global-month-picker');
     if (monthInput) monthInput.value = selectedMonth;
   }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.5.1 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.6.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -1580,13 +1580,14 @@ html.simplified-mode #mobile-bottom-nav [data-view="budget"] { order: 2; }
 html.minimal-mode #mobile-bottom-nav [data-view="patrimoine"],
 html.simplified-mode #mobile-bottom-nav [data-view="patrimoine"] { order: 3; }
 html.simplified-mode #mobile-bottom-nav [data-view="analyses"] { order: 4; }
-html.simplified-mode #mobile-bottom-nav [data-view="quartier"] { order: 5; }
+html.simplified-mode #mobile-bottom-nav [data-view="simulateurs"] { order: 5; }
+html.simplified-mode #mobile-bottom-nav [data-view="quartier"] { order: 6; }
 
 html.minimal-mode #mobile-bottom-nav .mobile-nav-pill {
   padding: 5px 18px !important;
 }
 html.simplified-mode #mobile-bottom-nav .mobile-nav-pill {
-  padding: 4px 12px !important;
+  padding: 4px 9px !important;
 }
 
 html.minimal-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
@@ -1594,8 +1595,8 @@ html.minimal-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
   margin-top: 3px !important;
 }
 html.simplified-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
-  font-size: 10px !important;
-  margin-top: 3px !important;
+  font-size: 9.5px !important;
+  margin-top: 2px !important;
 }
 
 /* En-tête mobile-first ultra fin sur UNE seule ligne (0 bande vide !) */
@@ -2582,4 +2583,108 @@ html, body {
 }
 .min-pdf-btn:active {
   transform: scale(0.94);
+}
+
+
+/* ==========================================================================
+   V10.6.0 : POSTE PAR POSTE ÉPURÉ, ÉDITION 1-CLIC, DRAG & DROP & MOIS ADJACENT
+   ========================================================================== */
+
+/* Nouveau style "Poste par poste" (cartes fines, sobres, sans bloc coloré lourd) */
+.min-poste-card {
+  border-radius: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.min-poste-card.open {
+  border-color: rgba(59, 130, 246, 0.35);
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.12);
+}
+
+.min-poste-header {
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+.min-poste-track-thin {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.min-inline-exp-btn {
+  padding: 2px 6px;
+  border-radius: 0.5rem;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-card);
+  transition: all 0.14s ease;
+}
+.min-inline-exp-btn:hover,
+.min-inline-exp-btn:active {
+  color: var(--text-primary);
+  border-color: #3B82F6;
+}
+
+/* Poignée Drag & Drop vertical (Budget catégories, Enveloppes, Actifs) */
+.min-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--text-muted);
+  opacity: 0.65;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  flex-shrink: 0;
+}
+.min-drag-handle:active {
+  cursor: grabbing;
+  opacity: 1;
+  color: #3B82F6;
+}
+
+.min-dragging {
+  position: relative;
+  z-index: 40;
+  opacity: 0.92;
+  box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.38) !important;
+  border-color: #3B82F6 !important;
+}
+
+.min-drop-above {
+  box-shadow: inset 0 3px 0 0 #3B82F6 !important;
+}
+.min-drop-below {
+  box-shadow: inset 0 -3px 0 0 #3B82F6 !important;
+}
+
+/* Sélecteur Mois Budgétaire adjacent dans la Bottom Sheet */
+.min-bmonth-btn {
+  padding: 0.42rem 0.35rem;
+  border-radius: 0.65rem;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+.min-bmonth-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
 }
