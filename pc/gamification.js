@@ -1,11 +1,11 @@
 /* ============================================================================
- * PatriFlow v9.1.0 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
+ * PatriFlow v9.1.1 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
  * - Mode Simplifié : 100 % absent des onglets sérieux (Vue d'ensemble & Budget)
  * - Mode Expert : replié par défaut dans l'accordéon discret
  *   « Lien avec mon quartier patrimonial 3D »
  * - Série « Sans dépense superflue » (No-Spend Streak) + paliers 3 / 7 / 14 j
  * - Mode « Fantôme » (défi contre ta moyenne 3 mois & ton record personnel)
- * - Salle des Trophées & Badges d'Investisseur (27 badges récompensés en P€ — Barème v9.1.0 ×10)
+ * - Salle des Trophées & Badges d'Investisseur (27 badges récompensés en P€ — Barème v9.1.1 ×10)
  * - L'Arbre de l'Épargne 3D (Chêne / Cerisier Girly + pétales si ≥ 15 %)
  * - Mini-quêtes personnalisées des 8 habitants PNJ du Quartier 3D
  * ============================================================================ */
@@ -295,7 +295,7 @@
   }
 
   // ==========================================================================
-  // 3. SALLE DES TROPHÉES & BADGES D'INVESTISSEUR (27 BADGES RÉELS · v9.1.0)
+  // 3. SALLE DES TROPHÉES & BADGES D'INVESTISSEUR (27 BADGES RÉELS · v9.1.1)
   // ==========================================================================
 
   function getOpeningAgeMonths(ymStr) {
@@ -422,14 +422,14 @@
       q.history.unshift({
         date: typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : new Date().toISOString().slice(0, 10),
         type: 'bonus',
-        label: `🎉 Régularisation v9.1.0 (${upgradedCount} badge${upgradedCount > 1 ? 's' : ''} revalorisé${upgradedCount > 1 ? 's' : ''})`,
+        label: `🎉 Régularisation v9.1.1 (${upgradedCount} badge${upgradedCount > 1 ? 's' : ''} revalorisé${upgradedCount > 1 ? 's' : ''})`,
         delta: totalDiff
       });
       if (q.history.length > 40) q.history = q.history.slice(0, 40);
       if (typeof saveState === 'function') saveState();
       if (typeof window.renderQuartierHUD === 'function') window.renderQuartierHUD();
       if (!silent && typeof showToast === 'function') {
-        showToast(`🏆 Barème v9.1.0 : +${formatPE(totalDiff)} crédités en rattrapage sur vos ${upgradedCount} badges déjà acquis !`, 'success');
+        showToast(`🏆 Barème v9.1.1 : +${formatPE(totalDiff)} crédités en rattrapage sur vos ${upgradedCount} badges déjà acquis !`, 'success');
       }
     }
     return totalDiff;

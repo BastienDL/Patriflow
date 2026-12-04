@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.1.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v10.5.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 6 Trophées évolutifs (dont Assurance-Vie)
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -1582,7 +1582,7 @@
     const V8 = window.PatriFlowVisualsV8 || null;
     if (V8 && typeof V8.resetLampHalos === 'function') V8.resetLampHalos();
 
-    // 0. Dôme céleste atmosphérique physique (Étape 2 v9.1.0)
+    // 0. Dôme céleste atmosphérique physique (Étape 2 v10.5.0)
     if (V8 && typeof V8.createAtmosphericSkyDome === 'function') {
       const skyDome = V8.createAtmosphericSkyDome();
       if (skyDome) envGroup.add(skyDome);
@@ -1647,29 +1647,29 @@
     const mainLand = addBox(envGroup, 58, 1.2, 27, 0x4ADE80, 0, -0.4, -2.5, pbrOpts('grass_rich', 8, 4, { roughness: 0.86 }));
     mainLand.userData.isGrass = true;
 
-    // 4. Hauteurs panoramiques (Plateau surélevé Nord PBR)
-    const hillBase = addBox(envGroup, 58, 3.6, 17, 0x22C55E, 0, 0.75, -21.5, pbrOpts('grass_rich', 8, 3, { roughness: 0.88 }));
+    // 4. Hauteurs panoramiques (Plateau surélevé Nord PBR — reculé derrière l'Avenue Nord z=-14.3, dessus exact y=2.60)
+    const hillBase = addBox(envGroup, 58, 3.6, 15.6, 0x22C55E, 0, 0.80, -22.2, pbrOpts('grass_rich', 8, 3, { roughness: 0.88 }));
     hillBase.userData.isGrass = true;
-    // Falaise / muret de soutènement en pierre stratifiée PBR
-    addBox(envGroup, 58, 2.3, 1.2, 0xCBD5E1, 0, 1.15, -13.2, pbrOpts('stone_cliff', 14, 1, { roughness: 0.90 }));
-    // Rampe d'accès douce vers les Hauteurs
-    const ramp = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.3, 6.2), mat(0x475569, { roughness: 0.85 }));
-    ramp.position.set(-23.5, 1.35, -13.4);
-    ramp.rotation.x = 0.38;
+    // Falaise / muret de soutènement en pierre stratifiée PBR (alignée à z = -14.8, derrière le bord Nord de la route)
+    addBox(envGroup, 58, 2.35, 1.0, 0xCBD5E1, 0, 1.42, -14.8, pbrOpts('stone_cliff', 14, 1, { roughness: 0.90 }));
+    // Rampes d'accès propres vers les Hauteurs (départ au ras du bitume z=-14.3 -> arrivée plateau z=-18.5, sans couper la route !)
+    const ramp = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.26, 4.82), mat(0xFFFFFF, pbrOpts('asphalt', 1, 2, { roughness: 0.84 })));
+    ramp.position.set(-22.8, 1.32, -16.4);
+    ramp.rotation.x = 0.508;
     ramp.receiveShadow = true;
     envGroup.add(ramp);
-    const rampE = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.3, 6.2), mat(0xCBD5E1, { roughness: 0.82 }));
-    rampE.position.set(23.5, 1.35, -13.4);
-    rampE.rotation.x = 0.38;
+    const rampE = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.26, 4.82), mat(0xCBD5E1, { roughness: 0.82 }));
+    rampE.position.set(22.8, 1.32, -16.4);
+    rampE.rotation.x = 0.508;
     rampE.receiveShadow = true;
     envGroup.add(rampE);
 
-    const airBase = addBox(envGroup, 24, 2.2, 13.5, 0x34D399, 48, -0.05, -22, { roughness: 0.88 });
+    const airBase = addBox(envGroup, 24, 2.2, 13.5, 0x34D399, 48, 0.0, -22, { roughness: 0.88 });
     airBase.userData.isGrass = true;
-    addBox(envGroup, 5.2, 1.8, 7.2, 0x475569, 43, 0.15, -12.8, { roughness: 0.85 });
+    addBox(envGroup, 5.2, 1.8, 7.2, 0x475569, 43, 0.20, -12.8, { roughness: 0.85 });
 
-    // 5. Cap Privé (Presqu'île Est rocheuse & verdoyante)
-    const capeBase = addBox(envGroup, 24, 2.2, 23, 0x34D399, 36, -0.05, 1.5, { roughness: 0.88 });
+    // 5. Cap Privé (Presqu'île Est rocheuse & verdoyante — bord Ouest à x=27.6, laisse l'Avenue Est x=22.3..25.7 100 % libre, dessus exact y=1.10)
+    const capeBase = addBox(envGroup, 20.4, 2.2, 23, 0x34D399, 37.8, 0.0, 1.5, { roughness: 0.88 });
     capeBase.userData.isGrass = true;
     // Rochers autour du Cap
     [[47, -0.1, -7, 2.2], [48.5, -0.1, 4, 2.5], [44, -0.2, 12.5, 2.4], [25, -0.2, 12.5, 1.8]].forEach(([rx, ry, rz, rs]) => {
@@ -1708,10 +1708,11 @@
     addBox(envGroup, 3.4, 0.08, 25.4, roadColor, -24, 0.22, -1.6, roadOptsV);
     addBox(envGroup, 3.4, 0.08, 25.4, roadColor, 24, 0.22, -1.6, roadOptsV);
     addBox(envGroup, 3.2, 0.08, 22, roadColor, 0, 0.22, -1.6, roadOptsV);
-    // Ponton/Route d'accès au Cap Privé
-    const capeRoad = new THREE.Mesh(new THREE.BoxGeometry(6, 0.22, 3.2), mat(roadColor));
-    capeRoad.position.set(25.5, 0.62, 1.5);
-    capeRoad.rotation.z = 0.14;
+    // Rampe bitumée d'accès au Cap Privé (raccord propre bord Est x=25.7 y=0.26 -> plateau Cap x=28.1 y=1.10)
+    const capeRoad = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.22, 3.4), mat(roadColor, pbrOpts('asphalt', 1, 1, { roughness: 0.82 })));
+    capeRoad.position.set(26.9, 0.58, 1.5);
+    capeRoad.rotation.z = 0.337;
+    capeRoad.receiveShadow = true;
     envGroup.add(capeRoad);
 
     // Marquages blancs discontinus instanciés (1 seul draw call GPU !)
@@ -1744,7 +1745,7 @@
     // Grande jetée Yacht
     addBox(envGroup, 12, 0.35, 2.4, 0xE2C59B, 20, 0.04, 21.0, pbrOpts('wood_planks', 4, 1, { roughness: 0.70 }));
 
-    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v9.1.0)
+    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v10.5.0)
     rebuildTerrainTrees();
 
     [-20, -10, 0, 10, 20].forEach(lx => {
@@ -3412,7 +3413,7 @@
 
     // 2. EXTENSION NORD (Terrasses des Hauteurs)
     if (isZoneUnlocked('ext_north')) {
-      const northHill = addBox(extensionsGroup, 58, 3.6, 13.5, 0x22C55E, 0, 0.75, -35.8, { roughness: 0.9 });
+      const northHill = addBox(extensionsGroup, 58, 3.6, 13.5, 0x22C55E, 0, 0.80, -35.8, { roughness: 0.9 });
       northHill.userData.isGrass = true;
       // Allée panoramique & pins arrondis
       addBox(extensionsGroup, 48, 0.08, 2.4, 0xCBD5E1, 0, 2.58, -28.0, { castShadow: false });
@@ -3644,7 +3645,7 @@
       };
 
       // Grand domaine verdoyant vallonné surplombant le Grand Fleuve (56m x 36m, y = 1.1)
-      const golfBase = addBox(extensionsGroup, 56, 2.2, 36, 0x22C55E, 30, -0.05, -78, gPbr('grass_rich', 8, 5, { roughness: 0.86 }));
+      const golfBase = addBox(extensionsGroup, 56, 2.2, 36, 0x22C55E, 30, 0.0, -78, gPbr('grass_rich', 8, 5, { roughness: 0.86 }));
       golfBase.userData.isGrass = true;
       // Falaise de soutènement en pierre côté fleuve (Sud)
       addBox(extensionsGroup, 56, 2.0, 1.2, 0x94A3B8, 30, 0.1, -60.2, gPbr('stone_cliff', 14, 1, { roughness: 0.90 }));
@@ -3916,8 +3917,8 @@
         });
       });
 
-      // 6d. Bretelle Nord sur Hauteurs Ouest (x = -24.0, z = -15.8 .. -42.5, y = 2.62)
-      addBox(extensionsGroup, 4.4, 0.24, 27.0, roadC, -24.0, 2.58, -29.15, { castShadow: false });
+      // 6d. Bretelle Nord sur Hauteurs Ouest (x = -24.0, z = -18.4 .. -42.5, raccord propre haut de rampe)
+      addBox(extensionsGroup, 4.4, 0.24, 24.4, roadC, -24.0, 2.58, -30.5, { castShadow: false });
       if (!isZoneUnlocked('ext_north')) {
         [-34, -41].forEach(pz => {
           const pCol = new THREE.Mesh(new THREE.BoxGeometry(3.8, 4.2, 1.2), pierMat);
@@ -4787,7 +4788,7 @@
 
     updateCameraTransform();
 
-    // Eau physique GLSL & ciel atmosphérique (Étape 2 v9.1.0)
+    // Eau physique GLSL & ciel atmosphérique (Étape 2 v10.5.0)
     if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.updateSea === 'function') {
       window.PatriFlowVisualsV8.updateSea(t, sunLight);
     }
@@ -5974,10 +5975,66 @@
       list.push({ minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz, y: slot.y });
     });
     TROPHY_DEFS.forEach(tr => {
-      if (tr.id === 'arche') return;
+      if (tr.id === 'arche') {
+        // Les 2 colonnes de l'Arche bloquent, le passage central reste libre
+        list.push({ minX: tr.x - 2.45, maxX: tr.x - 1.45, minZ: tr.z - 0.55, maxZ: tr.z + 0.55, y: tr.y });
+        list.push({ minX: tr.x + 1.45, maxX: tr.x + 2.45, minZ: tr.z - 0.55, maxZ: tr.z + 0.55, y: tr.y });
+        return;
+      }
       list.push({ minX: tr.x - 2.1, maxX: tr.x + 2.1, minZ: tr.z - 2.1, maxZ: tr.z + 2.1, y: tr.y });
     });
+    // Arbre de l'Épargne 3D (place centrale)
     list.push({ minX: -14.4, maxX: -11.6, minZ: -3.4, maxZ: -0.6, y: 0.25 });
+
+    // Helper cylindre/poteau fin (lampadaires, troncs, parasols, pylônes)
+    const addPost = (px, pz, r = 0.22, yVal = 0.25) => {
+      list.push({ minX: px - r, maxX: px + r, minZ: pz - r, maxZ: pz + r, y: yVal, isPost: true });
+    };
+
+    // Lampadaires de la promenade côtière
+    [-20, -10, 0, 10, 20].forEach(lx => addPost(lx, 11.4, 0.22, 0.25));
+    // Palmiers & pins côtiers principaux
+    [[-26, 12.6], [-19, 12.8], [-10, 12.8], [9, 12.8], [19, 12.8], [27, 10.5], [39, -8.5], [42, 9.5]].forEach(([tx, tz]) => addPost(tx, tz, 0.30, 0.25));
+    [[-26, -24], [-22, -27], [-9, -27.5], [8, -27.5], [22, -26.5], [26, -22]].forEach(([tx, tz]) => addPost(tx, tz, 0.32, 2.60));
+
+    // Extension Ouest : lampadaires & palmiers
+    if (isZoneUnlocked('ext_west')) {
+      [-34, -44].forEach(lx => addPost(lx, 11.4, 0.22, 0.25));
+      [[-34, 12.8], [-44, 12.8], [-49.5, 12.6]].forEach(([tx, tz]) => addPost(tx, tz, 0.30, 0.25));
+    }
+
+    // Extension Circuit : Grande Tribune, Tour Race Control, portique de départ & projecteurs
+    if (isZoneUnlocked('ext_circuit')) {
+      list.push({ minX: -80.4, maxX: -63.6, minZ: -38.9, maxZ: -34.2, y: 0.25 }); // Grande Tribune
+      list.push({ minX: -62.2, maxX: -57.8, minZ: -39.5, maxZ: -35.5, y: 0.25 }); // Tour Race Control
+      addPost(-62, -16.2, 0.32, 0.25);
+      addPost(-62, -23.8, 0.32, 0.25);
+      [[-84, -16], [-44, -16], [-84, -53], [-50, -53]].forEach(([lx, lz]) => addPost(lx, lz, 0.24, 0.25));
+    }
+
+    // Extension Grand Golf : Club-House (bâtiment principal, terrasse libre!), parasols, lampadaires & pins
+    if (isZoneUnlocked('ext_golf')) {
+      list.push({ minX: 29.6, maxX: 38.4, minZ: -69.8, maxZ: -64.6, y: 1.30 }); // Murs du Club-House
+      [-3.8, -1.3, 1.3, 3.8].forEach(cx => addPost(34 + cx, -63.2, 0.20, 1.30)); // Colonnes terrasse
+      [[29.5, -63.6], [38.5, -63.6]].forEach(([px, pz]) => addPost(px, pz, 0.20, 1.30)); // Parasols
+      [[27, -62.5], [40, -62.5], [16, -93.5], [46, -93.5]].forEach(([lx, lz]) => addPost(lx, lz, 0.22, 1.10));
+      [[5, -63], [5, -83], [20, -94], [38, -94], [55, -92], [55, -63]].forEach(([tx, tz]) => addPost(tx, tz, 0.35, 1.10));
+    }
+
+    // Extension Banlieue : lampadaires sur trottoirs & pylônes des 2 Grands Ponts Suspendus
+    if (isZoneUnlocked('ext_suburb')) {
+      [-4, -20, -36, -52, -68].forEach(lz => addPost(-122.2, lz, 0.22, 2.47));
+      [-114, -96, -78, -60, -42, -24].forEach(lx => addPost(lx, -86.8, 0.22, 2.47));
+      // Pylônes du Pont Ouest (hors chaussée centrale)
+      [-68.0, -96.0].forEach(tx => {
+        [-2.5, 2.5].forEach(tz => addPost(tx, 9.4 + tz, 0.58, 6.0));
+      });
+      // Pylônes du Pont Nord (hors chaussée centrale)
+      [-50.5, -72.2].forEach(tz => {
+        [-2.5, 2.5].forEach(tx => addPost(-24.0 + tx, tz, 0.58, 6.0));
+      });
+    }
+
     return list;
   }
 

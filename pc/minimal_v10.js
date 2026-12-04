@@ -1,0 +1,2087 @@
+/* ============================================================================
+ * PatriFlow v10.5.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
+ * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
+ * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
+ * - Budget : Mois + Bilan 12 mois + Dupliquer mois préc. + Calculatrices sous-charges + Accordéons
+ * - Analyses 3D : Focus 1-scène par défaut + Switch vers Graphiques classiques
+ * - Mode Minimaliste conservé (3 onglets, 3 thèmes, enveloppes repliées, 1-11 solde, alerte unique)
+ * ============================================================================ */
+
+const MINIMAL_THEMES = ['dark', 'lagoon', 'girly'];
+const ALL_MOBILE_THEMES = ['dark', 'lagoon', 'jungle', 'fairground', 'girly'];
+
+const MOBILE_VIEW_TITLES = {
+  dashboard: 'Accueil',
+  budget: 'Budget',
+  patrimoine: 'Patrimoine',
+  analyses: 'Analyses & 3D',
+  quartier: 'Quartier 3D'
+};
+
+let minimalJournalFilter = 'all'; // 'all' | 'depense' | 'revenu' | 'epargne'
+let minimalJournalSearch = '';
+let minimalOpenCats = new Set();
+let minimalExpandedEnvelopes = new Set(); // Vide au démarrage => toutes les enveloppes repliées par défaut
+let mobileActiveWalletCard = 'all'; // 'all' | <pocheKey> | 'immo'
+let mobileWalletScrollTimer = null;
+let mobileQuartierDetailsOpen = false;
+
+let minimalSheetState = {
+  editId: null,
+  type: 'depense',
+  categorie: '',
+  confirmDelete: false,
+  confirmTimer: null
+};
+let minimalSheetTouchStartY = null;
+
+function escMinHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isMobileShellMode() {
+  return (typeof isMinimalMode === 'function' && isMinimalMode())
+    || (typeof getUiMode === 'function' && getUiMode() === 'simplified');
+}
+
+function isSimplifiedMobileMode() {
+  return typeof getUiMode === 'function' && getUiMode() === 'simplified';
+}
+
+function formatShortDateFr(isoDate) {
+  if (!isoDate || isoDate.length < 10) return '';
+  const months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+  const parts = isoDate.split('-');
+  const d = parseInt(parts[2], 10);
+  const m = parseInt(parts[1], 10) - 1;
+  if (isNaN(d) || isNaN(m) || m < 0 || m > 11) return isoDate;
+  return `${String(d).padStart(2, '0')} ${months[m]}`;
+}
+
+function shadeHexColor(hex, factor) {
+  const clean = String(hex || '#3B82F6').replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return '#1E3A8A';
+  const r = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(0, 2), 16) * factor)));
+  const g = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
+  const b = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+function toggleMobilePatrimoineMode() {
+  const next = (typeof dashboardPatrimoineMode !== 'undefined' && dashboardPatrimoineMode === 'net') ? 'brut' : 'net';
+  if (typeof setDashboardPatrimoineMode === 'function') {
+    setDashboardPatrimoineMode(next);
+  }
+  if (currentView === 'patrimoine') {
+    renderMinimalPatrimoine();
+    lucide.createIcons();
+  }
+  if (typeof playFX === 'function') playFX('tab');
+}
+
+function toggleMobileImmoScope() {
+  if (typeof immoScope !== 'undefined') {
+    immoScope = immoScope === 'total' ? 'part' : 'total';
+  }
+  if (typeof playFX === 'function') playFX('tab');
+  renderMinimalPatrimoine();
+  lucide.createIcons();
+}
+
+function openMobileImmoModal(propId = null) {
+  if (typeof immoSimMode !== 'undefined') immoSimMode = false;
+  if (propId) {
+    const prop = (state.immobilier || []).find(p => String(p.id) === String(propId));
+    if (prop && typeof openImmoModal === 'function') openImmoModal(prop);
+  } else if (typeof openImmoModal === 'function') {
+    openImmoModal(null);
+  }
+}
+
+function deleteImmoFromModal() {
+  const editId = document.getElementById('immo-edit-id')?.value;
+  if (!editId) return;
+  if (typeof closeImmoModal === 'function') closeImmoModal();
+  if (typeof deleteImmoProperty === 'function') deleteImmoProperty(editId);
+}
+
+function toggleMobileQuartierStats() {
+  mobileQuartierDetailsOpen = !mobileQuartierDetailsOpen;
+  const wrap = document.getElementById('q-mobile-extra-kpis');
+  const btn = document.getElementById('q-mobile-toggle-kpis-btn');
+  if (wrap) wrap.classList.toggle('q-mob-expanded', mobileQuartierDetailsOpen);
+  if (btn) {
+    btn.innerHTML = mobileQuartierDetailsOpen
+      ? `<span>Masquer détails P€</span><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>`
+      : `<span>Détails P€ & Coffres</span><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>`;
+  }
+  if (typeof playFX === 'function') playFX('tab');
+  lucide.createIcons();
+}
+
+function getMinimalEffectiveTheme() {
+  if (state && state.meta) {
+    if (MINIMAL_THEMES.includes(state.meta.minimalTheme)) return state.meta.minimalTheme;
+    if (MINIMAL_THEMES.includes(state.meta.theme)) return state.meta.theme;
+  }
+  return 'dark';
+}
+
+function applyMinimalVisualTheme(theme) {
+  const valid = MINIMAL_THEMES.includes(theme) ? theme : 'dark';
+  const htmlEl = document.documentElement;
+  htmlEl.classList.remove('dark', 'lagoon', 'jungle', 'fairground', 'girly');
+  htmlEl.classList.add(valid);
+  if (typeof updateThemeDropdownChecks === 'function') {
+    updateThemeDropdownChecks(valid);
+  }
+  syncMinimalDrawerUI();
+}
+
+function selectMinimalTheme(theme) {
+  if (isSimplifiedMobileMode()) {
+    if (typeof selectThemeFromMenu === 'function') {
+      selectThemeFromMenu(theme);
+    }
+    syncMinimalDrawerUI();
+    return;
+  }
+  const valid = MINIMAL_THEMES.includes(theme) ? theme : 'dark';
+  if (state && state.meta) {
+    state.meta.minimalTheme = valid;
+    saveState();
+  }
+  applyMinimalVisualTheme(valid);
+  if (typeof playFX === 'function') playFX('tab');
+  renderMinimalActiveView();
+  const labels = {
+    dark: 'Thème Obscur activé',
+    lagoon: 'Thème Lagoon activé 🌊',
+    girly: 'Thème Girly activé 🌸'
+  };
+  if (typeof showToast === 'function') showToast(labels[valid] || 'Thème activé', 'info');
+}
+
+function syncMinimalTopBar() {
+  const titleEl = document.getElementById('minimal-top-title');
+  const isMin = typeof isMinimalMode === 'function' && isMinimalMode();
+  if (titleEl) {
+    if (currentView === 'patrimoine') {
+      titleEl.textContent = isMin ? 'Patrimoine' : 'Actifs';
+    } else {
+      titleEl.textContent = MOBILE_VIEW_TITLES[currentView] || 'PatriFlow';
+    }
+  }
+  const modePill = document.getElementById('minimal-top-mode-pill');
+  if (modePill) {
+    modePill.textContent = isMin ? 'Minimaliste' : 'Simplifié';
+  }
+  const privIcon = document.getElementById('minimal-privacy-icon');
+  if (privIcon) {
+    const priv = Boolean(state && state.meta && state.meta.privacyMode);
+    privIcon.setAttribute('data-lucide', priv ? 'eye-off' : 'eye');
+  }
+  const patNavLabel = document.querySelector('#mobile-bottom-nav [data-view="patrimoine"] .mobile-nav-label');
+  if (patNavLabel) {
+    patNavLabel.textContent = isMin ? 'Patrimoine' : 'Actifs';
+  }
+}
+
+function syncMinimalDiskUI(lastSavedTime = null) {
+  const badgeEl = document.getElementById('min-disk-sync-badge');
+  const dotEl = document.getElementById('min-disk-sync-dot');
+  const labelEl = document.getElementById('min-disk-sync-label');
+  const fileEl = document.getElementById('min-disk-sync-file');
+  const btnLabelEl = document.getElementById('min-btn-link-disk-label');
+  const linkBtn = document.getElementById('min-btn-link-disk');
+
+  if (fileEl && state && state.meta) {
+    fileEl.textContent = state.meta.fileName || (typeof buildProfileFileName === 'function' ? buildProfileFileName(state.meta.uid || state.meta.profilNom) : 'data.json');
+  }
+  if (!badgeEl || !dotEl || !labelEl || !btnLabelEl) return;
+
+  const hasHandle = (typeof diskDirHandle !== 'undefined' && diskDirHandle);
+  const hasRem = (typeof rememberedDirHandle !== 'undefined' && rememberedDirHandle);
+
+  if (hasHandle) {
+    badgeEl.className = 'inline-flex items-center gap-1.5 text-emerald-500 font-bold text-[11px]';
+    dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+    labelEl.textContent = lastSavedTime ? `Écrit · ${lastSavedTime}` : 'Synchronisé';
+    btnLabelEl.textContent = `Dossier : ${diskDirHandle.name}/`;
+    if (linkBtn) linkBtn.classList.remove('opacity-75');
+  } else if (hasRem) {
+    badgeEl.className = 'inline-flex items-center gap-1.5 text-blue-500 font-bold text-[11px]';
+    dotEl.className = 'w-2 h-2 rounded-full bg-blue-500';
+    labelEl.textContent = 'À reconnecter';
+    btnLabelEl.textContent = `Reconnecter ${rememberedDirHandle.name}/`;
+    if (linkBtn) linkBtn.classList.remove('opacity-75');
+  } else if (!window.showDirectoryPicker) {
+    badgeEl.className = 'inline-flex items-center gap-1.5 text-sky-500 font-bold text-[11px]';
+    dotEl.className = 'w-2 h-2 rounded-full bg-sky-500';
+    labelEl.textContent = 'Appareil (PWA)';
+    btnLabelEl.textContent = 'Stockage interne actif';
+    if (linkBtn) linkBtn.classList.add('opacity-75');
+  } else {
+    badgeEl.className = 'inline-flex items-center gap-1.5 text-amber-500 font-bold text-[11px]';
+    dotEl.className = 'w-2 h-2 rounded-full bg-amber-500';
+    labelEl.textContent = 'Non lié';
+    btnLabelEl.textContent = 'Lier le dossier data/';
+    if (linkBtn) linkBtn.classList.remove('opacity-75');
+  }
+
+  // Mettre à jour aussi le bandeau de reconnexion rapide sur l'écran d'accueil onboarding
+  const obRecWrap = document.getElementById('ob-reconnect-disk-banner');
+  const obRecLbl = document.getElementById('ob-reconnect-disk-label');
+  if (obRecWrap) {
+    const showObRec = !hasHandle && hasRem && Boolean(window.showDirectoryPicker);
+    obRecWrap.classList.toggle('hidden', !showObRec);
+    if (showObRec && obRecLbl) {
+      obRecLbl.textContent = `Reconnecter le dossier « ${rememberedDirHandle.name}/ »`;
+    }
+  }
+}
+
+function syncMinimalDrawerUI() {
+  const nameEl = document.getElementById('minimal-drawer-profile-name');
+  if (nameEl && state && state.meta) {
+    const displayName = (state.meta.prenom || state.meta.nom || state.meta.profilNom)
+      ? formatDisplayFullName(state.meta)
+      : 'Espace vierge';
+    nameEl.textContent = displayName;
+  }
+  const lockEl = document.getElementById('minimal-drawer-profile-lock');
+  if (lockEl) {
+    const hasPwd = Boolean(state && state.meta && state.meta.password);
+    lockEl.setAttribute('data-lucide', hasPwd ? 'lock' : 'unlock');
+  }
+
+  const activeMode = (typeof getUiMode === 'function') ? getUiMode() : 'simplified';
+  const isMin = activeMode === 'minimal';
+  document.querySelectorAll('.min-mode-btn').forEach(btn => {
+    const isAct = btn.dataset.uiMode === activeMode;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+  });
+
+  const themeHeading = document.getElementById('minimal-drawer-theme-heading');
+  if (themeHeading) {
+    themeHeading.textContent = isMin ? 'Thème visuel (3 choix)' : 'Thème visuel (glisser →)';
+  }
+  const activeTheme = isMin
+    ? getMinimalEffectiveTheme()
+    : ((state && state.meta && state.meta.theme) || 'dark');
+
+  document.querySelectorAll('.min-theme-btn').forEach(btn => {
+    const t = btn.dataset.minTheme;
+    const allowed = isMin ? MINIMAL_THEMES.includes(t) : ALL_MOBILE_THEMES.includes(t);
+    btn.classList.toggle('hidden', !allowed);
+    const isAct = t === activeTheme;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+  });
+
+  document.querySelectorAll('.pf-sim-drawer-only').forEach(el => {
+    el.classList.toggle('hidden', isMin);
+  });
+
+  syncMinimalDiskUI();
+}
+
+function openMinimalDrawer() {
+  syncMinimalDrawerUI();
+  const drawer = document.getElementById('minimal-drawer');
+  if (!drawer) return;
+  drawer.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    drawer.classList.add('open');
+    const actThemeBtn = drawer.querySelector('.min-theme-btn.active:not(.hidden)');
+    if (actThemeBtn && actThemeBtn.scrollIntoView) {
+      try { actThemeBtn.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch (e) {}
+    }
+  });
+  lucide.createIcons();
+}
+
+function closeMinimalDrawer() {
+  const drawer = document.getElementById('minimal-drawer');
+  if (!drawer) return;
+  drawer.classList.remove('open');
+  setTimeout(() => {
+    if (!drawer.classList.contains('open')) drawer.classList.add('hidden');
+  }, 220);
+}
+
+function buildMinimalReconnectDiskBannerHtml() {
+  const hasHandle = (typeof diskDirHandle !== 'undefined' && diskDirHandle);
+  const hasRem = (typeof rememberedDirHandle !== 'undefined' && rememberedDirHandle);
+  if (hasHandle || !hasRem || !window.showDirectoryPicker) return '';
+  const folderName = escMinHtml(rememberedDirHandle.name || 'data');
+  return `
+    <div class="pf-card min-card px-3.5 py-2.5 flex items-center justify-between gap-2.5 border border-emerald-500/35">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+          <i data-lucide="hard-drive" class="w-4 h-4"></i>
+        </span>
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold min-text-main truncate">Dossier ${folderName}/ à reconnecter</div>
+          <div class="text-[10px] min-text-muted truncate">Synchronisation directe en 1 tap</div>
+        </div>
+      </div>
+      <button type="button" onclick="linkDiskFolder()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[11px] font-extrabold shrink-0 shadow-xs active:scale-95 transition">
+        Reconnecter
+      </button>
+    </div>
+  `;
+}
+
+function buildMinimalNegativeAlertHtml(bStats) {
+  if (!bStats) return '';
+  if (bStats.soldeActuel < 0) {
+    return `
+      <div class="min-alert min-alert-red" role="alert">
+        <span class="min-alert-icon"><i data-lucide="alert-octagon" class="w-4 h-4"></i></span>
+        <div class="min-w-0 flex-1">
+          <div class="min-alert-title">Compte courant en négatif !</div>
+          <div class="min-alert-sub">Solde actuel : <strong class="pf-secret">${formatEuro(bStats.soldeActuel)}</strong></div>
+        </div>
+      </div>
+    `;
+  }
+  if (bStats.soldePrevisionnelFinMois < 0) {
+    return `
+      <div class="min-alert min-alert-orange" role="status">
+        <span class="min-alert-icon"><i data-lucide="alert-triangle" class="w-4 h-4"></i></span>
+        <div class="min-w-0 flex-1">
+          <div class="min-alert-title">Prévisionnel fin de mois en négatif !</div>
+          <div class="min-alert-sub">Fin de mois estimée : <strong class="pf-secret">${formatEuro(bStats.soldePrevisionnelFinMois)}</strong></div>
+        </div>
+      </div>
+    `;
+  }
+  return '';
+}
+
+function buildMinimalKpiGridHtml(bStats) {
+  const depPct = bStats.totalDepensesAttendues > 0
+    ? Math.min(100, Math.max(0, (bStats.depenses / bStats.totalDepensesAttendues) * 100))
+    : 0;
+  const epPct = bStats.epargneAttendue > 0
+    ? Math.min(100, Math.max(0, (bStats.epargne / bStats.epargneAttendue) * 100))
+    : 0;
+  const soldeCls = bStats.soldeActuel < 0
+    ? 'text-rose-500'
+    : (bStats.soldePrevisionnelFinMois < 0 ? 'text-amber-500' : 'text-sky-500');
+
+  return `
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="min-kpi-card">
+        <div class="min-kpi-head">
+          <span class="min-kpi-dot bg-emerald-500"></span>
+          <span class="min-kpi-label">Revenus</span>
+        </div>
+        <div class="min-kpi-value text-emerald-500 pf-secret">${formatEuro(bStats.revenus)}</div>
+        <div class="min-kpi-sub pf-secret">Prévu ${formatEuroRound(bStats.totalRevenusAttendus)}</div>
+      </div>
+
+      <div class="min-kpi-card">
+        <div class="min-kpi-head">
+          <span class="min-kpi-dot bg-rose-500"></span>
+          <span class="min-kpi-label">Dépenses</span>
+        </div>
+        <div class="min-kpi-value text-rose-500 pf-secret">${formatEuro(bStats.depenses)}</div>
+        <div class="min-kpi-sub pf-secret">Prévu ${formatEuroRound(bStats.totalDepensesAttendues)}</div>
+        <div class="min-micro-track"><div class="min-micro-fill ${depPct > 100 ? 'bg-rose-500' : 'bg-rose-400/80'}" style="width:${depPct.toFixed(0)}%"></div></div>
+      </div>
+
+      <div class="min-kpi-card">
+        <div class="min-kpi-head">
+          <span class="min-kpi-dot bg-violet-500"></span>
+          <span class="min-kpi-label">Épargne</span>
+        </div>
+        <div class="min-kpi-value text-violet-500 pf-secret">${formatEuro(bStats.epargne)}</div>
+        <div class="min-kpi-sub pf-secret">Objectif ${formatEuroRound(bStats.epargneAttendue)}</div>
+        <div class="min-micro-track"><div class="min-micro-fill bg-violet-500" style="width:${epPct.toFixed(0)}%"></div></div>
+      </div>
+
+      <div class="min-kpi-card">
+        <div class="min-kpi-head">
+          <span class="min-kpi-dot ${bStats.soldeActuel < 0 ? 'bg-rose-500' : (bStats.soldePrevisionnelFinMois < 0 ? 'bg-amber-500' : 'bg-sky-500')}"></span>
+          <span class="min-kpi-label">Solde fin mois</span>
+        </div>
+        <div class="min-kpi-value ${soldeCls} pf-secret">${formatEuro(bStats.soldePrevisionnelFinMois)}</div>
+        <div class="min-kpi-sub pf-secret">Actuel ${formatEuro(bStats.soldeActuel)}</div>
+      </div>
+    </div>
+  `;
+}
+
+function buildMinimalTxRowHtml(tx) {
+  const isSav = isSavingsTx(tx);
+  const isRev = tx.type === 'revenu';
+  const sign = isRev ? '+' : '-';
+  const amtCls = isRev ? 'text-emerald-500' : (isSav ? 'text-violet-500' : 'text-rose-500');
+  const iconName = isRev ? 'arrow-down-left' : (isSav ? 'piggy-bank' : 'arrow-up-right');
+  const iconWrapCls = isRev
+    ? 'bg-emerald-500/12 text-emerald-500'
+    : (isSav ? 'bg-violet-500/12 text-violet-500' : 'bg-rose-500/12 text-rose-500');
+  const noteText = tx.note ? ` · ${escMinHtml(tx.note)}` : '';
+
+  return `
+    <button type="button" onclick="openMinimalTxSheetById('${escMinHtml(tx.id)}')" class="min-tx-row">
+      <span class="min-tx-icon ${iconWrapCls}">
+        <i data-lucide="${iconName}" class="w-4 h-4"></i>
+      </span>
+      <span class="min-w-0 flex-1 text-left">
+        <span class="block text-xs font-bold truncate min-text-main">${escMinHtml(tx.categorie || 'Opération')}</span>
+        <span class="block text-[11px] truncate min-text-muted">${formatShortDateFr(tx.date)}${noteText}</span>
+      </span>
+      <span class="text-xs font-extrabold whitespace-nowrap pf-secret ${amtCls}">${sign}${formatEuro(tx.montant)}</span>
+    </button>
+  `;
+}
+
+function buildMobileGoalsStripHtml(pStats, bStats, immoStats) {
+  const goals = (state && Array.isArray(state.objectifs)) ? state.objectifs : [];
+  const cardsHtml = goals.map(g => {
+    const pr = (typeof computeGoalProgress === 'function')
+      ? computeGoalProgress(g, pStats, bStats, immoStats)
+      : { pct: 0, reached: false, curLabel: '0 €', tgtLabel: '0 €', unitType: 'eur', currentVal: 0, targetVal: 1 };
+
+    let etaLabel = '';
+    if (!pr.reached && pr.unitType === 'eur') {
+      const remaining = Math.max(0, pr.targetVal - pr.currentVal);
+      if (g.targetDate) {
+        const parts = g.targetDate.split('-').map(Number);
+        const targetDt = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+        const monthsLeft = Math.max(1, Math.round((targetDt.getTime() - Date.now()) / (86400000 * 30.4375)));
+        etaLabel = `~${formatEuroRound(remaining / monthsLeft)}/m`;
+      } else {
+        const monthlySav = bStats.epargneAttendue > 0 ? bStats.epargneAttendue : bStats.epargne;
+        if (monthlySav > 0) {
+          const estMonths = Math.ceil(remaining / monthlySav);
+          etaLabel = estMonths > 18
+            ? `~${(estMonths / 12).toFixed(1).replace('.', ',')} ans`
+            : `~${estMonths} mois`;
+        }
+      }
+    }
+
+    const pctVal = Math.max(0, Math.min(100, pr.pct || 0));
+    const barCls = pr.reached
+      ? 'bg-emerald-500'
+      : 'bg-gradient-to-r from-blue-500 to-violet-500';
+
+    // Badge "✓ Atteint" en haut à droite pour éviter tout rognage des montants en bas !
+    const topRightBadge = pr.reached
+      ? `<span class="text-[10px] font-extrabold shrink-0 px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500">✓ Atteint</span>`
+      : `<span class="text-[10px] font-extrabold shrink-0 text-blue-500">${pctVal.toFixed(0)} %</span>`;
+
+    return `
+      <button type="button" onclick="editGoal('${escMinHtml(g.id)}')" class="min-goal-card">
+        <div class="flex items-center justify-between gap-2 w-full">
+          <span class="text-xs font-extrabold truncate min-text-main">${escMinHtml(g.nom)}</span>
+          ${topRightBadge}
+        </div>
+        <div class="min-poste-track w-full">
+          <div class="min-poste-fill ${barCls}" style="width:${pctVal.toFixed(0)}%"></div>
+        </div>
+        <div class="flex items-center justify-between gap-2 w-full text-[10px] min-text-muted">
+          <span class="truncate pf-secret">${escMinHtml(pr.curLabel)} / ${escMinHtml(pr.tgtLabel)}</span>
+          ${etaLabel ? `<span class="shrink-0 font-bold min-text-muted">${escMinHtml(etaLabel)}</span>` : ''}
+        </div>
+      </button>
+    `;
+  }).join('');
+
+  return `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between px-0.5">
+        <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Objectifs (${goals.length})</h3>
+        <button type="button" onclick="openGoalModal()" class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-500 hover:opacity-80 transition">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Objectif</span>
+        </button>
+      </div>
+      ${goals.length > 0
+        ? `<div class="min-h-scroll">${cardsHtml}</div>`
+        : `<button type="button" onclick="openGoalModal()" class="w-full py-3 px-4 rounded-2xl border-2 border-dashed min-border text-xs font-bold min-text-muted hover:opacity-85 transition flex items-center justify-center gap-1.5">
+             <i data-lucide="target" class="w-4 h-4 text-blue-500"></i>
+             <span>Fixer mon 1er objectif patrimonial</span>
+           </button>`
+      }
+    </div>
+  `;
+}
+
+// ============================================================================
+// RENDU VUE 1 : ACCUEIL MOBILE-FIRST (Minimaliste & Simplifié Mobile Complet)
+// ============================================================================
+function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
+  const shell = document.getElementById('minimal-dashboard-shell');
+  if (!shell) return;
+
+  const isSim = isSimplifiedMobileMode();
+  const isNet = typeof dashboardPatrimoineMode !== 'undefined' && dashboardPatrimoineMode === 'net';
+  const hasImmo = immoStats && immoStats.count > 0 && immoStats.valeur > 0;
+  const patTotal = (typeof displayedTotal === 'number') ? displayedTotal : (pStats ? pStats.totalActuel : 0);
+  const pv = pStats ? pStats.totalPlusValue : 0;
+  const pvPct = pStats ? pStats.totalPerfPct : 0;
+  const isPos = pv >= 0;
+  const activePochesCount = pStats ? Object.values(pStats.poches).filter(p => p.actuel > 0).length : 0;
+  const totalAssetsCount = pStats ? Object.values(pStats.poches).reduce((s, p) => s + (p.actifs || []).length, 0) : 0;
+
+  const recentTxs = [...(bStats.txs || [])]
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)) || Number(b.id) - Number(a.id))
+    .slice(0, 5);
+
+  const alertHtml = buildMinimalNegativeAlertHtml(bStats);
+  const goalsStripHtml = isSim ? buildMobileGoalsStripHtml(pStats, bStats, immoStats) : '';
+
+  const modeBadgeHtml = isSim && hasImmo
+    ? `<button type="button" onclick="toggleMobilePatrimoineMode()" title="Basculer Brut / Net"
+         class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white/18 hover:bg-white/28 text-white transition active:scale-95">
+         <span>${isNet ? 'Net' : 'Brut'}</span>
+         <i data-lucide="repeat" class="w-3 h-3"></i>
+       </button>`
+    : '';
+
+  const subMetaRight = hasImmo && isSim
+    ? `<span class="text-[10.5px] font-semibold text-white/80 pf-secret">${formatEuroRound(pStats.totalActuel)} fin. · ${formatEuroRound(isNet ? immoStats.net : immoStats.valeur)} immo</span>`
+    : `<span class="text-[11px] font-semibold text-white/75">${activePochesCount} env. · ${totalAssetsCount} actifs</span>`;
+
+  const actionsHtml = isSim
+    ? `
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="openMinimalTxSheet('depense')" class="min-primary-cta py-3 text-xs">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Opération</span>
+        </button>
+        <button type="button" onclick="openAssetModal()" class="min-secondary-cta py-3 text-xs">
+          <i data-lucide="plus" class="w-4 h-4 text-sky-500"></i>
+          <span>Actif</span>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="switchView('analyses')" class="min-ludic-tile min-ludic-tile-3d">
+          <span class="min-ludic-emoji">✨</span>
+          <span class="min-w-0 text-left">
+            <span class="block text-xs font-display font-extrabold text-white leading-tight">Univers 3D</span>
+            <span class="block text-[10px] text-white/80 font-medium">6 scènes & Graphiques</span>
+          </span>
+        </button>
+        <button type="button" onclick="switchView('quartier')" class="min-ludic-tile min-ludic-tile-city">
+          <span class="min-ludic-emoji">🏘️</span>
+          <span class="min-w-0 text-left">
+            <span class="block text-xs font-display font-extrabold text-white leading-tight">Mon Quartier</span>
+            <span class="block text-[10px] text-white/80 font-medium">Ville côtière 3D</span>
+          </span>
+        </button>
+      </div>
+    `
+    : `
+      <button type="button" onclick="openMinimalTxSheet('depense')" class="min-primary-cta">
+        <i data-lucide="plus" class="w-5 h-5"></i>
+        <span>Nouvelle opération</span>
+      </button>
+    `;
+
+  shell.innerHTML = `
+    <!-- Carte Patrimoine Total compacte -->
+    <div class="pf-hero-card min-hero-card p-5 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-white/80">
+          ${hasImmo && isSim ? (isNet ? 'Patrimoine Net' : 'Patrimoine Brut') : 'Patrimoine total'}
+        </span>
+        <div class="flex items-center gap-1.5">
+          ${modeBadgeHtml}
+          <button type="button" onclick="syncMarketPrices()" title="Actualiser les cours financiers"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white transition active:scale-95">
+            <i data-lucide="refresh-cw" class="w-3 h-3 sync-spin-target"></i>
+            <span>Cours</span>
+          </button>
+        </div>
+      </div>
+      <div class="text-3xl font-display font-extrabold tracking-tight text-white pf-secret">${formatEuro(patTotal)}</div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white pf-secret">
+          ${isPos ? '+' : ''}${formatEuro(pv)} (${formatPct(pvPct)})
+        </span>
+        ${subMetaRight}
+      </div>
+    </div>
+
+    ${buildMinimalReconnectDiskBannerHtml()}
+    ${alertHtml}
+
+    <!-- Mois en cours : Grille 2x2 Attendu / Réalisé -->
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between px-0.5">
+        <div>
+          <h2 class="text-sm font-display font-extrabold min-text-main">Mois en cours</h2>
+          <span class="text-[11px] font-medium min-text-muted">${escMinHtml(formatMonthLabel(selectedMonth))}</span>
+        </div>
+        <button type="button" onclick="switchView('budget')" class="inline-flex items-center gap-1 text-xs font-bold text-blue-500 hover:opacity-80 transition">
+          <span>Budget</span>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+      ${buildMinimalKpiGridHtml(bStats)}
+    </div>
+
+    ${actionsHtml}
+    ${goalsStripHtml}
+
+    <!-- Dernières opérations -->
+    <div class="pf-card min-card p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Dernières opérations</h3>
+        <button type="button" onclick="switchView('budget')" class="text-[11px] font-bold text-blue-500">Tout voir</button>
+      </div>
+      ${recentTxs.length > 0
+        ? `<div class="divide-y min-divide">${recentTxs.map(buildMinimalTxRowHtml).join('')}</div>`
+        : `<p class="py-5 text-center text-xs min-text-muted">Aucune opération enregistrée sur ${escMinHtml(formatMonthLabel(selectedMonth))}.</p>`
+      }
+    </div>
+  `;
+}
+
+// ============================================================================
+// RENDU VUE 2 : BUDGET MOBILE-FIRST (Mois + Bilan 12 mois + Dupliquer + Accordéon)
+// ============================================================================
+function isMinimalStartBalanceWindowOpen() {
+  if (isSimplifiedMobileMode()) return true;
+  const now = new Date();
+  const realMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  return (selectedMonth === realMonthStr) && (now.getDate() <= 11);
+}
+
+function onMinimalStartBalanceInput(valStr) {
+  if (!state.budget.soldesDebutMois) state.budget.soldesDebutMois = {};
+  const val = parseFloat(valStr);
+  state.budget.soldesDebutMois[selectedMonth] = isNaN(val) ? 0 : val;
+  saveState();
+  const stdInput = document.getElementById('budget-start-balance');
+  if (stdInput) stdInput.value = isNaN(val) ? '' : val;
+  renderMinimalBudgetDynamicBlocks();
+}
+
+function renderMinimalBudgetDynamicBlocks() {
+  const b = getBudgetStats(selectedMonth);
+  const alertBox = document.getElementById('min-budget-alert-slot');
+  if (alertBox) alertBox.innerHTML = buildMinimalNegativeAlertHtml(b);
+  const kpiBox = document.getElementById('min-budget-kpi-slot');
+  if (kpiBox) kpiBox.innerHTML = buildMinimalKpiGridHtml(b);
+  lucide.createIcons();
+}
+
+function toggleMinimalCategory(encodedCat) {
+  const cat = decodeURIComponent(encodedCat);
+  if (minimalOpenCats.has(cat)) minimalOpenCats.delete(cat);
+  else minimalOpenCats.add(cat);
+  renderMinimalBudget();
+  lucide.createIcons();
+}
+
+function setMinimalJournalFilter(filter) {
+  minimalJournalFilter = filter;
+  renderMinimalBudget();
+  lucide.createIcons();
+}
+
+function onMinimalJournalSearch(val) {
+  minimalJournalSearch = val || '';
+  renderMinimalBudgetJournalOnly();
+}
+
+function renderMinimalBudgetJournalOnly() {
+  const slot = document.getElementById('min-journal-list-slot');
+  const countSlot = document.getElementById('min-journal-count-slot');
+  if (!slot) return;
+  const b = getBudgetStats(selectedMonth);
+  const q = minimalJournalSearch.trim().toLowerCase();
+  const filteredTxs = (b.txs || [])
+    .filter(t => {
+      if (minimalJournalFilter === 'revenu' && t.type !== 'revenu') return false;
+      if (minimalJournalFilter === 'epargne' && !isSavingsTx(t)) return false;
+      if (minimalJournalFilter === 'depense' && !(t.type === 'depense' && !isSavingsTx(t))) return false;
+      if (q) {
+        const hay = `${t.categorie || ''} ${t.note || ''} ${t.montant || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
+
+  if (countSlot) countSlot.textContent = `${filteredTxs.length} op.`;
+  slot.innerHTML = filteredTxs.length > 0
+    ? `<div class="divide-y min-divide">${filteredTxs.map(buildMinimalTxRowHtml).join('')}</div>`
+    : `<p class="py-5 text-center text-xs min-text-muted">Aucune opération pour ce filtre.</p>`;
+  lucide.createIcons();
+}
+
+function jumpMinimalToMonth(mStr) {
+  selectedMonth = mStr;
+  const mp = document.getElementById('global-month-picker');
+  if (mp) mp.value = mStr;
+  if (typeof setBudgetViewMode === 'function') setBudgetViewMode('month');
+  else renderCurrentView();
+}
+
+function buildMinimalAnnualBudgetHtml() {
+  const year = (selectedMonth || getCurrentMonthStr()).slice(0, 4);
+  const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+
+  let totRev = 0, totDep = 0, totEp = 0;
+  const rows = [];
+  for (let m = 1; m <= 12; m++) {
+    const mStr = `${year}-${String(m).padStart(2, '0')}`;
+    const st = getBudgetStats(mStr);
+    totRev += st.revenus;
+    totDep += st.depenses;
+    totEp += st.epargne;
+    const flux = st.revenus - st.depenses - st.epargne;
+    const isCur = mStr === selectedMonth;
+    rows.push(`
+      <button type="button" onclick="jumpMinimalToMonth('${mStr}')" class="w-full py-2.5 px-2 flex items-center justify-between gap-2 text-left rounded-xl transition ${isCur ? 'bg-blue-500/10' : 'hover:opacity-85'}">
+        <div class="min-w-0">
+          <div class="text-xs font-bold min-text-main">${monthNames[m - 1]} ${year}</div>
+          <div class="text-[10px] min-text-muted pf-secret">
+            <span class="text-emerald-500">+${formatEuroRound(st.revenus)}</span> ·
+            <span class="text-rose-500">-${formatEuroRound(st.depenses)}</span> ·
+            <span class="text-violet-500">Ép. ${formatEuroRound(st.epargne)}</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span class="text-xs font-extrabold pf-secret ${flux >= 0 ? 'text-sky-500' : 'text-rose-500'}">${flux >= 0 ? '+' : ''}${formatEuroRound(flux)}</span>
+          <i data-lucide="chevron-right" class="w-3.5 h-3.5 min-text-muted"></i>
+        </div>
+      </button>
+    `);
+  }
+  const totFlux = totRev - totDep - totEp;
+  const savRate = totRev > 0 ? (totEp / totRev) * 100 : 0;
+
+  return `
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="min-kpi-card">
+        <div class="min-kpi-head"><span class="min-kpi-dot bg-emerald-500"></span><span class="min-kpi-label">Revenus ${year}</span></div>
+        <div class="min-kpi-value text-emerald-500 pf-secret">${formatEuroRound(totRev)}</div>
+      </div>
+      <div class="min-kpi-card">
+        <div class="min-kpi-head"><span class="min-kpi-dot bg-rose-500"></span><span class="min-kpi-label">Dépenses ${year}</span></div>
+        <div class="min-kpi-value text-rose-500 pf-secret">${formatEuroRound(totDep)}</div>
+      </div>
+      <div class="min-kpi-card">
+        <div class="min-kpi-head"><span class="min-kpi-dot bg-violet-500"></span><span class="min-kpi-label">Épargne ${year}</span></div>
+        <div class="min-kpi-value text-violet-500 pf-secret">${formatEuroRound(totEp)}</div>
+        <div class="min-kpi-sub">Taux ${savRate.toFixed(1).replace('.', ',')} %</div>
+      </div>
+      <div class="min-kpi-card">
+        <div class="min-kpi-head"><span class="min-kpi-dot ${totFlux >= 0 ? 'bg-sky-500' : 'bg-rose-500'}"></span><span class="min-kpi-label">Flux net ${year}</span></div>
+        <div class="min-kpi-value ${totFlux >= 0 ? 'text-sky-500' : 'text-rose-500'} pf-secret">${totFlux >= 0 ? '+' : ''}${formatEuroRound(totFlux)}</div>
+      </div>
+    </div>
+
+    <div class="pf-card min-card p-3.5 space-y-1.5">
+      <div class="flex items-center justify-between px-1 pb-1">
+        <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Bilan mois par mois</h3>
+        <span class="text-[10px] min-text-muted">Touchez un mois</span>
+      </div>
+      <div class="divide-y min-divide">${rows.join('')}</div>
+    </div>
+  `;
+}
+
+function renderMinimalBudget() {
+  const shell = document.getElementById('minimal-budget-shell');
+  if (!shell) return;
+
+  const isSim = isSimplifiedMobileMode();
+  const isYearMode = isSim && (typeof budgetViewMode !== 'undefined' && budgetViewMode === 'year');
+
+  const simToolsHtml = isSim
+    ? `
+      <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl min-soft-box text-xs font-extrabold">
+        <button type="button" onclick="setBudgetViewMode('month')" class="min-seg-btn ${!isYearMode ? 'active' : ''}">Mois en cours</button>
+        <button type="button" onclick="setBudgetViewMode('year')" class="min-seg-btn ${isYearMode ? 'active' : ''}">Bilan 12 mois</button>
+      </div>
+    `
+    : '';
+
+  if (isYearMode) {
+    shell.innerHTML = `
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-month-pill">
+          <button type="button" onclick="shiftSelectedMonth(-12)" aria-label="Année précédente" class="min-month-nav-btn">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <span class="text-xs font-display font-extrabold px-2 min-text-main whitespace-nowrap">Année ${escMinHtml((selectedMonth || '').slice(0, 4))}</span>
+          <button type="button" onclick="shiftSelectedMonth(12)" aria-label="Année suivante" class="min-month-nav-btn">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-icon-btn">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </button>
+          <button type="button" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Opération</span>
+          </button>
+        </div>
+      </div>
+      ${simToolsHtml}
+      ${buildMinimalAnnualBudgetHtml()}
+    `;
+    return;
+  }
+
+  const b = getBudgetStats(selectedMonth);
+  const canEditStartBal = isMinimalStartBalanceWindowOpen();
+  const startVal = b.soldeDebut ? b.soldeDebut : '';
+
+  const savRealPct = Math.max(0, Math.min(100, b.tauxEpargneEnCours || 0));
+  const savTargetPct = Math.max(0, b.tauxEpargneAttendu || 0);
+
+  const allDepCats = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne');
+  Object.keys(b.parCatDepense || {}).forEach(c => {
+    if (c !== 'Épargne' && !allDepCats.includes(c)) allDepCats.push(c);
+  });
+
+  const activePostes = allDepCats
+    .map(cat => {
+      const spent = Number((b.parCatDepense && b.parCatDepense[cat]) || 0);
+      const expected = Number((b.expected && b.expected.depenses && b.expected.depenses[cat]) || 0);
+      const txs = (b.txs || [])
+        .filter(t => !t.isNeutral && t.type === 'depense' && !isSavingsTx(t) && t.categorie === cat)
+        .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
+      return { cat, spent, expected, txs };
+    })
+    .filter(p => p.spent > 0 || p.expected > 0);
+
+  const postesHtml = activePostes.length > 0
+    ? activePostes.map(p => {
+        const isOpen = minimalOpenCats.has(p.cat);
+        const encCat = encodeURIComponent(p.cat);
+        const pct = p.expected > 0 ? Math.min(100, (p.spent / p.expected) * 100) : (p.spent > 0 ? 100 : 0);
+        const isOver = p.expected > 0 && p.spent > p.expected;
+        const barColor = isOver ? 'bg-rose-500' : (pct >= 85 ? 'bg-amber-400' : 'bg-blue-500');
+        const rightMeta = p.expected > 0
+          ? `<span class="font-extrabold pf-secret ${isOver ? 'text-rose-500' : 'min-text-main'}">${formatEuroRound(p.spent)}</span><span class="min-text-muted pf-secret"> / ${formatEuroRound(p.expected)}</span>`
+          : `<span class="font-extrabold pf-secret min-text-main">${formatEuroRound(p.spent)}</span>`;
+
+        const hasSub = isSim && typeof hasSubchargesFor === 'function' && hasSubchargesFor(selectedMonth, 'depense', p.cat);
+
+        const detailHtml = isOpen
+          ? `<div class="min-poste-detail">
+               ${p.txs.length > 0
+                 ? `<div class="divide-y min-divide">${p.txs.map(buildMinimalTxRowHtml).join('')}</div>`
+                 : `<p class="py-2.5 text-center text-[11px] min-text-muted">Aucune dépense enregistrée sur ce poste.</p>`
+               }
+               <div class="flex items-center gap-2 mt-1.5">
+                 <button type="button" onclick="openMinimalTxSheet('depense', '${encCat}')" class="min-poste-add-btn !mt-0 flex-1">
+                   <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                   <span>Ajouter dans ${escMinHtml(p.cat)}</span>
+                 </button>
+                 ${isSim
+                   ? `<button type="button" onclick="openSubchargesModal('depense', '${encCat}')" title="Calculatrice sous-charges + marge"
+                        class="min-poste-add-btn !mt-0 !w-auto px-2.5 ${hasSub ? 'ring-1 ring-indigo-400' : ''}">
+                        <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+                      </button>`
+                   : ''
+                 }
+               </div>
+             </div>`
+          : '';
+
+        return `
+          <div class="min-poste-item ${isOpen ? 'open' : ''}">
+            <button type="button" onclick="toggleMinimalCategory('${encCat}')" class="min-poste-trigger" aria-expanded="${isOpen ? 'true' : 'false'}">
+              <div class="flex items-center justify-between gap-2 w-full">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-bold truncate min-text-main">${escMinHtml(p.cat)}</span>
+                  ${p.txs.length > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${p.txs.length}</span>` : ''}
+                  ${hasSub ? `<i data-lucide="calculator" class="w-3 h-3 text-indigo-400 shrink-0" title="Sous-charges détaillées"></i>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 text-xs">
+                  <span>${rightMeta}</span>
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 min-text-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}"></i>
+                </div>
+              </div>
+              <div class="min-poste-track">
+                <div class="min-poste-fill ${barColor}" style="width:${pct.toFixed(0)}%"></div>
+              </div>
+            </button>
+            ${detailHtml}
+          </div>
+        `;
+      }).join('')
+    : `<p class="py-4 text-center text-xs min-text-muted">Aucun poste budgété ou dépensé sur ce mois.</p>`;
+
+  const q = isSim ? minimalJournalSearch.trim().toLowerCase() : '';
+  const filteredTxs = (b.txs || [])
+    .filter(t => {
+      if (minimalJournalFilter === 'revenu' && t.type !== 'revenu') return false;
+      if (minimalJournalFilter === 'epargne' && !isSavingsTx(t)) return false;
+      if (minimalJournalFilter === 'depense' && !(t.type === 'depense' && !isSavingsTx(t))) return false;
+      if (q) {
+        const hay = `${t.categorie || ''} ${t.note || ''} ${t.montant || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    })
+    .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
+
+  const filterPills = [
+    { id: 'all', label: 'Tout' },
+    { id: 'depense', label: 'Dépenses' },
+    { id: 'revenu', label: 'Revenus' },
+    { id: 'epargne', label: 'Épargne' }
+  ];
+
+  const startBalHtml = canEditStartBal
+    ? `
+      <div class="pf-card min-card px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="landmark" class="w-4 h-4 text-blue-500 shrink-0"></i>
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold min-text-main leading-tight">Solde début de mois</div>
+            <div class="text-[10px] min-text-muted leading-tight">${isSim ? 'Compte courant au 1er' : "Modifiable jusqu'au 11"}</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <input type="number" inputmode="decimal" step="0.01" id="min-start-balance-input"
+            value="${startVal}" placeholder="0"
+            oninput="onMinimalStartBalanceInput(this.value)"
+            class="pf-input w-24 px-2.5 py-1.5 text-xs font-extrabold text-right rounded-xl" />
+          <span class="text-xs font-bold min-text-muted">€</span>
+          <button type="button" onclick="carryOverPreviousBalance()" title="Reporter le mois précédent"
+            class="p-1.5 rounded-xl bg-blue-500/12 text-blue-500 hover:bg-blue-500/20 transition">
+            <i data-lucide="corner-down-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+    `
+    : '';
+
+  const simSearchHtml = isSim
+    ? `<input type="search" id="min-journal-search" value="${escMinHtml(minimalJournalSearch)}" oninput="onMinimalJournalSearch(this.value)" placeholder="Rechercher une opération..." class="pf-input w-full px-3 py-1.5 text-xs rounded-xl" />`
+    : '';
+
+  const topRightBtns = isSim
+    ? `
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openDuplicateMonthModal()" title="Dupliquer les attendus / fixes du mois précédent" class="min-icon-btn">
+          <i data-lucide="copy" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-icon-btn">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Opération</span>
+        </button>
+      </div>
+    `
+    : `
+      <button type="button" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Opération</span>
+      </button>
+    `;
+
+  shell.innerHTML = `
+    <!-- Barre Mois + Outils rapides + Bouton Opération -->
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-month-pill">
+        <button type="button" onclick="shiftSelectedMonth(-1)" aria-label="Mois précédent" class="min-month-nav-btn">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+        <span class="text-xs font-display font-extrabold px-1 min-text-main whitespace-nowrap">${escMinHtml(formatMonthLabel(selectedMonth))}</span>
+        <button type="button" onclick="shiftSelectedMonth(1)" aria-label="Mois suivant" class="min-month-nav-btn">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+      ${topRightBtns}
+    </div>
+
+    ${simToolsHtml}
+    ${startBalHtml}
+
+    <!-- Alerte unique autorisée : Rouge (actuel < 0) ou Orange (prévisionnel < 0) -->
+    <div id="min-budget-alert-slot">${buildMinimalNegativeAlertHtml(b)}</div>
+
+    <!-- Grille 2x2 Attendu / Réalisé -->
+    <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
+
+    <!-- Fine barre Taux d'épargne -->
+    <div class="pf-card min-card px-4 py-3 space-y-1.5">
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-bold min-text-main">Taux d'épargne</span>
+        <span class="font-extrabold text-violet-500">
+          ${(b.tauxEpargneEnCours || 0).toFixed(1).replace('.', ',')} %
+          <span class="text-[11px] font-semibold min-text-muted">(obj. ${savTargetPct.toFixed(0)} %)</span>
+        </span>
+      </div>
+      <div class="min-poste-track">
+        <div class="min-poste-fill bg-gradient-to-r from-violet-500 to-fuchsia-500" style="width:${savRealPct.toFixed(0)}%"></div>
+      </div>
+    </div>
+
+    <!-- Poste par poste (Repliable pour voir le détail + calculatrice sous-charges) -->
+    <div class="pf-card min-card p-4 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Poste par poste</h3>
+        <span class="text-[11px] font-bold min-text-muted pf-secret">${formatEuroRound(b.depenses)} / ${formatEuroRound(b.totalDepensesAttendues)}</span>
+      </div>
+      <div class="space-y-1.5">${postesHtml}</div>
+    </div>
+
+    <!-- Journal des opérations (Cliquable pour modifier/supprimer) -->
+    <div class="pf-card min-card p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Journal</h3>
+        <span id="min-journal-count-slot" class="text-[11px] font-semibold min-text-muted">${filteredTxs.length} op.</span>
+      </div>
+      <div class="min-filter-row">
+        ${filterPills.map(fp => `
+          <button type="button" onclick="setMinimalJournalFilter('${fp.id}')" class="min-filter-pill ${minimalJournalFilter === fp.id ? 'active' : ''}">
+            ${fp.label}
+          </button>
+        `).join('')}
+      </div>
+      ${simSearchHtml}
+      <div id="min-journal-list-slot">
+        ${filteredTxs.length > 0
+          ? `<div class="divide-y min-divide">${filteredTxs.map(buildMinimalTxRowHtml).join('')}</div>`
+          : `<p class="py-5 text-center text-xs min-text-muted">Aucune opération pour ce filtre.</p>`
+        }
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================================
+// RENDU VUE 3 : PATRIMOINE / ACTIFS MOBILE-FIRST
+// - Minimaliste : Consultation pure + enveloppes repliées par défaut
+// - Simplifié   : Portefeuille Global (Brut/Net) · Cartes Bancaires Enveloppes · Carte Maison Immo · + Enveloppe
+// ============================================================================
+function toggleMinimalEnvelope(key) {
+  if (minimalExpandedEnvelopes.has(key)) minimalExpandedEnvelopes.delete(key);
+  else minimalExpandedEnvelopes.add(key);
+  if (isSimplifiedMobileMode()) {
+    renderWalletFilteredBody();
+    lucide.createIcons();
+  } else {
+    renderMinimalPatrimoine();
+    lucide.createIcons();
+  }
+}
+
+function buildMobileAssetRowHtml(p, a, editable) {
+  const aAct = Number(a.actuel || 0);
+  const aInv = Number(a.investi || 0);
+  const aPv = aAct - aInv;
+  const aPct = aInv > 0 ? (aPv / aInv) * 100 : 0;
+  const showPerf = p.isInvestment && aInv > 0;
+  const syncDot = a.lastSyncStatus === 'ok'
+    ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Cours synchronisé (${escMinHtml(a.lastSyncAt || '')})"></span>`
+    : (a.lastSyncStatus === 'error'
+      ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" title="Échec de synchronisation"></span>`
+      : '');
+  const subParts = [];
+  if (a.ticker) subParts.push(escMinHtml(a.ticker));
+  if (Number(a.positions) > 0 && p.isInvestment) subParts.push(`Qté ${formatQty(a.positions)}`);
+  if (a.syncWithBudget) subParts.push('⚡ Synchro Budget');
+  const subText = subParts.join(' · ');
+
+  const inner = `
+    <div class="min-w-0 flex-1 text-left">
+      <div class="flex items-center gap-1.5 min-w-0">
+        ${syncDot}
+        <span class="text-xs font-bold truncate min-text-main">${escMinHtml(a.nom)}</span>
+      </div>
+      ${subText ? `<div class="text-[10px] min-text-muted truncate mt-0.5">${subText}</div>` : ''}
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <div class="text-right">
+        <div class="text-xs font-extrabold min-text-main pf-secret">${formatEuro(aAct)}</div>
+        ${showPerf
+          ? `<div class="text-[10px] font-bold pf-secret ${aPv >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatPct(aPct)}</div>`
+          : ''
+        }
+      </div>
+      ${editable ? `<i data-lucide="chevron-right" class="w-3.5 h-3.5 min-text-muted opacity-70"></i>` : ''}
+    </div>
+  `;
+
+  if (editable) {
+    return `<button type="button" onclick="editAsset('${escMinHtml(p.key)}', '${escMinHtml(a.id)}')" class="w-full py-2.5 flex items-center justify-between gap-3 hover:opacity-80 active:opacity-65 transition">${inner}</button>`;
+  }
+  return `<div class="py-2.5 flex items-center justify-between gap-3">${inner}</div>`;
+}
+
+function renderWalletFilteredBody() {
+  const bodyEl = document.getElementById('min-wallet-list-slot');
+  if (!bodyEl) return;
+
+  const pStats = getPatrimoineStats();
+  const orderedAllPoches = getOrderedPocheKeys(pStats.poches).map(k => pStats.poches[k]).filter(Boolean);
+  const scope = (typeof immoScope !== 'undefined' && immoScope === 'total') ? 'total' : 'part';
+
+  document.querySelectorAll('.min-wallet-dot').forEach(dot => {
+    dot.classList.toggle('active', dot.dataset.walletKey === mobileActiveWalletCard);
+  });
+
+  // --- VUE CARTE MAISON (IMMOBILIER COMPLET EN SIMPLIFIÉ) ---
+  if (mobileActiveWalletCard === 'immo') {
+    const props = Array.isArray(state.immobilier) ? state.immobilier : [];
+    const propCards = props.map(prop => {
+      const m = getImmoPropertyMetrics(prop, selectedMonth);
+      const val = scope === 'part' ? m.myValeur : m.valeur100;
+      const dette = scope === 'part' ? m.myDette : m.dette100;
+      const net = scope === 'part' ? m.myNet : m.net100;
+      const amorti = scope === 'part' ? m.myAmorti : m.amorti100;
+      const loyer = scope === 'part' ? m.myLoyer : m.loyerMensuel100;
+      const credit = scope === 'part' ? (m.myCreditM + m.myAssurM) : (m.creditM + m.assurM);
+      const charges = scope === 'part' ? m.myChargesHorsCredit : m.chargesHorsCredit100;
+      const cf = scope === 'part' ? m.myCashflow : m.cashflow100;
+      const cfCls = cf >= 0 ? 'text-emerald-500' : 'text-rose-500';
+      const amortPct = (dette + amorti) > 0 ? Math.min(100, Math.max(0, (amorti / (dette + amorti)) * 100)) : 100;
+      const safeId = escMinHtml(prop.id);
+
+      return `
+        <button type="button" onclick="openMobileImmoModal('${safeId}')" class="w-full text-left pf-card min-card p-4 space-y-3 hover:opacity-95 active:scale-[0.99] transition">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="home" class="w-3.5 h-3.5 text-orange-500 shrink-0"></i>
+                <span class="text-xs font-display font-extrabold truncate min-text-main">${escMinHtml(prop.nom || 'Bien immobilier')}</span>
+              </div>
+              <div class="text-[10px] min-text-muted mt-0.5">
+                ${prop.surface ? `${prop.surface} m² · ` : ''}${m.isCoprop ? `Ma part ${Math.round(m.ratio * 100)} %` : 'Pleine propriété (100 %)'}
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <div class="text-right">
+                <div class="text-xs font-extrabold min-text-main pf-secret">${formatEuroRound(val)}</div>
+                <div class="text-[10px] font-bold pf-secret ${cfCls}">${cf >= 0 ? '+' : ''}${formatEuroRound(cf)}/mois</div>
+              </div>
+              <i data-lucide="chevron-right" class="w-3.5 h-3.5 min-text-muted opacity-70"></i>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="p-2 rounded-xl min-soft-box">
+              <div class="text-[9.5px] font-bold min-text-muted">Loyers</div>
+              <div class="text-[11px] font-extrabold text-emerald-500 pf-secret">+${formatEuroRound(loyer)}</div>
+            </div>
+            <div class="p-2 rounded-xl min-soft-box">
+              <div class="text-[9.5px] font-bold min-text-muted">Crédit+Ass.</div>
+              <div class="text-[11px] font-extrabold text-rose-500 pf-secret">-${formatEuroRound(credit)}</div>
+            </div>
+            <div class="p-2 rounded-xl min-soft-box">
+              <div class="text-[9.5px] font-bold min-text-muted">Charges</div>
+              <div class="text-[11px] font-extrabold text-amber-500 pf-secret">-${formatEuroRound(charges)}</div>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] min-text-muted pf-secret">
+              <span>Net : <strong class="min-text-main">${formatEuroRound(net)}</strong> · Rdt net : <strong class="text-orange-500">${(m.rendementNet || 0).toFixed(1).replace('.', ',')} %</strong></span>
+              <span>Dette : -${formatEuroRound(dette)}</span>
+            </div>
+            <div class="min-poste-track">
+              <div class="min-poste-fill bg-gradient-to-r from-orange-500 to-amber-400" style="width:${amortPct.toFixed(0)}%"></div>
+            </div>
+          </div>
+        </button>
+      `;
+    }).join('');
+
+    bodyEl.innerHTML = `
+      <div class="flex items-center justify-between px-1">
+        <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">
+          Biens immobiliers (${props.length}) · ${scope === 'part' ? 'Ma part' : '100 %'}
+        </span>
+        <button type="button" onclick="openMobileImmoModal()" class="inline-flex items-center gap-1 text-[11px] font-bold text-orange-500">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Ajouter un bien</span>
+        </button>
+      </div>
+      ${props.length > 0
+        ? `<div class="space-y-2.5">${propCards}</div>`
+        : `<div class="pf-card min-card p-6 text-center space-y-3">
+             <div class="w-12 h-12 mx-auto rounded-2xl bg-orange-500/15 text-orange-500 flex items-center justify-center">
+               <i data-lucide="home" class="w-6 h-6"></i>
+             </div>
+             <div class="space-y-1">
+               <div class="text-xs font-display font-extrabold min-text-main">Aucun bien immobilier enregistré</div>
+               <p class="text-[11px] min-text-muted">Ajoutez votre résidence ou un investissement locatif (loyers, crédit, charges annexes et quote-part).</p>
+             </div>
+             <button type="button" onclick="openMobileImmoModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-white text-xs font-extrabold shadow-md active:scale-95 transition">
+               <i data-lucide="plus" class="w-4 h-4"></i>
+               <span>Ajouter mon 1er bien</span>
+             </button>
+           </div>`
+      }
+    `;
+    return;
+  }
+
+  // --- VUE CARTE ENVELOPPE SPÉCIFIQUE ---
+  if (mobileActiveWalletCard !== 'all' && pStats.poches[mobileActiveWalletCard]) {
+    const p = pStats.poches[mobileActiveWalletCard];
+    const assets = [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
+    const safeKey = escMinHtml(p.key);
+    bodyEl.innerHTML = `
+      <div class="flex items-center justify-between px-1">
+        <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">${escMinHtml(p.nom)} · ${assets.length} actif${assets.length > 1 ? 's' : ''}</span>
+        <button type="button" onclick="openPocheModal('${safeKey}')" class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-500">
+          <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+          <span>Gérer</span>
+        </button>
+      </div>
+      <div class="pf-card min-card px-4 py-2">
+        ${assets.length > 0
+          ? `<div class="divide-y min-divide">${assets.map(a => buildMobileAssetRowHtml(p, a, true)).join('')}</div>`
+          : `<p class="py-5 text-center text-xs min-text-muted">Aucun actif dans cette enveloppe pour l'instant.</p>`
+        }
+        <div class="py-2">
+          <button type="button" onclick="openAssetModal('${safeKey}')" class="min-poste-add-btn">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Ajouter dans ${escMinHtml(p.nom)}</span>
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // --- VUE CARTE 1 (PORTEFEUILLE GLOBAL) => TOUTES LES ENVELOPPES REPLIÉES + RACCOURCI IMMO ---
+  const envelopesHtml = orderedAllPoches.length > 0
+    ? orderedAllPoches.map(p => {
+        const isExpanded = minimalExpandedEnvelopes.has(p.key);
+        const assets = [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
+        const showPochePerf = p.isInvestment && p.investi > 0;
+        const pochePerfCls = p.plusValue >= 0 ? 'text-emerald-500' : 'text-rose-500';
+        const safeKey = escMinHtml(p.key);
+
+        const rowsHtml = isExpanded
+          ? `<div class="divide-y min-divide pt-1.5 mt-1.5 border-t min-border">
+               ${assets.length > 0
+                 ? assets.map(a => buildMobileAssetRowHtml(p, a, true)).join('')
+                 : `<p class="py-2.5 text-center text-[11px] min-text-muted">Aucun actif enregistré.</p>`
+               }
+               <div class="pt-2 flex items-center gap-2">
+                 <button type="button" onclick="openAssetModal('${safeKey}')" class="min-poste-add-btn flex-1">
+                   <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                   <span>Ajouter un actif</span>
+                 </button>
+                 <button type="button" onclick="openPocheModal('${safeKey}')" title="Modifier ou supprimer l'enveloppe" class="min-poste-add-btn !w-auto px-3 !mt-1.5">
+                   <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+                 </button>
+               </div>
+             </div>`
+          : '';
+
+        return `
+          <div class="pf-card min-card px-4 py-3">
+            <button type="button" onclick="toggleMinimalEnvelope('${safeKey}')" class="w-full flex items-center justify-between gap-2 text-left" aria-expanded="${isExpanded ? 'true' : 'false'}">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escMinHtml(p.couleur || '#3B82F6')}"></span>
+                <span class="text-xs font-display font-extrabold truncate min-text-main">${escMinHtml(p.nom)}</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${assets.length}</span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="text-right">
+                  <div class="text-xs font-extrabold min-text-main pf-secret">${formatEuro(p.actuel)}</div>
+                  ${showPochePerf ? `<div class="text-[10px] font-bold pf-secret ${pochePerfCls}">${formatPct(p.perfPct)}</div>` : ''}
+                </div>
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5 min-text-muted transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}"></i>
+              </div>
+            </button>
+            ${rowsHtml}
+          </div>
+        `;
+      }).join('')
+    : `<div class="pf-card min-card p-6 text-center text-xs min-text-muted">Aucune enveloppe disponible.</div>`;
+
+  const immoSummary = (typeof getImmoTotals === 'function') ? getImmoTotals(selectedMonth, 'part') : { count: 0, valeur: 0, net: 0 };
+  const immoShortcutRow = `
+    <button type="button" onclick="selectMobileWalletCard('immo')" class="w-full pf-card min-card px-4 py-3 flex items-center justify-between gap-2 text-left hover:opacity-95 transition">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="w-6 h-6 rounded-lg bg-orange-500/15 text-orange-500 flex items-center justify-center shrink-0">
+          <i data-lucide="home" class="w-3.5 h-3.5"></i>
+        </span>
+        <span class="text-xs font-display font-extrabold truncate min-text-main">Immobilier</span>
+        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${immoSummary.count}</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="text-right">
+          <div class="text-xs font-extrabold min-text-main pf-secret">${immoSummary.count > 0 ? formatEuroRound(immoSummary.valeur) : 'Ajouter'}</div>
+          ${immoSummary.count > 0 ? `<div class="text-[10px] font-bold text-orange-500 pf-secret">Net ${formatEuroRound(immoSummary.net)}</div>` : ''}
+        </div>
+        <i data-lucide="chevron-right" class="w-3.5 h-3.5 min-text-muted"></i>
+      </div>
+    </button>
+  `;
+
+  bodyEl.innerHTML = `
+    <div class="flex items-center justify-between px-1">
+      <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">Mes enveloppes (${orderedAllPoches.length})</span>
+      <button type="button" onclick="openPocheModal()" class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-500">
+        <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+        <span>Enveloppe</span>
+      </button>
+    </div>
+    <div class="space-y-2.5">
+      ${envelopesHtml}
+      ${immoShortcutRow}
+    </div>
+  `;
+}
+
+function selectMobileWalletCard(key, smooth = true) {
+  mobileActiveWalletCard = key;
+  const track = document.getElementById('min-wallet-carousel');
+  if (track) {
+    const targetCard = track.querySelector(`[data-wallet-key="${key}"]`);
+    if (targetCard && targetCard.scrollIntoView) {
+      try { targetCard.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', inline: 'center', block: 'nearest' }); } catch (e) {}
+    }
+  }
+  renderWalletFilteredBody();
+  lucide.createIcons();
+}
+
+function syncMobileWalletActiveFromViewport(track) {
+  if (!track) return;
+  const cards = Array.from(track.querySelectorAll('.min-wallet-card[data-wallet-key]'));
+  if (!cards.length) return;
+  const trackRect = track.getBoundingClientRect();
+  const trackCenter = trackRect.left + trackRect.width / 2;
+  let bestKey = mobileActiveWalletCard;
+  let bestDist = Infinity;
+  cards.forEach(c => {
+    const key = c.dataset.walletKey;
+    if (!key || key === '__add__') return;
+    const rect = c.getBoundingClientRect();
+    const cCenter = rect.left + rect.width / 2;
+    const dist = Math.abs(cCenter - trackCenter);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestKey = key;
+    }
+  });
+  if (bestKey && bestKey !== mobileActiveWalletCard) {
+    mobileActiveWalletCard = bestKey;
+    renderWalletFilteredBody();
+    lucide.createIcons();
+  }
+}
+
+function onMobileWalletScroll(track) {
+  if (!track) return;
+  clearTimeout(mobileWalletScrollTimer);
+  mobileWalletScrollTimer = setTimeout(() => {
+    syncMobileWalletActiveFromViewport(track);
+  }, 60);
+}
+
+function renderMinimalPatrimoine() {
+  const shell = document.getElementById('minimal-patrimoine-shell');
+  if (!shell) return;
+
+  const isSim = isSimplifiedMobileMode();
+  const pStats = getPatrimoineStats();
+  const isPos = pStats.totalPlusValue >= 0;
+  const lastSync = (state && state.meta && state.meta.derniereSyncMarche)
+    ? `Actualisé : ${state.meta.derniereSyncMarche}`
+    : 'Cours non actualisés récemment';
+
+  // --- MODE MINIMALISTE : Consultation pure + enveloppes repliées par défaut ---
+  if (!isSim) {
+    const orderedPoches = getOrderedPocheKeys(pStats.poches)
+      .map(k => pStats.poches[k])
+      .filter(p => p && ((p.actifs && p.actifs.length > 0) || p.actuel > 0));
+
+    const envelopesHtml = orderedPoches.length > 0
+      ? orderedPoches.map(p => {
+          const isExpanded = minimalExpandedEnvelopes.has(p.key);
+          const assets = [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
+          const showPochePerf = p.isInvestment && p.investi > 0;
+          const pochePerfCls = p.plusValue >= 0 ? 'text-emerald-500' : 'text-rose-500';
+          const safeKey = escMinHtml(p.key);
+
+          const rowsHtml = isExpanded
+            ? `<div class="divide-y min-divide pt-1.5 mt-1.5 border-t min-border">
+                 ${assets.map(a => buildMobileAssetRowHtml(p, a, false)).join('')}
+               </div>`
+            : '';
+
+          return `
+            <div class="pf-card min-card px-4 py-3">
+              <button type="button" onclick="toggleMinimalEnvelope('${safeKey}')" class="w-full flex items-center justify-between gap-2 text-left" aria-expanded="${isExpanded ? 'true' : 'false'}">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escMinHtml(p.couleur || '#3B82F6')}"></span>
+                  <span class="text-xs font-display font-extrabold truncate min-text-main">${escMinHtml(p.nom)}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${assets.length}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="text-right">
+                    <div class="text-xs font-extrabold min-text-main pf-secret">${formatEuro(p.actuel)}</div>
+                    ${showPochePerf ? `<div class="text-[10px] font-bold pf-secret ${pochePerfCls}">${formatPct(p.perfPct)}</div>` : ''}
+                  </div>
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 min-text-muted transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}"></i>
+                </div>
+              </button>
+              ${rowsHtml}
+            </div>
+          `;
+        }).join('')
+      : `<div class="pf-card min-card p-6 text-center text-xs min-text-muted">Aucun compte ou actif enregistré.</div>`;
+
+    shell.innerHTML = `
+      <div class="pf-hero-card min-hero-card p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-white/80">Patrimoine total</span>
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/15 text-white/90">
+            <i data-lucide="eye" class="w-3 h-3"></i> Consultation
+          </span>
+        </div>
+        <div class="text-3xl font-display font-extrabold tracking-tight text-white pf-secret">${formatEuro(pStats.totalActuel)}</div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white pf-secret">
+            ${isPos ? '+' : ''}${formatEuro(pStats.totalPlusValue)} (${formatPct(pStats.totalPerfPct)})
+          </span>
+        </div>
+        <div class="pt-1 space-y-1.5">
+          <button type="button" onclick="syncMarketPrices()" class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold backdrop-blur-xs transition active:scale-[0.99]">
+            <i data-lucide="refresh-cw" class="w-4 h-4 sync-spin-target"></i>
+            <span>Actualiser les cours</span>
+          </button>
+          <div class="text-[10px] text-center text-white/75 font-medium">${escMinHtml(lastSync)}</div>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">${orderedPoches.length} enveloppe${orderedPoches.length > 1 ? 's' : ''}</span>
+          <span class="text-[10px] min-text-muted">Touchez pour déplier</span>
+        </div>
+        ${envelopesHtml}
+      </div>
+    `;
+    return;
+  }
+
+  // --- MODE SIMPLIFIÉ MOBILE : Portefeuille Global + Cartes Bancaires + Petite Maison Immo + Nouvelle enveloppe ---
+  const orderedAllPoches = getOrderedPocheKeys(pStats.poches).map(k => pStats.poches[k]).filter(Boolean);
+  const scope = (typeof immoScope !== 'undefined' && immoScope === 'total') ? 'total' : 'part';
+  const immoPartStats = (typeof getImmoTotals === 'function') ? getImmoTotals(selectedMonth, 'part') : { count: 0, valeur: 0, dette: 0, net: 0, loyers: 0, cashflow: 0 };
+  const immoCardStats = (typeof getImmoTotals === 'function') ? getImmoTotals(selectedMonth, scope) : immoPartStats;
+
+  const isNet = typeof dashboardPatrimoineMode !== 'undefined' && dashboardPatrimoineMode === 'net';
+  const pStatsNoCheck = getPatrimoineStats({ includeChecking: false });
+  const globalBrut = pStatsNoCheck.totalActuel + (immoPartStats.valeur || 0);
+  const globalNet = globalBrut - (immoPartStats.dette || 0);
+  const displayedGlobal = isNet ? globalNet : globalBrut;
+  const hasImmo = immoPartStats.count > 0 && immoPartStats.valeur > 0;
+
+  const validKeys = ['all', ...orderedAllPoches.map(p => p.key), 'immo'];
+  if (!validKeys.includes(mobileActiveWalletCard)) mobileActiveWalletCard = 'all';
+
+  // 1. CARTE PORTEFEUILLE GLOBAL (Look portefeuille cousu + fermoir, pas carte bancaire)
+  const portfolioCardHtml = `
+    <div data-wallet-key="all" class="min-wallet-card min-wallet-card-portfolio pf-hero-card">
+      <div class="min-wallet-stitch" aria-hidden="true"></div>
+      <div class="min-wallet-clasp" aria-hidden="true"><span></span></div>
+
+      <div class="relative z-10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-xl bg-white/18 border border-white/25 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-white/80 leading-none">Portefeuille global</div>
+            <div class="text-[11px] font-bold text-white leading-tight mt-0.5">${hasImmo ? (isNet ? 'Patrimoine Net' : 'Patrimoine Brut') : 'Patrimoine Total'}</div>
+          </div>
+        </div>
+        ${hasImmo
+          ? `<button type="button" onclick="toggleMobilePatrimoineMode()" title="Basculer Brut / Net"
+               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-black/25 hover:bg-black/35 text-white border border-white/25 transition active:scale-95">
+               <span>${isNet ? 'Net' : 'Brut'}</span>
+               <i data-lucide="repeat" class="w-3 h-3"></i>
+             </button>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/18 text-white pf-secret">~${(pStats.globalExpectedRate || 0).toFixed(1).replace('.', ',')} %/an</span>`
+        }
+      </div>
+
+      <div class="relative z-10 py-1">
+        <div class="text-[1.8rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">${formatEuro(hasImmo ? displayedGlobal : pStats.totalActuel)}</div>
+        <div class="mt-1 flex flex-wrap items-center gap-1.5">
+          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-white/20 text-white pf-secret">
+            ${isPos ? '+' : ''}${formatEuro(pStats.totalPlusValue)} (${formatPct(pStats.totalPerfPct)})
+          </span>
+          ${hasImmo
+            ? `<span class="text-[10px] font-semibold text-white/85 pf-secret">${formatEuroRound(pStats.totalActuel)} fin. · ${formatEuroRound(isNet ? immoPartStats.net : immoPartStats.valeur)} immo</span>`
+            : ''
+          }
+        </div>
+      </div>
+
+      <div class="relative z-10 grid grid-cols-2 gap-2 pt-0.5">
+        <button type="button" onclick="syncMarketPrices()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold backdrop-blur-xs transition active:scale-95">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 sync-spin-target"></i>
+          <span>Cours</span>
+        </button>
+        <button type="button" onclick="openAssetModal()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white text-slate-900 hover:opacity-95 text-xs font-extrabold shadow-xs transition active:scale-95">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Actif</span>
+        </button>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between text-[10px] text-white/75 font-medium">
+        <span>${escMinHtml(lastSync)}</span>
+        <span>Glisser →</span>
+      </div>
+    </div>
+  `;
+
+  // 2. CARTES BANCAIRES PAR ENVELOPPE FINANCIÈRE
+  const pocheCardsHtml = orderedAllPoches.map(p => {
+    const baseHex = p.couleur || '#3B82F6';
+    const darkHex = shadeHexColor(baseHex, 0.56);
+    const midHex = shadeHexColor(baseHex, 0.82);
+    const safeKey = escMinHtml(p.key);
+    const weight = pStats.totalActuel > 0 ? (p.actuel / pStats.totalActuel) * 100 : 0;
+    const showPerf = p.isInvestment && p.investi > 0;
+    const perfLine = showPerf
+      ? `${p.plusValue >= 0 ? '+' : ''}${formatEuro(p.plusValue)} (${formatPct(p.perfPct)})`
+      : `${(p.actifs || []).length} ligne${(p.actifs || []).length > 1 ? 's' : ''} · ${weight.toFixed(1).replace('.', ',')} % du fin.`;
+
+    return `
+      <div data-wallet-key="${safeKey}" class="min-wallet-card" style="background: linear-gradient(135deg, ${darkHex} 0%, ${midHex} 52%, ${baseHex} 100%); box-shadow: 0 14px 30px -8px ${baseHex}66;">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="min-wallet-chip"></span>
+            <span class="text-xs font-display font-extrabold text-white truncate">${escMinHtml(p.nom)}</span>
+          </div>
+          <button type="button" onclick="openPocheModal('${safeKey}')" title="Modifier ou supprimer l'enveloppe"
+            class="w-7 h-7 rounded-xl bg-white/18 hover:bg-white/30 text-white flex items-center justify-center shrink-0 transition active:scale-95">
+            <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <div class="py-1">
+          <div class="text-[1.75rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">${formatEuro(p.actuel)}</div>
+          <div class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white pf-secret">
+            ${perfLine}
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" onclick="openAssetModal('${safeKey}')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white text-slate-900 hover:opacity-95 text-xs font-extrabold shadow-xs transition active:scale-95">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Actif</span>
+          </button>
+          <button type="button" onclick="openPocheModal('${safeKey}')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold backdrop-blur-xs transition active:scale-95">
+            <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+            <span>Enveloppe</span>
+          </button>
+        </div>
+        <div class="flex items-center justify-between text-[10px] text-white/80 font-semibold pt-0.5">
+          <span>${escMinHtml(p.categorieRisque || 'Enveloppe')} · ${weight.toFixed(0)} %</span>
+          <span>Visé ${(p.effectiveExpectedRate || 0).toFixed(1).replace('.', ',')} %/an</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // 3. CARTE PETITE MAISON IMMOBILIER (Toujours visible, même à 0 bien !)
+  const houseCardHtml = `
+    <div data-wallet-key="immo" class="min-wallet-card min-wallet-card-house">
+      <!-- Toiture & Cheminée illustrées en haut de la carte Maison -->
+      <div class="min-house-roof" aria-hidden="true">
+        <svg viewBox="0 0 320 44" preserveAspectRatio="none" class="w-full h-full">
+          <rect x="242" y="8" width="20" height="24" rx="3" fill="rgba(255,255,255,0.22)"/>
+          <path d="M0 44 L160 4 L320 44 Z" fill="rgba(255,255,255,0.16)"/>
+          <path d="M6 42 L160 6 L314 42" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <!-- Petite fenêtre lumineuse décorative -->
+      <div class="min-house-window" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between gap-2 pt-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-white/22 border border-white/30 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="home" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="text-xs font-display font-extrabold text-white truncate">Immobilier</div>
+            <div class="text-[10px] font-semibold text-white/80">${immoCardStats.count} bien${immoCardStats.count > 1 ? 's' : ''}</div>
+          </div>
+        </div>
+        ${immoCardStats.count > 0
+          ? `<button type="button" onclick="toggleMobileImmoScope()" title="Basculer Ma part / 100 %"
+               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-black/20 hover:bg-black/30 text-white border border-white/25 transition active:scale-95">
+               <span>${scope === 'part' ? 'Ma part' : '100 %'}</span>
+               <i data-lucide="repeat" class="w-3 h-3"></i>
+             </button>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white">Pierre</span>`
+        }
+      </div>
+
+      <div class="relative z-10 py-0.5">
+        <div class="text-[1.7rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">
+          ${immoCardStats.count > 0 ? formatEuroRound(immoCardStats.valeur) : '0 €'}
+        </div>
+        <div class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-white/20 text-white pf-secret">
+          ${immoCardStats.count > 0
+            ? `Net ${formatEuroRound(immoCardStats.net)} · Cash-flow ${immoCardStats.cashflow >= 0 ? '+' : ''}${formatEuroRound(immoCardStats.cashflow)}/m`
+            : 'Ajoutez votre 1er bien locatif ou résidence'
+          }
+        </div>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between gap-2 pt-1">
+        <div class="text-[10px] text-white/85 font-semibold pf-secret leading-tight">
+          ${immoCardStats.count > 0
+            ? `<div>Loyers : +${formatEuroRound(immoCardStats.loyers)}/m</div><div>Dette : -${formatEuroRound(immoCardStats.dette)}</div>`
+            : `<div>Suivi crédit, loyers</div><div>& charges annexes</div>`
+          }
+        </div>
+        <button type="button" onclick="openMobileImmoModal()" class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl bg-white text-orange-700 hover:opacity-95 text-xs font-extrabold shadow-xs transition active:scale-95 shrink-0">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Bien</span>
+        </button>
+      </div>
+    </div>
+  `;
+
+  // 4. CARTE + NOUVELLE ENVELOPPE
+  const addEnvelopeCardHtml = `
+    <button type="button" data-wallet-key="__add__" onclick="openPocheModal()" class="min-wallet-card min-wallet-card-add">
+      <span class="w-12 h-12 rounded-2xl bg-blue-500/15 text-blue-500 flex items-center justify-center">
+        <i data-lucide="folder-plus" class="w-6 h-6"></i>
+      </span>
+      <div class="text-center space-y-0.5">
+        <div class="text-sm font-display font-extrabold min-text-main">Nouvelle enveloppe</div>
+        <div class="text-[11px] min-text-muted">PER, Assurance-Vie, PEE, Or…</div>
+      </div>
+    </button>
+  `;
+
+  const dotsHtml = validKeys.map(k => {
+    const lbl = k === 'all' ? 'Portefeuille' : (k === 'immo' ? 'Immobilier' : (pStats.poches[k]?.nom || k));
+    return `<button type="button" data-wallet-key="${escMinHtml(k)}" onclick="selectMobileWalletCard('${escMinHtml(k)}')" title="${escMinHtml(lbl)}" class="min-wallet-dot ${mobileActiveWalletCard === k ? 'active' : ''}"></button>`;
+  }).join('');
+
+  shell.innerHTML = `
+    <!-- Carrousel : Portefeuille Global · Cartes Bancaires · Petite Maison Immo · + Enveloppe -->
+    <div class="space-y-2">
+      <div id="min-wallet-carousel" class="min-wallet-carousel" onscroll="onMobileWalletScroll(this)">
+        ${portfolioCardHtml}
+        ${pocheCardsHtml}
+        ${houseCardHtml}
+        ${addEnvelopeCardHtml}
+      </div>
+      <div class="flex items-center justify-center gap-1.5 pt-0.5">
+        ${dotsHtml}
+      </div>
+    </div>
+
+    <!-- Contenu filtré selon la carte active -->
+    <div id="min-wallet-list-slot" class="space-y-2.5"></div>
+  `;
+
+  renderWalletFilteredBody();
+
+  const carouselEl = document.getElementById('min-wallet-carousel');
+  if (carouselEl) {
+    carouselEl.addEventListener('scrollend', () => syncMobileWalletActiveFromViewport(carouselEl), { passive: true });
+    carouselEl.addEventListener('touchend', () => {
+      setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 180);
+      setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 420);
+    }, { passive: true });
+  }
+
+  if (mobileActiveWalletCard !== 'all') {
+    requestAnimationFrame(() => {
+      const track = document.getElementById('min-wallet-carousel');
+      const card = track ? track.querySelector(`[data-wallet-key="${mobileActiveWalletCard}"]`) : null;
+      if (card && card.scrollIntoView) {
+        try { card.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch (e) {}
+      }
+    });
+  }
+}
+
+function renderMinimalActiveView() {
+  if (!isMobileShellMode()) return;
+  syncMinimalTopBar();
+  if (currentView === 'dashboard') {
+    const pStats = getPatrimoineStats({ includeChecking: false });
+    const bStats = getBudgetStats(selectedMonth);
+    const immoStats = getImmoTotals(selectedMonth, 'part');
+    const immoVal = dashboardIncludeImmo ? immoStats.valeur : 0;
+    const immoDette = dashboardIncludeImmo ? immoStats.dette : 0;
+    const brut = pStats.totalActuel + immoVal;
+    const displayed = dashboardPatrimoineMode === 'net' ? (brut - immoDette) : brut;
+    renderMinimalDashboard(pStats, bStats, immoStats, displayed);
+  } else if (currentView === 'budget') {
+    renderMinimalBudget();
+  } else if (currentView === 'patrimoine') {
+    renderMinimalPatrimoine();
+  }
+  lucide.createIcons();
+}
+
+// ============================================================================
+// BOTTOM SHEET TACTILE : + OPÉRATION / ÉDITION / SUPPRESSION
+// ============================================================================
+function getMinimalCategoriesForType(type) {
+  if (type === 'epargne') return ['Épargne'];
+  if (type === 'revenu') {
+    return (state && state.budget && Array.isArray(state.budget.categoriesRevenus) && state.budget.categoriesRevenus.length > 0)
+      ? state.budget.categoriesRevenus
+      : ['Salaire', 'Autres'];
+  }
+  const deps = (state && state.budget && Array.isArray(state.budget.categoriesDepenses))
+    ? state.budget.categoriesDepenses.filter(c => c !== 'Épargne')
+    : ['Courses', 'Autres'];
+  return deps.length > 0 ? deps : ['Autres'];
+}
+
+function resetMinimalDeleteConfirm() {
+  if (minimalSheetState.confirmTimer) {
+    clearTimeout(minimalSheetState.confirmTimer);
+    minimalSheetState.confirmTimer = null;
+  }
+  minimalSheetState.confirmDelete = false;
+  const delBtn = document.getElementById('min-sheet-delete-btn');
+  if (delBtn) {
+    delBtn.classList.remove('confirming');
+    delBtn.innerHTML = `<i data-lucide="trash-2" class="w-4 h-4"></i><span>Supprimer</span>`;
+  }
+}
+
+function renderMinimalSheetCategories() {
+  const wrap = document.getElementById('min-sheet-cat-chips');
+  if (!wrap) return;
+  const cats = getMinimalCategoriesForType(minimalSheetState.type);
+  if (!cats.includes(minimalSheetState.categorie)) {
+    minimalSheetState.categorie = cats[0] || '';
+  }
+  wrap.innerHTML = cats.map(c => {
+    const active = c === minimalSheetState.categorie;
+    return `
+      <button type="button" onclick="selectMinimalSheetCategory('${encodeURIComponent(c)}')" class="min-cat-chip ${active ? 'active' : ''}">
+        ${escMinHtml(c)}
+      </button>
+    `;
+  }).join('');
+}
+
+function setMinimalSheetType(type) {
+  minimalSheetState.type = type;
+  document.querySelectorAll('.min-sheet-type-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.sheetType === type);
+  });
+  if (type === 'epargne') {
+    minimalSheetState.categorie = 'Épargne';
+  }
+  renderMinimalSheetCategories();
+}
+
+function selectMinimalSheetCategory(encodedCat) {
+  minimalSheetState.categorie = decodeURIComponent(encodedCat);
+  renderMinimalSheetCategories();
+}
+
+function openMinimalTxSheet(defaultType = 'depense', preselectedEncodedCat = null, tx = null) {
+  const backdrop = document.getElementById('minimal-tx-sheet');
+  if (!backdrop) return;
+
+  resetMinimalDeleteConfirm();
+
+  const isEdit = Boolean(tx);
+  const resolvedType = tx ? (isSavingsTx(tx) ? 'epargne' : tx.type) : defaultType;
+  minimalSheetState.editId = tx ? tx.id : null;
+  minimalSheetState.type = resolvedType;
+  minimalSheetState.categorie = tx
+    ? tx.categorie
+    : (preselectedEncodedCat ? decodeURIComponent(preselectedEncodedCat) : '');
+
+  const titleEl = document.getElementById('min-sheet-title');
+  if (titleEl) titleEl.textContent = isEdit ? "Modifier l'opération" : 'Nouvelle opération';
+
+  const amtEl = document.getElementById('min-sheet-amount');
+  const dateEl = document.getElementById('min-sheet-date');
+  const noteEl = document.getElementById('min-sheet-note');
+  if (amtEl) amtEl.value = tx ? tx.montant : '';
+  if (dateEl) dateEl.value = tx ? tx.date : getDefaultTxDate(selectedMonth);
+  if (noteEl) noteEl.value = tx ? (tx.note || '') : '';
+
+  setMinimalSheetType(resolvedType);
+
+  const nextBtn = document.getElementById('min-sheet-save-next-btn');
+  const delBtn = document.getElementById('min-sheet-delete-btn');
+  if (nextBtn) nextBtn.classList.toggle('hidden', isEdit);
+  if (delBtn) delBtn.classList.toggle('hidden', !isEdit);
+
+  backdrop.classList.remove('hidden');
+  requestAnimationFrame(() => backdrop.classList.add('open'));
+  lucide.createIcons();
+
+  if (!isEdit && amtEl) {
+    setTimeout(() => amtEl.focus(), 180);
+  }
+}
+
+function openMinimalTxSheetById(id) {
+  const tx = (state && state.budget && Array.isArray(state.budget.transactions))
+    ? state.budget.transactions.find(t => String(t.id) === String(id))
+    : null;
+  if (!tx) return;
+  openMinimalTxSheet(tx.type, null, tx);
+}
+
+function closeMinimalTxSheet() {
+  const backdrop = document.getElementById('minimal-tx-sheet');
+  if (!backdrop) return;
+  resetMinimalDeleteConfirm();
+  backdrop.classList.remove('open');
+  setTimeout(() => {
+    if (!backdrop.classList.contains('open')) backdrop.classList.add('hidden');
+  }, 220);
+}
+
+function saveMinimalTxFromSheet(keepOpen = false) {
+  const amtEl = document.getElementById('min-sheet-amount');
+  const dateEl = document.getElementById('min-sheet-date');
+  const noteEl = document.getElementById('min-sheet-note');
+
+  const rawAmt = String(amtEl ? amtEl.value : '').replace(',', '.').trim();
+  const montant = parseFloat(rawAmt);
+  const date = dateEl ? dateEl.value : getDefaultTxDate(selectedMonth);
+  const note = noteEl ? noteEl.value.trim() : '';
+  const type = minimalSheetState.type;
+  const categorie = type === 'epargne' ? 'Épargne' : (minimalSheetState.categorie || getMinimalCategoriesForType(type)[0]);
+
+  if (!montant || montant <= 0 || !date) {
+    if (typeof showToast === 'function') showToast('Renseignez un montant valide.', 'error');
+    if (amtEl) amtEl.focus();
+    return;
+  }
+
+  const editId = minimalSheetState.editId;
+  const existing = editId
+    ? state.budget.transactions.find(t => String(t.id) === String(editId))
+    : null;
+
+  const isPassive = type === 'revenu'
+    ? (existing && typeof existing.isPassive === 'boolean'
+        ? existing.isPassive
+        : (state.budget.passiveCategories || []).includes(categorie))
+    : false;
+  const depenseTag = type === 'depense'
+    ? ((existing && existing.depenseTag) ? existing.depenseTag : 'variable')
+    : undefined;
+  const isNeutral = existing ? Boolean(existing.isNeutral) : false;
+
+  const txObj = {
+    id: editId ? existing.id : Date.now(),
+    date,
+    type,
+    categorie,
+    montant,
+    note,
+    isPassive,
+    isNeutral
+  };
+  if (depenseTag) txObj.depenseTag = depenseTag;
+
+  if (editId && existing) {
+    const idx = state.budget.transactions.findIndex(t => String(t.id) === String(editId));
+    if (idx >= 0) state.budget.transactions[idx] = txObj;
+  } else {
+    state.budget.transactions.push(txObj);
+  }
+
+  saveState();
+
+  const txMonth = date.slice(0, 7);
+  if (txMonth && txMonth !== selectedMonth) {
+    selectedMonth = txMonth;
+    const monthInput = document.getElementById('global-month-picker');
+    if (monthInput) monthInput.value = selectedMonth;
+  }
+
+  if (typeof playFX === 'function') playFX(type);
+  renderCurrentView();
+
+  if (keepOpen && !editId) {
+    if (amtEl) amtEl.value = '';
+    if (noteEl) noteEl.value = '';
+    if (amtEl) amtEl.focus();
+    if (typeof showToast === 'function') showToast('Opération enregistrée — suivante !', 'success');
+  } else {
+    closeMinimalTxSheet();
+    if (typeof showToast === 'function') showToast(editId ? 'Opération modifiée' : 'Opération ajoutée', 'success');
+  }
+}
+
+function handleMinimalSheetDelete() {
+  if (!minimalSheetState.editId) return;
+  const delBtn = document.getElementById('min-sheet-delete-btn');
+  if (!minimalSheetState.confirmDelete) {
+    minimalSheetState.confirmDelete = true;
+    if (delBtn) {
+      delBtn.classList.add('confirming');
+      delBtn.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4"></i><span>Confirmer ?</span>`;
+      lucide.createIcons();
+    }
+    minimalSheetState.confirmTimer = setTimeout(() => {
+      resetMinimalDeleteConfirm();
+      lucide.createIcons();
+    }, 4000);
+    return;
+  }
+
+  const delId = minimalSheetState.editId;
+  state.budget.transactions = state.budget.transactions.filter(t => String(t.id) !== String(delId));
+  saveState();
+  closeMinimalTxSheet();
+  renderCurrentView();
+  if (typeof showToast === 'function') showToast('Opération supprimée');
+}
+
+function deleteAssetFromModal() {
+  const editId = document.getElementById('asset-edit-id')?.value;
+  const oldPoche = document.getElementById('asset-edit-old-poche')?.value;
+  if (!editId || !oldPoche) return;
+  if (!confirm('Supprimer définitivement cet actif ?')) return;
+  if (state.patrimoine[oldPoche] && Array.isArray(state.patrimoine[oldPoche].actifs)) {
+    state.patrimoine[oldPoche].actifs = state.patrimoine[oldPoche].actifs.filter(a => String(a.id) !== String(editId));
+  }
+  saveState();
+  if (typeof closeAssetModal === 'function') closeAssetModal();
+  renderCurrentView();
+  if (typeof showToast === 'function') showToast('Actif supprimé');
+}
+
+function deletePocheFromModal() {
+  const editKey = document.getElementById('poche-edit-key')?.value;
+  if (!editKey) return;
+  if (typeof closePocheModal === 'function') closePocheModal();
+  if (typeof deletePoche === 'function') {
+    deletePoche(editKey);
+    if (mobileActiveWalletCard === editKey) mobileActiveWalletCard = 'all';
+    renderCurrentView();
+  }
+}
+
+function deleteGoalFromModal() {
+  const editId = document.getElementById('goal-edit-id')?.value;
+  if (!editId) return;
+  if (typeof closeGoalModal === 'function') closeGoalModal();
+  if (typeof deleteGoal === 'function') deleteGoal(editId);
+}
+
+// ============================================================================
+// DROPDOWN 3 MODES DANS L'EN-TÊTE CLASSIQUE (Mode Expert)
+// ============================================================================
+function toggleComplexityDropdown() {
+  const menu = document.getElementById('complexity-dropdown-menu');
+  const btn = document.getElementById('btn-complexity-toggle');
+  if (!menu) return;
+  const opening = menu.classList.contains('hidden');
+  if (typeof closeThemeDropdown === 'function') closeThemeDropdown();
+  menu.classList.toggle('hidden', !opening);
+  if (btn) btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  updateComplexityDropdownChecks();
+  lucide.createIcons();
+}
+
+function closeComplexityDropdown() {
+  const menu = document.getElementById('complexity-dropdown-menu');
+  const btn = document.getElementById('btn-complexity-toggle');
+  if (menu) menu.classList.add('hidden');
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function updateComplexityDropdownChecks() {
+  const mode = (typeof getUiMode === 'function') ? getUiMode() : 'simplified';
+  document.querySelectorAll('.complexity-option-btn').forEach(btn => {
+    const isAct = btn.dataset.modeOption === mode;
+    const chk = btn.querySelector('.complexity-check-icon');
+    if (chk) chk.classList.toggle('hidden', !isAct);
+    btn.classList.toggle('bg-slate-100', isAct);
+    btn.classList.toggle('dark:bg-slate-800', isAct);
+  });
+}
+
+function selectUiModeFromMenu(mode) {
+  closeComplexityDropdown();
+  closeMinimalDrawer();
+  if (typeof setUiMode === 'function') {
+    setUiMode(mode, true);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const sheetBackdrop = document.getElementById('minimal-tx-sheet');
+  const sheetPanel = document.getElementById('minimal-tx-sheet-panel');
+  if (sheetBackdrop) {
+    sheetBackdrop.addEventListener('click', e => {
+      if (e.target === sheetBackdrop) closeMinimalTxSheet();
+    });
+  }
+  if (sheetPanel) {
+    sheetPanel.addEventListener('touchstart', e => {
+      if (e.touches && e.touches.length === 1 && sheetPanel.scrollTop <= 0) {
+        minimalSheetTouchStartY = e.touches[0].clientY;
+      } else {
+        minimalSheetTouchStartY = null;
+      }
+    }, { passive: true });
+    sheetPanel.addEventListener('touchmove', e => {
+      if (minimalSheetTouchStartY === null || !e.touches || e.touches.length !== 1) return;
+      const dy = e.touches[0].clientY - minimalSheetTouchStartY;
+      if (dy > 0) {
+        sheetPanel.style.transform = `translateY(${Math.min(dy, 260)}px)`;
+      }
+    }, { passive: true });
+    sheetPanel.addEventListener('touchend', e => {
+      if (minimalSheetTouchStartY === null) return;
+      const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : minimalSheetTouchStartY;
+      const dy = endY - minimalSheetTouchStartY;
+      minimalSheetTouchStartY = null;
+      sheetPanel.style.transform = '';
+      if (dy > 85) closeMinimalTxSheet();
+    });
+  }
+
+  const drawer = document.getElementById('minimal-drawer');
+  if (drawer) {
+    drawer.addEventListener('click', e => {
+      if (e.target === drawer) closeMinimalDrawer();
+    });
+  }
+
+  document.addEventListener('click', e => {
+    const wrap = document.getElementById('complexity-dropdown-wrap');
+    if (wrap && !wrap.contains(e.target)) {
+      closeComplexityDropdown();
+    }
+  });
+});

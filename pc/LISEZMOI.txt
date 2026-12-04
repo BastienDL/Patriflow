@@ -1,7 +1,142 @@
 ================================================================================
-PatriFlow v9.1.0 — Habitants 3D Réalistes Animés (Quaternius Hommes & Femmes)
+PatriFlow v10.5.0 (Mobile & PC) — Visite Guidée Adaptative par Mode
 ================================================================================
-Nouveautés de la v9.1.0 :
+Nouveautés de cette version v10.5.0 (Mobile & PC) :
+1. Trois visites guidées auto-pilotées distinctes selon le mode actif :
+   - Mode Minimaliste (5 étapes · succincte) : Accueil zen, saisie express en
+     Bottom Sheet, Budget accordéon & Journal, Patrimoine en consultation pure,
+     3 thèmes (Obscur, Lagoon, Girly) & Confidentialité.
+   - Mode Simplifié (8 étapes · complète & fournie) : Accueil Brut/Net & Objectifs,
+     Bottom Sheet, Budget + calculatrice sous-charges + Bilan 12 mois, Carrousel
+     Portefeuille & Cartes Bancaires, Petite Maison Immobilier, Univers 3D Focus
+     + Graphiques, Quartier 3D & Balade, 5 thèmes & Disque data/.
+   - Mode Expert (12 étapes · ultra détaillée) : Pilotage global, Courbe/Treemap/
+     Objectifs, Patrimoine détaillé, Immobilier locatif complet, Budget + Donut 3D
+     + Bilan 12 mois, Analyses 3D classiques, Univers 3D ludique, Simulateur
+     intérêts composés en direct, Simulateur de crédit, Quartier 3D & Balade,
+     Dossier Bancaire PDF & CSV, 5 thèmes + Disque data/ + Confidentialité.
+2. Sandbox Démo V10 enrichi & isolation 100 % sécurisée :
+   - Données fictives complètes (8 enveloppes dont Assurance-Vie et Compte courant,
+     2 biens immobiliers, 4 mois d'historique budget + sous-charges, 3 objectifs,
+     Quartier 3D aménagé) avec restauration intégrale du profil, du mode et du
+     thème à la fermeture.
+3. Ergonomie du lecteur HUD & fin de visite :
+   - Repositionnement automatique du lecteur en haut d'écran pendant les étapes
+     Bottom Sheet / Modale pour ne jamais masquer les champs.
+   - Accès direct à la Visite guidée dans le menu tiroir ≡ en Minimaliste comme
+     en Simplifié, et bouton « Découvrir le mode supérieur → » en fin de visite.
+
+================================================================================
+PatriFlow v10.4.0 (Mobile & PC) — Correctifs Quartier 3D, Persistance & Carrousel
+================================================================================
+Nouveautés & correctifs de cette version v10.4.0 (numéro aligné Mobile & PC) :
+1. Quartier 3D — Fin du blocage dans le lampadaire au démarrage :
+   - Point d'apparition de l'avatar déplacé sur une zone dégagée de la promenade
+     (x = 2.8, z = 11.4), à l'écart du lampadaire central (x = 0, z = 11.4).
+   - Sécurité anti-blocage automatique (findNearestWalkableSpot) + nouveau bouton
+     « 🎯 Recentrer » dans le HUD Balade 3D.
+2. Persistance blindée & fin du retour « Partir de zéro » au rafraîchissement :
+   - Protection anti Pull-to-Refresh accidentel (overscroll-behavior-y: contain).
+   - Double sauvegarde locale (localStorage + miroir IndexedDB automatique) et
+     correction de la migration legacy + normalisation avant sauvegarde à l'import.
+   - Reconnexion disque en 1 tap proposée sur l'écran d'accueil et sur le tableau
+     de bord mobile si le dossier local data/ doit être ré-autorisé.
+3. Carrousel Cartes Bancaires (Actifs Mobile) 100 % synchronisé :
+   - Détection de la carte active fiabilisée via getBoundingClientRect() +
+     événements scrollend / touchend pour filtrer instantanément chaque enveloppe.
+4. Fluidité de navigation & cohérence Mobile / PC :
+   - Remise en haut de page automatique lors du changement d'onglet (supprime le
+     flash vide sur Quartier 3D et révèle immédiatement le switch Univers 3D /
+     Graphiques dans Analyses & 3D).
+   - Publication synchronisée des deux éditions : Mobile (Simplifié par défaut)
+     et PC (Expert par défaut), 100 % compatibles JSON.
+
+================================================================================
+PatriFlow v10.3.0 Mobile — Portefeuille Global, Maison Immo, Graphiques & 🧮
+================================================================================
+Nouveautés de cette version v10.3.0 Mobile :
+1. Visuels sur mesure dans le carrousel d'Actifs (Mode Simplifié) :
+   - Carte 1 « Portefeuille global » façon portefeuille cousu avec fermoir,
+     unifiant Financier + Immobilier avec switch Brut / Net en 1 tap (cohérent
+     avec Accueil).
+   - Carte « Petite Maison » pour l'Immobilier (toit incliné, cheminée et
+     fenêtre lumineuse), toujours présente même à 0 bien pour démarrer de zéro.
+2. Gestion complète de l'Immobilier dans l'enveloppe Maison (zéro 6e onglet) :
+   - Ajout, édition et suppression de biens immobiliers en Bottom Sheet mobile,
+     avec calculatrice de charges annexes, bascule Ma part / 100 %, suivi du
+     crédit amorti, loyers, charges, cash-flow et rendement net.
+3. Analyses & 3D dans le Mode Simplifié :
+   - Ouverture par défaut sur ✨ Univers 3D en mode Focus 1-par-1, avec un switch
+     compact en haut permettant aussi de consulter les 📊 Graphiques classiques.
+4. Mini-calculatrices de sous-charges (🧮) activées en Simplifié :
+   - Disponibles à côté de chaque catégorie dans « Catégories & Attendus » ET
+     directement dans chaque poste déplié du Budget (en Bottom Sheet sur mobile).
+5. Finitions mobiles :
+   - Haut de « Quartier 3D » compacté (Bâti & Coffres repliables) pour afficher
+     la ville 3D dès l'ouverture sans scroller.
+   - Badge « ✓ Atteint » remonté en haut à droite des mini-cartes Objectifs
+     pour ne plus jamais rogner les montants en bas.
+
+================================================================================
+PatriFlow v10.2.0 Mobile — Mode Mobile Complet (Wallet, Objectifs, Bilan 12 mois)
+================================================================================
+Nouveautés de cette version v10.2.0 Mobile :
+1. Correctif Bilan 12 mois & micro-correctifs visuels :
+   - Le bouton « Bilan 12 mois » dans Budget (Mode Simplifié) fonctionne désormais
+     instantanément (4 KPIs annuels + liste cliquable des 12 mois).
+   - Correction du double « + » sur le bouton Actif.
+   - Menus déroulants Mode & Thème opaques et lisibles en Mode Expert (notamment
+     sous thème Girly) + alignement anti-débordement sur mobile.
+   - Suppression définitive de la bande vide sous la barre haute mobile.
+2. Onglet Actifs en Carrousel de Cartes Bancaires (Mode Simplifié) :
+   - Glissez latéralement pour passer de « Patrimoine Total » aux cartes bancaires
+     de chaque enveloppe (Compte courant, Livrets, PEA, CTO, Crypto…), à la carte
+     « Immobilier » (si biens présents) et jusqu'à « + Nouvelle enveloppe ».
+   - Filtrage automatique de la liste d'actifs selon la carte affichée, avec
+     édition/suppression complète des enveloppes et des actifs au tap.
+3. Mode Mobile Complet (Simplifié) + Mode Minimaliste conservé :
+   - Bloc vital « Disque local (data/) » intégré dans le menu tiroir ≡.
+   - Thèmes visuels présentés en carrousel horizontal sur une seule ligne.
+   - Bouton « Dupliquer mois précédent » (1 tap) directement dans Budget.
+   - Mini-cartes horizontales « Objectifs patrimoniaux » (barre + ETA) sur Accueil.
+   - Habillage Bottom Sheet natif sur mobile pour les fenêtres Actif, Enveloppe,
+     Attendus & Catégories, Objectif et Dupliquer mois.
+   - Onglet 3D 100 % Ultra Ludique en Simplifié (6 scènes en mode Focus).
+
+================================================================================
+PatriFlow v10.0.0 Mobile — Mode « Minimaliste » (Mobile-First Épuré)
+================================================================================
+Nouveautés de cette version v10.0.0 Mobile :
+- 3e mode d'affichage « Minimaliste » (aux côtés de Simplifié par défaut et Expert),
+  100 % compatible avec le format JSON de la version PC.
+- Ergonomie pensée mobile :
+  * En-tête sur une seule ligne fine (Titre · Confidentialité · Menu ≡).
+  * Barre basse verrouillée sur 3 onglets : Accueil · Budget · Patrimoine.
+  * Menu tiroir ≡ regroupant Profil actif, bascule des 3 modes et les 3 thèmes
+    autorisés en Minimaliste (Obscur, Lagoon, Girly) sans écraser votre thème
+    Simplifié / Expert.
+- Onglet Budget du quotidien :
+  * Grille 2x2 compacte Attendu / Réalisé (Revenus, Dépenses, Épargne, Solde).
+  * Solde de début de mois modifiable uniquement du 1er au 11 inclus du mois en
+    cours (masqué automatiquement dès le 12).
+  * Zéro bruit visuel : aucune alerte de dépassement par catégorie ; seule alerte
+    autorisée : rouge si le compte courant réel est négatif, orange si le
+    prévisionnel de fin de mois est négatif.
+  * Postes de dépenses repliables en accordéon pour consulter le détail et ajouter
+    une dépense dans la catégorie, plus Journal filtrable (Tout/Dépenses/Revenus/Épargne).
+- Bottom Sheet tactile « + Opération » :
+  * Saisie rapide (Dépense / Revenu / Épargne, pavé numérique, puces de catégories
+    en 1 tap, date + note, bouton + Suivante).
+  * Tap sur n'importe quelle opération pour la modifier ou la supprimer
+    (confirmation en 2 temps anti-fausse manip).
+- Onglet Patrimoine en consultation pure :
+  * Lecture seule sans bouton d'édition/suppression, bouton unique « Actualiser
+    les cours » avec horodatage discret et enveloppes repliables.
+
+================================================================================
+PatriFlow v9.1.1 — Habitants 3D Réalistes Animés (Quaternius Hommes & Femmes)
+================================================================================
+Nouveautés de la v9.1.1 :
 
 1. +8 HABITANTS 3D RÉALISTES ANIMÉS DANS LE MODE « 🌍 RÉALISTE » (CC0 QUATERNIUS)
    - Conversion et optimisation en .glb binaire compact (24,04 Mo -> 7,30 Mo, -70 %)
@@ -18,7 +153,7 @@ Nouveautés de la v9.1.0 :
 
 3. PACK RÉALISTE COMPLET (35 MODÈLES .GLB EN CHARGEMENT À LA DEMANDE)
    - Toujours 0 Mo téléchargé si vous utilisez le mode Kenney ou Classique ;
-     mise en cache PWA dédiée (patriflow-realistic-v9.1.0) au clic sur 🌍 Réaliste.
+     mise en cache PWA dédiée (patriflow-realistic-v9.1.1) au clic sur 🌍 Réaliste.
 
 ================================================================================
 PatriFlow v9.0.1 — Extension « Banlieue » (-50 % Logements), 2 Grands Ponts & Grand Tour
@@ -714,7 +849,7 @@ NOUVEAUTÉS PATRIFLOW V7.6.2 — BOULE DE NEIGE OUVERTE, LISIBILITÉ & NAVIGATIO
   marge réservée à Netlify suite au passage sur GitHub Pages).
 
 ===============================================================================
-NOUVEAUTÉS PATRIFLOW V9.1.0 — ASSURANCE-VIE, SIMULATION IMMO & QUARTIER REVALORISÉ
+NOUVEAUTÉS PATRIFLOW V9.1.1 — ASSURANCE-VIE, SIMULATION IMMO & QUARTIER REVALORISÉ
 ===============================================================================
 1. Mon Quartier Patrimonial 3D :
    - Récompenses des badges multipliées par 10 (+ rattrapage automatique crédité
@@ -746,3 +881,23 @@ NOUVEAUTÉS PATRIFLOW V9.1.0 — ASSURANCE-VIE, SIMULATION IMMO & QUARTIER REVAL
      100 % en mémoire (aucun enregistrement ni impact sur le patrimoine/badges).
    - Bouton « Réinitialiser », exemple locatif en 1 clic, estimation rapide des
      frais de notaire (8 % / 2,5 %) et bouton « Ajouter à mes biens réels ».
+
+===============================================================================
+CORRECTIFS PATRIFLOW V9.1.1 — POLISSAGE 3D, COLLISIONS & TRAFIC DU QUARTIER
+===============================================================================
+- Raccordement propre des rues et rampes : recul de la falaise Nord et des
+  rampes des Hauteurs derrière l'Avenue Nord, décalage du bord du Cap Privé
+  et rampe bitumée affleurante sur l'Avenue Est (plus aucune route coupée ni
+  véhicule tranché).
+- Surface supérieure exacte sur tous les ouvrages : recalage des pieds et roues
+  sur le dessus des 4 ponts (tablier + demi-épaisseur), ajout de l'arche de la
+  passerelle en bois du lac du Golf (lac non marchable autour pour que les
+  animaux passent par-dessus), terrasse du Club-House, trottoirs de Banlieue
+  et disques d'héliport.
+- Collisions sur les décors fixes : ajout des murs du Club-House, Grande Tribune
+  et Tour Race Control du Circuit, colonnes de l'Arche, pylônes de ponts,
+  lampadaires et troncs d'arbres.
+- Trafic et piétons sans chevauchement : maintien d'une distance de sécurité
+  entre voitures (boucle côtière & circuit) et entre bateaux, freinage devant
+  l'avatar et les habitants, répulsion douce entre piétons, et tangage (pitch)
+  des véhicules dans la pente des ponts et rampes en Balade 3D.

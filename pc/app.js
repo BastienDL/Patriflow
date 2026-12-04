@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.1.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.5.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "9.1.0",
+    "version": "10.5.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -42,6 +42,8 @@ const DEFAULT_DATA = {
     "fileName": "",
     "soundEnabled": true,
     "simplifiedMode": false,
+    "uiMode": "expert",
+    "minimalTheme": "dark",
     "includePrecautionInterestInPassive": false
   },
   "patrimoine": {
@@ -365,8 +367,8 @@ let subchargesContext = null;         // { monthStr, type, cat }
 let subchargesDraft = { items: [], marge: 0 };
 let dragCatState = null;
 let immoScope = 'part';               // 'part' | 'total'
-let immoSimMode = false;              // v9.1.0 : true = Mode Simulation éphémère (aucun enregistrement)
-let immoSimList = [];                 // v9.1.0 : biens simulés uniquement en mémoire vive
+let immoSimMode = false;              // v10.4.0 : true = Mode Simulation éphémère (aucun enregistrement)
+let immoSimList = [];                 // v10.4.0 : biens simulés uniquement en mémoire vive
 let budgetTxFilter = 'all';           // 'all' | 'revenu' | 'depense' | 'epargne'
 let budgetTxCategoryFilter = '';      // '' ou nom exact d'une catégorie cliquée
 let budgetTxSearch = '';
@@ -379,6 +381,8 @@ let audioCtx = null;
 let isDemoTourActive = false;
 let isDemoTourPaused = false;
 let demoTourIndex = 0;
+let activeDemoMode = 'simplified';
+let activeDemoSteps = [];
 let demoTourElapsedMs = 0;
 let demoTourTickTimer = null;
 let demoStepSubTimers = [];
@@ -450,7 +454,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '9.1.0';
+  parsed.meta.version = '10.5.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -463,6 +467,12 @@ function normalizeProfileData(parsed, isPrimary = false) {
   }
   if (typeof parsed.meta.simplifiedMode !== 'boolean') {
     parsed.meta.simplifiedMode = false;
+  }
+  if (!['minimal', 'simplified', 'expert'].includes(parsed.meta.uiMode)) {
+    parsed.meta.uiMode = parsed.meta.simplifiedMode === true ? 'simplified' : 'expert';
+  }
+  if (!['dark', 'lagoon', 'girly'].includes(parsed.meta.minimalTheme)) {
+    parsed.meta.minimalTheme = ['dark', 'lagoon', 'girly'].includes(parsed.meta.theme) ? parsed.meta.theme : 'dark';
   }
   if (parsed.budget.plafondsDepenses['Épargne'] === undefined) {
     parsed.budget.plafondsDepenses['Épargne'] = 600;
@@ -582,8 +592,9 @@ function loadState() {
       const parsed = JSON.parse(legacy);
       if (parsed && parsed.patrimoine && parsed.budget) {
         const migrated = normalizeProfileData(parsed, true);
-        profilesStore = { activeId: '', profiles: {} };
-        localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
+        const uid10 = migrated.meta.uid;
+        profilesStore = { activeId: uid10, profiles: { [uid10]: migrated } };
+        try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore)); } catch (e) {}
         return migrated;
       }
     }
@@ -625,14 +636,20 @@ function saveState() {
   }
   state.meta.profilNom = formatDisplayFullName(state.meta);
   if (!state.meta.profilNom || state.meta.profilNom === 'Nouveau profil') return;
-  syncLinkedCheckingAccount();
-  autoRecordPatrimoineSnapshot();
+  isFreshInstall = false;
+  try { syncLinkedCheckingAccount(); } catch (e) { console.warn('[PatriFlow] syncLinkedCheckingAccount:', e); }
+  try { autoRecordPatrimoineSnapshot(); } catch (e) { console.warn('[PatriFlow] autoRecordPatrimoineSnapshot:', e); }
   state.meta.derniereMiseAJour = getLocalTodayStr();
   state.meta.fileName = buildProfileFileName(state.meta.uid);
   profilesStore.activeId = state.meta.uid;
   profilesStore.profiles[state.meta.uid] = state;
-  localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    console.warn('[PatriFlow] Écriture localStorage limitée, sauvegarde IndexedDB active :', err);
+  }
+  saveProfilesStoreToIDB(profilesStore);
 
   // Écriture automatique sur le disque dur si le dossier data/ est lié
   if (diskDirHandle) {
@@ -687,6 +704,39 @@ async function loadDirHandleFromIDB() {
   }
 }
 
+async function saveProfilesStoreToIDB(storeObj) {
+  if (!storeObj || !storeObj.profiles || Object.keys(storeObj.profiles).length === 0) return;
+  try {
+    const db = await openDiskIDB();
+    const tx = db.transaction(DISK_IDB_STORE, 'readwrite');
+    tx.objectStore(DISK_IDB_STORE).put(structuredClone(storeObj), 'profilesBackup');
+  } catch (e) {
+    console.warn('[PatriFlow] Backup IndexedDB ignoré :', e);
+  }
+}
+
+async function loadProfilesStoreFromIDB() {
+  try {
+    const db = await openDiskIDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(DISK_IDB_STORE, 'readonly');
+      const req = tx.objectStore(DISK_IDB_STORE).get('profilesBackup');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+async function clearProfilesStoreFromIDB() {
+  try {
+    const db = await openDiskIDB();
+    const tx = db.transaction(DISK_IDB_STORE, 'readwrite');
+    tx.objectStore(DISK_IDB_STORE).delete('profilesBackup');
+  } catch (e) {}
+}
+
 function updateDiskSyncUI(lastSavedTime = null) {
   const badgeEl = document.getElementById('disk-sync-badge');
   const dotEl = document.getElementById('disk-sync-dot');
@@ -723,6 +773,7 @@ function updateDiskSyncUI(lastSavedTime = null) {
     labelEl.textContent = 'Non lié';
     btnLabelEl.textContent = 'Lier le dossier data/';
   }
+  if (typeof syncMinimalDiskUI === 'function') syncMinimalDiskUI(lastSavedTime);
 }
 
 /**
@@ -809,11 +860,18 @@ async function syncAllProfilesWithDiskFolder() {
     }
   }
 
-  // Mettre à jour localStorage + interface
-  localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  // Mettre à jour localStorage + backup IndexedDB + interface
+  if (Object.keys(profilesStore.profiles || {}).length > 0) {
+    isFreshInstall = false;
+    if (typeof closeOnboardingModal === 'function') closeOnboardingModal();
+  }
+  try {
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+  saveProfilesStoreToIDB(profilesStore);
   applyTheme(state.meta.theme || 'dark');
-  applyComplexityMode(state.meta.simplifiedMode === true);
+  applyComplexityMode(resolveProfileUiMode(state.meta));
   applyPrivacyMode(Boolean(state.meta.privacyMode));
   updateHeaderProfileBadge();
   updateDiskSyncUI();
@@ -1113,6 +1171,7 @@ function applyTheme(theme) {
     state.meta.theme = validTheme;
     saveState();
   }
+  if (typeof syncMinimalDrawerUI === 'function') syncMinimalDrawerUI();
   if (typeof window.syncQuartierTheme === 'function') {
     window.syncQuartierTheme(validTheme);
   }
@@ -1144,6 +1203,7 @@ function applyPrivacyMode(enabled) {
   }
   state.meta.privacyMode = Boolean(enabled);
   saveState();
+  if (typeof syncMinimalTopBar === 'function') syncMinimalTopBar();
   lucide.createIcons();
 }
 
@@ -1238,30 +1298,81 @@ function toggleSoundMode() {
 
 
 
-function isSimplifiedMode() {
-  return document.documentElement.classList.contains('simplified-mode');
+function getUiMode() {
+  if (document.documentElement.classList.contains('minimal-mode')) return 'minimal';
+  if (document.documentElement.classList.contains('simplified-mode')) return 'simplified';
+  return 'expert';
 }
 
-function applyComplexityMode(simplified) {
-  const isSim = Boolean(simplified);
+function isMinimalMode() {
+  return document.documentElement.classList.contains('minimal-mode');
+}
+
+function isSimplifiedMode() {
+  return document.documentElement.classList.contains('simplified-mode') || document.documentElement.classList.contains('minimal-mode');
+}
+
+function resolveUiModeInput(modeOrBool) {
+  if (modeOrBool === 'minimal' || modeOrBool === 'simplified' || modeOrBool === 'expert') {
+    return modeOrBool;
+  }
+  return modeOrBool ? 'simplified' : 'expert';
+}
+
+function resolveProfileUiMode(meta) {
+  if (meta && ['minimal', 'simplified', 'expert'].includes(meta.uiMode)) {
+    return meta.uiMode;
+  }
+  return (meta && meta.simplifiedMode === true) ? 'simplified' : 'expert';
+}
+
+function applyComplexityMode(modeOrBool) {
+  const mode = resolveUiModeInput(modeOrBool);
+  const isMin = mode === 'minimal';
+  const isSim = mode === 'simplified';
+
+  document.documentElement.classList.toggle('minimal-mode', isMin);
   document.documentElement.classList.toggle('simplified-mode', isSim);
-  if (document.body) document.body.classList.toggle('simplified-mode', isSim);
+  if (document.body) {
+    document.body.classList.toggle('minimal-mode', isMin);
+    document.body.classList.toggle('simplified-mode', isSim);
+  }
+
   const btnEl = document.getElementById('btn-complexity-toggle');
   const iconEl = document.getElementById('complexity-icon');
   const labelEl = document.getElementById('complexity-label');
-  if (iconEl) iconEl.setAttribute('data-lucide', isSim ? 'feather' : 'sliders');
-  if (labelEl) labelEl.textContent = isSim ? 'Simplifié' : 'Expert';
+  if (iconEl) iconEl.setAttribute('data-lucide', isMin ? 'smartphone' : (isSim ? 'feather' : 'sliders'));
+  if (labelEl) labelEl.textContent = isMin ? 'Minimaliste' : (isSim ? 'Simplifié' : 'Expert');
   if (btnEl) {
-    btnEl.className = isSim
-      ? 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30 hover:opacity-95 transition cursor-pointer'
-      : 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-500 hover:opacity-95 shadow-xs transition cursor-pointer';
+    btnEl.className = isMin
+      ? 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-500/30 hover:opacity-95 transition cursor-pointer'
+      : (isSim
+        ? 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30 hover:opacity-95 transition cursor-pointer'
+        : 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-500 hover:opacity-95 shadow-xs transition cursor-pointer');
   }
+
   if (state && state.meta && !isDemoTourActive) {
-    state.meta.simplifiedMode = isSim;
+    state.meta.uiMode = mode;
+    state.meta.simplifiedMode = (mode !== 'expert');
     saveState();
   }
-  // Si on passe en mode Simplifié depuis un onglet réservé au mode Expert, revenir à l'accueil
-  if (isSim && ['immobilier', 'analyses', 'simulateurs'].includes(currentView)) {
+
+  if (isMin) {
+    if (typeof getMinimalEffectiveTheme === 'function' && typeof applyMinimalVisualTheme === 'function') {
+      applyMinimalVisualTheme(getMinimalEffectiveTheme());
+    }
+  } else if (state && state.meta) {
+    applyTheme(state.meta.theme || 'dark');
+  }
+
+  const forbiddenViews = isMin
+    ? ['immobilier', 'analyses', 'simulateurs', 'quartier']
+    : (isSim ? ['immobilier', 'simulateurs'] : []);
+  if (forbiddenViews.includes(currentView)) {
+    if (currentView === 'quartier' && typeof window.pauseQuartier3D === 'function') {
+      window.pauseQuartier3D();
+      document.documentElement.classList.remove('q-walk-active');
+    }
     currentView = 'dashboard';
     document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
     const dashEl = document.getElementById('view-dashboard');
@@ -1274,15 +1385,37 @@ function applyComplexityMode(simplified) {
     if (pt) pt.textContent = VIEW_META.dashboard.title;
     if (ps) ps.textContent = VIEW_META.dashboard.subtitle;
   }
+
+  if (typeof syncMinimalTopBar === 'function') syncMinimalTopBar();
+  if (typeof syncMinimalDrawerUI === 'function') syncMinimalDrawerUI();
+  if (typeof updateComplexityDropdownChecks === 'function') updateComplexityDropdownChecks();
   lucide.createIcons();
 }
 
-function toggleComplexityMode() {
-  const next = !isSimplifiedMode();
-  applyComplexityMode(next);
-  playFX('tab');
+function setUiMode(mode, withFeedback = true) {
+  const valid = resolveUiModeInput(mode);
+  applyComplexityMode(valid);
+  if (withFeedback) playFX('tab');
   renderCurrentView();
-  showToast(next ? 'Mode Ultra Simplifié activé' : 'Mode Expert activé (tous les outils)', 'info');
+  if (withFeedback) {
+    const msgs = {
+      minimal: 'Mode Minimaliste activé (Mobile épuré)',
+      simplified: 'Mode Simplifié activé (essentiel)',
+      expert: 'Mode Expert activé (tous les outils)'
+    };
+    showToast(msgs[valid] || 'Mode activé', 'info');
+  }
+}
+
+function toggleComplexityMode() {
+  if (typeof toggleComplexityDropdown === 'function') {
+    toggleComplexityDropdown();
+    return;
+  }
+  const order = ['minimal', 'simplified', 'expert'];
+  const cur = getUiMode();
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  setUiMode(next, true);
 }
 
 // ============================================================================
@@ -1328,7 +1461,7 @@ function formatMonthLabel(monthStr) {
 
 
 // ============================================================================
-// HELPERS v9.1.0 : ASSURANCE-VIE (FONDS EUROS/UC) & JALONS FISCAUX (AV/PEA/PEL)
+// HELPERS v10.4.0 : ASSURANCE-VIE (FONDS EUROS/UC) & JALONS FISCAUX (AV/PEA/PEL)
 // ============================================================================
 
 function isAssuranceViePocheKey(key) {
@@ -2041,6 +2174,7 @@ function switchView(viewName) {
   currentView = viewName;
   document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
   document.getElementById(`view-${viewName}`).classList.remove('hidden');
+  try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
 
   document.querySelectorAll('.nav-item, .mobile-nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.view === viewName);
@@ -2048,6 +2182,7 @@ function switchView(viewName) {
 
   document.getElementById('page-title').textContent = VIEW_META[viewName].title;
   document.getElementById('page-subtitle').textContent = VIEW_META[viewName].subtitle;
+  if (typeof syncMinimalTopBar === 'function') syncMinimalTopBar();
 
   // Attend le prochain frame de peinture pour que le conteneur ait sa vraie largeur
   requestAnimationFrame(() => {
@@ -2206,6 +2341,7 @@ function renderDashboard() {
     }).join('');
 
   renderSimplifiedDashboard(pStats, bStats, immoStats, displayedTotal);
+  if ((isMinimalMode() || getUiMode() === 'simplified') && typeof renderMinimalDashboard === 'function') renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal);
   if (!isSimplifiedMode()) {
     renderEvolutionChart();
     renderTreemapChart(pStats);
@@ -2520,6 +2656,8 @@ function updateGoalModalFields() {
 function openGoalModal(goal = null) {
   document.getElementById('goal-modal-title').textContent = goal ? "Modifier l'objectif" : 'Nouvel objectif patrimonial';
   document.getElementById('goal-edit-id').value = goal ? goal.id : '';
+  const delGoalBtn = document.getElementById('btn-delete-goal-modal');
+  if (delGoalBtn) delGoalBtn.classList.toggle('hidden', !goal);
   document.getElementById('goal-nom').value = goal ? goal.nom : '';
   document.getElementById('goal-type').value = goal ? (goal.type || 'enveloppes') : 'enveloppes';
   document.getElementById('goal-cible').value = goal ? goal.cible : '';
@@ -3362,6 +3500,7 @@ function renderPatrimoine() {
   document.getElementById('patrimoine-count').textContent = `${totalAssetsCount} ligne${totalAssetsCount > 1 ? 's' : ''}`;
   document.getElementById('patrimoine-table-body').innerHTML = htmlRows;
   updatePatrimoineSortIndicators();
+  if ((isMinimalMode() || getUiMode() === 'simplified') && typeof renderMinimalPatrimoine === 'function') renderMinimalPatrimoine();
 }
 
 function setPatrimoineFilter(key) {
@@ -3685,7 +3824,11 @@ function renderBudget() {
   document.getElementById('budget-monthly-content').classList.toggle('hidden', budgetViewMode !== 'month');
   document.getElementById('budget-annual-content').classList.toggle('hidden', budgetViewMode !== 'year');
   if (budgetViewMode === 'year') {
-    renderAnnualBudget();
+    if ((isMinimalMode() || getUiMode() === 'simplified') && typeof renderMinimalBudget === 'function') {
+      renderMinimalBudget();
+    } else {
+      renderAnnualBudget();
+    }
     return;
   }
 
@@ -4026,6 +4169,7 @@ function renderBudget() {
       </td>
     </tr>`;
   }).join('') : '<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">Aucune opération correspondante sur ce mois.</td></tr>';
+  if ((isMinimalMode() || getUiMode() === 'simplified') && typeof renderMinimalBudget === 'function') renderMinimalBudget();
 }
 
 function updateBudgetSortIndicators() {
@@ -4440,7 +4584,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v9.1.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.5.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -4507,7 +4651,13 @@ function printBankDossier(mode = 'summary') {
 // ============================================================================
 
 function renderAnalyses() {
-  if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();
+  if (typeof window.ensureAnalysesDefaultMode === 'function') window.ensureAnalysesDefaultMode();
+  const isLudicNow = typeof window.getAnalysesViewMode === 'function' && window.getAnalysesViewMode() === 'ludic';
+  if (isLudicNow) {
+    if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();
+    return;
+  }
+  if (typeof window.syncAnalysesModeUI === 'function') window.syncAnalysesModeUI();
   const pStats = getPatrimoineStats();
   const dark = isDarkMode();
   const tok = getChartThemeTokens();
@@ -6126,6 +6276,8 @@ function openImmoModal(prop = null) {
     ? (prop ? 'Modifier la simulation immobilière' : 'Simuler un achat immobilier')
     : (prop ? 'Modifier le bien immobilier' : 'Ajouter un bien immobilier');
   document.getElementById('immo-edit-id').value = prop ? prop.id : '';
+  const delImmoBtn = document.getElementById('btn-delete-immo-modal');
+  if (delImmoBtn) delImmoBtn.classList.toggle('hidden', !prop);
   document.getElementById('immo-nom').value = prop ? prop.nom : '';
   document.getElementById('immo-surface').value = prop ? (prop.surface || '') : '';
   document.getElementById('immo-prix-achat').value = prop ? prop.prixAchat : '';
@@ -6188,7 +6340,7 @@ function closeImmoModal() {
 
 function editImmoProperty(id) {
   const src = immoSimMode ? immoSimList : (state.immobilier || []);
-  const prop = src.find(p => p.id === id);
+  const prop = src.find(p => String(p.id) === String(id));
   if (prop) openImmoModal(prop);
 }
 
@@ -6201,7 +6353,7 @@ function deleteImmoProperty(id) {
     return;
   }
   if (!confirm('Supprimer définitivement ce bien immobilier ?')) return;
-  state.immobilier = (state.immobilier || []).filter(p => p.id !== id);
+  state.immobilier = (state.immobilier || []).filter(p => String(p.id) !== String(id));
   saveState();
   renderCurrentView();
   showToast('Bien immobilier supprimé');
@@ -6222,6 +6374,8 @@ function populateAssetPocheSelect() {
 function openPocheModal(editKey = null) {
   const existing = editKey ? state.patrimoine[editKey] : null;
   document.getElementById('poche-edit-key').value = existing ? editKey : '';
+  const delPocheBtn = document.getElementById('btn-delete-poche-modal');
+  if (delPocheBtn) delPocheBtn.classList.toggle('hidden', !existing);
   document.getElementById('poche-modal-title').textContent = existing ? "Modifier l'enveloppe" : 'Nouvelle enveloppe';
   document.getElementById('btn-submit-poche').textContent = existing ? 'Enregistrer' : "Créer l'enveloppe";
   document.getElementById('poche-nom').value = existing ? existing.nom : '';
@@ -6334,6 +6488,8 @@ function openAssetModal(pocheKey = null, asset = null) {
   const resolvedKey = (pocheKey && state.patrimoine[pocheKey]) ? pocheKey : (orderedKeys[0] || 'compte_courant');
   const modal = document.getElementById('asset-modal');
   document.getElementById('asset-edit-id').value = asset ? asset.id : '';
+  const delAssetBtn = document.getElementById('btn-delete-asset-modal');
+  if (delAssetBtn) delAssetBtn.classList.toggle('hidden', !asset);
   document.getElementById('asset-edit-old-poche').value = asset ? resolvedKey : '';
   document.getElementById('asset-poche').value = resolvedKey;
   document.getElementById('asset-nom').value = asset ? asset.nom : '';
@@ -6490,7 +6646,7 @@ function closeAssetModal() {
 }
 
 function editAsset(pocheKey, assetId) {
-  const asset = state.patrimoine[pocheKey].actifs.find(a => a.id === assetId);
+  const asset = state.patrimoine[pocheKey] && state.patrimoine[pocheKey].actifs.find(a => String(a.id) === String(assetId));
   if (asset) openAssetModal(pocheKey, asset);
 }
 
@@ -7134,8 +7290,8 @@ function renderCategoriesModalLists() {
           onchange="updateCategoryExpected('revenu', '${enc}', this.value)"
           title="Montant attendu en € (${formatMonthLabel(selectedMonth)})"
           class="pf-input w-20 px-2 py-1 text-[11px] rounded-lg text-right" />
-        <button type="button" onclick="openSubchargesModal('revenu', '${enc}')" title="Détail des sous-postes (Mode Expert)"
-          class="pf-expert-only p-1 rounded-lg transition ${hasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-500'}">
+        <button type="button" onclick="openSubchargesModal('revenu', '${enc}')" title="Calculer les sous-postes + marge"
+          class="pf-non-minimal p-1 rounded-lg transition ${hasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-500'}">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
         </button>
         <button type="button" onclick="removeCategory('revenu', ${idx})" class="text-slate-400 hover:text-rose-500 p-1" title="Supprimer">
@@ -7160,8 +7316,8 @@ function renderCategoriesModalLists() {
           onchange="updateCategoryExpected('epargne', '${epEnc}', this.value)"
           title="Épargne mensuelle attendue en €"
           class="pf-input w-20 px-2 py-1 text-[11px] rounded-lg text-right font-bold" />
-        <button type="button" onclick="openSubchargesModal('epargne', '${epEnc}')" title="Détail de l'épargne attendue (Mode Expert)"
-          class="pf-expert-only p-1 rounded-lg transition ${epHasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-violet-400 hover:text-indigo-500'}">
+        <button type="button" onclick="openSubchargesModal('epargne', '${epEnc}')" title="Calculer le détail de l'épargne attendue"
+          class="pf-non-minimal p-1 rounded-lg transition ${epHasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-violet-400 hover:text-indigo-500'}">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
         </button>
         <span class="p-1 text-violet-400" title="Catégorie native protégée">
@@ -7200,8 +7356,8 @@ function renderCategoriesModalLists() {
           onchange="updateCategoryExpected('depense', '${enc}', this.value)"
           title="Dépense mensuelle attendue en € (${formatMonthLabel(selectedMonth)})"
           class="pf-input w-20 px-2 py-1 text-[11px] rounded-lg text-right" />
-        <button type="button" onclick="openSubchargesModal('depense', '${enc}')" title="Calculer les sous-charges + marge (Mode Expert)"
-          class="pf-expert-only p-1 rounded-lg transition ${hasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-500'}">
+        <button type="button" onclick="openSubchargesModal('depense', '${enc}')" title="Calculer les sous-charges + marge"
+          class="pf-non-minimal p-1 rounded-lg transition ${hasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-500'}">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
         </button>
         <button type="button" onclick="removeCategory('depense', ${idx})" class="text-slate-400 hover:text-rose-500 p-1" title="Supprimer">
@@ -7415,11 +7571,13 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '9.1.0',
+      version: '10.5.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
       simplifiedMode: false,
+      uiMode: 'expert',
+      minimalTheme: ['dark', 'lagoon', 'girly'].includes(obSelectedTheme) ? obSelectedTheme : 'dark',
       uid: uid10,
       prenom,
       nom,
@@ -7464,6 +7622,8 @@ function finishOnboarding() {
   document.getElementById('global-month-picker').value = selectedMonth;
   currentPatrimoineFilter = 'all';
   collapsedPoches = {};
+  if (typeof minimalExpandedEnvelopes !== 'undefined' && minimalExpandedEnvelopes && minimalExpandedEnvelopes.clear) minimalExpandedEnvelopes.clear();
+  if (typeof mobileActiveWalletCard !== 'undefined') mobileActiveWalletCard = 'all';
   saveState();
   updateHeaderProfileBadge();
   closeOnboardingModal();
@@ -7521,6 +7681,7 @@ function updateHeaderProfileBadge() {
     lockEl.setAttribute('data-lucide', hasPwd ? 'lock' : 'unlock');
     lockEl.className = hasPwd ? 'w-3.5 h-3.5 text-emerald-500 ml-0.5' : 'w-3.5 h-3.5 text-amber-500 ml-0.5';
   }
+  if (typeof syncMinimalDrawerUI === 'function') syncMinimalDrawerUI();
   lucide.createIcons();
 }
 
@@ -7721,12 +7882,14 @@ function activateProfile(targetId) {
   state = normalized;
   saveState();
   applyTheme(state.meta.theme || 'dark');
-  applyComplexityMode(state.meta.simplifiedMode === true);
+  applyComplexityMode(resolveProfileUiMode(state.meta));
   applyPrivacyMode(Boolean(state.meta.privacyMode));
   updateHeaderProfileBadge();
   updateDiskSyncUI();
   currentPatrimoineFilter = 'all';
   collapsedPoches = {};
+  if (typeof minimalExpandedEnvelopes !== 'undefined' && minimalExpandedEnvelopes && minimalExpandedEnvelopes.clear) minimalExpandedEnvelopes.clear();
+  if (typeof mobileActiveWalletCard !== 'undefined') mobileActiveWalletCard = 'all';
   switchView('dashboard');
   showToast(`Profil actif : ${formatDisplayFullName(state.meta)}`, 'success');
 }
@@ -7758,98 +7921,203 @@ function deleteProfile(profileId) {
 }
 
 // ============================================================================
-// 10d. MODE DÉMO AUTO-PILOTÉE & VISITE GUIDÉE INTERACTIVE (V6.0)
+// 10d. MODE DÉMO AUTO-PILOTÉE ADAPTATIVE PAR MODE (V10.5.0)
+//      - Minimaliste : présentation succincte (5 étapes)
+//      - Simplifié   : présentation complète & fournie (8 étapes)
+//      - Expert      : présentation ultra détaillée (12 étapes)
 // ============================================================================
 
 function buildDemoSandboxData() {
   const demo = structuredClone(DEFAULT_DATA);
   const curMonth = getCurrentMonthStr();
+  const [cy, cm] = curMonth.split('-').map(Number);
+  const shiftM = delta => {
+    const d = new Date(cy, cm - 1 + delta, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  };
+  const m1 = shiftM(-1);
+  const m2 = shiftM(-2);
+  const m3 = shiftM(-3);
+  const m4 = shiftM(-4);
+  const m5 = shiftM(-5);
+
+  demo.meta.prenom = 'Alex';
+  demo.meta.nom = 'Martin';
   demo.meta.profilNom = 'Alex Martin (Démo)';
   demo.meta.password = '';
   demo.meta.fileName = 'demo-alex-martin.json';
   demo.meta.privacyMode = false;
   demo.meta.soundEnabled = state?.meta?.soundEnabled !== false;
+  demo.meta.derniereSyncMarche = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
+  demo.patrimoine.compte_courant.actifs = [
+    { id: 101, nom: 'Compte courant principal', ticker: '', isin: '', positions: 1, investi: 2350, actuel: 2350, syncWithBudget: true },
+    { id: 102, nom: 'Compte joint', ticker: '', isin: '', positions: 1, investi: 950, actuel: 950 }
+  ];
   demo.patrimoine.livrets.actifs = [
-    { id: 'd_l1', nom: 'Livret A', ticker: '', isin: '', positions: 1, investi: 12000, actuel: 12360 },
-    { id: 'd_l2', nom: 'LDDS', ticker: '', isin: '', positions: 1, investi: 6000, actuel: 6180 }
+    { id: 201, nom: 'Livret A', ticker: '', isin: '', positions: 1, investi: 12000, actuel: 12420, tauxAttendu: 2.5 },
+    { id: 202, nom: 'LDDS', ticker: '', isin: '', positions: 1, investi: 6000, actuel: 6210, tauxAttendu: 2.5 }
+  ];
+  demo.patrimoine.assurance_vie.actifs = [
+    { id: 251, nom: 'Fonds Euros Sécurité', ticker: '', isin: '', positions: 1, investi: 7500, actuel: 7920, supportType: 'fonds_euros', tauxAttendu: 3.1 },
+    { id: 252, nom: 'UC MSCI World', ticker: '', isin: '', positions: 1, investi: 4000, actuel: 4680, supportType: 'uc', tauxAttendu: 7.0 }
   ];
   demo.patrimoine.pea.actifs = [
-    { id: 'd_p1', nom: 'ETF MSCI World', ticker: 'WPEA.PA', isin: 'IE0002XZSHO1', positions: 250, investi: 1500, actuel: 1725 },
-    { id: 'd_p2', nom: 'ETF S&P 500', ticker: 'ESE.PA', isin: 'FR0011550185', positions: 80, investi: 2400, actuel: 2740 }
+    { id: 301, nom: 'ETF MSCI World (WPEA)', ticker: 'WPEA.PA', isin: 'IE0002XZSHO1', positions: 2600, investi: 13800, actuel: 16450, lastSyncStatus: 'ok' },
+    { id: 302, nom: 'ETF S&P 500 (ESE)', ticker: 'ESE.PA', isin: 'FR0011550185', positions: 380, investi: 8900, actuel: 10400, lastSyncStatus: 'ok' }
   ];
   demo.patrimoine.cto.actifs = [
-    { id: 'd_c1', nom: 'Actions Tech US', ticker: 'QDVE.DE', isin: 'IE00B3WJKG14', positions: 50, investi: 1800, actuel: 2150 }
+    { id: 401, nom: 'ETF Tech US (QDVE)', ticker: 'QDVE.DE', isin: 'IE00B3WJKG14', positions: 320, investi: 8200, actuel: 9650, lastSyncStatus: 'ok' },
+    { id: 402, nom: 'Air Liquide', ticker: 'AI.PA', isin: 'FR0000120073', positions: 25, investi: 3900, actuel: 4380, lastSyncStatus: 'ok' }
   ];
   demo.patrimoine.crypto.actifs = [
-    { id: 'd_cr1', nom: 'Bitcoin', ticker: 'BTC', coingeckoId: 'bitcoin', isin: '', positions: 0.04, investi: 2400, actuel: 2880 }
+    { id: 501, nom: 'Bitcoin', ticker: 'BTC', coingeckoId: 'bitcoin', isin: '', positions: 0.055, investi: 3400, actuel: 4620, lastSyncStatus: 'ok' },
+    { id: 502, nom: 'Ethereum', ticker: 'ETH', coingeckoId: 'ethereum', isin: '', positions: 0.65, investi: 1650, actuel: 1980, lastSyncStatus: 'ok' }
   ];
   demo.patrimoine.crowdlending.actifs = [
-    { id: 'd_cw1', nom: 'Plateforme P2P', ticker: '', isin: '', positions: 1, investi: 4000, actuel: 4420 }
+    { id: 601, nom: 'Portefeuille Immo P2P', ticker: '', isin: '', positions: 1, investi: 5500, actuel: 6180, tauxAttendu: 10 }
   ];
   demo.patrimoine.obligations.actifs = [
-    { id: 'd_o1', nom: 'Obligation Entreprise', ticker: '', isin: '', positions: 1, investi: 1000, actuel: 1045 }
+    { id: 701, nom: 'Obligations Corporate 2029', ticker: '', isin: '', positions: 1, investi: 3000, actuel: 3240, tauxAttendu: 4.8 }
   ];
 
   demo.historiquePatrimoine = [
-    { date: `${curMonth.slice(0,4)}-07-01`, total: 28500 },
-    { date: `${curMonth.slice(0,4)}-08-15`, total: 29800 },
-    { date: `${curMonth.slice(0,4)}-10-01`, total: 31400 },
-    { date: `${curMonth}-01`, total: 32780 }
+    { date: `${m5}-01`, total: 74200 },
+    { date: `${m4}-01`, total: 77500 },
+    { date: `${m3}-01`, total: 80100 },
+    { date: `${m2}-01`, total: 83400 },
+    { date: `${m1}-01`, total: 86200 },
+    { date: `${curMonth}-01`, total: 89430 }
   ];
 
-  demo.budget.soldesDebutMois = { [curMonth]: 1250.0 };
-  demo.budget.plafondsDepenses = {
-    'Épargne': 500,
-    'Loyer & Charges': 900,
-    'Courses': 400,
-    'Abonnements': 90,
-    'Transport': 120,
-    'Loisirs & Sorties': 150
+  demo.budget.soldesDebutMois = {
+    [m3]: 1420,
+    [m2]: 1580,
+    [m1]: 1610,
+    [curMonth]: 1650
+  };
+  const monthCaps = {
+    revenus: { 'Salaire': 3200, 'Cash-flow immo': 260, 'Crowdlending': 90, 'Dividendes / Primes': 150 },
+    depenses: { 'Loyer & Charges': 890, 'Courses': 380, 'Abonnements': 85, 'Transport': 110, 'Loisirs & Sorties': 180, 'Shopping': 140, 'Santé': 65 },
+    epargne: 1100
   };
   demo.budget.attendusMensuels = {
-    [curMonth]: {
-      revenus: { 'Salaire': 2650, 'Cash-flow immo': 240 },
-      depenses: { 'Loyer & Charges': 900, 'Courses': 400, 'Abonnements': 90, 'Transport': 120, 'Loisirs & Sorties': 150 },
-      epargne: 500
+    [m3]: structuredClone(monthCaps),
+    [m2]: structuredClone(monthCaps),
+    [m1]: structuredClone(monthCaps),
+    [curMonth]: structuredClone(monthCaps)
+  };
+  demo.budget.sousChargesMensuelles = {
+    [`${curMonth}::depense::Abonnements`]: {
+      items: [
+        { label: 'Fibre & Mobile', amount: 42 },
+        { label: 'Streaming & Musique', amount: 23 },
+        { label: 'Cloud & Apps', amount: 12 }
+      ],
+      marge: 8
+    },
+    [`${curMonth}::depense::Loyer & Charges`]: {
+      items: [
+        { label: 'Loyer principal', amount: 760 },
+        { label: 'Électricité & Eau', amount: 95 },
+        { label: 'Assurance habitation', amount: 25 }
+      ],
+      marge: 10
     }
   };
+  demo.budget.plafondsDepenses = {
+    'Épargne': 1100,
+    'Loyer & Charges': 890,
+    'Courses': 380,
+    'Abonnements': 85,
+    'Transport': 110,
+    'Loisirs & Sorties': 180,
+    'Shopping': 140,
+    'Santé': 65
+  };
   demo.budget.transactions = [
-    { id: 9001, date: `${curMonth}-01`, type: 'revenu', categorie: 'Salaire', montant: 2650, note: 'Salaire mensuel' },
-    { id: 9002, date: `${curMonth}-05`, type: 'revenu', categorie: 'Cash-flow immo', montant: 240, note: 'Quote-part loyers nette' },
-    { id: 9003, date: `${curMonth}-02`, type: 'depense', categorie: 'Loyer & Charges', montant: 780, note: 'Loyer & charges' },
-    { id: 9004, date: `${curMonth}-07`, type: 'depense', categorie: 'Courses', montant: 290, note: 'Courses alimentaires' },
-    { id: 9005, date: `${curMonth}-10`, type: 'depense', categorie: 'Abonnements', montant: 65, note: 'Téléphone & internet' },
-    { id: 9006, date: `${curMonth}-06`, type: 'epargne', categorie: 'Épargne', montant: 550, note: 'Virement épargne mensuel' }
+    // Mois précédents (pour Bilan 12 mois & Arbre 3D)
+    { id: 9101, date: `${m3}-01`, type: 'revenu', categorie: 'Salaire', montant: 3200, note: 'Salaire mensuel', isPassive: false },
+    { id: 9102, date: `${m3}-04`, type: 'revenu', categorie: 'Cash-flow immo', montant: 260, note: 'Loyers nets', isPassive: true },
+    { id: 9103, date: `${m3}-05`, type: 'depense', categorie: 'Loyer & Charges', montant: 880, note: 'Loyer', depenseTag: 'fixe' },
+    { id: 9104, date: `${m3}-12`, type: 'depense', categorie: 'Courses', montant: 355, note: 'Courses', depenseTag: 'variable' },
+    { id: 9105, date: `${m3}-06`, type: 'epargne', categorie: 'Épargne', montant: 1050, note: 'DCA PEA + Livret' },
+
+    { id: 9201, date: `${m2}-01`, type: 'revenu', categorie: 'Salaire', montant: 3200, note: 'Salaire mensuel', isPassive: false },
+    { id: 9202, date: `${m2}-05`, type: 'revenu', categorie: 'Crowdlending', montant: 95, note: 'Intérêts mensuels', isPassive: true },
+    { id: 9203, date: `${m2}-05`, type: 'depense', categorie: 'Loyer & Charges', montant: 890, note: 'Loyer', depenseTag: 'fixe' },
+    { id: 9204, date: `${m2}-15`, type: 'depense', categorie: 'Courses', montant: 360, note: 'Courses', depenseTag: 'variable' },
+    { id: 9205, date: `${m2}-06`, type: 'epargne', categorie: 'Épargne', montant: 1120, note: 'DCA mensuel' },
+
+    { id: 9301, date: `${m1}-01`, type: 'revenu', categorie: 'Salaire', montant: 3200, note: 'Salaire mensuel', isPassive: false },
+    { id: 9302, date: `${m1}-05`, type: 'revenu', categorie: 'Cash-flow immo', montant: 260, note: 'Loyers nets', isPassive: true },
+    { id: 9303, date: `${m1}-04`, type: 'depense', categorie: 'Loyer & Charges', montant: 890, note: 'Loyer & charges', depenseTag: 'fixe' },
+    { id: 9304, date: `${m1}-14`, type: 'depense', categorie: 'Courses', montant: 342, note: 'Courses', depenseTag: 'variable' },
+    { id: 9305, date: `${m1}-06`, type: 'epargne', categorie: 'Épargne', montant: 1150, note: 'Virement PEA + AV' },
+
+    // Mois courant
+    { id: 9001, date: `${curMonth}-01`, type: 'revenu', categorie: 'Salaire', montant: 3200, note: 'Salaire mensuel', isPassive: false },
+    { id: 9002, date: `${curMonth}-04`, type: 'revenu', categorie: 'Cash-flow immo', montant: 260, note: 'Quote-part loyers nette', isPassive: true },
+    { id: 9003, date: `${curMonth}-06`, type: 'revenu', categorie: 'Crowdlending', montant: 92, note: 'Intérêts P2P', isPassive: true },
+    { id: 9004, date: `${curMonth}-02`, type: 'depense', categorie: 'Loyer & Charges', montant: 890, note: 'Loyer & charges', depenseTag: 'fixe' },
+    { id: 9005, date: `${curMonth}-05`, type: 'depense', categorie: 'Courses', montant: 185, note: 'Supermarché & primeur', depenseTag: 'variable' },
+    { id: 9006, date: `${curMonth}-11`, type: 'depense', categorie: 'Courses', montant: 128, note: 'Marché bio', depenseTag: 'variable' },
+    { id: 9007, date: `${curMonth}-08`, type: 'depense', categorie: 'Abonnements', montant: 74, note: 'Fibre, mobile & streaming', depenseTag: 'fixe' },
+    { id: 9008, date: `${curMonth}-09`, type: 'depense', categorie: 'Transport', montant: 82, note: 'Carburant & péage', depenseTag: 'variable' },
+    { id: 9009, date: `${curMonth}-12`, type: 'depense', categorie: 'Loisirs & Sorties', montant: 135, note: 'Restaurant & cinéma', depenseTag: 'variable' },
+    { id: 9010, date: `${curMonth}-06`, type: 'epargne', categorie: 'Épargne', montant: 1200, note: 'DCA PEA + Assurance-Vie' }
   ];
 
   demo.immobilier = [
     {
       id: 'immo_demo_1',
-      nom: 'Appartement Locatif Démo',
-      surface: 65,
-      prixAchat: 140000,
-      valeurActuelle: 145000,
+      nom: 'Colocation T3 — Centre-Ville',
+      surface: 72,
+      prixAchat: 138000,
+      valeurActuelle: 146000,
+      isCoprop: true,
       quotePartPct: 50,
       coProprietaire: 'Co-investisseur',
-      apportPersonnel: 15000,
-      apportCoProprietaire: 15000,
-      fraisNotaire: 11000,
+      apportPersonnel: 16000,
+      apportGlobal: 32000,
+      apportCoProprietaire: 16000,
+      fraisNotaire: 11200,
       fraisGarantie: 1500,
       fraisDossier: 800,
       autresFrais: 0,
       loyers: [
-        { locataire: 'Locataire A', montant: 580 },
-        { locataire: 'Locataire B', montant: 560 }
+        { locataire: 'Chambre 1', montant: 530 },
+        { locataire: 'Chambre 2', montant: 530 }
       ],
-      charges: { coproMensuel: 160, impotsLocauxAnnuel: 1100, chargesAnnexesMensuel: 60, assuranceEmprunteurMensuel: 20 },
-      credit: { banque: 'Banque Exemple', numeroPret: 'DEMO-01', montantEmprunte: 120000, capitalAmortir: 120000, tauxAnnuel: 3.3, dureeMois: 240, mensualite: 688, dateDebutAmort: '2025-01' }
+      charges: { coproMensuel: 165, impotsLocauxAnnuel: 1150, chargesAnnexesMensuel: 65, assuranceEmprunteurMensuel: 24 },
+      credit: { banque: 'Banque Démo', numeroPret: 'DEMO-01', montantEmprunte: 119000, capitalAmortir: 119000, tauxAnnuel: 3.25, dureeMois: 240, mensualite: 675, dateDebutAmort: '2024-06' }
+    },
+    {
+      id: 'immo_demo_2',
+      nom: 'Studio Étudiant — Quartier Fac',
+      surface: 24,
+      prixAchat: 72000,
+      valeurActuelle: 76500,
+      isCoprop: false,
+      quotePartPct: 100,
+      coProprietaire: '',
+      apportPersonnel: 9000,
+      apportGlobal: 9000,
+      apportCoProprietaire: 0,
+      fraisNotaire: 6100,
+      fraisGarantie: 900,
+      fraisDossier: 500,
+      autresFrais: 0,
+      loyers: [{ locataire: 'Étudiant', montant: 495 }],
+      charges: { coproMensuel: 65, impotsLocauxAnnuel: 580, chargesAnnexesMensuel: 30, assuranceEmprunteurMensuel: 14 },
+      credit: { banque: 'Banque Démo', numeroPret: 'DEMO-02', montantEmprunte: 70500, capitalAmortir: 70500, tauxAnnuel: 3.45, dureeMois: 240, mensualite: 407, dateDebutAmort: '2025-02' }
     }
   ];
 
   demo.objectifs = [
-    { id: 'd_obj_1', nom: 'Cap des 100 000 €', cible: 100000, source: 'patrimoine_net' },
-    { id: 'd_obj_2', nom: 'Épargne de précaution', cible: 20000, source: 'livrets' }
+    { id: 'd_obj_1', nom: 'Matelas de sécurité (6 mois)', type: 'matelas_mois', cible: 6, enveloppes: ['livrets'] },
+    { id: 'd_obj_2', nom: 'Cap des 100 000 € financier', type: 'enveloppes', cible: 100000, metric: 'valeur', enveloppes: ['livrets', 'pea', 'cto', 'crypto', 'assurance_vie', 'crowdlending', 'obligations'] },
+    { id: 'd_obj_3', nom: 'Revenus passifs 400 €/mois', type: 'revenus_passifs_eur', cible: 400 }
   ];
   demo.quartier = {
     placements: [
@@ -7861,6 +8129,12 @@ function buildDemoSandboxData() {
     ],
     claimedBonuses: {},
     claimedStreaks: [],
+    claimedQuests: {},
+    claimedBadges: {},
+    claimedNoSpend: {},
+    claimedNpcQuests: {},
+    unlockedZones: [],
+    difficulty: 'easy',
     totalSpent: 2135000,
     totalSold: 0,
     history: []
@@ -7874,11 +8148,27 @@ function clearDemoSubTimers() {
   document.querySelectorAll('.demo-spotlight').forEach(el => el.classList.remove('demo-spotlight'));
 }
 
-function spotlightDemoElement(selector, scrollOffsetPx = 240) {
+function setDemoHudTopPosition(atTop = false) {
+  const hud = document.getElementById('demo-autopilot-hud');
+  if (!hud) return;
+  hud.classList.toggle('demo-hud-top', Boolean(atTop));
+}
+
+function closeAllDemoOverlays() {
+  if (typeof closeMinimalTxSheet === 'function') closeMinimalTxSheet();
+  if (typeof closeMinimalDrawer === 'function') closeMinimalDrawer();
+  if (typeof closeTxModal === 'function') closeTxModal();
+  if (typeof closeSubchargesModal === 'function') closeSubchargesModal();
+  if (typeof closePdfChoiceModal === 'function') closePdfChoiceModal();
+  if (typeof closeCatModal === 'function') closeCatModal();
+  setDemoHudTopPosition(false);
+}
+
+function spotlightDemoElement(selector, scrollOffsetPx = 180) {
   document.querySelectorAll('.demo-spotlight').forEach(el => el.classList.remove('demo-spotlight'));
   if (!selector) return;
   const el = document.querySelector(selector);
-  if (el) {
+  if (el && el.offsetParent !== null) {
     el.classList.add('demo-spotlight');
     const rect = el.getBoundingClientRect();
     const targetY = window.scrollY + rect.top - 120 + scrollOffsetPx;
@@ -7886,192 +8176,542 @@ function spotlightDemoElement(selector, scrollOffsetPx = 240) {
   }
 }
 
-const DEMO_TOUR_STEPS = [
-  {
-    badge: '1 · Vue d’ensemble',
-    title: 'Tout votre patrimoine en un seul regard',
-    sub: 'Visualisez votre patrimoine global, votre capital investi, votre solde courant attendu et votre taux d’épargne.',
-    duration: 7500,
-    run: () => {
-      applyTheme('dark');
-      applyPrivacyMode(false);
-      selectedMonth = getCurrentMonthStr();
-      const mi = document.getElementById('global-month-picker');
-      if (mi) mi.value = selectedMonth;
-      switchView('dashboard');
-      spotlightDemoElement('#kpi-total-patrimoine', 160);
-      demoStepSubTimers.push(setTimeout(() => window.scrollTo({ top: 420, behavior: 'smooth' }), 3400));
-    }
-  },
-  {
-    badge: '2 · Brut vs Net',
-    title: 'Basculez entre Patrimoine Brut et Patrimoine Net',
-    sub: 'Déduisez automatiquement vos crédits immobiliers en cours d’un simple clic pour connaître votre vraie valeur nette.',
-    duration: 7500,
-    run: () => {
-      switchView('dashboard');
-      spotlightDemoElement('#btn-dash-mode-net');
-      demoStepSubTimers.push(setTimeout(() => setDashboardPatrimoineMode('net'), 1600));
-      demoStepSubTimers.push(setTimeout(() => setDashboardPatrimoineMode('brut'), 5200));
-    }
-  },
-  {
-    badge: '3 · Saisie d’une opération',
-    title: 'Comment renseigner un revenu, une dépense ou de l’épargne',
-    sub: 'Ouvrez Nouvelle opération, choisissez le type, saisissez le montant, la catégorie et une note — tout se met à jour en direct.',
-    duration: 9000,
-    actionHint: 'Démonstration de saisie : +180 € · Courses · Marché bio',
-    run: () => {
-      switchView('budget');
-      demoStepSubTimers.push(setTimeout(() => {
-        openTxModal('depense');
-        spotlightDemoElement('#tx-modal .pf-card');
-      }, 900));
-      demoStepSubTimers.push(setTimeout(() => {
-        const amt = document.getElementById('tx-montant');
-        if (amt) { amt.value = '180'; amt.dispatchEvent(new Event('input')); }
-      }, 2400));
-      demoStepSubTimers.push(setTimeout(() => {
-        const cat = document.getElementById('tx-categorie');
-        if (cat) cat.value = 'Courses';
-      }, 3900));
-      demoStepSubTimers.push(setTimeout(() => {
-        const note = document.getElementById('tx-note');
-        if (note) note.value = 'Marché bio du samedi';
-      }, 5400));
-      demoStepSubTimers.push(setTimeout(() => {
-        closeTxModal();
-        renderBudget();
-        lucide.createIcons();
-      }, 7600));
-    }
-  },
-  {
-    badge: '4 · Multi-Enveloppes',
-    title: 'Livrets, PEA, CTO, Crypto & Crowdlending',
-    sub: 'Toutes vos enveloppes regroupées avec accordéon intelligent, tri dynamique et actualisation des cours en temps réel.',
-    duration: 7500,
-    run: () => {
-      currentPatrimoineFilter = 'all';
-      switchView('patrimoine');
-      spotlightDemoElement('#patrimoine-summary-cards', 220);
-      demoStepSubTimers.push(setTimeout(() => window.scrollTo({ top: 360, behavior: 'smooth' }), 3600));
-      demoStepSubTimers.push(setTimeout(() => {
-        collapsedPoches.pea = false;
-        renderPatrimoine();
-        lucide.createIcons();
-      }, 2200));
-    }
-  },
-  {
-    badge: '5 · Immobilier Locatif',
-    title: 'Quote-part, loyers, cash-flow & amortissement',
-    sub: 'Gérez vos biens seuls ou à plusieurs (50/50), suivez chaque locataire et laissez PatriFlow calculer le capital restant dû.',
-    duration: 7800,
-    run: () => {
-      immoScope = 'part';
-      switchView('immobilier');
-      spotlightDemoElement('#immo-properties-container', 260);
-      demoStepSubTimers.push(setTimeout(() => window.scrollTo({ top: 520, behavior: 'smooth' }), 3800));
-      demoStepSubTimers.push(setTimeout(() => setImmoScope('total'), 2800));
-      demoStepSubTimers.push(setTimeout(() => setImmoScope('part'), 5400));
-    }
-  },
-  {
-    badge: '6 · Budget & Épargne 3D',
-    title: 'Donut 3D, plafonds intelligents & objectif d’épargne',
-    sub: 'Votre épargne est valorisée avec un objectif positif, tandis que vos plafonds de dépenses vous alertent façon Bankin’.',
-    duration: 7500,
-    run: () => {
-      budgetViewMode = 'month';
-      switchView('budget');
-      spotlightDemoElement('#chart-budget-donut', 260);
-      demoStepSubTimers.push(setTimeout(() => window.scrollTo({ top: 560, behavior: 'smooth' }), 3500));
-    }
-  },
-  {
-    badge: '7 · Bilan Annuel 12 Mois',
-    title: 'Prenez de la hauteur sur toute l’année',
-    sub: 'Comparez mois par mois vos revenus, dépenses et votre épargne cumulée sur 12 mois.',
-    duration: 7200,
-    run: () => {
-      if (currentView !== 'budget') switchView('budget');
-      setBudgetViewMode('year');
-      spotlightDemoElement('#chart-budget-annual');
-      demoStepSubTimers.push(setTimeout(() => setBudgetViewMode('month'), 5600));
-    }
-  },
-  {
-    badge: '8 · Analyses & 3D',
-    title: 'Graphiques 3D haute définition & Top Performances',
-    sub: 'Visualisez votre allocation en relief, repérez vos meilleurs actifs et simulez votre croissance future.',
-    duration: 7200,
-    run: () => {
-      switchView('analyses');
-      spotlightDemoElement('#chart-3d-donut', 280);
-      demoStepSubTimers.push(setTimeout(() => window.scrollTo({ top: 520, behavior: 'smooth' }), 3400));
-    }
-  },
-  {
-    badge: '9 · Saisie dans le Simulateur',
-    title: 'Ajustez vos versements, votre taux ou votre horizon',
-    sub: 'Modifiez vos paramètres en direct pour voir l’impact des intérêts composés ou d’un crédit immobilier.',
-    duration: 8500,
-    actionHint: 'Exemple de saisie : versement 850 €/mois sur 25 ans à 8,5 %',
-    run: () => {
-      switchView('simulateurs');
-      switchSimulatorTab('compound');
-      spotlightDemoElement('#ci-contrib-num');
-      demoStepSubTimers.push(setTimeout(() => {
-        const cNum = document.getElementById('ci-contrib-num');
-        const cRng = document.getElementById('ci-contrib-range');
-        if (cNum && cRng) { cNum.value = '850'; cRng.value = '850'; renderCompoundSimulator(); }
-      }, 1800));
-      demoStepSubTimers.push(setTimeout(() => {
-        const yNum = document.getElementById('ci-years-num');
-        const yRng = document.getElementById('ci-years-range');
-        if (yNum && yRng) { yNum.value = '25'; yRng.value = '25'; renderCompoundSimulator(); }
-      }, 4200));
-      demoStepSubTimers.push(setTimeout(() => {
-        const rNum = document.getElementById('ci-rate-num');
-        const rRng = document.getElementById('ci-rate-range');
-        if (rNum && rRng) { rNum.value = '8.5'; rRng.value = '8.5'; renderCompoundSimulator(); }
-      }, 6200));
-    }
-  },
-  {
-    badge: '10 · 4 Thèmes & Confidentialité',
-    title: 'Obscur, Lagoon & Océan, Jungle, Fête Foraine & Confidentialité',
-    sub: 'Défilement complet des 4 ambiances visuelles de PatriFlow, puis test du mode confidentialité.',
-    duration: 10500,
-    actionHint: 'Défilement des thèmes : 1. Obscur → 2. Lagoon → 3. Jungle → 4. Fête Foraine',
-    run: () => {
-      switchView('dashboard');
-      applyTheme('dark');
-      spotlightDemoElement('#btn-theme-toggle', 140);
-      demoStepSubTimers.push(setTimeout(() => { applyTheme('lagoon'); renderCurrentView(); }, 1800));
-      demoStepSubTimers.push(setTimeout(() => { applyTheme('jungle'); renderCurrentView(); }, 3800));
-      demoStepSubTimers.push(setTimeout(() => { applyTheme('fairground'); renderCurrentView(); }, 5200));
-        demoStepSubTimers.push(setTimeout(() => { applyTheme('girly'); renderCurrentView(); }, 6800));
-      demoStepSubTimers.push(setTimeout(() => {
-        spotlightDemoElement('#btn-privacy-toggle', 140);
-        applyPrivacyMode(true);
-      }, 7600));
-      demoStepSubTimers.push(setTimeout(() => applyPrivacyMode(false), 9400));
-    }
-  }
-];
+const DEMO_MODE_LABELS = {
+  minimal: { short: 'Minimaliste', tag: 'Démo Minimaliste · Express', nextMode: 'simplified', nextLabel: 'Découvrir le mode Simplifié →' },
+  simplified: { short: 'Simplifié', tag: 'Démo Simplifiée · Mobile Complet', nextMode: 'expert', nextLabel: 'Découvrir le mode Expert →' },
+  expert: { short: 'Expert', tag: 'Démo Experte · Complète', nextMode: 'minimal', nextLabel: 'Découvrir le mode Minimaliste →' }
+};
 
-function startDemoTour() {
+function getDemoStepsForMode(mode) {
+  // --------------------------------------------------------------------------
+  // 1. PARCOURS MINIMALISTE — SUCCINCT (5 étapes · ~34 s)
+  // --------------------------------------------------------------------------
+  if (mode === 'minimal') {
+    return [
+      {
+        badge: '1 · Accueil zen',
+        title: 'L’essentiel de vos finances en un coup d’œil',
+        sub: 'Patrimoine total en tête, grille 2×2 Attendu / Réalisé du mois et accès direct à vos dernières opérations.',
+        duration: 6200,
+        run: () => {
+          closeAllDemoOverlays();
+          applyMinimalVisualTheme('dark');
+          applyPrivacyMode(false);
+          switchView('dashboard');
+          demoStepSubTimers.push(setTimeout(() => spotlightDemoElement('#minimal-dashboard-shell .min-hero-card', 0), 250));
+          demoStepSubTimers.push(setTimeout(() => window.scrollTo({ top: 180, behavior: 'smooth' }), 3100));
+        }
+      },
+      {
+        badge: '2 · Saisie express',
+        title: 'Ajoutez une dépense en 3 secondes au pouce',
+        sub: 'Le tiroir tactile glisse par le bas : type, montant au pavé numérique, catégorie en 1 tap et note rapide.',
+        duration: 7800,
+        actionHint: 'Saisie Bottom Sheet : 42,50 € · Courses · Marché de quartier',
+        run: () => {
+          closeAllDemoOverlays();
+          switchView('dashboard');
+          setDemoHudTopPosition(true);
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof openMinimalTxSheet === 'function') openMinimalTxSheet('depense');
+          }, 500));
+          demoStepSubTimers.push(setTimeout(() => {
+            const amt = document.getElementById('min-sheet-amount');
+            if (amt) amt.value = '42.50';
+          }, 1900));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof selectMinimalSheetCategory === 'function') selectMinimalSheetCategory(encodeURIComponent('Courses'));
+          }, 3300));
+          demoStepSubTimers.push(setTimeout(() => {
+            const note = document.getElementById('min-sheet-note');
+            if (note) note.value = 'Marché de quartier';
+          }, 4700));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof closeMinimalTxSheet === 'function') closeMinimalTxSheet();
+            setDemoHudTopPosition(false);
+          }, 6800));
+        }
+      },
+      {
+        badge: '3 · Budget quotidien',
+        title: 'Postes repliables, zéro bruit & Journal filtrable',
+        sub: 'Chaque catégorie se déplie en accordéon pour inspecter le détail. Seule une alerte de découvert peut apparaître.',
+        duration: 6800,
+        run: () => {
+          closeAllDemoOverlays();
+          if (typeof minimalOpenCats !== 'undefined') minimalOpenCats.clear();
+          if (typeof minimalJournalFilter !== 'undefined') minimalJournalFilter = 'all';
+          switchView('budget');
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof toggleMinimalCategory === 'function') toggleMinimalCategory(encodeURIComponent('Courses'));
+            window.scrollTo({ top: 340, behavior: 'smooth' });
+          }, 1800));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof setMinimalJournalFilter === 'function') setMinimalJournalFilter('depense');
+            window.scrollTo({ top: 560, behavior: 'smooth' });
+          }, 4400));
+        }
+      },
+      {
+        badge: '4 · Patrimoine serein',
+        title: 'Consultation pure & cours actualisés en 1 tap',
+        sub: 'Enveloppes repliées au démarrage, zéro bouton de suppression : consultez vos comptes sans risque de fausse manip.',
+        duration: 6500,
+        run: () => {
+          closeAllDemoOverlays();
+          if (typeof minimalExpandedEnvelopes !== 'undefined') minimalExpandedEnvelopes.clear();
+          switchView('patrimoine');
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof toggleMinimalEnvelope === 'function') toggleMinimalEnvelope('pea');
+          }, 2400));
+          demoStepSubTimers.push(setTimeout(() => window.scrollTo({ top: 180, behavior: 'smooth' }), 3600));
+        }
+      },
+      {
+        badge: '5 · 3 Thèmes & Discrétion',
+        title: 'Obscur, Lagoon, Girly & Mode Confidentialité',
+        sub: 'Le menu ≡ réunit profil, dossier data/, 3 modes et 3 thèmes épurés. Floutez vos montants d’un tap sur l’œil.',
+        duration: 7500,
+        actionHint: 'Ambiances Minimalistes : Obscur → Lagoon → Girly · Confidentialité',
+        run: () => {
+          closeAllDemoOverlays();
+          switchView('dashboard');
+          applyMinimalVisualTheme('dark');
+          demoStepSubTimers.push(setTimeout(() => applyMinimalVisualTheme('lagoon'), 1500));
+          demoStepSubTimers.push(setTimeout(() => applyMinimalVisualTheme('girly'), 3100));
+          demoStepSubTimers.push(setTimeout(() => applyPrivacyMode(true), 4800));
+          demoStepSubTimers.push(setTimeout(() => applyPrivacyMode(false), 6400));
+        }
+      }
+    ];
+  }
+
+  // --------------------------------------------------------------------------
+  // 2. PARCOURS SIMPLIFIÉ — COMPLET & FOURNI (8 étapes · ~64 s)
+  // --------------------------------------------------------------------------
+  if (mode === 'simplified') {
+    return [
+      {
+        badge: '1 · Accueil & Objectifs',
+        title: 'Votre cockpit mobile complet avec Brut / Net & Objectifs',
+        sub: 'Patrimoine global unifié, grille 2×2 du mois, accès directs 3D et suivi de vos objectifs avec estimation d’échéance.',
+        duration: 7500,
+        run: () => {
+          closeAllDemoOverlays();
+          applyTheme('dark');
+          applyPrivacyMode(false);
+          dashboardPatrimoineMode = 'brut';
+          switchView('dashboard');
+          demoStepSubTimers.push(setTimeout(() => toggleMobilePatrimoineMode(), 2100));
+          demoStepSubTimers.push(setTimeout(() => {
+            toggleMobilePatrimoineMode();
+            window.scrollTo({ top: 360, behavior: 'smooth' });
+          }, 4500));
+        }
+      },
+      {
+        badge: '2 · Saisie Bottom Sheet',
+        title: 'Saisissez ou modifiez vos opérations au pouce',
+        sub: 'La feuille tactile glisse par le bas : choisissez Dépense, Revenu ou Épargne, tapez le montant et la catégorie en 1 tap.',
+        duration: 8000,
+        actionHint: 'Saisie tactile : 85 € · Loisirs & Sorties · Dîner entre amis',
+        run: () => {
+          closeAllDemoOverlays();
+          switchView('dashboard');
+          setDemoHudTopPosition(true);
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof openMinimalTxSheet === 'function') openMinimalTxSheet('depense');
+          }, 500));
+          demoStepSubTimers.push(setTimeout(() => {
+            const amt = document.getElementById('min-sheet-amount');
+            if (amt) amt.value = '85';
+          }, 2000));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof selectMinimalSheetCategory === 'function') selectMinimalSheetCategory(encodeURIComponent('Loisirs & Sorties'));
+          }, 3400));
+          demoStepSubTimers.push(setTimeout(() => {
+            const note = document.getElementById('min-sheet-note');
+            if (note) note.value = 'Dîner entre amis';
+          }, 4800));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof closeMinimalTxSheet === 'function') closeMinimalTxSheet();
+            setDemoHudTopPosition(false);
+          }, 7000));
+        }
+      },
+      {
+        badge: '3 · Budget, 🧮 & 12 mois',
+        title: 'Postes repliables, calculatrice sous-charges & Bilan 12 mois',
+        sub: 'Dépliez un poste pour détailler vos sous-charges (🧮), dupliquez le mois précédent ou consultez l’année entière.',
+        duration: 8200,
+        actionHint: 'Ouverture d’un poste + bascule vers le Bilan 12 mois',
+        run: () => {
+          closeAllDemoOverlays();
+          budgetViewMode = 'month';
+          if (typeof minimalOpenCats !== 'undefined') minimalOpenCats.clear();
+          switchView('budget');
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof toggleMinimalCategory === 'function') toggleMinimalCategory(encodeURIComponent('Abonnements'));
+            window.scrollTo({ top: 360, behavior: 'smooth' });
+          }, 1700));
+          demoStepSubTimers.push(setTimeout(() => {
+            setBudgetViewMode('year');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }, 4600));
+          demoStepSubTimers.push(setTimeout(() => setBudgetViewMode('month'), 7400));
+        }
+      },
+      {
+        badge: '4 · Portefeuille & Cartes',
+        title: 'Glissez entre Portefeuille Global et Cartes Bancaires',
+        sub: 'Chaque enveloppe (Livrets, PEA, CTO, Crypto…) dispose de sa carte dédiée qui filtre instantanément vos actifs.',
+        duration: 7800,
+        actionHint: 'Carrousel : Portefeuille Global → PEA → CryptoMonnaies',
+        run: () => {
+          closeAllDemoOverlays();
+          if (typeof mobileActiveWalletCard !== 'undefined') mobileActiveWalletCard = 'all';
+          switchView('patrimoine');
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof selectMobileWalletCard === 'function') selectMobileWalletCard('pea', true);
+          }, 2200));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof selectMobileWalletCard === 'function') selectMobileWalletCard('crypto', true);
+          }, 5000));
+        }
+      },
+      {
+        badge: '5 · Petite Maison Immo',
+        title: 'Pilotez tout votre immobilier depuis la carte Maison',
+        sub: 'Sans ajouter de 6e onglet : suivez valeur, dette, loyers, cash-flow, basculez Ma part / 100 % et gérez vos biens.',
+        duration: 7600,
+        actionHint: 'Carte Maison Immo · Bascule Ma part ↔ 100 %',
+        run: () => {
+          closeAllDemoOverlays();
+          immoScope = 'part';
+          if (currentView !== 'patrimoine') switchView('patrimoine');
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof selectMobileWalletCard === 'function') selectMobileWalletCard('immo', true);
+          }, 400));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof toggleMobileImmoScope === 'function') toggleMobileImmoScope();
+            window.scrollTo({ top: 180, behavior: 'smooth' });
+          }, 3200));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof toggleMobileImmoScope === 'function') toggleMobileImmoScope();
+          }, 5800));
+        }
+      },
+      {
+        badge: '6 · Univers 3D & Graphiques',
+        title: '6 scènes 3D interactives en mode Focus + Graphiques',
+        sub: 'Explorez Arbre de l’Épargne, Système Solaire, Vases, Sommet, Balance et Neige — ou passez aux graphiques classiques.',
+        duration: 8500,
+        actionHint: 'Focus 3D : 🌳 Arbre → 🪐 Solaire → 🏔️ Sommet → 📊 Graphiques',
+        run: () => {
+          closeAllDemoOverlays();
+          switchView('analyses');
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof window.setAnalysesViewMode === 'function') window.setAnalysesViewMode('ludic', true);
+            if (typeof window.scrollToAnalyses3DCard === 'function') window.scrollToAnalyses3DCard('an3d-card-tree');
+          }, 300));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof window.scrollToAnalyses3DCard === 'function') window.scrollToAnalyses3DCard('an3d-card-solar');
+          }, 2600));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof window.scrollToAnalyses3DCard === 'function') window.scrollToAnalyses3DCard('an3d-card-summit');
+          }, 4800));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof window.setAnalysesViewMode === 'function') window.setAnalysesViewMode('classic', true);
+          }, 6800));
+        }
+      },
+      {
+        badge: '7 · Quartier 3D & Balade',
+        title: 'Votre patrimoine devient une ville côtière 3D vivante',
+        sub: 'Construisez votre quartier en mode Architecte avec vos Patri€uros, puis promenez-vous en Balade 3D.',
+        duration: 8000,
+        actionHint: 'Vue Architecte → Passage en Balade 3D sur la promenade',
+        run: () => {
+          closeAllDemoOverlays();
+          switchView('quartier');
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof window.quartierSetMode === 'function') window.quartierSetMode('architect');
+          }, 500));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof window.quartierSetMode === 'function') window.quartierSetMode('walk');
+          }, 3800));
+          demoStepSubTimers.push(setTimeout(() => {
+            if (typeof window.quartierSetMode === 'function') window.quartierSetMode('architect');
+          }, 7200));
+        }
+      },
+      {
+        badge: '8 · 5 Thèmes & Disque data/',
+        title: '5 ambiances visuelles, sauvegarde locale & confidentialité',
+        sub: 'Glissez entre Obscur, Lagoon, Girly, Jungle et Fête Foraine dans le menu ≡, liez votre dossier data/ et floutez l’écran.',
+        duration: 9200,
+        actionHint: '5 thèmes : Obscur → Lagoon → Girly → Jungle → Fête Foraine',
+        run: () => {
+          closeAllDemoOverlays();
+          if (typeof window.quartierSetMode === 'function') window.quartierSetMode('architect');
+          switchView('dashboard');
+          applyTheme('dark');
+          demoStepSubTimers.push(setTimeout(() => { applyTheme('lagoon'); renderCurrentView(); }, 1400));
+          demoStepSubTimers.push(setTimeout(() => { applyTheme('girly'); renderCurrentView(); }, 2800));
+          demoStepSubTimers.push(setTimeout(() => { applyTheme('jungle'); renderCurrentView(); }, 4200));
+          demoStepSubTimers.push(setTimeout(() => { applyTheme('fairground'); renderCurrentView(); }, 5600));
+          demoStepSubTimers.push(setTimeout(() => applyPrivacyMode(true), 7000));
+          demoStepSubTimers.push(setTimeout(() => applyPrivacyMode(false), 8400));
+        }
+      }
+    ];
+  }
+
+  // --------------------------------------------------------------------------
+  // 3. PARCOURS EXPERT — ULTRA DÉTAILLÉ (12 étapes · ~96 s)
+  // --------------------------------------------------------------------------
+  return [
+    {
+      badge: '1 · Pilotage Global',
+      title: 'Vue d’ensemble complète : Brut / Net, Immo & Compte courant',
+      sub: 'Pilotez votre patrimoine financier et immobilier avec bascules instantanées Brut vs Net, Avec vs Sans Immo et Compte courant.',
+      duration: 7800,
+      run: () => {
+        closeAllDemoOverlays();
+        applyTheme('dark');
+        applyPrivacyMode(false);
+        dashboardPatrimoineMode = 'brut';
+        dashboardIncludeImmo = true;
+        switchView('dashboard');
+        spotlightDemoElement('#kpi-total-patrimoine', 120);
+        demoStepSubTimers.push(setTimeout(() => setDashboardPatrimoineMode('net'), 2000));
+        demoStepSubTimers.push(setTimeout(() => setDashboardIncludeImmo(false), 4200));
+        demoStepSubTimers.push(setTimeout(() => {
+          setDashboardIncludeImmo(true);
+          setDashboardPatrimoineMode('brut');
+        }, 6200));
+      }
+    },
+    {
+      badge: '2 · Courbe, Treemap & Caps',
+      title: 'Échelle temporelle réelle, Treemap, Objectifs & Passifs',
+      sub: 'Zoomez sur votre historique, explorez la cartographie par enveloppes, vos objectifs chiffrés avec ETA et la couverture passive.',
+      duration: 7600,
+      run: () => {
+        closeAllDemoOverlays();
+        switchView('dashboard');
+        spotlightDemoElement('#chart-evolution', 180);
+        demoStepSubTimers.push(setTimeout(() => spotlightDemoElement('#dashboard-goals-list', 160), 3800));
+      }
+    },
+    {
+      badge: '3 · Patrimoine Multi-Enveloppes',
+      title: 'PRU, quantités, jalons fiscaux & cours temps réel',
+      sub: 'Toutes vos enveloppes (CC, Livrets, Assurance-Vie, PEA, CTO, Crypto…) avec rendement visé, tri multi-colonnes et synchro live.',
+      duration: 7800,
+      run: () => {
+        closeAllDemoOverlays();
+        currentPatrimoineFilter = 'all';
+        switchView('patrimoine');
+        spotlightDemoElement('#patrimoine-summary-cards', 180);
+        demoStepSubTimers.push(setTimeout(() => {
+          collapsedPoches.pea = false;
+          renderPatrimoine();
+          lucide.createIcons();
+          window.scrollTo({ top: 380, behavior: 'smooth' });
+        }, 2500));
+      }
+    },
+    {
+      badge: '4 · Immobilier Locatif',
+      title: 'Quote-part, locataires, amortissement & Mode Simulation',
+      sub: 'Suivez chaque bien seul ou en indivision, basculez Ma part / 100 %, consultez l’échéancier du crédit ou simulez un achat.',
+      duration: 8000,
+      run: () => {
+        closeAllDemoOverlays();
+        immoScope = 'part';
+        switchView('immobilier');
+        spotlightDemoElement('#immo-properties-container', 200);
+        demoStepSubTimers.push(setTimeout(() => setImmoScope('total'), 2500));
+        demoStepSubTimers.push(setTimeout(() => {
+          setImmoScope('part');
+          window.scrollTo({ top: 520, behavior: 'smooth' });
+        }, 5000));
+      }
+    },
+    {
+      badge: '5 · Budget, 🧮 & Donut 3D',
+      title: 'Gestion prévisionnelle, sous-charges & Bilan 12 mois',
+      sub: 'Pilotez vos attendus en ligne, calculez vos sous-charges + marge (🧮), explorez le Donut 3D et comparez toute l’année.',
+      duration: 9200,
+      actionHint: 'Saisie guidée + bascule vers le Bilan Annuel 12 mois',
+      run: () => {
+        closeAllDemoOverlays();
+        budgetViewMode = 'month';
+        switchView('budget');
+        spotlightDemoElement('#chart-budget-donut', 220);
+        demoStepSubTimers.push(setTimeout(() => {
+          openTxModal('depense');
+          const amt = document.getElementById('tx-montant');
+          if (amt) amt.value = '180';
+          const note = document.getElementById('tx-note');
+          if (note) note.value = 'Courses hebdomadaires';
+        }, 1600));
+        demoStepSubTimers.push(setTimeout(() => {
+          closeTxModal();
+          setBudgetViewMode('year');
+          window.scrollTo({ top: 180, behavior: 'smooth' });
+        }, 5200));
+        demoStepSubTimers.push(setTimeout(() => setBudgetViewMode('month'), 8200));
+      }
+    },
+    {
+      badge: '6 · Analyses Classiques 3D',
+      title: 'Graphiques 3D haute définition, Top/Flop & Projection',
+      sub: 'Visualisez votre allocation en relief, identifiez instantanément vos meilleurs actifs et projetez votre croissance.',
+      duration: 7500,
+      run: () => {
+        closeAllDemoOverlays();
+        switchView('analyses');
+        if (typeof window.setAnalysesViewMode === 'function') window.setAnalysesViewMode('classic', true);
+        demoStepSubTimers.push(setTimeout(() => spotlightDemoElement('#chart-3d-donut', 220), 300));
+        demoStepSubTimers.push(setTimeout(() => window.scrollTo({ top: 540, behavior: 'smooth' }), 3800));
+      }
+    },
+    {
+      badge: '7 · Univers 3D Ludique',
+      title: '6 expériences 3D interactives (Arbre, Solaire, Sommet…)',
+      sub: 'Basculez sur l’Univers 3D pour explorer votre épargne, votre système solaire patrimonial, vos vases et votre balance.',
+      duration: 8200,
+      run: () => {
+        closeAllDemoOverlays();
+        if (currentView !== 'analyses') switchView('analyses');
+        demoStepSubTimers.push(setTimeout(() => {
+          if (typeof window.setAnalysesViewMode === 'function') window.setAnalysesViewMode('ludic', true);
+        }, 300));
+        demoStepSubTimers.push(setTimeout(() => window.scrollTo({ top: 520, behavior: 'smooth' }), 3600));
+      }
+    },
+    {
+      badge: '8 · Intérêts Composés',
+      title: 'Simulateur de croissance façon Finary en temps réel',
+      sub: 'Ajustez versement mensuel, durée et rendement annuel pour mesurer immédiatement l’effet boule de neige.',
+      duration: 8200,
+      actionHint: 'Simulation live : 850 €/mois · 25 ans · 8,5 %/an',
+      run: () => {
+        closeAllDemoOverlays();
+        switchView('simulateurs');
+        switchSimulatorTab('compound');
+        spotlightDemoElement('#ci-contrib-num', 140);
+        demoStepSubTimers.push(setTimeout(() => {
+          const cNum = document.getElementById('ci-contrib-num');
+          const cRng = document.getElementById('ci-contrib-range');
+          if (cNum && cRng) { cNum.value = '850'; cRng.value = '850'; renderCompoundSimulator(); }
+        }, 1600));
+        demoStepSubTimers.push(setTimeout(() => {
+          const yNum = document.getElementById('ci-years-num');
+          const yRng = document.getElementById('ci-years-range');
+          if (yNum && yRng) { yNum.value = '25'; yRng.value = '25'; renderCompoundSimulator(); }
+        }, 3800));
+        demoStepSubTimers.push(setTimeout(() => {
+          const rNum = document.getElementById('ci-rate-num');
+          const rRng = document.getElementById('ci-rate-range');
+          if (rNum && rRng) { rNum.value = '8.5'; rRng.value = '8.5'; renderCompoundSimulator(); }
+        }, 5800));
+      }
+    },
+    {
+      badge: '9 · Simulateur de Crédit',
+      title: 'Mensualité, coût total & tableau d’amortissement',
+      sub: 'Calculez le coût réel d’un financement immobilier (taux, assurance, durée) avant de signer avec votre banque.',
+      duration: 7200,
+      run: () => {
+        closeAllDemoOverlays();
+        if (currentView !== 'simulateurs') switchView('simulateurs');
+        switchSimulatorTab('credit');
+        demoStepSubTimers.push(setTimeout(() => spotlightDemoElement('#chart-sim-credit', 180), 400));
+      }
+    },
+    {
+      badge: '10 · Mon Quartier 3D',
+      title: 'Ville côtière 3D, Trophées, Badges & Balade interactive',
+      sub: 'Transformez votre patrimoine réel en Patri€uros, débloquez des monuments évolutifs et visitez votre ville en 3D.',
+      duration: 8200,
+      actionHint: 'Mode Architecte → Aperçu Balade 3D',
+      run: () => {
+        closeAllDemoOverlays();
+        switchView('quartier');
+        demoStepSubTimers.push(setTimeout(() => {
+          if (typeof window.quartierSetMode === 'function') window.quartierSetMode('architect');
+        }, 500));
+        demoStepSubTimers.push(setTimeout(() => {
+          if (typeof window.quartierSetMode === 'function') window.quartierSetMode('walk');
+        }, 4000));
+        demoStepSubTimers.push(setTimeout(() => {
+          if (typeof window.quartierSetMode === 'function') window.quartierSetMode('architect');
+        }, 7400));
+      }
+    },
+    {
+      badge: '11 · Outils Pro (PDF & CSV)',
+      title: 'Dossier Bancaire PDF imprimable & Import/Export CSV',
+      sub: 'Générez en un clic une fiche patrimoniale complète pour votre banquier ou importez vos relevés bancaires CSV.',
+      duration: 7400,
+      actionHint: 'Aperçu du générateur de Dossier Bancaire PDF',
+      run: () => {
+        closeAllDemoOverlays();
+        if (typeof window.quartierSetMode === 'function') window.quartierSetMode('architect');
+        switchView('dashboard');
+        setDemoHudTopPosition(true);
+        demoStepSubTimers.push(setTimeout(() => {
+          if (typeof openPdfChoiceModal === 'function') openPdfChoiceModal();
+        }, 900));
+        demoStepSubTimers.push(setTimeout(() => {
+          if (typeof closePdfChoiceModal === 'function') closePdfChoiceModal();
+          setDemoHudTopPosition(false);
+        }, 6200));
+      }
+    },
+    {
+      badge: '12 · 5 Thèmes, data/ & Privé',
+      title: '5 ambiances visuelles, Disque local & Confidentialité',
+      sub: '100 % local avec écriture directe dans data/, 5 thèmes au choix et floutage instantané des montants.',
+      duration: 10200,
+      actionHint: '5 thèmes : Obscur → Lagoon → Jungle → Fête Foraine → Girly · Privé',
+      run: () => {
+        closeAllDemoOverlays();
+        switchView('dashboard');
+        applyTheme('dark');
+        spotlightDemoElement('#btn-theme-toggle', 100);
+        demoStepSubTimers.push(setTimeout(() => { applyTheme('lagoon'); renderCurrentView(); }, 1500));
+        demoStepSubTimers.push(setTimeout(() => { applyTheme('jungle'); renderCurrentView(); }, 3000));
+        demoStepSubTimers.push(setTimeout(() => { applyTheme('fairground'); renderCurrentView(); }, 4500));
+        demoStepSubTimers.push(setTimeout(() => { applyTheme('girly'); renderCurrentView(); }, 6000));
+        demoStepSubTimers.push(setTimeout(() => {
+          spotlightDemoElement('#btn-privacy-toggle', 100);
+          applyPrivacyMode(true);
+        }, 7600));
+        demoStepSubTimers.push(setTimeout(() => applyPrivacyMode(false), 9300));
+      }
+    }
+  ];
+}
+
+function startDemoTour(modeOverride = null) {
   if (isDemoTourActive) return;
 
-  // Fermer d'éventuelles modales ouvertes
-  ['onboarding-modal', 'profiles-modal', 'password-modal', 'asset-modal', 'tx-modal', 'cat-modal', 'poche-modal', 'immo-modal', 'goal-modal'].forEach(id => {
+  // Fermer d'éventuelles modales / tiroirs ouverts
+  ['onboarding-modal', 'profiles-modal', 'password-modal', 'asset-modal', 'tx-modal', 'cat-modal', 'poche-modal', 'immo-modal', 'goal-modal', 'demo-end-modal', 'modal-pdf-choice', 'subcharges-modal'].forEach(id => {
     const el = document.getElementById(id);
     if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
   });
+  closeAllDemoOverlays();
 
-  // Sauvegarder intégralement l'état utilisateur courant en mémoire pour restauration 100% fidèle
+  const targetMode = (modeOverride === 'minimal' || modeOverride === 'simplified' || modeOverride === 'expert')
+    ? modeOverride
+    : getUiMode();
+
+  // Sauvegarder intégralement l'état utilisateur courant en mémoire pour restauration 100 % fidèle
   demoBackupSnapshot = {
     state: structuredClone(state),
     selectedMonth,
@@ -8083,22 +8723,36 @@ function startDemoTour() {
     immoScope,
     budgetViewMode,
     activeSimTab,
-    simplifiedMode: isSimplifiedMode()
+    simplifiedMode: isSimplifiedMode(),
+    uiMode: getUiMode(),
+    mobileActiveWalletCard: typeof mobileActiveWalletCard !== 'undefined' ? mobileActiveWalletCard : 'all',
+    minimalJournalFilter: typeof minimalJournalFilter !== 'undefined' ? minimalJournalFilter : 'all',
+    minimalOpenCats: typeof minimalOpenCats !== 'undefined' ? Array.from(minimalOpenCats) : [],
+    minimalExpandedEnvelopes: typeof minimalExpandedEnvelopes !== 'undefined' ? Array.from(minimalExpandedEnvelopes) : []
   };
 
+  activeDemoMode = targetMode;
+  activeDemoSteps = getDemoStepsForMode(targetMode);
   isDemoTourActive = true;
   isDemoTourPaused = false;
   demoTourIndex = 0;
   demoTourElapsedMs = 0;
 
-  // Passer temporairement en mode Expert pendant la visite guidée pour montrer les 6 écrans
-  applyComplexityMode(false);
-  // Charger le profil sandbox fictif sans toucher au localStorage ni au disque
+  // Appliquer le mode demandé pour la démo sans jamais écraser le profil utilisateur
+  applyComplexityMode(targetMode);
   state = buildDemoSandboxData();
+  selectedMonth = getCurrentMonthStr();
+  const mi = document.getElementById('global-month-picker');
+  if (mi) mi.value = selectedMonth;
   updateHeaderProfileBadge();
 
   const hud = document.getElementById('demo-autopilot-hud');
   if (hud) hud.classList.remove('hidden');
+
+  const modeTagEl = document.getElementById('demo-hud-mode-tag');
+  if (modeTagEl) {
+    modeTagEl.textContent = (DEMO_MODE_LABELS[targetMode] && DEMO_MODE_LABELS[targetMode].tag) || 'Visite guidée';
+  }
 
   const pauseIcon = document.getElementById('demo-pause-icon');
   if (pauseIcon) pauseIcon.setAttribute('data-lucide', 'pause');
@@ -8109,7 +8763,7 @@ function startDemoTour() {
   clearInterval(demoTourTickTimer);
   demoTourTickTimer = setInterval(() => {
     if (!isDemoTourActive || isDemoTourPaused) return;
-    const step = DEMO_TOUR_STEPS[demoTourIndex];
+    const step = activeDemoSteps[demoTourIndex];
     if (!step) return;
     demoTourElapsedMs += 100;
     const pct = Math.min(100, (demoTourElapsedMs / step.duration) * 100);
@@ -8117,7 +8771,7 @@ function startDemoTour() {
     if (bar) bar.style.width = `${pct.toFixed(1)}%`;
 
     if (demoTourElapsedMs >= step.duration) {
-      if (demoTourIndex + 1 < DEMO_TOUR_STEPS.length) {
+      if (demoTourIndex + 1 < activeDemoSteps.length) {
         runDemoStep(demoTourIndex + 1);
       } else {
         stopDemoTour(true);
@@ -8128,15 +8782,21 @@ function startDemoTour() {
 
 function runDemoStep(index) {
   clearDemoSubTimers();
-  demoTourIndex = Math.max(0, Math.min(DEMO_TOUR_STEPS.length - 1, index));
+  if (!activeDemoSteps || activeDemoSteps.length === 0) return;
+  demoTourIndex = Math.max(0, Math.min(activeDemoSteps.length - 1, index));
   demoTourElapsedMs = 0;
 
-  const step = DEMO_TOUR_STEPS[demoTourIndex];
-  document.getElementById('demo-hud-badge').textContent = step.badge;
-  document.getElementById('demo-hud-counter').textContent = `${demoTourIndex + 1} / ${DEMO_TOUR_STEPS.length}`;
-  document.getElementById('demo-hud-title').textContent = step.title;
-  document.getElementById('demo-hud-sub').textContent = step.sub;
-  document.getElementById('demo-hud-progress').style.width = '0%';
+  const step = activeDemoSteps[demoTourIndex];
+  const badgeEl = document.getElementById('demo-hud-badge');
+  const counterEl = document.getElementById('demo-hud-counter');
+  const titleEl = document.getElementById('demo-hud-title');
+  const subEl = document.getElementById('demo-hud-sub');
+  const progEl = document.getElementById('demo-hud-progress');
+  if (badgeEl) badgeEl.textContent = step.badge;
+  if (counterEl) counterEl.textContent = `${demoTourIndex + 1} / ${activeDemoSteps.length}`;
+  if (titleEl) titleEl.textContent = step.title;
+  if (subEl) subEl.textContent = step.sub;
+  if (progEl) progEl.style.width = '0%';
 
   const actionWrap = document.getElementById('demo-hud-action');
   const actionTxt = document.getElementById('demo-hud-action-text');
@@ -8168,6 +8828,11 @@ function stopDemoTour(completed = false) {
   clearInterval(demoTourTickTimer);
   demoTourTickTimer = null;
   clearDemoSubTimers();
+  closeAllDemoOverlays();
+  if (typeof window.quartierSetMode === 'function') {
+    try { window.quartierSetMode('architect'); } catch (e) {}
+  }
+  const finishedDemoMode = activeDemoMode || 'simplified';
   isDemoTourActive = false;
   isDemoTourPaused = false;
 
@@ -8185,12 +8850,23 @@ function stopDemoTour(completed = false) {
     immoScope = demoBackupSnapshot.immoScope;
     budgetViewMode = demoBackupSnapshot.budgetViewMode;
     activeSimTab = demoBackupSnapshot.activeSimTab;
+    if (typeof mobileActiveWalletCard !== 'undefined') mobileActiveWalletCard = demoBackupSnapshot.mobileActiveWalletCard || 'all';
+    if (typeof minimalJournalFilter !== 'undefined') minimalJournalFilter = demoBackupSnapshot.minimalJournalFilter || 'all';
+    if (typeof minimalOpenCats !== 'undefined' && minimalOpenCats.clear) {
+      minimalOpenCats.clear();
+      (demoBackupSnapshot.minimalOpenCats || []).forEach(c => minimalOpenCats.add(c));
+    }
+    if (typeof minimalExpandedEnvelopes !== 'undefined' && minimalExpandedEnvelopes.clear) {
+      minimalExpandedEnvelopes.clear();
+      (demoBackupSnapshot.minimalExpandedEnvelopes || []).forEach(k => minimalExpandedEnvelopes.add(k));
+    }
 
     const mi = document.getElementById('global-month-picker');
     if (mi) mi.value = selectedMonth;
 
+    const restoredMode = demoBackupSnapshot.uiMode || (demoBackupSnapshot.simplifiedMode === true ? 'simplified' : 'expert');
     applyTheme(state.meta.theme || 'dark');
-    applyComplexityMode(demoBackupSnapshot.simplifiedMode === true);
+    applyComplexityMode(restoredMode);
     applyPrivacyMode(Boolean(state.meta.privacyMode));
     updateHeaderProfileBadge();
     switchView(demoBackupSnapshot.currentView || 'dashboard');
@@ -8199,6 +8875,16 @@ function stopDemoTour(completed = false) {
 
   if (completed) {
     playFX('success');
+    const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
+    const endDesc = document.getElementById('demo-end-desc');
+    if (endDesc) {
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.5.0). Vos données personnelles sont restées intactes.`;
+    }
+    const nextBtn = document.getElementById('btn-demo-end-next-mode');
+    if (nextBtn) {
+      nextBtn.textContent = metaInfo.nextLabel;
+      nextBtn.dataset.nextDemoMode = metaInfo.nextMode;
+    }
     const endModal = document.getElementById('demo-end-modal');
     if (endModal) {
       endModal.classList.remove('hidden');
@@ -8216,6 +8902,13 @@ function closeDemoEndModal() {
     endModal.classList.add('hidden');
     endModal.classList.remove('flex');
   }
+}
+
+function launchNextModeDemoFromEndModal() {
+  const nextBtn = document.getElementById('btn-demo-end-next-mode');
+  const nextMode = (nextBtn && nextBtn.dataset.nextDemoMode) ? nextBtn.dataset.nextDemoMode : 'expert';
+  closeDemoEndModal();
+  startDemoTour(nextMode);
 }
 
 
@@ -8264,7 +8957,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=7.6.2', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=10.5.0', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -8350,7 +9043,7 @@ function updateOnlineStatus() {
 
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme(state.meta.theme || 'dark');
-  applyComplexityMode(state.meta.simplifiedMode === true);
+  applyComplexityMode(resolveProfileUiMode(state.meta));
   applyPrivacyMode(Boolean(state.meta.privacyMode));
   document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
   document.getElementById('btn-privacy-toggle').addEventListener('click', togglePrivacyMode);
@@ -8858,11 +9551,15 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const parsed = JSON.parse(ev.target.result);
         if (!parsed.patrimoine || !parsed.budget) throw new Error('Format invalide');
-        state = parsed;
-        saveState();
-        state = normalizeProfileData(state);
+        state = normalizeProfileData(parsed, false);
+        if (!state.meta.prenom && !state.meta.nom && (!state.meta.profilNom || state.meta.profilNom === 'Nouveau profil')) {
+          state.meta.prenom = 'Mon profil';
+          state.meta.profilNom = 'Mon profil';
+        }
+        isFreshInstall = false;
         saveState();
         applyTheme(state.meta.theme || 'dark');
+        applyComplexityMode(resolveProfileUiMode(state.meta));
         updateHeaderProfileBadge();
         renderCurrentView();
         showToast('Données JSON importées avec succès !');
@@ -8878,6 +9575,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!confirm("Effacer toutes les données locales et remettre PatriFlow à zéro ?")) return;
     localStorage.removeItem(PROFILES_KEY);
     localStorage.removeItem(STORAGE_KEY);
+    clearProfilesStoreFromIDB();
     profilesStore = { activeId: '', profiles: {} };
     state = structuredClone(DEFAULT_DATA);
     isFreshInstall = true;
@@ -8925,19 +9623,53 @@ document.addEventListener('DOMContentLoaded', () => {
   // Bouton Liaison Disque Directe + détection d'un dossier déjà mémorisé
   updateDiskSyncUI();
   document.getElementById('btn-link-disk').addEventListener('click', linkDiskFolder);
-  loadDirHandleFromIDB().then(async handle => {
-    if (!handle) return;
-    rememberedDirHandle = handle;
-    try {
-      const perm = await handle.queryPermission({ mode: 'readwrite' });
-      if (perm === 'granted') {
-        diskDirHandle = handle;
-        await syncAllProfilesWithDiskFolder();
-        return;
+  // Hydratation résiliente au démarrage (IndexedDB + dossier disque data/) — évite tout retour à zéro après rafraîchissement !
+  (async () => {
+    if (isFreshInstall) {
+      const idbStore = await loadProfilesStoreFromIDB();
+      if (idbStore && idbStore.profiles && Object.keys(idbStore.profiles).length > 0) {
+        profilesStore = idbStore;
+        const keys = Object.keys(profilesStore.profiles);
+        keys.forEach((k, idx) => {
+          profilesStore.profiles[k] = normalizeProfileData(profilesStore.profiles[k], idx === 0);
+        });
+        const activeId = profilesStore.profiles[profilesStore.activeId] ? profilesStore.activeId : keys[0];
+        profilesStore.activeId = activeId;
+        state = profilesStore.profiles[activeId];
+        isFreshInstall = false;
+        try {
+          localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        applyTheme(state.meta.theme || 'dark');
+        applyComplexityMode(resolveProfileUiMode(state.meta));
+        applyPrivacyMode(Boolean(state.meta.privacyMode));
+        updateHeaderProfileBadge();
+        renderCurrentView();
       }
-    } catch (e) {}
-    updateDiskSyncUI();
-  });
+    }
+
+    const handle = await loadDirHandleFromIDB();
+    if (handle) {
+      rememberedDirHandle = handle;
+      try {
+        const perm = await handle.queryPermission({ mode: 'readwrite' });
+        if (perm === 'granted') {
+          diskDirHandle = handle;
+          await syncAllProfilesWithDiskFolder();
+        }
+      } catch (e) {}
+      updateDiskSyncUI();
+      if (typeof renderMinimalActiveView === 'function') renderMinimalActiveView();
+    }
+
+    if (isFreshInstall) {
+      openOnboardingModal(0);
+      updateDiskSyncUI();
+    } else {
+      setTimeout(() => maybeShowDailyWelcome(), 380);
+    }
+  })();
 
   // Badge Profil central & Switcher d'utilisateurs
   updateHeaderProfileBadge();
@@ -9099,7 +9831,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-ob-load-demo').addEventListener('click', () => {
     startDemoTour();
   });
-  document.getElementById('btn-header-demo-tour').addEventListener('click', startDemoTour);
+  document.getElementById('btn-header-demo-tour').addEventListener('click', () => startDemoTour());
   document.getElementById('btn-sidebar-demo-tour').addEventListener('click', () => {
     if (window.innerWidth < 1024) {
       document.getElementById('sidebar-nav').classList.add('hidden');
@@ -9109,7 +9841,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('btn-demo-prev').addEventListener('click', () => runDemoStep(demoTourIndex - 1));
   document.getElementById('btn-demo-next').addEventListener('click', () => {
-    if (demoTourIndex + 1 < DEMO_TOUR_STEPS.length) runDemoStep(demoTourIndex + 1);
+    if (demoTourIndex + 1 < activeDemoSteps.length) runDemoStep(demoTourIndex + 1);
     else stopDemoTour(true);
   });
   document.getElementById('btn-demo-pause').addEventListener('click', toggleDemoTourPause);
@@ -9118,7 +9850,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-demo-end-close').addEventListener('click', closeDemoEndModal);
   document.getElementById('btn-demo-end-replay').addEventListener('click', () => {
     closeDemoEndModal();
-    startDemoTour();
+    startDemoTour(activeDemoMode);
   });
   document.getElementById('btn-demo-end-create').addEventListener('click', () => {
     closeDemoEndModal();
@@ -9132,10 +9864,16 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const parsed = JSON.parse(ev.target.result);
         if (!parsed.patrimoine || !parsed.budget) throw new Error('Format invalide');
-        state = parsed;
-        if (!state.budget.plafondsDepenses) state.budget.plafondsDepenses = {};
+        state = normalizeProfileData(parsed, false);
+        if (!state.meta.prenom && !state.meta.nom && (!state.meta.profilNom || state.meta.profilNom === 'Nouveau profil')) {
+          state.meta.prenom = 'Mon profil';
+          state.meta.profilNom = 'Mon profil';
+        }
+        isFreshInstall = false;
         saveState();
         applyTheme(state.meta.theme || 'dark');
+        applyComplexityMode(resolveProfileUiMode(state.meta));
+        updateHeaderProfileBadge();
         closeOnboardingModal();
         renderCurrentView();
         showToast('Sauvegarde JSON importée avec succès !');
@@ -9157,12 +9895,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderDashboard();
   lucide.createIcons();
 
-  // Si navigateur vierge (aucune donnée locale), ouvrir automatiquement l'écran d'accueil guidé
-  if (isFreshInstall) {
-    openOnboardingModal(0);
-  } else {
-    setTimeout(() => maybeShowDailyWelcome(), 380);
-  }
+  // L'ouverture éventuelle de l'onboarding est désormais gérée après vérification IndexedDB + dossier data/ ci-dessus.
 });
 
 /* ============================================================================

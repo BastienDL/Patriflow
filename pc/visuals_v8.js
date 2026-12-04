@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.1.0 — Moteur Visuel PBR, Eau Physique & Ciel Atmosphérique
+ * PatriFlow v9.1.1 — Moteur Visuel PBR, Eau Physique & Ciel Atmosphérique
  * ============================================================================
  * - Eau physique GLSL réfléchissante (ondes multi-directions, Fresnel, reflet
  *   solaire/lunaire temps réel, écume côtière dynamique, brouillard intégré)
