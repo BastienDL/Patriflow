@@ -1,11 +1,11 @@
 /* ============================================================================
- * PatriFlow v9.0.2 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
+ * PatriFlow v9.1.0 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
  * - Mode Simplifié : 100 % absent des onglets sérieux (Vue d'ensemble & Budget)
  * - Mode Expert : replié par défaut dans l'accordéon discret
  *   « Lien avec mon quartier patrimonial 3D »
  * - Série « Sans dépense superflue » (No-Spend Streak) + paliers 3 / 7 / 14 j
  * - Mode « Fantôme » (défi contre ta moyenne 3 mois & ton record personnel)
- * - Salle des Trophées & Badges d'Investisseur (20 badges récompensés en P€)
+ * - Salle des Trophées & Badges d'Investisseur (27 badges récompensés en P€ — Barème v9.1.0 ×10)
  * - L'Arbre de l'Épargne 3D (Chêne / Cerisier Girly + pétales si ≥ 15 %)
  * - Mini-quêtes personnalisées des 8 habitants PNJ du Quartier 3D
  * ============================================================================ */
@@ -295,8 +295,23 @@
   }
 
   // ==========================================================================
-  // 3. SALLE DES TROPHÉES & BADGES D'INVESTISSEUR (20 BADGES RÉELS)
+  // 3. SALLE DES TROPHÉES & BADGES D'INVESTISSEUR (27 BADGES RÉELS · v9.1.0)
   // ==========================================================================
+
+  function getOpeningAgeMonths(ymStr) {
+    if (!ymStr || !/^\d{4}-\d{2}/.test(String(ymStr))) return -1;
+    const [y, m] = String(ymStr).slice(0, 7).split('-').map(Number);
+    if (!y || !m) return -1;
+    const now = new Date();
+    return (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
+  }
+
+  function findAssuranceViePoche(pochesMap) {
+    if (!pochesMap || typeof pochesMap !== 'object') return null;
+    if (pochesMap.assurance_vie) return pochesMap.assurance_vie;
+    const matchKey = Object.keys(pochesMap).find(k => /assurance[\s_-]*vie/i.test(k) || /assurance[\s_-]*vie/i.test((pochesMap[k] && pochesMap[k].nom) || ''));
+    return matchKey ? pochesMap[matchKey] : null;
+  }
 
   function getInvestorBadges() {
     const q = ensureGamifState();
@@ -313,6 +328,23 @@
     const bourseVal = (pFin.poches.pea ? Number(pFin.poches.pea.actuel || 0) : 0) + (pFin.poches.cto ? Number(pFin.poches.cto.actuel || 0) : 0);
     const cryptoVal = pFin.poches.crypto ? Number(pFin.poches.crypto.actuel || 0) : 0;
     const livretsVal = pFin.poches.livrets ? Number(pFin.poches.livrets.actuel || 0) : 0;
+
+    // Assurance-Vie : montant total + âge max parmi les contrats (ou date d'enveloppe)
+    const avPoche = findAssuranceViePoche(pFin.poches || {});
+    const avVal = avPoche ? Number(avPoche.actuel || 0) : 0;
+    const avRawPoche = (typeof state !== 'undefined' && state && state.patrimoine) ? findAssuranceViePoche(state.patrimoine) : null;
+    const avActifs = (avRawPoche && Array.isArray(avRawPoche.actifs)) ? avRawPoche.actifs : [];
+    const avDates = [];
+    if (avRawPoche && avRawPoche.dateOuverture) avDates.push(avRawPoche.dateOuverture);
+    avActifs.forEach(a => { if (a && a.dateOuverture) avDates.push(a.dateOuverture); });
+    const avMaxAgeMonths = avDates.reduce((mx, dt) => Math.max(mx, getOpeningAgeMonths(dt)), -1);
+    const avHasContract = avVal > 0 || avActifs.length > 0;
+
+    // PEA : âge d'ouverture (cap fiscal 5 ans = 60 mois)
+    const peaRaw = (typeof state !== 'undefined' && state && state.patrimoine && state.patrimoine.pea) ? state.patrimoine.pea : null;
+    const peaAgeMonths = peaRaw && peaRaw.dateOuverture ? getOpeningAgeMonths(peaRaw.dateOuverture) : -1;
+
+    // Biens immobiliers RÉELS uniquement (jamais les biens en Mode Simulation)
     const immoList = (typeof state !== 'undefined' && state && Array.isArray(state.immobilier)) ? state.immobilier : [];
     const placements = (q && Array.isArray(q.placements)) ? q.placements : [];
     const extCount = (q && Array.isArray(q.unlockedZones)) ? q.unlockedZones.length : 0;
@@ -332,30 +364,75 @@
     });
 
     const defs = [
-      { id: 'b_first_save', cat: 'Épargne', icon: '🌱', title: 'Première graine', desc: 'Enregistrer au moins 1 mois d’épargne positive.', reward: 5000, unlocked: tree.monthsWithSavings >= 1 },
-      { id: 'b_rate_15', cat: 'Épargne', icon: '🌸', title: 'Arbre en fleurs (15 %)', desc: 'Dépasser 15 % de taux d’épargne réel sur le mois.', reward: 10000, unlocked: tree.currentRate >= 15 || tree.monthsAbove15 >= 1 },
-      { id: 'b_rate_30', cat: 'Épargne', icon: '🚀', title: 'Super Épargnant (30 %)', desc: 'Atteindre 30 % de taux d’épargne réel sur un mois.', reward: 20000, unlocked: tree.currentRate >= 30 },
-      { id: 'b_streak_3m', cat: 'Épargne', icon: '🔥', title: 'Régularité d’acier', desc: 'Enchaîner 3 mois consécutifs d’épargne.', reward: 15000, unlocked: tree.streakMonths >= 3 },
-      { id: 'b_pile_poil', cat: 'Budget', icon: '🎯', title: 'Budget Pile poil', desc: 'Zéro catégorie en dépassement rouge sur le mois.', reward: 12000, unlocked: pilePoilOk },
-      { id: 'b_nospend_7', cat: 'Budget', icon: '🧘', title: 'Semaine Zen', desc: '7 jours consécutifs sans dépense superflue.', reward: 15000, unlocked: noSpend.bestStreak >= 7 },
-      { id: 'b_precaution_10k', cat: 'Patrimoine', icon: '🛡️', title: 'Matelas Blindé', desc: 'Atteindre 10 000 € sur vos Livrets d’épargne.', reward: 15000, unlocked: livretsVal >= 10000 },
-      { id: 'b_bourse_1k', cat: 'Patrimoine', icon: '📈', title: 'Premiers pas en Bourse', desc: 'Détenir au moins 1 000 € sur PEA ou CTO.', reward: 10000, unlocked: bourseVal >= 1000 },
-      { id: 'b_bourse_25k', cat: 'Patrimoine', icon: '🏛️', title: 'Pilier Boursier', desc: 'Dépasser 25 000 € investis en Actions / ETF.', reward: 25000, unlocked: bourseVal >= 25000 },
-      { id: 'b_crypto_500', cat: 'Patrimoine', icon: '🪙', title: 'Explorateur Crypto', desc: 'Détenir au moins 500 € en CryptoMonnaies.', reward: 10000, unlocked: cryptoVal >= 500 },
-      { id: 'b_divers_4', cat: 'Patrimoine', icon: '⚖️', title: 'Portefeuille Équilibré', desc: 'Avoir au moins 4 enveloppes actives.', reward: 15000, unlocked: activePoches >= 4 },
-      { id: 'b_cap_10k', cat: 'Patrimoine', icon: '💎', title: 'Cap des 10 000 €', desc: 'Atteindre 10 000 € de patrimoine financier hors CC.', reward: 15000, unlocked: pFin.totalActuel >= 10000 },
-      { id: 'b_cap_50k', cat: 'Patrimoine', icon: '👑', title: 'Cap des 50 000 €', desc: 'Atteindre 50 000 € de patrimoine financier hors CC.', reward: 30000, unlocked: pFin.totalActuel >= 50000 },
-      { id: 'b_cap_100k', cat: 'Patrimoine', icon: '🏆', title: 'Club des 100K', desc: 'Atteindre 100 000 € de patrimoine net global.', reward: 50000, unlocked: (pAll.totalActuel + immoStats.valeur - immoStats.dette) >= 100000 },
-      { id: 'b_immo_owner', cat: 'Immobilier', icon: '🏠', title: 'Propriétaire', desc: 'Détenir au moins 1 bien immobilier dans PatriFlow.', reward: 15000, unlocked: immoList.length >= 1 },
-      { id: 'b_passive_100', cat: 'Revenus', icon: '💸', title: 'Rente naissante', desc: 'Générer au moins 100 € de revenus passifs sur le mois.', reward: 20000, unlocked: Number(bStats.revenusPassifs || 0) >= 100 },
-      { id: 'b_goal_1', cat: 'Objectifs', icon: '⭐', title: 'Objectif Accompli', desc: 'Atteindre au moins 1 objectif patrimonial à 100 %.', reward: 15000, unlocked: goalsReached >= 1 },
-      { id: 'b_mayor_5', cat: 'Quartier', icon: '🏗️', title: 'Maire Bâtisseur', desc: 'Installer au moins 5 biens dans votre quartier 3D.', reward: 10000, unlocked: placements.length >= 5 },
-      { id: 'b_mayor_ext', cat: 'Quartier', icon: '🗺️', title: 'Grand Urbaniste', desc: 'Débloquer au moins 1 extension de terrain 3D.', reward: 20000, unlocked: extCount >= 1 },
-      { id: 'b_happy_90', cat: 'Quartier', icon: '🐬', title: 'Paradis des Dauphins', desc: 'Atteindre 90 % de bonheur dans votre ville côtière.', reward: 25000, unlocked: city.happiness >= 90 }
+      { id: 'b_first_save', cat: 'Épargne', icon: '🌱', title: 'Première graine', desc: 'Enregistrer au moins 1 mois d’épargne positive.', reward: 50000, unlocked: tree.monthsWithSavings >= 1 },
+      { id: 'b_rate_15', cat: 'Épargne', icon: '🌸', title: 'Arbre en fleurs (15 %)', desc: 'Dépasser 15 % de taux d’épargne réel sur le mois.', reward: 100000, unlocked: tree.currentRate >= 15 || tree.monthsAbove15 >= 1 },
+      { id: 'b_rate_30', cat: 'Épargne', icon: '🚀', title: 'Super Épargnant (30 %)', desc: 'Atteindre 30 % de taux d’épargne réel sur un mois.', reward: 200000, unlocked: tree.currentRate >= 30 },
+      { id: 'b_streak_3m', cat: 'Épargne', icon: '🔥', title: 'Régularité d’acier', desc: 'Enchaîner 3 mois consécutifs d’épargne.', reward: 150000, unlocked: tree.streakMonths >= 3 },
+      { id: 'b_pile_poil', cat: 'Budget', icon: '🎯', title: 'Budget Pile poil', desc: 'Zéro catégorie en dépassement rouge sur le mois.', reward: 120000, unlocked: pilePoilOk },
+      { id: 'b_nospend_7', cat: 'Budget', icon: '🧘', title: 'Semaine Zen', desc: '7 jours consécutifs sans dépense superflue.', reward: 150000, unlocked: noSpend.bestStreak >= 7 },
+      { id: 'b_precaution_10k', cat: 'Patrimoine', icon: '🛡️', title: 'Matelas Blindé', desc: 'Atteindre 10 000 € sur vos Livrets d’épargne.', reward: 150000, unlocked: livretsVal >= 10000 },
+      { id: 'b_bourse_1k', cat: 'Patrimoine', icon: '📈', title: 'Premiers pas en Bourse', desc: 'Détenir au moins 1 000 € sur PEA ou CTO.', reward: 100000, unlocked: bourseVal >= 1000 },
+      { id: 'b_bourse_25k', cat: 'Patrimoine', icon: '🏛️', title: 'Pilier Boursier', desc: 'Dépasser 25 000 € investis en Actions / ETF.', reward: 250000, unlocked: bourseVal >= 25000 },
+      { id: 'b_pea_5y', cat: 'Patrimoine', icon: '🗓️', title: 'Maturité Fiscale (PEA)', desc: 'Détenir un PEA ouvert depuis au moins 5 ans (exonération IR).', reward: 200000, unlocked: peaAgeMonths >= 60 },
+      { id: 'b_av_open', cat: 'Assurance-Vie', icon: '🕊️', title: 'Couteau Suisse', desc: 'Ouvrir et renseigner votre première Assurance-Vie.', reward: 100000, unlocked: avHasContract },
+      { id: 'b_av_10k', cat: 'Assurance-Vie', icon: '🤝', title: 'Pilier de Transmission', desc: 'Atteindre 10 000 € d’encours sur votre Assurance-Vie.', reward: 200000, unlocked: avVal >= 10000 },
+      { id: 'b_av_8y', cat: 'Assurance-Vie', icon: '⏳', title: 'Maturité Fiscale (AV)', desc: 'Détenir un contrat d’Assurance-Vie de plus de 8 ans.', reward: 250000, unlocked: avMaxAgeMonths >= 96 },
+      { id: 'b_av_152k', cat: 'Assurance-Vie', icon: '👑', title: 'Héritage Optimisé', desc: 'Atteindre le seuil symbolique de 152 500 € en Assurance-Vie.', reward: 500000, unlocked: avVal >= 152500 },
+      { id: 'b_crypto_500', cat: 'Patrimoine', icon: '🪙', title: 'Explorateur Crypto', desc: 'Détenir au moins 500 € en CryptoMonnaies.', reward: 100000, unlocked: cryptoVal >= 500 },
+      { id: 'b_divers_4', cat: 'Patrimoine', icon: '⚖️', title: 'Portefeuille Équilibré', desc: 'Avoir au moins 4 enveloppes actives.', reward: 150000, unlocked: activePoches >= 4 },
+      { id: 'b_cap_10k', cat: 'Patrimoine', icon: '💎', title: 'Cap des 10 000 €', desc: 'Atteindre 10 000 € de patrimoine financier hors CC.', reward: 150000, unlocked: pFin.totalActuel >= 10000 },
+      { id: 'b_cap_50k', cat: 'Patrimoine', icon: '👑', title: 'Cap des 50 000 €', desc: 'Atteindre 50 000 € de patrimoine financier hors CC.', reward: 300000, unlocked: pFin.totalActuel >= 50000 },
+      { id: 'b_cap_100k', cat: 'Patrimoine', icon: '🏆', title: 'Club des 100K', desc: 'Atteindre 100 000 € de patrimoine net global.', reward: 500000, unlocked: (pAll.totalActuel + immoStats.valeur - immoStats.dette) >= 100000 },
+      { id: 'b_immo_owner', cat: 'Immobilier', icon: '🏠', title: 'Premier Bien', desc: 'Détenir au moins 1 bien immobilier réel dans PatriFlow.', reward: 1000000, unlocked: immoList.length >= 1 },
+      { id: 'b_immo_multi', cat: 'Immobilier', icon: '🏘️', title: 'Multi-Propriétaire', desc: 'Détenir au moins 2 biens immobiliers réels.', reward: 3000000, unlocked: immoList.length >= 2 },
+      { id: 'b_immo_scpi', cat: 'Immobilier', icon: '🏙️', title: 'Véritable SCPI', desc: 'Détenir 5 biens immobiliers réels ou plus.', reward: 10000000, unlocked: immoList.length >= 5 },
+      { id: 'b_passive_100', cat: 'Revenus', icon: '💸', title: 'Rente naissante', desc: 'Générer au moins 100 € de revenus passifs sur le mois.', reward: 200000, unlocked: Number(bStats.revenusPassifs || 0) >= 100 },
+      { id: 'b_goal_1', cat: 'Objectifs', icon: '⭐', title: 'Objectif Accompli', desc: 'Atteindre au moins 1 objectif patrimonial à 100 %.', reward: 150000, unlocked: goalsReached >= 1 },
+      { id: 'b_mayor_5', cat: 'Quartier', icon: '🏗️', title: 'Maire Bâtisseur', desc: 'Installer au moins 5 biens dans votre quartier 3D.', reward: 100000, unlocked: placements.length >= 5 },
+      { id: 'b_mayor_ext', cat: 'Quartier', icon: '🗺️', title: 'Grand Urbaniste', desc: 'Débloquer au moins 1 extension de terrain 3D.', reward: 200000, unlocked: extCount >= 1 },
+      { id: 'b_happy_90', cat: 'Quartier', icon: '🐬', title: 'Paradis des Dauphins', desc: 'Atteindre 90 % de bonheur dans votre ville côtière.', reward: 250000, unlocked: city.happiness >= 90 }
     ];
 
     const claimed = (q && q.claimedBadges) ? q.claimedBadges : {};
     return defs.map(d => ({ ...d, claimed: Boolean(claimed[d.id]) }));
+  }
+
+  function reconcileRetroactiveBadgeRewards(silent = false) {
+    const q = ensureGamifState();
+    if (!q || !q.claimedBadges) return 0;
+    const badges = getInvestorBadges();
+    let totalDiff = 0;
+    let upgradedCount = 0;
+
+    badges.forEach(b => {
+      const oldAmt = Number(q.claimedBadges[b.id] || 0);
+      if (oldAmt > 0 && b.reward > oldAmt) {
+        const diff = b.reward - oldAmt;
+        q.claimedBadges[b.id] = b.reward;
+        const questKey = `claimedBadges_${b.id}`;
+        const prevQuestAmt = Number(q.claimedQuests[questKey] || 0);
+        q.claimedQuests[questKey] = Math.max(prevQuestAmt + diff, b.reward);
+        totalDiff += diff;
+        upgradedCount++;
+      }
+    });
+
+    if (totalDiff > 0) {
+      q.history = Array.isArray(q.history) ? q.history : [];
+      q.history.unshift({
+        date: typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : new Date().toISOString().slice(0, 10),
+        type: 'bonus',
+        label: `🎉 Régularisation v9.1.0 (${upgradedCount} badge${upgradedCount > 1 ? 's' : ''} revalorisé${upgradedCount > 1 ? 's' : ''})`,
+        delta: totalDiff
+      });
+      if (q.history.length > 40) q.history = q.history.slice(0, 40);
+      if (typeof saveState === 'function') saveState();
+      if (typeof window.renderQuartierHUD === 'function') window.renderQuartierHUD();
+      if (!silent && typeof showToast === 'function') {
+        showToast(`🏆 Barème v9.1.0 : +${formatPE(totalDiff)} crédités en rattrapage sur vos ${upgradedCount} badges déjà acquis !`, 'success');
+      }
+    }
+    return totalDiff;
   }
 
   // ==========================================================================
@@ -1516,6 +1593,10 @@
   window.buildSavingsTreeMesh = buildSavingsTreeMesh;
   window.animateSavingsTreePetals = animateSavingsTreePetals;
   window.getInvestorBadges = getInvestorBadges;
+  window.reconcileRetroactiveBadgeRewards = reconcileRetroactiveBadgeRewards;
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(() => { try { reconcileRetroactiveBadgeRewards(false); } catch (e) {} }, 900);
+  });
   window.getNpcMiniQuests = getNpcMiniQuests;
   window.renderBudgetGamificationStrip = renderBudgetGamificationStrip;
   window.renderDashboardGamificationSummary = renderDashboardGamificationSummary;

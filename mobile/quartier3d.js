@@ -1,7 +1,7 @@
 /* ============================================================================
- * PatriFlow v9.0.2 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v9.1.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
- *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
+ *           Mode Découvert, Revente -20 %, Bonus Épargne, 6 Trophées évolutifs (dont Assurance-Vie)
  *           et Mode Architecte complet (PC & Mobile tactile).
  * ============================================================================ */
 
@@ -196,7 +196,7 @@
       icon: '⛰️',
       zoneLabel: 'Hauteurs Nord',
       desc: 'Agrandit le plateau panoramique Nord (+3 grands terrains pour Villas, Manoirs ou Tours).',
-      signPos: [0, 3.2, -33],
+      signPos: [0, 0.9, -35.5],
       focus: [0, 2.8, -33, 44]
     },
     {
@@ -253,7 +253,7 @@
     { hex: '#10B981', label: 'Émeraude' }
   ];
 
-  // Positions fixes des 5 Trophées d'enveloppes gratuits
+  // Positions fixes des 6 Trophées d'enveloppes gratuits
   const TROPHY_DEFS = [
     {
       id: 'phare',
@@ -299,6 +299,15 @@
       x: 1, y: 0.26, z: 16.2,
       thresholds: [1, 2, 3],
       tiers: ['Arche inaugurée (1 objectif)', 'Arche rayonnante (2 objectifs)', 'Arche légendaire (3+ objectifs)']
+    },
+    {
+      id: 'transmission',
+      name: 'La Statue de la Transmission',
+      envelopeLabel: 'Assurance-Vie',
+      zone: 'Belvédère Nord-Est',
+      x: 29, y: 2.3, z: -16,
+      thresholds: [1, 10000, 50000],
+      tiers: ['Statue Bronze · La Graine offerte', 'Statue Argent · Pilier de Transmission', 'Statue Or · Flamme d’Héritage']
     }
   ];
 
@@ -823,7 +832,7 @@
 
   /**
    * Calcule le palier (0 = absent, 1 = Bronze, 2 = Argent, 3 = Or)
-   * de chacun des 5 trophées gratuits d'enveloppes.
+   * de chacun des 6 trophées gratuits d'enveloppes.
    */
   function getTrophiesStatus() {
     const pStats = typeof getPatrimoineStats === 'function'
@@ -842,6 +851,10 @@
     const cryptoVal = pStats.poches.crypto ? Number(pStats.poches.crypto.actuel || 0) : 0;
     const fluxVal = (pStats.poches.crowdlending ? Number(pStats.poches.crowdlending.actuel || 0) : 0)
       + (pStats.poches.obligations ? Number(pStats.poches.obligations.actuel || 0) : 0);
+    const avKey = pStats.poches.assurance_vie
+      ? 'assurance_vie'
+      : Object.keys(pStats.poches || {}).find(k => /assurance[\s_-]*vie/i.test(k) || /assurance[\s_-]*vie/i.test((pStats.poches[k] && pStats.poches[k].nom) || ''));
+    const avVal = (avKey && pStats.poches[avKey]) ? Number(pStats.poches[avKey].actuel || 0) : 0;
 
     let goalsReached = 0;
     const goalsList = (typeof state !== 'undefined' && state && Array.isArray(state.objectifs)) ? state.objectifs : [];
@@ -857,7 +870,8 @@
       obelisque: bourseVal,
       monolithe: cryptoVal,
       fontaine: fluxVal,
-      arche: goalsReached
+      arche: goalsReached,
+      transmission: avVal
     };
 
     return TROPHY_DEFS.map(def => {
@@ -1568,7 +1582,7 @@
     const V8 = window.PatriFlowVisualsV8 || null;
     if (V8 && typeof V8.resetLampHalos === 'function') V8.resetLampHalos();
 
-    // 0. Dôme céleste atmosphérique physique (Étape 2 v9.0.2)
+    // 0. Dôme céleste atmosphérique physique (Étape 2 v9.1.0)
     if (V8 && typeof V8.createAtmosphericSkyDome === 'function') {
       const skyDome = V8.createAtmosphericSkyDome();
       if (skyDome) envGroup.add(skyDome);
@@ -1679,6 +1693,12 @@
     nwBelv.receiveShadow = true;
     envGroup.add(nwBelv);
 
+    // Belvédère Nord-Est (Socle Statue de la Transmission — Assurance-Vie)
+    const neBelv = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 5.8, 3.2, 6), mat(0x475569, { roughness: 0.9 }));
+    neBelv.position.set(29, 0.65, -16);
+    neBelv.receiveShadow = true;
+    envGroup.add(neBelv);
+
     // 6. Boucle routière côtière PBR (bitume haute définition + Normal Map)
     const roadColor = 0xFFFFFF;
     const roadOptsH = pbrOpts('asphalt', 14, 1, { roughness: 0.82, castShadow: false });
@@ -1724,7 +1744,7 @@
     // Grande jetée Yacht
     addBox(envGroup, 12, 0.35, 2.4, 0xE2C59B, 20, 0.04, 21.0, pbrOpts('wood_planks', 4, 1, { roughness: 0.70 }));
 
-    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v9.0.2)
+    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v9.1.0)
     rebuildTerrainTrees();
 
     [-20, -10, 0, 10, 20].forEach(lx => {
@@ -3128,6 +3148,82 @@
           animatedObjects.push(star);
           g.add(star);
         }
+      } else if (tr.id === 'transmission') {
+        const statueCol = tr.level === 3 ? 0xF5D06B : (tr.level === 2 ? 0xE2E8F0 : 0xB87333);
+        const statueMet = tr.level === 3 ? 0.78 : (tr.level === 2 ? 0.55 : 0.62);
+        const statueRough = tr.level === 3 ? 0.24 : (tr.level === 2 ? 0.32 : 0.38);
+        const statueM = smoothMat(statueCol, { metalness: statueMet, roughness: statueRough });
+        const robeM = smoothMat(tr.level === 3 ? 0xEAB308 : (tr.level === 2 ? 0xCBD5E1 : 0x92400E), { metalness: statueMet * 0.8, roughness: statueRough + 0.08 });
+        const stoneM = smoothMat(0xE2E8F0, { roughness: 0.68 });
+        const goldM = smoothMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: tr.level === 3 ? 1.15 : (tr.level === 2 ? 0.75 : 0.45), metalness: 0.75, roughness: 0.18 });
+
+        addCyl(g, 1.85, 2.05, 0.34, 12, 0xE2E8F0, 0, 0.62, 0, { roughness: 0.65 });
+        addCyl(g, 1.55, 1.72, 0.36, 12, 0xF8FAFC, 0, 0.96, 0, { roughness: 0.55 });
+        const baseY = 1.14;
+
+        // Silhouette 1 : L'Aîné (à gauche, incliné vers l'enfant, tenant sa canne)
+        const elder = new THREE.Group();
+        elder.position.set(-0.62, baseY, 0);
+        const eSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.44, 1.55, 12), robeM);
+        eSkirt.position.y = 0.78; eSkirt.castShadow = true; elder.add(eSkirt);
+        const eTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.92, 12), statueM);
+        eTorso.position.set(0.08, 1.92, 0); eTorso.rotation.z = -0.18; eTorso.castShadow = true; elder.add(eTorso);
+        const eShoulders = new THREE.Mesh(new THREE.SphereGeometry(0.30, 12, 10), robeM);
+        eShoulders.scale.set(1.15, 0.65, 0.9); eShoulders.position.set(0.14, 2.34, 0); elder.add(eShoulders);
+        const eHead = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), statueM);
+        eHead.position.set(0.22, 2.74, 0); eHead.castShadow = true; elder.add(eHead);
+        const eBun = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), statueM);
+        eBun.position.set(0.01, 2.82, 0); elder.add(eBun);
+        const eArmGive = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.88, 10), statueM);
+        eArmGive.position.set(0.46, 2.02, 0.14); eArmGive.rotation.z = 1.05; eArmGive.rotation.y = -0.18; elder.add(eArmGive);
+        const eArmCane = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.80, 10), statueM);
+        eArmCane.position.set(-0.22, 1.92, 0.12); eArmCane.rotation.z = -0.45; elder.add(eArmCane);
+        const cane = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 1.65, 8), smoothMat(0x78350F, { metalness: 0.4, roughness: 0.5 }));
+        cane.position.set(-0.44, 0.82, 0.16); elder.add(cane);
+        g.add(elder);
+
+        // Silhouette 2 : L'Enfant (à droite, mains tendues pour recevoir l'offrande)
+        const child = new THREE.Group();
+        child.position.set(0.66, baseY, 0.04);
+        const cLegs = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.82, 12), robeM);
+        cLegs.position.y = 0.41; cLegs.castShadow = true; child.add(cLegs);
+        const cTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.20, 0.62, 12), statueM);
+        cTorso.position.set(-0.04, 1.08, 0); cTorso.rotation.z = 0.10; cTorso.castShadow = true; child.add(cTorso);
+        const cHead = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), statueM);
+        cHead.position.set(-0.09, 1.58, 0); cHead.castShadow = true; child.add(cHead);
+        [-0.12, 0.12].forEach(az => {
+          const cArm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.66, 8), statueM);
+          cArm.position.set(-0.34, 1.38, az); cArm.rotation.z = -1.08; child.add(cArm);
+        });
+        g.add(child);
+
+        // Graine / flamme dorée lumineuse transmise de main à main
+        const giftGroup = new THREE.Group();
+        giftGroup.position.set(0.06, baseY + 1.72, 0.10);
+        const seedCore = new THREE.Mesh(new THREE.OctahedronGeometry(tr.level === 3 ? 0.24 : 0.18, 1), goldM);
+        seedCore.scale.set(0.85, 1.35, 0.85); giftGroup.add(seedCore);
+        if (tr.level >= 2) {
+          const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.032, 8, 22), smoothMat(0xFDE047, { emissive: 0xFACC15, emissiveIntensity: 0.9 }));
+          innerRing.rotation.x = 0.7; giftGroup.add(innerRing);
+        }
+        giftGroup.userData.bobBaseY = baseY + 1.72;
+        giftGroup.userData.spinSpeed = 1.15;
+        animatedObjects.push(giftGroup);
+        g.add(giftGroup);
+
+        if (tr.level >= 2) {
+          const haloArc = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.08, 8, 28, Math.PI), tr.level === 3 ? goldM : stoneM);
+          haloArc.position.set(0, baseY + 1.55, -0.32); g.add(haloArc);
+        }
+        if (tr.level === 3) {
+          const crownHalo = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.05, 8, 32), smoothMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 1.0, transparent: true, opacity: 0.82 }));
+          crownHalo.position.set(0, baseY + 3.35, 0); crownHalo.rotation.x = Math.PI / 2;
+          crownHalo.userData.spinSpeed = 0.8; animatedObjects.push(crownHalo); g.add(crownHalo);
+          [-1.35, 1.35].forEach(lx => {
+            const spot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), smoothMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.85 }));
+            spot.position.set(lx, baseY + 0.08, 0.95); nightLights.push(spot); g.add(spot);
+          });
+        }
       }
 
       const plaqueTex = createSignCanvasTexture(tr.name, `${tr.level > 0 ? tr.levelName + ' · ' : 'À débloquer · '}${tr.envelopeLabel}`, tr.level === 3 ? '#FACC15' : (tr.level === 2 ? '#E2E8F0' : (tr.level === 1 ? '#FB923C' : '#94A3B8')), '#0F172A');
@@ -3197,7 +3293,7 @@
     const unlockedTrophies = getTrophiesStatus().filter(t => t.level > 0).length;
     const tex = createSignCanvasTexture(
       `BAIE DE ${prenom.toUpperCase()}`,
-      `Niv.${citySt.rank.level} ${citySt.rank.title} · ${unlockedTrophies}/5 Trophées`,
+      `Niv.${citySt.rank.level} ${citySt.rank.title} · ${unlockedTrophies}/${TROPHY_DEFS.length} Trophées`,
       '#38BDF8',
       '#0F172A'
     );
@@ -3309,7 +3405,7 @@
       extensionsGroup.add(createStreetLamp(-34, 0.22, 11.4));
       extensionsGroup.add(createStreetLamp(-44, 0.22, 11.4));
     } else {
-      const signW = createForSaleSign(TERRAIN_EXTENSIONS[0]);
+      const signW = createForSaleSign(TERRAIN_EXTENSIONS.find(e => e.id === 'ext_west'));
       extensionsGroup.add(signW);
       extSignMeshes.ext_west = signW;
     }
@@ -3324,7 +3420,15 @@
         extensionsGroup.add(createPineTree(x, y, z, s));
       });
     } else {
-      const signN = createForSaleSign(TERRAIN_EXTENSIONS[1]);
+      const northPreviewWater = new THREE.Mesh(
+        new THREE.PlaneGeometry(59.5, 15.0),
+        smoothMat(0x67E8F9, { emissive: 0x22D3EE, emissiveIntensity: 0.25, transparent: true, opacity: 0.42, roughness: 0.2 })
+      );
+      northPreviewWater.rotation.x = -Math.PI / 2;
+      northPreviewWater.position.set(0, -0.44, -35.8);
+      northPreviewWater.userData.extId = 'ext_north';
+      extensionsGroup.add(northPreviewWater);
+      const signN = createForSaleSign(TERRAIN_EXTENSIONS.find(e => e.id === 'ext_north'));
       extensionsGroup.add(signN);
       extSignMeshes.ext_north = signN;
     }
@@ -4683,7 +4787,7 @@
 
     updateCameraTransform();
 
-    // Eau physique GLSL & ciel atmosphérique (Étape 2 v9.0.2)
+    // Eau physique GLSL & ciel atmosphérique (Étape 2 v9.1.0)
     if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.updateSea === 'function') {
       window.PatriFlowVisualsV8.updateSea(t, sunLight);
     }
@@ -5454,7 +5558,7 @@
     }).join('');
 
     container.innerHTML = `
-      <p class="text-[11px] text-slate-500 dark:text-slate-400">Ces 5 monuments gratuits reflètent vos vraies enveloppes PatriFlow et évoluent en Bronze, Argent et Or. Cliquez pour zoomer.</p>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400">Ces 6 monuments gratuits reflètent vos vraies enveloppes PatriFlow (y compris l’Assurance-Vie) et évoluent en Bronze, Argent et Or. Cliquez pour zoomer.</p>
       <div class="space-y-2.5 overflow-y-auto pr-1">${cards}</div>
     `;
   }

@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.2 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v9.1.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "9.0.2",
+    "version": "9.1.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -63,6 +63,16 @@ const DEFAULT_DATA = {
       "typeMarche": "manuel",
       "isInvestment": false,
       "tauxAttendu": 2.5,
+      "actifs": []
+    },
+    "assurance_vie": {
+      "nom": "Assurance-Vie",
+      "categorieRisque": "Équilibré",
+      "couleur": "#EC4899",
+      "gradient": "from-pink-500 to-rose-600",
+      "typeMarche": "manuel",
+      "isInvestment": true,
+      "tauxAttendu": 4.5,
       "actifs": []
     },
     "pea": {
@@ -176,6 +186,7 @@ let currentEvoRange = 'all'; // '1m' | '3m' | '6m' | '1y' | 'all'
 function getDefaultExpectedRate(key, categorieRisque = '', isInvestment = true) {
   if (key === 'compte_courant') return 0;
   if (key === 'livrets') return 2.5;
+  if (key === 'assurance_vie') return 4.5;
   if (key === 'obligations') return 4.5;
   if (key === 'pea' || key === 'cto') return 7.5;
   if (key === 'crowdlending') return 10;
@@ -354,6 +365,8 @@ let subchargesContext = null;         // { monthStr, type, cat }
 let subchargesDraft = { items: [], marge: 0 };
 let dragCatState = null;
 let immoScope = 'part';               // 'part' | 'total'
+let immoSimMode = false;              // v9.1.0 : true = Mode Simulation éphémère (aucun enregistrement)
+let immoSimList = [];                 // v9.1.0 : biens simulés uniquement en mémoire vive
 let budgetTxFilter = 'all';           // 'all' | 'revenu' | 'depense' | 'epargne'
 let budgetTxCategoryFilter = '';      // '' ou nom exact d'une catégorie cliquée
 let budgetTxSearch = '';
@@ -437,7 +450,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '9.0.2';
+  parsed.meta.version = '9.1.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -482,6 +495,21 @@ function normalizeProfileData(parsed, isPrimary = false) {
         typeMarche: 'manuel',
         isInvestment: false,
         tauxAttendu: 0,
+        actifs: []
+      };
+    }
+    const hasExistingAV = Object.entries(parsed.patrimoine).some(([k, p]) =>
+      k === 'assurance_vie' || /assurance[\s_-]*vie/i.test(k) || /assurance[\s_-]*vie/i.test((p && p.nom) || '')
+    );
+    if (!hasExistingAV) {
+      parsed.patrimoine.assurance_vie = {
+        nom: 'Assurance-Vie',
+        categorieRisque: 'Équilibré',
+        couleur: '#EC4899',
+        gradient: 'from-pink-500 to-rose-600',
+        typeMarche: 'manuel',
+        isInvestment: true,
+        tauxAttendu: 4.5,
         actifs: []
       };
     }
@@ -1298,6 +1326,224 @@ function formatMonthLabel(monthStr) {
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+
+// ============================================================================
+// HELPERS v9.1.0 : ASSURANCE-VIE (FONDS EUROS/UC) & JALONS FISCAUX (AV/PEA/PEL)
+// ============================================================================
+
+function isAssuranceViePocheKey(key) {
+  if (!key) return false;
+  if (key === 'assurance_vie') return true;
+  const p = (typeof state !== 'undefined' && state && state.patrimoine) ? state.patrimoine[key] : null;
+  return /assurance[\s_-]*vie/i.test(String(key)) || /assurance[\s_-]*vie/i.test(String((p && p.nom) || ''));
+}
+
+function isPelAccountName(nom) {
+  return /\bpel\b|plan\s+d['’]?[eé]pargne\s+logement/i.test(String(nom || ''));
+}
+
+function getOpeningAgeMonthsYM(ymStr) {
+  if (!ymStr || !/^\d{4}-\d{2}/.test(String(ymStr))) return -1;
+  const [y, m] = String(ymStr).slice(0, 7).split('-').map(Number);
+  if (!y || !m) return -1;
+  const now = new Date();
+  return (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
+}
+
+function formatMonthsDurationFr(months) {
+  const mTotal = Math.max(0, Math.round(months));
+  const yrs = Math.floor(mTotal / 12);
+  const rem = mTotal % 12;
+  if (yrs > 0 && rem > 0) return `${yrs} an${yrs > 1 ? 's' : ''} ${rem} mois`;
+  if (yrs > 0) return `${yrs} an${yrs > 1 ? 's' : ''}`;
+  return `${rem} mois`;
+}
+
+function getFiscalOpeningInfo(ymStr, kind) {
+  const ageM = getOpeningAgeMonthsYM(ymStr);
+  if (ageM < 0) return null;
+  const [y, m] = String(ymStr).slice(0, 7).split('-');
+  const openLbl = `${m}/${y}`;
+
+  if (kind === 'pea') {
+    if (ageM >= 60) {
+      return {
+        mature: true,
+        badge: `✅ PEA mature (> 5 ans · ouvert ${openLbl})`,
+        detail: `Ouvert en ${openLbl} (${formatMonthsDurationFr(ageM)}) — Cap fiscal des 5 ans atteint (exonération IR) !`,
+        cls: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+      };
+    }
+    const rem = 60 - ageM;
+    return {
+      mature: false,
+      badge: `⏳ PEA 5 ans dans ${formatMonthsDurationFr(rem)}`,
+      detail: `Ouvert en ${openLbl} · Exonération IR des 5 ans dans ${formatMonthsDurationFr(rem)}.`,
+      cls: 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300'
+    };
+  }
+
+  if (kind === 'av') {
+    if (ageM >= 96) {
+      return {
+        mature: true,
+        badge: `✅ AV mature (> 8 ans · ${openLbl})`,
+        detail: `Ouvert en ${openLbl} (${formatMonthsDurationFr(ageM)}) — Abattement fiscal des 8 ans acquis (4 600 € / 9 200 €) !`,
+        cls: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+      };
+    }
+    const rem = 96 - ageM;
+    return {
+      mature: false,
+      badge: `⏳ AV 8 ans dans ${formatMonthsDurationFr(rem)}`,
+      detail: `Ouvert en ${openLbl} · Maturité fiscale des 8 ans dans ${formatMonthsDurationFr(rem)}.`,
+      cls: 'bg-pink-50 dark:bg-pink-500/15 text-pink-700 dark:text-pink-300'
+    };
+  }
+
+  if (kind === 'pel') {
+    if (ageM >= 180) {
+      return {
+        mature: true,
+        badge: `⚠️ PEL > 15 ans (${openLbl})`,
+        detail: `Ouvert en ${openLbl} (${formatMonthsDurationFr(ageM)}) — Seuil des 15 ans atteint (clôture auto pour les PEL ouverts depuis mars 2011).`,
+        cls: 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
+      };
+    }
+    if (ageM >= 120) {
+      const rem15 = 180 - ageM;
+      return {
+        mature: true,
+        badge: `🔒 PEL > 10 ans (clôture 15 ans dans ${formatMonthsDurationFr(rem15)})`,
+        detail: `Ouvert en ${openLbl} · Versements clos (> 10 ans), intérêts en cours · Cap 15 ans dans ${formatMonthsDurationFr(rem15)}.`,
+        cls: 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300'
+      };
+    }
+    if (ageM >= 48) {
+      const rem10 = 120 - ageM;
+      return {
+        mature: true,
+        badge: `✅ PEL > 4 ans (fin versements dans ${formatMonthsDurationFr(rem10)})`,
+        detail: `Ouvert en ${openLbl} · Seuil minimal des 4 ans franchi · Fin des versements (10 ans) dans ${formatMonthsDurationFr(rem10)}.`,
+        cls: 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+      };
+    }
+    const rem4 = 48 - ageM;
+    return {
+      mature: false,
+      badge: `⏳ PEL 4 ans dans ${formatMonthsDurationFr(rem4)}`,
+      detail: `Ouvert en ${openLbl} · Seuil minimal des 4 ans dans ${formatMonthsDurationFr(rem4)} (puis 10 ans / 15 ans).`,
+      cls: 'bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300'
+    };
+  }
+
+  return {
+    mature: false,
+    badge: `📅 Ouvert ${openLbl} (${formatMonthsDurationFr(ageM)})`,
+    detail: `Ouvert en ${openLbl} (ancienneté : ${formatMonthsDurationFr(ageM)}).`,
+    cls: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+  };
+}
+
+function populatePastYearSelect(selectId, selectedYear = '') {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const curY = new Date().getFullYear();
+  let opts = '<option value="">— Année —</option>';
+  for (let y = curY; y >= curY - 35; y--) {
+    opts += `<option value="${y}"${String(selectedYear) === String(y) ? ' selected' : ''}>${y}</option>`;
+  }
+  sel.innerHTML = opts;
+}
+
+function getSelectedYMFromPair(monthId, yearId) {
+  const m = document.getElementById(monthId)?.value || '';
+  const y = document.getElementById(yearId)?.value || '';
+  if (!m || !y) return '';
+  return `${y}-${m}`;
+}
+
+function setPairFromYM(monthId, yearId, ymStr) {
+  const mEl = document.getElementById(monthId);
+  const yEl = document.getElementById(yearId);
+  if (!mEl || !yEl) return;
+  if (ymStr && /^\d{4}-\d{2}/.test(String(ymStr))) {
+    const [y, m] = String(ymStr).slice(0, 7).split('-');
+    populatePastYearSelect(yearId, y);
+    mEl.value = m;
+    yEl.value = y;
+  } else {
+    populatePastYearSelect(yearId, '');
+    mEl.value = '';
+    yEl.value = '';
+  }
+}
+
+function updatePocheOpenPreview() {
+  const ym = getSelectedYMFromPair('poche-open-month', 'poche-open-year');
+  const clearBtn = document.getElementById('btn-poche-open-clear');
+  const prevEl = document.getElementById('poche-open-preview');
+  const editKey = document.getElementById('poche-edit-key')?.value || '';
+  const nom = (document.getElementById('poche-nom')?.value || '').trim();
+  const kind = (editKey === 'pea' || /^pea\b/i.test(nom)) ? 'pea' : (isAssuranceViePocheKey(editKey) || /assurance[\s_-]*vie/i.test(nom) ? 'av' : 'generic');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !ym);
+  if (!prevEl) return;
+  if (!ym) {
+    prevEl.textContent = kind === 'pea'
+      ? 'Renseignez la date d’ouverture de votre PEA pour suivre automatiquement le cap fiscal des 5 ans.'
+      : 'Optionnel — utile pour suivre l’ancienneté fiscale (ex. 5 ans pour le PEA).';
+    return;
+  }
+  const info = getFiscalOpeningInfo(ym, kind);
+  prevEl.textContent = info ? info.detail : '';
+}
+
+function clearPocheOpenDate() {
+  setPairFromYM('poche-open-month', 'poche-open-year', '');
+  updatePocheOpenPreview();
+}
+
+function updateAssetOpenPreview() {
+  const ym = getSelectedYMFromPair('asset-open-month', 'asset-open-year');
+  const clearBtn = document.getElementById('btn-asset-open-clear');
+  const prevEl = document.getElementById('asset-open-preview');
+  const key = document.getElementById('asset-poche')?.value || '';
+  const nom = document.getElementById('asset-nom')?.value || '';
+  const kind = isAssuranceViePocheKey(key) ? 'av' : ((key === 'livrets' && isPelAccountName(nom)) ? 'pel' : 'generic');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !ym);
+  if (!prevEl) return;
+  if (!ym) {
+    if (kind === 'av') prevEl.textContent = 'Date d’ouverture du contrat (cap fiscal des 8 ans & badge Maturité AV).';
+    else if (kind === 'pel') prevEl.textContent = 'Date d’ouverture du PEL (suivi automatique des caps 4 ans, 10 ans et 15 ans).';
+    else prevEl.textContent = 'Date d’ouverture optionnelle pour suivre l’ancienneté de ce compte.';
+    return;
+  }
+  const info = getFiscalOpeningInfo(ym, kind);
+  prevEl.textContent = info ? info.detail : '';
+}
+
+function clearAssetOpenDate() {
+  setPairFromYM('asset-open-month', 'asset-open-year', '');
+  updateAssetOpenPreview();
+}
+
+function setAssetSupportType(mode) {
+  const val = mode === 'uc' ? 'uc' : 'fonds_euros';
+  const hidden = document.getElementById('asset-support-type');
+  if (hidden) hidden.value = val;
+  const btnFe = document.getElementById('btn-asset-av-fe');
+  const btnUc = document.getElementById('btn-asset-av-uc');
+  const hint = document.getElementById('asset-av-support-hint');
+  if (btnFe) btnFe.classList.toggle('active', val === 'fonds_euros');
+  if (btnUc) btnUc.classList.toggle('active', val === 'uc');
+  if (hint) {
+    hint.textContent = val === 'fonds_euros'
+      ? 'Fonds Euros : capital garanti, taux annuel estimé, classé côté Sécurité dans la Balance 3D.'
+      : 'Unités de Compte (ETF, fonds, SCPI…) : suivi quantité / PRU / cours, classé côté Dynamique dans la Balance 3D.';
+  }
+  updateAssetModalContext();
+}
+
 function getPatrimoineStats(options = {}) {
   const includeChecking = options.includeChecking !== false;
   let totalActuel = 0;
@@ -1328,12 +1574,16 @@ function getPatrimoineStats(options = {}) {
       actuel += aAct;
       investi += aInv;
       const hasCustomRate = a.tauxAttendu !== null && a.tauxAttendu !== undefined && a.tauxAttendu !== '' && !isNaN(Number(a.tauxAttendu));
-      const effRate = hasCustomRate ? Number(a.tauxAttendu) : pocheDefaultRate;
+      const isAvFondsEuros = isAssuranceViePocheKey(key) && a.supportType === 'fonds_euros';
+      const fallbackRate = isAvFondsEuros ? 2.8 : pocheDefaultRate;
+      const effRate = hasCustomRate ? Number(a.tauxAttendu) : fallbackRate;
       const gain = aAct * (effRate / 100);
       pocheExpectedGain += gain;
       globalExpectedAnnualGain += gain;
 
-      const assetIsInv = a.nature === 'investment' ? true : (a.nature === 'precaution' ? false : isInv);
+      const assetIsInv = a.nature === 'investment'
+        ? true
+        : (a.nature === 'precaution' ? false : (isAvFondsEuros ? false : isInv));
       if (assetIsInv) {
         investedOnlyActuel += aAct;
         investedOnlyInvesti += aInv;
@@ -2812,6 +3062,8 @@ function renderPatrimoine() {
   cardsEl.innerHTML = visiblePoches.map(p => {
     const rateTxt = `${p.effectiveExpectedRate.toFixed(1).replace('.', ',')} %/an`;
     const gainTxt = `+${formatEuroRound(p.expectedAnnualGain)}/an`;
+    const pocheFiscalKind = p.key === 'pea' ? 'pea' : (isAssuranceViePocheKey(p.key) ? 'av' : 'generic');
+    const pocheFiscalInfo = p.dateOuverture ? getFiscalOpeningInfo(p.dateOuverture, pocheFiscalKind) : null;
     return `
     <div class="pf-card p-4 relative overflow-hidden">
       <div class="absolute top-0 left-0 right-0 h-1" style="background:${p.couleur}"></div>
@@ -2824,6 +3076,7 @@ function renderPatrimoine() {
               class="pf-tag-pill ${p.isInvestment ? 'bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">
               ${p.isInvestment ? 'Investissement' : 'Précaution'}
             </button>
+            ${pocheFiscalInfo ? `<span class="pf-tag-pill ${pocheFiscalInfo.cls}" title="${pocheFiscalInfo.detail}">${pocheFiscalInfo.badge}</span>` : ''}
           </div>
           <div class="mt-1.5 text-xl font-display font-extrabold pf-secret">${formatEuro(p.actuel)}</div>
           ${p.isInvestment
@@ -2968,6 +3221,18 @@ function renderPatrimoine() {
     if (isCollapsed) return;
 
     assets.forEach(a => {
+      const isAvPoche = isAssuranceViePocheKey(p.key);
+      const isAvFe = isAvPoche && a.supportType === 'fonds_euros';
+      const isAvUc = isAvPoche && !isAvFe;
+      const assetFiscalKind = isAvPoche ? 'av' : ((p.key === 'livrets' && isPelAccountName(a.nom)) ? 'pel' : 'generic');
+      const assetFiscal = a.dateOuverture ? getFiscalOpeningInfo(a.dateOuverture, assetFiscalKind) : null;
+      const assetFiscalPill = assetFiscal ? `<span class="pf-tag-pill ${assetFiscal.cls}" title="${assetFiscal.detail}">${assetFiscal.badge}</span>` : '';
+      const avSupportPill = isAvPoche
+        ? (isAvFe
+          ? '<span class="pf-tag-pill bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" title="Support sécurisé · côté Sécurité en 3D">🛡️ Fonds Euros</span>'
+          : '<span class="pf-tag-pill bg-pink-50 dark:bg-pink-500/15 text-pink-700 dark:text-pink-300" title="Support dynamique · côté Risque en 3D">📈 UC</span>')
+        : '';
+
       if (isSinglePrecautionView) {
         htmlRows += `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition">
@@ -2981,6 +3246,7 @@ function renderPatrimoine() {
                   ${p.nom}
                 </span>
                 ${a.syncWithBudget ? '<span class="pf-tag-pill bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-300" title="Solde synchronisé en temps réel avec le Budget mensuel">⚡ Synchro Budget</span>' : ''}
+                ${assetFiscalPill}
               </div>
             </td>
             <td class="py-3.5 px-4 text-right">
@@ -3003,7 +3269,7 @@ function renderPatrimoine() {
             </td>
           </tr>
         `;
-      } else if (!p.isInvestment) {
+      } else if (!p.isInvestment || isAvFe) {
         htmlRows += `
           <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition">
             <td class="py-3.5 px-5">
@@ -3015,7 +3281,9 @@ function renderPatrimoine() {
                   <span class="w-1.5 h-1.5 rounded-full" style="background:${p.couleur}"></span>
                   ${p.nom}
                 </span>
+                ${avSupportPill}
                 ${a.syncWithBudget ? '<span class="pf-tag-pill bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-300" title="Solde synchronisé en temps réel avec le Budget mensuel">⚡ Synchro Budget</span>' : ''}
+                ${assetFiscalPill}
               </div>
             </td>
             <td colspan="4" class="py-3.5 px-3 text-xs text-slate-500 dark:text-slate-400">
@@ -3053,8 +3321,10 @@ function renderPatrimoine() {
                   ${p.nom}
                 </span>
                 ${a.syncWithBudget ? '<span class="pf-tag-pill bg-sky-50 dark:bg-sky-500/15 text-sky-600 dark:text-sky-300" title="Solde synchronisé en temps réel avec le Budget mensuel">⚡ Synchro Budget</span>' : ''}
+                ${avSupportPill}
                 ${a.nature === 'investment' ? '<span class="pf-tag-pill bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300">Invest.</span>' : ''}
                 ${a.nature === 'precaution' ? '<span class="pf-tag-pill bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">Précaution</span>' : ''}
+                ${assetFiscalPill}
               </div>
             </td>
             <td class="py-3.5 px-3">
@@ -4170,7 +4440,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v9.0.2</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v9.1.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -5107,8 +5377,8 @@ function getImmoPropertyMetrics(prop, monthStr) {
 /**
  * Agrège tous les biens immobiliers selon le périmètre ('part' ou 'total').
  */
-function getImmoTotals(monthStr, scope = 'part') {
-  const list = Array.isArray(state.immobilier) ? state.immobilier : [];
+function getImmoTotals(monthStr, scope = 'part', customList = null) {
+  const list = Array.isArray(customList) ? customList : (Array.isArray(state.immobilier) ? state.immobilier : []);
   let valeur = 0, dette = 0, amorti = 0, loyers = 0, sorties = 0, cashflow = 0, apport = 0, coutAcq = 0, chargesHorsCredit = 0;
 
   list.forEach(prop => {
@@ -5150,11 +5420,127 @@ function setImmoScope(scope) {
   lucide.createIcons();
 }
 
+function toggleImmoSimMode(enabled) {
+  immoSimMode = Boolean(enabled);
+  if (typeof playFX === 'function') playFX('tab');
+  renderImmobilier();
+  lucide.createIcons();
+  if (immoSimMode) {
+    showToast('🧪 Mode Simulation Immobilier activé (analyse ponctuelle non enregistrée)', 'info');
+  } else {
+    showToast('Retour sur vos biens immobiliers réels', 'info');
+  }
+}
+
+function resetImmoSimulation() {
+  immoSimList = [];
+  renderImmobilier();
+  lucide.createIcons();
+  showToast('Simulation immobilière réinitialisée', 'info');
+}
+
+function loadSampleImmoSimulation() {
+  const curM = typeof selectedMonth !== 'undefined' ? selectedMonth : getCurrentMonthStr();
+  immoSimList = [{
+    id: 'sim_' + Date.now(),
+    nom: 'T2 Locatif Centre (Simulation)',
+    surface: 44,
+    prixAchat: 165000,
+    valeurActuelle: 165000,
+    isCoprop: false,
+    quotePartPct: 100,
+    coProprietaire: '',
+    apportPersonnel: 20000,
+    apportGlobal: 20000,
+    apportCoProprietaire: 0,
+    creditByApport: false,
+    fraisNotaire: 13200,
+    fraisGarantie: 2500,
+    fraisDossier: 0,
+    autresFrais: 0,
+    loyers: [{ locataire: 'Loyer estimé (meublé)', montant: 890 }],
+    charges: {
+      coproMontant: 95,
+      coproPeriod: 'monthly',
+      coproMensuel: 95,
+      impotsMontant: 960,
+      impotsPeriod: 'yearly',
+      impotsLocauxAnnuel: 960,
+      annexesMontant: 45,
+      annexesPeriod: 'monthly',
+      chargesAnnexesMensuel: 45,
+      chargesAnnexesDetail: [],
+      assurMontant: 32,
+      assurPeriod: 'monthly',
+      assuranceEmprunteurMensuel: 32
+    },
+    credit: {
+      banque: 'Simulation prêt 20 ans',
+      numeroPret: '',
+      capitalAmortir: 160700,
+      mensualite: 928,
+      tauxAnnuel: 3.45,
+      dateDebutAmort: curM
+    }
+  }];
+  renderImmobilier();
+  lucide.createIcons();
+  showToast('Exemple locatif chargé en Mode Simulation — modifiez-le librement !', 'info');
+}
+
+function estimateImmoNotaryFees(pct) {
+  const price = parseFloat(document.getElementById('immo-prix-achat')?.value) || 0;
+  if (price <= 0) {
+    showToast("Saisissez d'abord un prix d'achat pour estimer les frais de notaire.", 'info');
+    return;
+  }
+  const el = document.getElementById('immo-notaire');
+  if (el) {
+    el.value = Math.round(price * (pct / 100));
+    updateImmoModalSplitPreview();
+  }
+}
+
+function promoteSimImmoToReal(simId) {
+  const simProp = immoSimList.find(p => p.id === simId);
+  if (!simProp) return;
+  if (!confirm(`Ajouter « ${simProp.nom} » à vos biens immobiliers réels ?\nIl sera enregistré dans votre profil et pris en compte dans vos statistiques et badges.`)) return;
+  const realCopy = structuredClone(simProp);
+  realCopy.id = 'immo_' + Date.now();
+  realCopy.nom = String(realCopy.nom || 'Bien immobilier').replace(/\s*\(Simulation\)\s*/gi, '').trim() || 'Bien immobilier';
+  if (!Array.isArray(state.immobilier)) state.immobilier = [];
+  state.immobilier.push(realCopy);
+  immoSimList = immoSimList.filter(p => p.id !== simId);
+  immoSimMode = false;
+  saveState();
+  renderCurrentView();
+  if (typeof playFX === 'function') playFX('success');
+  if (typeof triggerThemeEffect === 'function') triggerThemeEffect('major');
+  showToast(`🏠 « ${realCopy.nom} » ajouté à vos biens réels !`, 'success');
+}
+
 function renderImmobilier() {
   document.getElementById('btn-immo-scope-part').classList.toggle('active', immoScope === 'part');
   document.getElementById('btn-immo-scope-total').classList.toggle('active', immoScope === 'total');
 
-  const totals = getImmoTotals(selectedMonth, immoScope);
+  // Synchronisation visuelle du switch Biens réels / Simulation
+  const simToggle = document.getElementById('immo-sim-toggle');
+  if (simToggle) simToggle.checked = immoSimMode;
+  const viewEl = document.getElementById('view-immobilier');
+  if (viewEl) viewEl.classList.toggle('pf-immo-sim-active', immoSimMode);
+  const simBanner = document.getElementById('immo-sim-banner');
+  if (simBanner) simBanner.classList.toggle('hidden', !immoSimMode);
+  const simResetBtn = document.getElementById('btn-immo-sim-reset');
+  if (simResetBtn) simResetBtn.classList.toggle('hidden', !immoSimMode || immoSimList.length === 0);
+  const lblReal = document.getElementById('immo-switch-label-real');
+  const lblSim = document.getElementById('immo-switch-label-sim');
+  if (lblReal) lblReal.className = immoSimMode ? 'text-slate-400' : 'text-slate-700 dark:text-slate-200';
+  if (lblSim) lblSim.className = immoSimMode ? 'text-amber-600 dark:text-amber-400 font-extrabold' : 'text-slate-400';
+  const addLbl = document.getElementById('btn-open-immo-label');
+  if (addLbl) addLbl.textContent = immoSimMode ? 'Simuler un bien' : 'Ajouter un bien';
+
+  const activeList = immoSimMode ? immoSimList : (Array.isArray(state.immobilier) ? state.immobilier : []);
+  const totals = getImmoTotals(selectedMonth, immoScope, activeList);
   const scopeLbl = immoScope === 'part' ? 'Ma part' : '100 %';
 
   document.getElementById('immo-kpi-val-label').textContent = `Valeur immobilière (${scopeLbl})`;
@@ -5171,11 +5557,25 @@ function renderImmobilier() {
   document.getElementById('immo-kpi-rendement').textContent = `${totals.rendementBrut.toFixed(1).replace('.', ',')} % brut`;
   document.getElementById('immo-kpi-coc').textContent = `Net : ${totals.rendementNet.toFixed(1).replace('.', ',')} % · Cash-on-Cash : ${totals.cashOnCash.toFixed(1).replace('.', ',')} %`;
 
-  const list = Array.isArray(state.immobilier) ? state.immobilier : [];
+  const list = activeList;
   const container = document.getElementById('immo-properties-container');
 
   if (list.length === 0) {
-    container.innerHTML = `
+    container.innerHTML = immoSimMode
+      ? `
+      <div class="pf-card p-10 text-center space-y-3 border border-amber-300/60 dark:border-amber-500/30 bg-amber-50/40 dark:bg-amber-500/5">
+        <p class="text-sm font-bold text-amber-800 dark:text-amber-200">Aucun projet immobilier en cours de simulation.</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">Testez la rentabilité, le cash-flow et l'amortissement d'un futur achat en toute liberté : rien n'est enregistré dans votre patrimoine.</p>
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <button onclick="openImmoModal()" class="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-orange-600 rounded-xl shadow-sm">
+            + Simuler un bien à acheter
+          </button>
+          <button onclick="loadSampleImmoSimulation()" class="px-4 py-2 text-xs font-bold bg-white dark:bg-slate-800 text-amber-700 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/40 rounded-xl">
+            ⚡ Charger un exemple locatif
+          </button>
+        </div>
+      </div>`
+      : `
       <div class="pf-card p-10 text-center space-y-3">
         <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">Aucun bien immobilier enregistré pour ce profil.</p>
         <button onclick="openImmoModal()" class="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl">
@@ -5221,7 +5621,8 @@ function renderImmobilier() {
               Prêt ${prop.credit?.banque || ''} ${prop.credit?.numeroPret ? `n° ${prop.credit.numeroPret}` : ''} · Taux ${prop.credit?.tauxAnnuel || 0} % · Coût total acquisition : <span class="pf-secret font-semibold">${formatEuroRound(m.coutTotalAcq)}</span>
             </p>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex flex-wrap items-center gap-1.5">
+            ${immoSimMode ? `<button onclick="promoteSimImmoToReal('${prop.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:opacity-95 rounded-xl shadow-xs transition" title="Enregistrer définitivement ce projet dans vos biens immobiliers réels">🏠 Ajouter à mes biens réels</button>` : ''}
             <button onclick="editImmoProperty('${prop.id}')" class="px-3 py-1.5 text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 hover:text-blue-600 rounded-xl transition">Modifier</button>
             <button onclick="deleteImmoProperty('${prop.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 rounded-xl transition" title="Supprimer">
               <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -5719,7 +6120,11 @@ function applyImmoAnnexesToField() {
 
 // --- MODALE CRUD BIEN IMMOBILIER ---
 function openImmoModal(prop = null) {
-  document.getElementById('immo-modal-title').textContent = prop ? 'Modifier le bien immobilier' : 'Ajouter un bien immobilier';
+  const simHint = document.getElementById('immo-modal-sim-hint');
+  if (simHint) simHint.classList.toggle('hidden', !immoSimMode);
+  document.getElementById('immo-modal-title').textContent = immoSimMode
+    ? (prop ? 'Modifier la simulation immobilière' : 'Simuler un achat immobilier')
+    : (prop ? 'Modifier le bien immobilier' : 'Ajouter un bien immobilier');
   document.getElementById('immo-edit-id').value = prop ? prop.id : '';
   document.getElementById('immo-nom').value = prop ? prop.nom : '';
   document.getElementById('immo-surface').value = prop ? (prop.surface || '') : '';
@@ -5782,11 +6187,19 @@ function closeImmoModal() {
 }
 
 function editImmoProperty(id) {
-  const prop = (state.immobilier || []).find(p => p.id === id);
+  const src = immoSimMode ? immoSimList : (state.immobilier || []);
+  const prop = src.find(p => p.id === id);
   if (prop) openImmoModal(prop);
 }
 
 function deleteImmoProperty(id) {
+  if (immoSimMode) {
+    immoSimList = immoSimList.filter(p => p.id !== id);
+    renderImmobilier();
+    lucide.createIcons();
+    showToast('Bien retiré de la simulation', 'info');
+    return;
+  }
   if (!confirm('Supprimer définitivement ce bien immobilier ?')) return;
   state.immobilier = (state.immobilier || []).filter(p => p.id !== id);
   saveState();
@@ -5824,6 +6237,8 @@ function openPocheModal(editKey = null) {
       : 5;
     expRateEl.value = defRate;
   }
+  setPairFromYM('poche-open-month', 'poche-open-year', existing ? (existing.dateOuverture || '') : '');
+  updatePocheOpenPreview();
   const modal = document.getElementById('poche-modal');
   modal.classList.remove('hidden');
   modal.classList.add('flex');
@@ -5939,6 +6354,14 @@ function openAssetModal(pocheKey = null, asset = null) {
   if (natEl) natEl.value = (asset && asset.nature) ? asset.nature : 'default';
   const syncChk = document.getElementById('asset-sync-budget');
   if (syncChk) syncChk.checked = Boolean(asset && asset.syncWithBudget);
+  const supportEl = document.getElementById('asset-support-type');
+  const initSupport = (asset && asset.supportType) ? asset.supportType : 'fonds_euros';
+  if (supportEl) supportEl.value = initSupport;
+  const btnFe = document.getElementById('btn-asset-av-fe');
+  const btnUc = document.getElementById('btn-asset-av-uc');
+  if (btnFe) btnFe.classList.toggle('active', initSupport === 'fonds_euros');
+  if (btnUc) btnUc.classList.toggle('active', initSupport === 'uc');
+  setPairFromYM('asset-open-month', 'asset-open-year', asset ? (asset.dateOuverture || '') : '');
   setAssetCostMode('total');
   updateAssetModalContext();
   modal.classList.remove('hidden');
@@ -5950,26 +6373,37 @@ function updateAssetModalContext() {
   if (!pocheSel) return;
   const key = pocheSel.value;
   const poche = state.patrimoine[key] || {};
-  const isInv = poche.isInvestment !== undefined ? Boolean(poche.isInvestment) : (key !== 'livrets' && key !== 'compte_courant');
+  const isAv = isAssuranceViePocheKey(key);
+  const supportType = isAv ? (document.getElementById('asset-support-type')?.value || 'fonds_euros') : '';
+  const isAvFondsEuros = isAv && supportType === 'fonds_euros';
+  const rawIsInv = poche.isInvestment !== undefined ? Boolean(poche.isInvestment) : (key !== 'livrets' && key !== 'compte_courant');
+  const isInvFields = rawIsInv && !isAvFondsEuros;
   const isEdit = Boolean(document.getElementById('asset-edit-id')?.value);
+
+  const avWrap = document.getElementById('asset-av-support-wrap');
+  if (avWrap) avWrap.classList.toggle('hidden', !isAv);
 
   const titleEl = document.getElementById('asset-modal-title');
   if (titleEl) {
-    titleEl.textContent = isInv
-      ? (isEdit ? "Modifier l'actif" : "Ajouter un actif")
-      : (isEdit ? "Modifier le compte" : "Ajouter un compte");
+    titleEl.textContent = isAv
+      ? (isEdit ? "Modifier le support Assurance-Vie" : "Ajouter un support Assurance-Vie")
+      : (isInvFields
+        ? (isEdit ? "Modifier l'actif" : "Ajouter un actif")
+        : (isEdit ? "Modifier le compte" : "Ajouter un compte"));
   }
 
   const nomLabel = document.getElementById('asset-nom-label');
   const nomInput = document.getElementById('asset-nom');
-  if (nomLabel) nomLabel.textContent = isInv ? "Nom de l'actif" : "Nom du compte";
+  if (nomLabel) nomLabel.textContent = isAv ? "Nom du contrat / support" : (isInvFields ? "Nom de l'actif" : "Nom du compte");
   if (nomInput) {
-    if (isInv) {
+    if (isAv) {
+      nomInput.placeholder = isAvFondsEuros ? 'Ex: Linxea Spirit 2 — Fonds Euros...' : 'Ex: Linxea Spirit 2 — ETF MSCI World (UC)...';
+    } else if (isInvFields) {
       nomInput.placeholder = 'Ex: Amundi MSCI World, S&P 500, Bitcoin...';
     } else if (key === 'compte_courant') {
       nomInput.placeholder = 'Ex: Compte courant principal, Compte joint...';
     } else {
-      nomInput.placeholder = 'Ex: Livret A, LDDS, LEP, Compte sur livret...';
+      nomInput.placeholder = 'Ex: Livret A, LDDS, LEP, PEL...';
     }
   }
 
@@ -5986,31 +6420,46 @@ function updateAssetModalContext() {
   const rateInput = document.getElementById('asset-expected-rate');
   const rateHint = document.getElementById('asset-rate-hint');
 
-  if (marketWrap) marketWrap.classList.toggle('hidden', !isInv);
-  if (costHeader) costHeader.classList.toggle('hidden', !isInv);
-  if (posWrap) posWrap.classList.toggle('hidden', !isInv);
-  if (invWrap) invWrap.classList.toggle('hidden', !isInv || assetCostMode === 'pru');
-  if (pruWrap) pruWrap.classList.toggle('hidden', !isInv || assetCostMode !== 'pru');
-  if (costPreview) costPreview.classList.toggle('hidden', !isInv);
-  if (rateWrap) rateWrap.classList.toggle('hidden', isInv);
-  if (natureWrap) natureWrap.classList.toggle('hidden', !isInv);
+  if (marketWrap) marketWrap.classList.toggle('hidden', !isInvFields);
+  if (costHeader) costHeader.classList.toggle('hidden', !isInvFields);
+  if (posWrap) posWrap.classList.toggle('hidden', !isInvFields);
+  if (invWrap) invWrap.classList.toggle('hidden', !isInvFields || assetCostMode === 'pru');
+  if (pruWrap) pruWrap.classList.toggle('hidden', !isInvFields || assetCostMode !== 'pru');
+  if (costPreview) costPreview.classList.toggle('hidden', !isInvFields);
+  if (rateWrap) rateWrap.classList.toggle('hidden', isInvFields);
+  if (natureWrap) natureWrap.classList.toggle('hidden', !isInvFields || isAv);
 
   if (amountsGrid) {
-    amountsGrid.className = isInv ? 'grid grid-cols-3 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3';
+    amountsGrid.className = isInvFields ? 'grid grid-cols-3 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3';
   }
   if (actuelLabel) {
-    actuelLabel.textContent = isInv ? 'Valeur actuelle (€)' : 'Montant / Solde (€)';
+    actuelLabel.textContent = isInvFields ? 'Valeur actuelle (€)' : 'Montant / Solde (€)';
   }
-  const envDefaultRate = (typeof poche.tauxAttendu === 'number' && !isNaN(poche.tauxAttendu))
-    ? poche.tauxAttendu
-    : getDefaultExpectedRate(key, poche.categorieRisque, isInv);
+  const envDefaultRate = isAvFondsEuros
+    ? 2.8
+    : ((typeof poche.tauxAttendu === 'number' && !isNaN(poche.tauxAttendu))
+      ? poche.tauxAttendu
+      : getDefaultExpectedRate(key, poche.categorieRisque, rawIsInv));
   if (rateInput) {
     rateInput.placeholder = `Ex: ${envDefaultRate} %`;
   }
   if (rateHint) {
-    rateHint.textContent = `Optionnel — par défaut ${envDefaultRate.toFixed(1).replace('.', ',')} % (taux de l'enveloppe)`;
+    rateHint.textContent = isAvFondsEuros
+      ? `Optionnel — par défaut ${envDefaultRate.toFixed(1).replace('.', ',')} % (rendement Fonds Euros)`
+      : `Optionnel — par défaut ${envDefaultRate.toFixed(1).replace('.', ',')} % (taux de l'enveloppe)`;
   }
 
+  // Date d'ouverture facultative : visible sur Assurance-Vie (par contrat) et sur PEL dans Livrets
+  const openDateWrap = document.getElementById('asset-opening-date-wrap');
+  const openDateLabel = document.getElementById('asset-open-date-label');
+  const showOpenDate = isAv || (key === 'livrets' && (isPelAccountName(nomInput ? nomInput.value : '') || Boolean(getSelectedYMFromPair('asset-open-month', 'asset-open-year'))));
+  if (openDateWrap) openDateWrap.classList.toggle('hidden', !showOpenDate);
+  if (openDateLabel) {
+    openDateLabel.textContent = isAv
+      ? "📅 Date d'ouverture du contrat (cap fiscal 8 ans)"
+      : "📅 Date d'ouverture du PEL (caps 4 / 10 / 15 ans)";
+  }
+  updateAssetOpenPreview();
   updateAssetBudgetSyncVisibility();
 }
 
@@ -6776,7 +7225,7 @@ const ONBOARDING_TEMPLATES = [
   { key: 'cto', nom: 'CTO', risque: 'Actions / ETF', type: 'bourse', isInvestment: true, tauxAttendu: 7.5, couleur: '#6366F1', checked: false, placeholder: 'Ex: 2000' },
   { key: 'crypto', nom: 'CryptoMonnaies', risque: 'Alternatif / Crypto', type: 'crypto', isInvestment: true, tauxAttendu: 12, couleur: '#F59E0B', checked: false, placeholder: 'Ex: 1000' },
   { key: 'crowdlending', nom: 'Crowdlending', risque: 'Revenus fixes / P2P', type: 'manuel', isInvestment: true, tauxAttendu: 10, couleur: '#8B5CF6', checked: false, placeholder: 'Ex: 1500' },
-  { key: 'assurance_vie', nom: 'Assurance-vie', risque: 'Sécurisé', type: 'manuel', isInvestment: true, tauxAttendu: 4.5, couleur: '#EC4899', checked: false, placeholder: 'Ex: 4000' },
+  { key: 'assurance_vie', nom: 'Assurance-Vie', risque: 'Équilibré', type: 'manuel', isInvestment: true, tauxAttendu: 4.5, couleur: '#EC4899', checked: true, placeholder: 'Ex: 4000' },
   { key: 'obligations', nom: 'Obligations', risque: 'Revenus fixes / P2P', type: 'manuel', isInvestment: true, tauxAttendu: 4.5, couleur: '#06B6D4', checked: false, placeholder: 'Ex: 500' },
   { key: 'immobilier', nom: 'Immobilier', risque: 'Immobilier', type: 'manuel', isInvestment: true, tauxAttendu: 5, couleur: '#14B8A6', checked: false, placeholder: 'Ex: 150000' }
 ];
@@ -6966,7 +7415,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '9.0.2',
+      version: '9.1.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -8013,6 +8462,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const isInvestment = document.getElementById('poche-is-investment').value !== 'false';
     const rateRaw = parseFloat(document.getElementById('poche-expected-rate')?.value);
     const tauxAttendu = !isNaN(rateRaw) && rateRaw >= 0 ? rateRaw : getDefaultExpectedRate(editKey || '', categorieRisque, isInvestment);
+    const dateOuverture = getSelectedYMFromPair('poche-open-month', 'poche-open-year') || '';
     if (!nom) return;
 
     if (editKey && state.patrimoine[editKey]) {
@@ -8022,6 +8472,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.patrimoine[editKey].couleur = couleur;
       state.patrimoine[editKey].isInvestment = isInvestment;
       state.patrimoine[editKey].tauxAttendu = tauxAttendu;
+      state.patrimoine[editKey].dateOuverture = dateOuverture;
       saveState();
       closePocheModal();
       renderCurrentView();
@@ -8039,6 +8490,7 @@ document.addEventListener('DOMContentLoaded', () => {
       typeMarche,
       isInvestment,
       tauxAttendu,
+      dateOuverture,
       actifs: []
     };
     saveState();
@@ -8114,7 +8566,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const oldPoche = document.getElementById('asset-edit-old-poche').value;
     const poche = document.getElementById('asset-poche').value;
     const pocheObj = state.patrimoine[poche] || {};
-    const isInv = pocheObj.isInvestment !== undefined ? Boolean(pocheObj.isInvestment) : (poche !== 'livrets' && poche !== 'compte_courant');
+    const isAv = isAssuranceViePocheKey(poche);
+    const supportType = isAv ? (document.getElementById('asset-support-type')?.value || 'fonds_euros') : undefined;
+    const isAvFe = isAv && supportType === 'fonds_euros';
+    const rawIsInv = pocheObj.isInvestment !== undefined ? Boolean(pocheObj.isInvestment) : (poche !== 'livrets' && poche !== 'compte_courant');
+    const isInv = rawIsInv && !isAvFe;
     if (isInv) updateAssetCostPreview();
 
     const nom = document.getElementById('asset-nom').value.trim();
@@ -8126,6 +8582,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const prixActuel = (isInv && positions > 0) ? Number((actuel / positions).toFixed(2)) : 0;
     const rateRawStr = (document.getElementById('asset-expected-rate')?.value || '').trim();
     const tauxAttendu = (!isInv && rateRawStr !== '' && !isNaN(parseFloat(rateRawStr))) ? parseFloat(rateRawStr) : null;
+    const dateOuverture = (isAv || (poche === 'livrets' && isPelAccountName(nom)))
+      ? (getSelectedYMFromPair('asset-open-month', 'asset-open-year') || '')
+      : '';
 
     const existingSync = editId && oldPoche && state.patrimoine[oldPoche]
       ? (state.patrimoine[oldPoche].actifs.find(a => a.id === editId) || {})
@@ -8135,7 +8594,9 @@ document.addEventListener('DOMContentLoaded', () => {
       state.patrimoine[oldPoche].actifs = state.patrimoine[oldPoche].actifs.filter(a => a.id !== editId);
     }
 
-    const nature = isInv ? (document.getElementById('asset-nature')?.value || 'default') : 'default';
+    const nature = isAv
+      ? (isAvFe ? 'precaution' : 'investment')
+      : (isInv ? (document.getElementById('asset-nature')?.value || 'default') : 'default');
     const syncWithBudget = poche === 'compte_courant' && Boolean(document.getElementById('asset-sync-budget')?.checked);
     if (syncWithBudget && state.patrimoine.compte_courant) {
       (state.patrimoine.compte_courant.actifs || []).forEach(a => { a.syncWithBudget = false; });
@@ -8152,6 +8613,8 @@ document.addEventListener('DOMContentLoaded', () => {
       actuel,
       tauxAttendu,
       nature,
+      supportType,
+      dateOuverture,
       syncWithBudget,
       lastSyncStatus: isInv ? (existingSync.lastSyncStatus || undefined) : undefined,
       lastSyncAt: isInv ? (existingSync.lastSyncAt || undefined) : undefined
@@ -8282,7 +8745,8 @@ document.addEventListener('DOMContentLoaded', () => {
       return { locataire: 'Loyer', montant: parseFloat(line.replace(',', '.')) || 0 };
     }).filter(l => l.montant > 0);
 
-    const existing = editId ? (state.immobilier || []).find(p => p.id === editId) : null;
+    const immoSource = immoSimMode ? immoSimList : (state.immobilier || []);
+    const existing = editId ? immoSource.find(p => p.id === editId) : null;
     const isCoprop = Boolean(document.getElementById('immo-is-coprop')?.checked);
     const apportPersonnel = parseFloat(document.getElementById('immo-apport').value) || 0;
     const apportGlobalRaw = parseFloat(document.getElementById('immo-apport-global')?.value) || 0;
@@ -8342,6 +8806,22 @@ document.addEventListener('DOMContentLoaded', () => {
         dateDebutAmort: document.getElementById('immo-credit-debut').value || '2026-09'
       }
     };
+
+    if (immoSimMode) {
+      if (!editId) newProp.id = 'sim_' + Date.now();
+      if (editId) {
+        const idx = immoSimList.findIndex(p => p.id === editId);
+        if (idx >= 0) immoSimList[idx] = newProp;
+        else immoSimList.push(newProp);
+      } else {
+        immoSimList.push(newProp);
+      }
+      closeImmoModal();
+      renderImmobilier();
+      lucide.createIcons();
+      showToast(editId ? 'Simulation mise à jour (non enregistrée)' : 'Bien simulé prêt à analyser (non enregistré) !', 'info');
+      return;
+    }
 
     if (!Array.isArray(state.immobilier)) state.immobilier = [];
     if (editId) {
@@ -8439,6 +8919,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const assetSyncChk = document.getElementById('asset-sync-budget');
   if (assetPocheSel) assetPocheSel.addEventListener('change', updateAssetModalContext);
   if (assetSyncChk) assetSyncChk.addEventListener('change', updateAssetBudgetSyncVisibility);
+  const assetNomInput = document.getElementById('asset-nom');
+  if (assetNomInput) assetNomInput.addEventListener('input', updateAssetModalContext);
 
   // Bouton Liaison Disque Directe + détection d'un dossier déjà mémorisé
   updateDiskSyncUI();

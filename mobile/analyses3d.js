@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.2 — Analyses Ludiques 3D (Arbre Centenaire 7 Stades, Fresnel, Heightmap, Lingots PBR)
+ * PatriFlow v9.1.0 — Analyses Ludiques 3D (Arbre Centenaire 7 Stades, Fresnel, Heightmap, Lingots PBR)
  * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + ACESFilmic + EnvMap
  *   1. L'Arbre de l'Épargne 3D (Écorce striée, cerisier rose auto & paliers cliquables)
  *   2. Le Système Solaire du Patrimoine 3D (Planètes texturées, Soleil solaire & fiche actif)
@@ -18,8 +18,9 @@
     crowdlending: '#A855F7',
     obligations: '#14B8A6',
     immobilier: '#F97316',
+    assurance_vie: '#EC4899',
     pea: '#3B82F6',
-    cto: '#EC4899',
+    cto: '#6366F1',
     crypto: '#F59E0B'
   };
 
@@ -772,6 +773,7 @@
       const k = (p.key || '').toLowerCase();
       const r = (p.categorieRisque || '').toLowerCase();
       if (k === 'compte_courant' || k === 'livrets' || r.includes('sécur') || r.includes('liquid')) return 1;
+      if (k === 'assurance_vie' || r.includes('équilibr') || r.includes('mixte')) return 1.8;
       if (k === 'obligations' || k === 'crowdlending' || r.includes('fixe') || r.includes('p2p')) return 2;
       if (k === 'immobilier') return 2.5;
       if (k === 'pea' || k === 'cto' || r.includes('action')) return 3;
@@ -1606,16 +1608,31 @@
         ? `✅ <strong>Endettement très sain (${ratio.toFixed(1).replace('.', ',')} %)</strong> — Vos actifs dominent largement.`
         : `⚖️ Taux d'endettement patrimonial : <strong>${ratio.toFixed(1).replace('.', ',')} %</strong> (Net : <strong class="pf-secret">${eurR(leftVal - rightVal)}</strong>).`;
     } else {
-      leftLbl = 'Sécurité (Livrets/Oblig.)'; rightLbl = 'Dynamique (Bourse/Crypto/Immo)'; leftShort = 'Sécurité'; rightShort = 'Dynamique';
-      const oblig = (pAll.poches && pAll.poches.obligations) ? Number(pAll.poches.obligations.actuel || 0) : 0;
-      leftVal = (pAll.liquiditesActuel || 0) + oblig;
-      rightVal = Math.max(0, (pAll.investedOnlyActuel || 0) - oblig) + Math.max(0, (immo.valeur || 0) - (immo.dette || 0));
+      leftLbl = 'Sécurité (Livrets/Fonds €/Oblig.)'; rightLbl = 'Dynamique (Bourse/UC/Crypto/Immo)'; leftShort = 'Sécurité'; rightShort = 'Dynamique';
+      leftVal = 0;
+      rightVal = Math.max(0, (immo.valeur || 0) - (immo.dette || 0));
       leftCol = 0x0EA5E9; rightCol = 0x8B5CF6; leftCss = '#38BDF8'; rightCss = '#A78BFA';
       Object.values(pAll.poches || {}).forEach(p => {
         const v = Number(p.actuel || 0);
         if (v <= 0) return;
-        if (!p.isInvestment || p.key === 'obligations') leftItems.push({ name: p.nom, val: v });
-        else rightItems.push({ name: p.nom, val: v });
+        const isAv = p.key === 'assurance_vie' || /assurance[\s_-]*vie/i.test(p.nom || '');
+        if (isAv && Array.isArray(p.actifs) && p.actifs.length > 0) {
+          let feSum = 0, ucSum = 0;
+          p.actifs.forEach(a => {
+            const av = Number(a.actuel || 0);
+            if (av <= 0) return;
+            if (a.supportType === 'fonds_euros' || a.nature === 'precaution') feSum += av;
+            else ucSum += av;
+          });
+          if (feSum > 0) { leftVal += feSum; leftItems.push({ name: `${p.nom} (Fonds Euros)`, val: feSum }); }
+          if (ucSum > 0) { rightVal += ucSum; rightItems.push({ name: `${p.nom} (Unités de Compte)`, val: ucSum }); }
+        } else if (!p.isInvestment || p.key === 'obligations') {
+          leftVal += v;
+          leftItems.push({ name: p.nom, val: v });
+        } else {
+          rightVal += v;
+          rightItems.push({ name: p.nom, val: v });
+        }
       });
       if (immo.valeur - immo.dette > 0) rightItems.push({ name: 'Immobilier Net', val: immo.valeur - immo.dette });
 
