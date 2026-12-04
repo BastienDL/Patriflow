@@ -5,3 +5,8 @@ communautaires (Poly by Google, Quaternius, Kenney, Nick Ladd, MiniPoly, Zsky,
 Ignition Labs, madtrollstudio, Pixel, Alex Safayan, J-Toastie, burunduk, Isa Lousberg)
 récupérés via Poly Pizza / Quaternius et optimisés pour le WebGL mobile & PC
 (textures redimensionnées 512px et matériaux PBR calibrés).
+
+Personnages animés réalistes v9.0.2 (CC0 1.0 Universal — Quaternius) :
+- Ultimate Modular Men (Beach, Suit, Casual_Hoodie, Casual_2)
+- Ultimate Modular Women (Suit, Casual, Adventurer, Formal)
+Convertis en .glb binaire compact avec 5 animations squelettiques (Idle, Walk, Run, Wave, Interact).
