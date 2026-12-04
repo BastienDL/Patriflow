@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.0.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.1.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -759,7 +759,7 @@ html.simplified-mode .pf-expert-only {
     font-size: 9px !important;
     white-space: nowrap;
   }
-  main > div {
+  main > #pf-main-content {
     padding-bottom: 6.75rem !important;
   }
   #toast-container {
@@ -1433,7 +1433,7 @@ html.dark .pf-sim-slider {
 
 
 /* ==========================================================================
-   V10.0.0 : MODE MINIMALISTE MOBILE (Épuré · 3 Onglets · Bottom Sheet · 3 Thèmes)
+   V10.1.0 : CARROSSERIE MOBILE-FIRST (Minimaliste 3 onglets & Simplifié 5 onglets)
    ========================================================================== */
 
 .pf-minimal-only,
@@ -1442,15 +1442,20 @@ html.dark .pf-sim-slider {
 }
 
 html.minimal-mode .pf-minimal-only,
-body.minimal-mode .pf-minimal-only {
+body.minimal-mode .pf-minimal-only,
+html.simplified-mode .pf-minimal-only,
+body.simplified-mode .pf-minimal-only {
   display: block !important;
 }
 
 html.minimal-mode .pf-minimal-flex,
-body.minimal-mode .pf-minimal-flex {
+body.minimal-mode .pf-minimal-flex,
+html.simplified-mode .pf-minimal-flex,
+body.simplified-mode .pf-minimal-flex {
   display: flex !important;
 }
 
+/* Masquer la carrosserie PC (sidebar + gros header + anciens blocs) dans Minimaliste ET Simplifié */
 html.minimal-mode .pf-sidebar,
 html.minimal-mode #pf-main-header,
 html.minimal-mode .pf-non-minimal,
@@ -1460,26 +1465,56 @@ body.minimal-mode .pf-sidebar,
 body.minimal-mode #pf-main-header,
 body.minimal-mode .pf-non-minimal,
 body.minimal-mode .pf-simplified-only,
-body.minimal-mode .pf-expert-only {
+body.minimal-mode .pf-expert-only,
+html.simplified-mode .pf-sidebar,
+html.simplified-mode #pf-main-header,
+html.simplified-mode .pf-simplified-only,
+html.simplified-mode #view-patrimoine > .pf-non-minimal,
+html.simplified-mode #view-budget > .pf-non-minimal,
+body.simplified-mode .pf-sidebar,
+body.simplified-mode #pf-main-header,
+body.simplified-mode .pf-simplified-only {
   display: none !important;
 }
 
-html.minimal-mode main > div {
-  max-width: 520px !important;
-  padding: 0.75rem 0.9rem 6.5rem !important;
+/* En mode Balade 3D du Quartier, masquer aussi la barre haute pour un plein écran total */
+html.q-walk-active #minimal-top-bar {
+  display: none !important;
 }
 
-html.minimal-mode #mobile-bottom-nav {
+/* Conteneur principal mobile-first (cible UNIQUEMENT #pf-main-content, jamais #minimal-top-bar !) */
+html.minimal-mode main > #pf-main-content {
+  max-width: 540px !important;
+  padding: 0.75rem 0.9rem 6.25rem !important;
+}
+
+html.simplified-mode main > #pf-main-content {
+  max-width: 960px !important;
+  padding: 0.75rem 0.9rem 6.25rem !important;
+}
+
+/* Centrer élégamment les vues cartes (Accueil, Budget, Actifs) même sur écran plus large */
+html.simplified-mode #minimal-dashboard-shell,
+html.simplified-mode #minimal-budget-shell,
+html.simplified-mode #minimal-patrimoine-shell {
+  max-width: 540px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Barre basse flottante mobile-first (Minimaliste = 3 onglets, Simplifié = 5 onglets) */
+html.minimal-mode #mobile-bottom-nav,
+html.simplified-mode #mobile-bottom-nav {
   display: block !important;
   position: fixed !important;
   bottom: 12px !important;
   left: 50% !important;
   right: auto !important;
   transform: translateX(-50%) !important;
-  width: calc(100% - 24px) !important;
-  max-width: 496px !important;
+  width: calc(100% - 20px) !important;
+  max-width: 520px !important;
   border-radius: 1.35rem !important;
-  padding: 6px 8px !important;
+  padding: 6px 6px !important;
   border: 1px solid var(--border-card) !important;
   background: var(--bg-card) !important;
   backdrop-filter: blur(18px) saturate(150%);
@@ -1487,39 +1522,94 @@ html.minimal-mode #mobile-bottom-nav {
   box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.35);
 }
 
-html.minimal-mode #mobile-bottom-nav > div {
+html.minimal-mode #mobile-bottom-nav > div,
+html.simplified-mode #mobile-bottom-nav > div {
   display: flex !important;
   align-items: center !important;
   justify-content: space-around !important;
-  gap: 6px !important;
+  gap: 2px !important;
 }
 
-html.minimal-mode #mobile-bottom-nav .mobile-nav-item {
+html.minimal-mode #mobile-bottom-nav .mobile-nav-item,
+html.simplified-mode #mobile-bottom-nav .mobile-nav-item {
   flex: 1 1 0 !important;
-  padding: 5px 4px !important;
+  min-width: 0 !important;
+  padding: 4px 2px !important;
 }
 
-html.minimal-mode #mobile-bottom-nav [data-view="dashboard"] { order: 1; }
-html.minimal-mode #mobile-bottom-nav [data-view="budget"] { order: 2; }
-html.minimal-mode #mobile-bottom-nav [data-view="patrimoine"] { order: 3; }
+html.minimal-mode #mobile-bottom-nav [data-view="dashboard"],
+html.simplified-mode #mobile-bottom-nav [data-view="dashboard"] { order: 1; }
+html.minimal-mode #mobile-bottom-nav [data-view="budget"],
+html.simplified-mode #mobile-bottom-nav [data-view="budget"] { order: 2; }
+html.minimal-mode #mobile-bottom-nav [data-view="patrimoine"],
+html.simplified-mode #mobile-bottom-nav [data-view="patrimoine"] { order: 3; }
+html.simplified-mode #mobile-bottom-nav [data-view="analyses"] { order: 4; }
+html.simplified-mode #mobile-bottom-nav [data-view="quartier"] { order: 5; }
 
 html.minimal-mode #mobile-bottom-nav .mobile-nav-pill {
   padding: 5px 18px !important;
+}
+html.simplified-mode #mobile-bottom-nav .mobile-nav-pill {
+  padding: 4px 12px !important;
 }
 
 html.minimal-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
   font-size: 11px !important;
   margin-top: 3px !important;
 }
+html.simplified-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
+  font-size: 10px !important;
+  margin-top: 2px !important;
+}
 
+/* En-tête mobile-first ultra-fin (0 espace mort dessous !) */
 #minimal-top-bar {
-  max-width: 520px;
   width: 100%;
+  max-width: 540px;
   margin: 0 auto;
-  background: color-mix(in srgb, var(--bg-page) 82%, transparent);
+  padding: 0.6rem 0.95rem !important;
+  min-height: 52px;
+  background: color-mix(in srgb, var(--bg-page) 86%, transparent);
   backdrop-filter: blur(16px) saturate(150%);
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   border-bottom: 1px solid var(--border-card);
+}
+html.simplified-mode #minimal-top-bar {
+  max-width: 960px;
+}
+
+/* Analyses & 3D en mode Simplifié : switch compact + Univers 3D EN PREMIER */
+html.simplified-mode .an3d-switch-banner {
+  padding: 0.55rem 0.7rem !important;
+  border-radius: 1.15rem !important;
+  justify-content: center !important;
+}
+html.simplified-mode .an3d-switch-intro {
+  display: none !important;
+}
+html.simplified-mode .an3d-switch-pills {
+  width: 100%;
+  display: flex !important;
+  justify-content: stretch;
+}
+html.simplified-mode .an3d-switch-pills > button {
+  flex: 1 1 0;
+  justify-content: center;
+  padding: 0.55rem 0.6rem !important;
+  font-size: 11px !important;
+}
+html.simplified-mode #btn-analyses-mode-ludic {
+  order: -1;
+}
+html.simplified-mode #an3d-quick-nav {
+  position: sticky;
+  top: 54px;
+  z-index: 15;
+  padding: 0.45rem 0.25rem;
+  background: color-mix(in srgb, var(--bg-page) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 0.9rem;
 }
 
 .min-brand-dot {
@@ -1645,7 +1735,8 @@ html.minimal-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
   color: #FB7185;
 }
 html.lagoon .min-alert-red,
-html.girly .min-alert-red {
+html.girly .min-alert-red,
+html.jungle .min-alert-red {
   background: rgba(244, 63, 94, 0.12);
   color: #BE123C;
 }
@@ -1656,7 +1747,8 @@ html.girly .min-alert-red {
   color: #FBBF24;
 }
 html.lagoon .min-alert-orange,
-html.girly .min-alert-orange {
+html.girly .min-alert-orange,
+html.jungle .min-alert-orange {
   background: rgba(245, 158, 11, 0.14);
   color: #B45309;
 }
@@ -1680,11 +1772,11 @@ html.girly .min-alert-orange {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.9rem 1.1rem;
+  gap: 0.45rem;
+  padding: 0.85rem 1rem;
   border-radius: 1.15rem;
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 800;
   color: #FFFFFF;
   background: linear-gradient(135deg, #2563EB 0%, #6366F1 100%);
@@ -1692,6 +1784,39 @@ html.girly .min-alert-orange {
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
 .min-primary-cta:active { transform: scale(0.985); }
+
+.min-secondary-cta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1.15rem;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s ease;
+}
+.min-secondary-cta:active { transform: scale(0.985); }
+
+.min-period-btn {
+  padding: 0.48rem 0.5rem;
+  border-radius: 0.85rem;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: all 0.16s ease;
+}
+.min-period-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
 
 html.lagoon .min-primary-cta,
 html.lagoon .min-inline-add-btn,
@@ -1707,6 +1832,20 @@ html.girly .min-sheet-primary-btn {
   box-shadow: 0 10px 24px -6px rgba(236, 72, 153, 0.40);
 }
 
+html.jungle .min-primary-cta,
+html.jungle .min-inline-add-btn,
+html.jungle .min-sheet-primary-btn {
+  background: linear-gradient(135deg, #059669 0%, #10B981 100%);
+  box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.40);
+}
+
+html.fairground .min-primary-cta,
+html.fairground .min-inline-add-btn,
+html.fairground .min-sheet-primary-btn {
+  background: linear-gradient(135deg, #EC4899 0%, #F59E0B 100%);
+  box-shadow: 0 10px 24px -6px rgba(236, 72, 153, 0.45);
+}
+
 html.girly .min-brand-dot {
   background: linear-gradient(135deg, #EC4899, #C084FC);
   box-shadow: 0 0 10px rgba(236, 72, 153, 0.55);
@@ -1715,6 +1854,16 @@ html.girly .min-brand-dot {
 html.lagoon .min-brand-dot {
   background: linear-gradient(135deg, #0284C7, #38BDF8);
   box-shadow: 0 0 10px rgba(14, 165, 233, 0.55);
+}
+
+html.jungle .min-brand-dot {
+  background: linear-gradient(135deg, #059669, #34D399);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
+}
+
+html.fairground .min-brand-dot {
+  background: linear-gradient(135deg, #F472B6, #FACC15);
+  box-shadow: 0 0 10px rgba(244, 114, 182, 0.60);
 }
 
 .min-month-pill {
@@ -1812,6 +1961,7 @@ html.lagoon .min-brand-dot {
 }
 html.girly .min-poste-add-btn { color: #DB2777; background: rgba(236, 72, 153, 0.11); }
 html.lagoon .min-poste-add-btn { color: #0284C7; background: rgba(2, 132, 199, 0.11); }
+html.jungle .min-poste-add-btn { color: #059669; background: rgba(16, 185, 129, 0.11); }
 
 .min-tx-row {
   width: 100%;
@@ -1965,16 +2115,10 @@ html.lagoon .min-poste-add-btn { color: #0284C7; background: rgba(2, 132, 199, 0
   border-color: #2563EB;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
 }
-html.lagoon .min-cat-chip.active {
-  background: #0284C7;
-  border-color: #0284C7;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.32);
-}
-html.girly .min-cat-chip.active {
-  background: #EC4899;
-  border-color: #EC4899;
-  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.32);
-}
+html.lagoon .min-cat-chip.active { background: #0284C7; border-color: #0284C7; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.32); }
+html.girly .min-cat-chip.active { background: #EC4899; border-color: #EC4899; box-shadow: 0 4px 12px rgba(236, 72, 153, 0.32); }
+html.jungle .min-cat-chip.active { background: #059669; border-color: #059669; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32); }
+html.fairground .min-cat-chip.active { background: #EC4899; border-color: #F59E0B; box-shadow: 0 4px 12px rgba(236, 72, 153, 0.35); }
 
 .min-sheet-primary-btn {
   flex: 1 1 0;
@@ -2045,7 +2189,7 @@ html.girly .min-cat-chip.active {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0.7rem 0.5rem;
+  padding: 0.65rem 0.45rem;
   border-radius: 1rem;
   font-size: 11px;
   font-weight: 800;
@@ -2061,6 +2205,8 @@ html.girly .min-cat-chip.active {
 }
 html.lagoon .min-theme-btn.active { border-color: #0284C7; }
 html.girly .min-theme-btn.active { border-color: #EC4899; }
+html.jungle .min-theme-btn.active { border-color: #10B981; }
+html.fairground .min-theme-btn.active { border-color: #F59E0B; }
 
 .min-util-btn {
   display: inline-flex;

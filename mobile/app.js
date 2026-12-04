@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.0.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.1.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.0.0",
+    "version": "10.1.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -731,6 +731,9 @@ function updateDiskSyncUI(lastSavedTime = null) {
     labelEl.textContent = 'Non lié';
     btnLabelEl.textContent = 'Lier le dossier data/';
   }
+  if (typeof syncMinimalDiskSyncUI === 'function') {
+    syncMinimalDiskSyncUI(lastSavedTime);
+  }
 }
 
 /**
@@ -1316,7 +1319,16 @@ function applyComplexityMode(modeOrBool) {
 
   const forbiddenViews = isMin
     ? ['immobilier', 'analyses', 'simulateurs', 'quartier']
-    : (isSim ? ['immobilier', 'analyses', 'simulateurs'] : []);
+    : (isSim ? ['immobilier', 'simulateurs'] : []);
+
+  // Par défaut : Univers 3D Ludique en premier en Simplifié, Analyses classiques en premier en Expert
+  if (typeof window.setAnalysesViewMode === 'function') {
+    if (isSim) {
+      window.setAnalysesViewMode('ludic', currentView === 'analyses');
+    } else if (mode === 'expert') {
+      window.setAnalysesViewMode('classic', currentView === 'analyses');
+    }
+  }
   if (forbiddenViews.includes(currentView)) {
     if (currentView === 'quartier' && typeof window.pauseQuartier3D === 'function') {
       window.pauseQuartier3D();
@@ -2143,7 +2155,12 @@ function renderCurrentView() {
   if (currentView === 'dashboard') renderDashboard();
   if (currentView === 'patrimoine') renderPatrimoine();
   if (currentView === 'budget') renderBudget();
-  if (currentView === 'analyses') renderAnalyses();
+  if (currentView === 'analyses') {
+    renderAnalyses();
+    if (typeof window.getAnalysesViewMode === 'function' && window.getAnalysesViewMode() === 'ludic' && typeof window.renderAnalysesLudic3D === 'function') {
+      window.renderAnalysesLudic3D();
+    }
+  }
   if (currentView === 'immobilier') renderImmobilier();
   if (currentView === 'simulateurs') renderSimulateurs();
   if (currentView === 'quartier' && typeof window.renderQuartierView === 'function') window.renderQuartierView();
@@ -2289,7 +2306,7 @@ function renderDashboard() {
     }).join('');
 
   renderSimplifiedDashboard(pStats, bStats, immoStats, displayedTotal);
-  if (isMinimalMode() && typeof renderMinimalDashboard === 'function') renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal);
+  if (typeof isMobileShellMode === 'function' && isMobileShellMode() && typeof renderMinimalDashboard === 'function') renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal);
   if (!isSimplifiedMode()) {
     renderEvolutionChart();
     renderTreemapChart(pStats);
@@ -3446,7 +3463,7 @@ function renderPatrimoine() {
   document.getElementById('patrimoine-count').textContent = `${totalAssetsCount} ligne${totalAssetsCount > 1 ? 's' : ''}`;
   document.getElementById('patrimoine-table-body').innerHTML = htmlRows;
   updatePatrimoineSortIndicators();
-  if (isMinimalMode() && typeof renderMinimalPatrimoine === 'function') renderMinimalPatrimoine();
+  if (typeof isMobileShellMode === 'function' && isMobileShellMode() && typeof renderMinimalPatrimoine === 'function') renderMinimalPatrimoine();
 }
 
 function setPatrimoineFilter(key) {
@@ -4111,7 +4128,7 @@ function renderBudget() {
       </td>
     </tr>`;
   }).join('') : '<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">Aucune opération correspondante sur ce mois.</td></tr>';
-  if (isMinimalMode() && typeof renderMinimalBudget === 'function') renderMinimalBudget();
+  if (typeof isMobileShellMode === 'function' && isMobileShellMode() && typeof renderMinimalBudget === 'function') renderMinimalBudget();
 }
 
 function updateBudgetSortIndicators() {
@@ -4526,7 +4543,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.0.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.1.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6420,6 +6437,8 @@ function openAssetModal(pocheKey = null, asset = null) {
   const resolvedKey = (pocheKey && state.patrimoine[pocheKey]) ? pocheKey : (orderedKeys[0] || 'compte_courant');
   const modal = document.getElementById('asset-modal');
   document.getElementById('asset-edit-id').value = asset ? asset.id : '';
+  const delAssetBtn = document.getElementById('btn-delete-asset-modal');
+  if (delAssetBtn) delAssetBtn.classList.toggle('hidden', !asset);
   document.getElementById('asset-edit-old-poche').value = asset ? resolvedKey : '';
   document.getElementById('asset-poche').value = resolvedKey;
   document.getElementById('asset-nom').value = asset ? asset.nom : '';
@@ -7501,7 +7520,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.0.0',
+      version: '10.1.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -8442,6 +8461,13 @@ document.addEventListener('DOMContentLoaded', () => {
   applyTheme(state.meta.theme || 'dark');
   applyComplexityMode(resolveProfileUiMode(state.meta));
   applyPrivacyMode(Boolean(state.meta.privacyMode));
+  setTimeout(() => {
+    if (typeof window.setAnalysesViewMode === 'function') {
+      const m = getUiMode();
+      if (m === 'simplified') window.setAnalysesViewMode('ludic', currentView === 'analyses');
+      else if (m === 'expert') window.setAnalysesViewMode('classic', currentView === 'analyses');
+    }
+  }, 0);
   document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
   document.getElementById('btn-privacy-toggle').addEventListener('click', togglePrivacyMode);
 

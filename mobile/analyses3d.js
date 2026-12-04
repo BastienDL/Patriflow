@@ -2010,8 +2010,8 @@
   window.setAnalysesViewMode = function (mode, shouldRender = true) {
     a3d.mode = mode === 'ludic' ? 'ludic' : 'classic';
     syncAnalysesModeUI();
-    if (typeof playFX === 'function') playFX('tab');
     if (!shouldRender) return;
+    if (typeof playFX === 'function') playFX('tab');
     if (a3d.mode === 'ludic') {
       renderAnalysesLudic3D();
     } else {

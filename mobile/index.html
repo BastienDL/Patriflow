@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <title>PatriFlow v10.0.0 — Gestion de Patrimoine & Quartier 3D</title>
+  <title>PatriFlow v10.1.0 — Gestion de Patrimoine & Quartier 3D</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g1%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2338BDF8%27/%3E%3Cstop offset=%2750%25%27 stop-color=%27%23A855F7%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23EC4899%27/%3E%3C/linearGradient%3E%3ClinearGradient id=%27g2%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2310B981%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23F59E0B%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230F172A%27/%3E%3Cpath d=%27M18 48V24c0-7 5-12 13-12h4l-4-5 11 7-11 7 4-5h-4c-4 0-6 2-6 8v24h-7z%27 fill=%27url(%23g1)%27/%3E%3Cpath d=%27M32 48V33c0-5 4-9 10-9h4l-3-4 10 6-10 6 3-4h-4c-2 0-3 1-3 5v15h-7z%27 fill=%27url(%23g2)%27/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
@@ -33,7 +33,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 
   <!-- Styles personnalisés PatriFlow -->
-  <link rel="stylesheet" href="style.css?v=10.0.0" />
+  <link rel="stylesheet" href="style.css?v=10.1.0" />
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
@@ -70,7 +70,7 @@
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v10.0.0 · Mobile & Minimaliste</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v10.1.0 · Mobile-First & 3D</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -95,7 +95,7 @@
           <i data-lucide="wallet" class="w-4 h-4"></i>
           <span>Budget mensuel</span>
         </button>
-        <button data-view="analyses" class="pf-expert-only nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-left">
+        <button data-view="analyses" class="pf-non-minimal nav-item flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-left">
           <i data-lucide="pie-chart" class="w-4 h-4"></i>
           <span>Analyses & 3D</span>
         </button>
@@ -162,9 +162,10 @@
 
     <!-- EN-TÊTE MINIMALISTE V10.0.0 (Une seule ligne fine : Titre + Œil + Menu) -->
     <div id="minimal-top-bar" class="pf-minimal-flex sticky top-0 z-30 items-center justify-between px-4 py-3">
-      <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flex items-center gap-2 min-w-0">
         <span class="min-brand-dot"></span>
         <h1 id="minimal-top-title" class="text-base font-display font-extrabold tracking-tight truncate min-text-main">Accueil</h1>
+        <span id="minimal-top-mode-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full min-badge-soft shrink-0">Simplifié</span>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button id="minimal-privacy-btn" type="button" onclick="togglePrivacyMode()" title="Masquer ou afficher les montants" class="min-icon-btn">
@@ -247,7 +248,7 @@
             <span id="complexity-label">Simplifié</span>
             <i data-lucide="chevron-down" class="w-3 h-3 opacity-70"></i>
           </button>
-          <div id="complexity-dropdown-menu" class="hidden absolute right-0 mt-2 w-60 rounded-2xl pf-card p-1.5 shadow-2xl z-50 border border-slate-200/80 dark:border-slate-700/80">
+          <div id="complexity-dropdown-menu" class="hidden absolute left-0 lg:left-auto lg:right-0 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-2xl pf-card p-1.5 shadow-2xl z-50 border border-slate-200/80 dark:border-slate-700/80">
             <button type="button" onclick="selectUiModeFromMenu('minimal')" data-mode-option="minimal" class="complexity-option-btn w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-slate-800 transition">
               <span class="flex items-center gap-2.5 min-w-0">
                 <span class="w-7 h-7 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center shrink-0"><i data-lucide="smartphone" class="w-3.5 h-3.5"></i></span>
@@ -287,7 +288,7 @@
             <span id="theme-label" class="hidden sm:inline">Obscur</span>
             <i data-lucide="chevron-down" class="w-3.5 h-3.5 opacity-70"></i>
           </button>
-          <div id="theme-dropdown-menu" class="hidden absolute right-0 mt-2 w-52 rounded-2xl pf-card p-1.5 shadow-2xl z-50 border border-slate-200/80 dark:border-slate-700/80">
+          <div id="theme-dropdown-menu" class="hidden absolute left-0 sm:left-auto sm:right-0 mt-2 w-52 max-w-[calc(100vw-2rem)] rounded-2xl pf-card p-1.5 shadow-2xl z-50 border border-slate-200/80 dark:border-slate-700/80">
             <button type="button" onclick="selectThemeFromMenu('dark')" data-theme-option="dark" class="theme-option-btn w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition text-left">
               <span class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-slate-900 border border-blue-400"></span><span>Obscur</span></span>
               <i data-lucide="check" class="theme-check-icon w-3.5 h-3.5 text-blue-500 hidden"></i>
@@ -313,7 +314,7 @@
       </div>
     </header>
 
-    <div class="p-4 sm:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto space-y-6">
+    <div id="pf-main-content" class="p-4 sm:p-6 pb-24 lg:pb-8 max-w-7xl w-full mx-auto space-y-6">
 
       <!-- ================================================================== -->
       <!-- VUE 1 : VUE D'ENSEMBLE                                             -->
@@ -1015,8 +1016,8 @@
       <!-- ================================================================== -->
       <section id="view-analyses" class="view-section hidden space-y-6">
         <!-- Switch bien visible : Analyses Classiques <-> Univers 3D Ludique (6 expériences) -->
-        <div class="pf-card p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 border border-indigo-200/70 dark:border-indigo-500/30 bg-gradient-to-r from-white via-indigo-50/40 to-fuchsia-50/40 dark:from-slate-900 dark:via-indigo-950/30 dark:to-fuchsia-950/25">
-          <div class="flex items-center gap-3 min-w-0">
+        <div class="an3d-switch-banner pf-card p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 border border-indigo-200/70 dark:border-indigo-500/30 bg-gradient-to-r from-white via-indigo-50/40 to-fuchsia-50/40 dark:from-slate-900 dark:via-indigo-950/30 dark:to-fuchsia-950/25">
+          <div class="an3d-switch-intro flex items-center gap-3 min-w-0">
             <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 to-indigo-600 text-white flex items-center justify-center text-base shadow-sm shrink-0">✨</span>
             <div class="min-w-0">
               <div class="text-xs sm:text-sm font-display font-extrabold">Mode d'affichage des Analyses</div>
@@ -1024,7 +1025,7 @@
             </div>
           </div>
 
-          <div class="pf-pill-group inline-flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80">
+          <div class="an3d-switch-pills pf-pill-group inline-flex items-center gap-1.5 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80">
             <button type="button" id="btn-analyses-mode-classic" onclick="window.setAnalysesViewMode('classic')"
               class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md">
               <span>📊 Analyses classiques</span>
@@ -2038,9 +2039,15 @@
           </p>
         </div>
 
-        <div class="pt-3 flex justify-end gap-2">
-          <button type="button" id="btn-cancel-asset" class="px-4 py-2 text-xs font-bold bg-slate-100 dark:bg-slate-800 rounded-xl">Annuler</button>
-          <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl shadow-sm">Enregistrer</button>
+        <div class="pt-3 flex items-center justify-between gap-2">
+          <button type="button" id="btn-delete-asset-modal" onclick="deleteAssetFromModal()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 rounded-xl hover:opacity-90 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Supprimer</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btn-cancel-asset" class="px-4 py-2 text-xs font-bold bg-slate-100 dark:bg-slate-800 rounded-xl">Annuler</button>
+            <button type="submit" class="px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl shadow-sm">Enregistrer</button>
+          </div>
         </div>
       </form>
     </div>
@@ -3099,7 +3106,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v10.0.0. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v10.1.0. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -3135,7 +3142,7 @@
         <span class="mobile-nav-pill px-2.5 py-1 rounded-full"><i data-lucide="wallet" class="w-4 h-4"></i></span>
         <span class="text-[10px] font-bold mt-0.5 leading-none">Budget</span>
       </button>
-      <button type="button" data-view="analyses" class="pf-expert-only mobile-nav-item flex flex-col items-center justify-center py-1 rounded-xl">
+      <button type="button" data-view="analyses" class="pf-non-minimal mobile-nav-item flex flex-col items-center justify-center py-1 rounded-xl">
         <span class="mobile-nav-pill px-2.5 py-1 rounded-full"><i data-lucide="pie-chart" class="w-4 h-4"></i></span>
         <span class="text-[10px] font-bold mt-0.5 leading-none">3D</span>
       </button>
@@ -3270,14 +3277,15 @@
         <div class="flex items-center gap-2">
           <span class="min-brand-dot"></span>
           <span class="font-display font-extrabold text-sm min-text-main">PatriFlow</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v10.0.0</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v10.1.0</span>
         </div>
         <button type="button" onclick="closeMinimalDrawer()" class="min-icon-btn" aria-label="Fermer le menu">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <div class="py-4 space-y-5 overflow-y-auto">
+      <div class="py-4 space-y-4 overflow-y-auto">
+        <!-- Profil actif -->
         <button type="button" onclick="closeMinimalDrawer(); openProfilesModal();" class="w-full flex items-center justify-between gap-3 p-3 rounded-2xl min-soft-box hover:opacity-95 transition">
           <span class="flex items-center gap-3 min-w-0">
             <span class="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-violet-600 text-white flex items-center justify-center shrink-0">
@@ -3294,6 +3302,23 @@
           </span>
         </button>
 
+        <!-- VITAL : Bloc Disque local / Dossier data/ (synchro directe JSON) -->
+        <div class="p-3 rounded-2xl min-soft-box space-y-2">
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <span class="font-bold min-text-muted">Disque local</span>
+            <span id="min-disk-sync-badge" class="inline-flex items-center gap-1.5 text-amber-500 font-bold text-[11px]">
+              <span id="min-disk-sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+              <span id="min-disk-sync-label">Non lié</span>
+            </span>
+          </div>
+          <div id="min-disk-sync-file" class="text-[10px] font-mono min-text-muted truncate">data-&lt;id10&gt;.json</div>
+          <button id="min-btn-link-disk" type="button" onclick="linkDiskFolder()" class="w-full flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-extrabold bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-xl hover:opacity-95 shadow-sm transition active:scale-[0.98]">
+            <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i>
+            <span id="min-btn-link-disk-label">Lier le dossier data/</span>
+          </button>
+        </div>
+
+        <!-- Sélecteur des 3 modes -->
         <div class="space-y-2">
           <div class="text-[11px] font-extrabold uppercase tracking-wider min-text-muted px-0.5">Mode d'affichage</div>
           <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl min-soft-box">
@@ -3312,8 +3337,9 @@
           </div>
         </div>
 
+        <!-- Sélecteur de thèmes (3 en Minimaliste, 5 en Simplifié) -->
         <div class="space-y-2">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider min-text-muted px-0.5">Thème (Minimaliste)</div>
+          <div id="min-drawer-theme-heading" class="text-[11px] font-extrabold uppercase tracking-wider min-text-muted px-0.5">Thème visuel</div>
           <div class="grid grid-cols-3 gap-2">
             <button type="button" data-min-theme="dark" onclick="selectMinimalTheme('dark')" class="min-theme-btn">
               <span class="w-5 h-5 rounded-full bg-slate-900 border-2 border-blue-400"></span>
@@ -3327,9 +3353,18 @@
               <span class="w-5 h-5 rounded-full bg-gradient-to-br from-pink-300 to-fuchsia-500 border-2 border-pink-200"></span>
               <span>Girly</span>
             </button>
+            <button type="button" data-min-theme="jungle" data-extra-theme="true" onclick="selectMinimalTheme('jungle')" class="min-theme-btn">
+              <span class="w-5 h-5 rounded-full bg-gradient-to-br from-emerald-400 to-green-700 border-2 border-emerald-200"></span>
+              <span>Jungle</span>
+            </button>
+            <button type="button" data-min-theme="fairground" data-extra-theme="true" onclick="selectMinimalTheme('fairground')" class="min-theme-btn">
+              <span class="w-5 h-5 rounded-full bg-gradient-to-r from-pink-500 to-amber-400 border-2 border-amber-200"></span>
+              <span>Foraine</span>
+            </button>
           </div>
         </div>
 
+        <!-- Sauvegarde & Outils -->
         <div class="space-y-2 pt-1 border-t min-border">
           <div class="grid grid-cols-2 gap-2 pt-2">
             <button type="button" onclick="closeMinimalDrawer(); document.getElementById('btn-export-json')?.click();" class="min-util-btn">
@@ -3339,6 +3374,16 @@
             <button type="button" onclick="closeMinimalDrawer(); document.getElementById('input-import-json')?.click();" class="min-util-btn">
               <i data-lucide="upload" class="w-3.5 h-3.5 text-emerald-500"></i>
               <span>Importer JSON</span>
+            </button>
+          </div>
+          <div id="min-drawer-sim-extras" class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeMinimalDrawer(); document.getElementById('btn-sidebar-demo-tour')?.click();" class="min-util-btn">
+              <i data-lucide="play-circle" class="w-3.5 h-3.5 text-violet-500"></i>
+              <span>Visite guidée</span>
+            </button>
+            <button type="button" onclick="closeMinimalDrawer(); document.getElementById('btn-start-onboarding')?.click();" class="min-util-btn">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5 text-fuchsia-500"></i>
+              <span>Nouveau profil</span>
             </button>
           </div>
           <button type="button" onclick="closeMinimalDrawer(); document.getElementById('btn-install-pwa')?.click();" class="min-util-btn w-full">
@@ -3407,13 +3452,13 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="app.js?v=10.0.0"></script>
-  <script src="minimal_v10.js?v=10.0.0"></script>
-  <script src="assets_loader_v8.js?v=10.0.0"></script>
-  <script src="visuals_v8.js?v=10.0.0"></script>
-  <script src="quartier3d.js?v=10.0.0"></script>
-  <script src="quartier_life.js?v=10.0.0"></script>
-  <script src="gamification.js?v=10.0.0"></script>
-  <script src="analyses3d.js?v=10.0.0"></script>
+  <script src="app.js?v=10.1.0"></script>
+  <script src="minimal_v10.js?v=10.1.0"></script>
+  <script src="assets_loader_v8.js?v=10.1.0"></script>
+  <script src="visuals_v8.js?v=10.1.0"></script>
+  <script src="quartier3d.js?v=10.1.0"></script>
+  <script src="quartier_life.js?v=10.1.0"></script>
+  <script src="gamification.js?v=10.1.0"></script>
+  <script src="analyses3d.js?v=10.1.0"></script>
 </body>
 </html>
