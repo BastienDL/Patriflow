@@ -1,7 +1,37 @@
 ================================================================================
-PatriFlow v9.1.0 — Habitants 3D Réalistes Animés (Quaternius Hommes & Femmes)
+PatriFlow v10.0.0 Mobile — Mode « Minimaliste » (Mobile-First Épuré)
 ================================================================================
-Nouveautés de la v9.1.0 :
+Nouveautés de cette version v10.0.0 Mobile :
+- 3e mode d'affichage « Minimaliste » (aux côtés de Simplifié par défaut et Expert),
+  100 % compatible avec le format JSON de la version PC.
+- Ergonomie pensée mobile :
+  * En-tête sur une seule ligne fine (Titre · Confidentialité · Menu ≡).
+  * Barre basse verrouillée sur 3 onglets : Accueil · Budget · Patrimoine.
+  * Menu tiroir ≡ regroupant Profil actif, bascule des 3 modes et les 3 thèmes
+    autorisés en Minimaliste (Obscur, Lagoon, Girly) sans écraser votre thème
+    Simplifié / Expert.
+- Onglet Budget du quotidien :
+  * Grille 2x2 compacte Attendu / Réalisé (Revenus, Dépenses, Épargne, Solde).
+  * Solde de début de mois modifiable uniquement du 1er au 11 inclus du mois en
+    cours (masqué automatiquement dès le 12).
+  * Zéro bruit visuel : aucune alerte de dépassement par catégorie ; seule alerte
+    autorisée : rouge si le compte courant réel est négatif, orange si le
+    prévisionnel de fin de mois est négatif.
+  * Postes de dépenses repliables en accordéon pour consulter le détail et ajouter
+    une dépense dans la catégorie, plus Journal filtrable (Tout/Dépenses/Revenus/Épargne).
+- Bottom Sheet tactile « + Opération » :
+  * Saisie rapide (Dépense / Revenu / Épargne, pavé numérique, puces de catégories
+    en 1 tap, date + note, bouton + Suivante).
+  * Tap sur n'importe quelle opération pour la modifier ou la supprimer
+    (confirmation en 2 temps anti-fausse manip).
+- Onglet Patrimoine en consultation pure :
+  * Lecture seule sans bouton d'édition/suppression, bouton unique « Actualiser
+    les cours » avec horodatage discret et enveloppes repliables.
+
+================================================================================
+PatriFlow v9.1.1 — Habitants 3D Réalistes Animés (Quaternius Hommes & Femmes)
+================================================================================
+Nouveautés de la v9.1.1 :
 
 1. +8 HABITANTS 3D RÉALISTES ANIMÉS DANS LE MODE « 🌍 RÉALISTE » (CC0 QUATERNIUS)
    - Conversion et optimisation en .glb binaire compact (24,04 Mo -> 7,30 Mo, -70 %)
@@ -18,7 +48,7 @@ Nouveautés de la v9.1.0 :
 
 3. PACK RÉALISTE COMPLET (35 MODÈLES .GLB EN CHARGEMENT À LA DEMANDE)
    - Toujours 0 Mo téléchargé si vous utilisez le mode Kenney ou Classique ;
-     mise en cache PWA dédiée (patriflow-realistic-v9.1.0) au clic sur 🌍 Réaliste.
+     mise en cache PWA dédiée (patriflow-realistic-v9.1.1) au clic sur 🌍 Réaliste.
 
 ================================================================================
 PatriFlow v9.0.1 — Extension « Banlieue » (-50 % Logements), 2 Grands Ponts & Grand Tour
@@ -714,7 +744,7 @@ NOUVEAUTÉS PATRIFLOW V7.6.2 — BOULE DE NEIGE OUVERTE, LISIBILITÉ & NAVIGATIO
   marge réservée à Netlify suite au passage sur GitHub Pages).
 
 ===============================================================================
-NOUVEAUTÉS PATRIFLOW V9.1.0 — ASSURANCE-VIE, SIMULATION IMMO & QUARTIER REVALORISÉ
+NOUVEAUTÉS PATRIFLOW V9.1.1 — ASSURANCE-VIE, SIMULATION IMMO & QUARTIER REVALORISÉ
 ===============================================================================
 1. Mon Quartier Patrimonial 3D :
    - Récompenses des badges multipliées par 10 (+ rattrapage automatique crédité
@@ -746,3 +776,23 @@ NOUVEAUTÉS PATRIFLOW V9.1.0 — ASSURANCE-VIE, SIMULATION IMMO & QUARTIER REVAL
      100 % en mémoire (aucun enregistrement ni impact sur le patrimoine/badges).
    - Bouton « Réinitialiser », exemple locatif en 1 clic, estimation rapide des
      frais de notaire (8 % / 2,5 %) et bouton « Ajouter à mes biens réels ».
+
+===============================================================================
+CORRECTIFS PATRIFLOW V9.1.1 — POLISSAGE 3D, COLLISIONS & TRAFIC DU QUARTIER
+===============================================================================
+- Raccordement propre des rues et rampes : recul de la falaise Nord et des
+  rampes des Hauteurs derrière l'Avenue Nord, décalage du bord du Cap Privé
+  et rampe bitumée affleurante sur l'Avenue Est (plus aucune route coupée ni
+  véhicule tranché).
+- Surface supérieure exacte sur tous les ouvrages : recalage des pieds et roues
+  sur le dessus des 4 ponts (tablier + demi-épaisseur), ajout de l'arche de la
+  passerelle en bois du lac du Golf (lac non marchable autour pour que les
+  animaux passent par-dessus), terrasse du Club-House, trottoirs de Banlieue
+  et disques d'héliport.
+- Collisions sur les décors fixes : ajout des murs du Club-House, Grande Tribune
+  et Tour Race Control du Circuit, colonnes de l'Arche, pylônes de ponts,
+  lampadaires et troncs d'arbres.
+- Trafic et piétons sans chevauchement : maintien d'une distance de sécurité
+  entre voitures (boucle côtière & circuit) et entre bateaux, freinage devant
+  l'avatar et les habitants, répulsion douce entre piétons, et tangage (pitch)
+  des véhicules dans la pente des ponts et rampes en Balade 3D.

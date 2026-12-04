@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.1.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v9.1.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -1509,7 +1509,8 @@
     const cols = B.getBuildingColliders();
     for (let i = 0; i < cols.length; i++) {
       const c = cols[i];
-      if (x >= c.minX - margin && x <= c.maxX + margin && z >= c.minZ - margin && z <= c.maxZ + margin) {
+      const effMargin = c.isPost ? Math.min(margin, 0.24) : margin;
+      if (x >= c.minX - effMargin && x <= c.maxX + effMargin && z >= c.minZ - effMargin && z <= c.maxZ + effMargin) {
         return true;
       }
     }
@@ -1517,12 +1518,20 @@
   }
 
   function isOnNorthCliffWall(x, z) {
-    if (z < -12.6 && z > -15.6 && x > -29 && x < 29) {
-      const onWestRamp = (x >= -26.2 && x <= -20.8);
-      const onEastRamp = (x >= 20.8 && x <= 26.2);
+    // Muret de falaise reculé derrière l'Avenue Nord (z = -14.3 .. -18.5), rampes ouvertes à x = ±22.8
+    if (z < -14.25 && z > -18.55 && x > -29 && x < 29) {
+      const onWestRamp = (x >= -25.1 && x <= -20.5);
+      const onEastRamp = (x >= 20.5 && x <= 25.1);
       if (!onWestRamp && !onEastRamp) return true;
     }
     return false;
+  }
+
+  function hasPlacedHelipadAt(slotId) {
+    const B = getBridge();
+    const q = B && typeof B.ensureQuartierState === 'function' ? B.ensureQuartierState() : null;
+    if (!q || !Array.isArray(q.placements)) return false;
+    return q.placements.some(p => p.slotId === slotId && p.itemId === 'helicoptere');
   }
 
   function getTerrainHeightAt(x, z) {
@@ -1535,79 +1544,109 @@
     const minXLand = hasWest ? -51.0 : -29.0;
 
     if (hasSuburb) {
-      // 1. Grand Pont Suspendu Ouest (z = 9.4, x = -50.5 .. -116.5)
-      if (z >= 6.8 && z <= 12.0 && x >= -116.8 && x <= -50.2) {
+      // 1. Grand Pont Suspendu Ouest (z = 9.4, x = -50.5 .. -116.5) — face supérieure (+0.21)
+      if (z >= 7.0 && z <= 11.8 && x >= -116.8 && x <= -50.2) {
         const f = Math.max(0, Math.min(1, (-50.5 - x) / 66.0));
-        return 0.25 + f * (2.35 - 0.25) + Math.pow(Math.sin(f * Math.PI), 0.58) * 9.6;
+        return 0.25 + f * (2.35 - 0.25) + Math.pow(Math.sin(f * Math.PI), 0.58) * 9.6 + 0.21;
       }
-      // Bretelle côtière Sud-Ouest vers le Pont Ouest (même sans Extension Ouest)
-      if (!hasWest && z >= 6.8 && z <= 12.0 && x >= -50.8 && x <= -24.0) {
-        return 0.25;
+      // Bretelle côtière Sud-Ouest vers le Pont Ouest (dessus = 0.32)
+      if (!hasWest && z >= 7.0 && z <= 11.8 && x >= -50.8 && x <= -24.0) {
+        return 0.32;
       }
-      // 2. Grand Pont Suspendu Nord (x = -24.0, z = -42.5 .. -80.2)
-      if (x >= -26.6 && x <= -21.4 && z >= -80.5 && z <= -42.2) {
+      // 2. Grand Pont Suspendu Nord (x = -24.0, z = -42.5 .. -80.2) — face supérieure (+0.21)
+      if (x >= -26.4 && x <= -21.6 && z >= -80.5 && z <= -42.2) {
         const f = Math.max(0, Math.min(1, (-42.5 - z) / 37.7));
-        return 2.60 + f * (2.35 - 2.60) + Math.pow(Math.sin(f * Math.PI), 0.65) * 8.2;
+        return 2.60 + f * (2.35 - 2.60) + Math.pow(Math.sin(f * Math.PI), 0.65) * 8.2 + 0.21;
       }
-      // Bretelle Nord sur Hauteurs Ouest vers le Viaduc Nord (même sans Extension Nord)
-      if (!hasNorth && x >= -26.5 && x <= -21.5 && z >= -42.6 && z <= -28.5) {
-        return 2.6;
+      // Bretelle Nord sur Hauteurs Ouest vers le Viaduc Nord (dessus = 2.70)
+      if (x >= -26.2 && x <= -21.8 && z >= -42.6 && z <= -18.4) {
+        return 2.70;
       }
-      // 3. Banlieue Ouest (x = -135.8 .. -116.0, z = -80.2 .. +15.8) & Banlieue Nord (x = -135.8 .. -4.2, z = -101.8 .. -80.0)
-      if (x >= -135.8 && x <= -116.0 && z >= -80.5 && z <= 15.8) return 2.35;
-      if (x >= -135.8 && x <= -4.2 && z >= -101.8 && z <= -80.0) return 2.35;
+      // 3. Banlieue Ouest & Banlieue Nord (trottoirs blancs = 2.47, boulevards = 2.43, pelouse = 2.36)
+      if ((x >= -135.8 && x <= -116.0 && z >= -80.5 && z <= 15.8) || (x >= -135.8 && x <= -4.2 && z >= -101.8 && z <= -80.0)) {
+        const onWestSidewalk = x >= -123.15 && x <= -121.65 && z >= -79.2 && z <= 11.2;
+        const onNorthSidewalk = z >= -87.75 && z <= -86.25 && x >= -119.2 && x <= -8.8;
+        if (onWestSidewalk || onNorthSidewalk) return 2.47;
+        const onWestBlvd = x >= -121.6 && x <= -117.4 && z >= -84.2 && z <= 12.2;
+        const onNorthBlvd = z >= -86.1 && z <= -81.9 && x >= -121.6 && x <= -7.4;
+        if (onWestBlvd || onNorthBlvd) return 2.43;
+        return 2.36;
+      }
     }
 
     if (hasGolf) {
-      // Grand Viaduc en arche haute au-dessus du fleuve (x = 42, z = -28.6 .. -60.6)
-      if (x >= 39.2 && x <= 44.8 && z >= -60.8 && z <= -28.4) {
+      // Grand Viaduc en arche haute au-dessus du fleuve (x = 42, z = -28.6 .. -60.6) — face supérieure (+0.18)
+      if (x >= 39.4 && x <= 44.6 && z >= -60.8 && z <= -28.4) {
         const f = Math.max(0, Math.min(1, (-28.6 - z) / 32.0));
-        return 1.1 + Math.sin(f * Math.PI) * 8.2;
+        return 1.1 + Math.sin(f * Math.PI) * 8.2 + 0.18;
       }
       // Domaine Grand Golf & Country Club (Rive Nord-Est du Fleuve)
       if (x >= 2.0 && x <= 58.0 && z >= -96.0 && z <= -60.0) {
-        return 1.1;
+        // Passerelle en bois courbée au-dessus du Lac central (x = 23.0..33.0, z = -80.6..-78.4)
+        if (x >= 23.0 && x <= 33.0 && z >= -80.6 && z <= -78.4) {
+          const bi = Math.max(-3.2, Math.min(3.2, (x - 28.0) / 1.4));
+          return 1.28 + Math.max(0, 1 - (bi * bi) / 11) * 0.72 + 0.08;
+        }
+        // Lac du Golf hors passerelle : non marchable (empêche avatar et chiens de patauger sous la passerelle)
+        const lakeNorm = Math.pow((x - 28.0) / 7.5, 2) + Math.pow((z + 79.5) / 4.45, 2);
+        if (lakeNorm < 1.0) return -0.5;
+        // Terrasse blanche du Club-House (dessus exact = 1.31)
+        if (x >= 28.2 && x <= 39.8 && z >= -70.4 && z <= -62.6) return 1.31;
+        // Héliport VIP du Country Club (x = 49, z = -69, rayon 3.55 -> dessus disque 1.37)
+        if (Math.hypot(x - 49, z - (-69)) <= 3.55) {
+          return hasPlacedHelipadAt('heli_2') ? 1.37 : 1.18;
+        }
+        return 1.17;
       }
     }
 
     if (hasCircuit) {
-      if (x >= -92.0 && x <= -36.0 && z >= -56.0 && z <= -14.0) return 0.25;
-      if (x >= -50.0 && x <= -24.0 && z >= -15.2 && z <= -10.0) return 0.25;
+      if (x >= -92.0 && x <= -36.0 && z >= -56.0 && z <= -14.0) return 0.28;
+      if (x >= -50.0 && x <= -24.0 && z >= -15.2 && z <= -10.0) return 0.28;
     }
     const minZHill = hasNorth ? -42.0 : -29.5;
 
+    // Aérodrome Privé & bretelle d'accès
     if (x >= 36.2 && x <= 59.8 && z >= -28.6 && z <= -15.4) {
-      return 1.1;
+      return 1.12;
     }
     if (x >= 40.4 && x <= 45.6 && z >= -16.4 && z <= -9.2) {
-      return 1.1;
+      return 1.12;
     }
-    if (z <= -13.0 && z >= minZHill && x >= -29 && x <= 29) {
-      if (z > -15.8) {
-        const f = Math.min(1, Math.max(0, (-13.0 - z) / 2.8));
-        return 0.25 + f * (2.6 - 0.25);
+    // Hauteurs panoramiques Nord + rampes d'accès (z = -14.3 .. -18.5)
+    if (z <= -14.3 && z >= minZHill && x >= -29 && x <= 29) {
+      if (z > -18.5) {
+        const f = Math.min(1, Math.max(0, (-14.3 - z) / 4.2));
+        return 0.26 + f * (2.60 - 0.26);
       }
-      return 2.6;
+      return 2.60;
     }
-    if (x >= 25.5 && x <= 47.5 && z >= -10.5 && z <= 13.5) {
-      if (x < 28.0) {
-        const f = Math.min(1, Math.max(0, (x - 25.5) / 2.5));
-        return 0.25 + f * (1.1 - 0.25);
+    // Rampe bitumée vers le Cap Privé (x = 25.7 .. 28.1, z = -0.3 .. 3.3)
+    if (x >= 25.7 && x < 28.1 && z >= -0.3 && z <= 3.3) {
+      const f = Math.min(1, Math.max(0, (x - 25.7) / 2.4));
+      return 0.26 + f * (1.10 - 0.26);
+    }
+    // Cap Privé (x = 27.6 .. 48.0, dessus exact = 1.10, Héliport du Cap = 1.37)
+    if (x >= 27.6 && x <= 48.0 && z >= -10.5 && z <= 13.5) {
+      if (Math.hypot(x - 43, z - 1.5) <= 3.55) {
+        return hasPlacedHelipadAt('heli_1') ? 1.37 : 1.18;
       }
-      return 1.1;
+      return 1.10;
     }
+    // Extension Île Privée + Pont courbé (face supérieure +0.14)
     if (hasIsland) {
       if (x >= 37.6 && x <= 42.4 && z >= 12.0 && z <= 21.6) {
         const f = Math.max(0, Math.min(1, (z - 12.2) / 9.0));
-        return 1.05 + Math.sin(f * Math.PI) * 1.15;
+        return 1.05 + Math.sin(f * Math.PI) * 1.15 + 0.14;
       }
       if (x >= 33.0 && x <= 57.5 && z >= 20.0 && z <= 40.8) {
-        return 1.1;
+        return 1.10;
       }
       if (x >= 44.5 && x <= 54.0 && z >= 38.4 && z <= 43.8) {
-        return 0.18;
+        return 0.20;
       }
     }
+    // Marina & Plage
     if (z > 13.8 && z <= 28.5) {
       const onAccess = Math.abs(x - 1) < 2.2 && z <= 20.5;
       const onMainJetty = x >= -19.5 && x <= 26.5 && z >= 17.4 && z <= 20.4;
@@ -1616,11 +1655,12 @@
         Math.abs(x - 1.5) < 1.3 || Math.abs(x - 12.5) < 1.3 ||
         (x >= 13.5 && x <= 26.5 && z >= 19.6 && z <= 22.5)
       );
-      if (onAccess || onMainJetty || onPier) return 0.18;
-      if (z <= 17.2 && x >= minXLand && x <= 29) return 0.10;
+      if (onAccess || onMainJetty || onPier) return 0.21;
+      if (z <= 17.2 && x >= minXLand && x <= 29) return 0.12;
       return -0.5;
     }
-    if (x >= minXLand && x <= 29 && z >= -13.5 && z <= 17.2) return 0.25;
+    // Cœur côtier, routes & promenade (dessus exact = 0.26)
+    if (x >= minXLand && x <= 29 && z >= -14.3 && z <= 17.2) return 0.26;
     return -0.5;
   }
 
@@ -1813,6 +1853,11 @@
     let boatIdx = 0;
     let heliIdx = 0;
 
+    const allCars = (q.placements || []).filter(p => VEHICLE_SPECS[p.itemId] && VEHICLE_SPECS[p.itemId].kind === 'car');
+    const allBoats = (q.placements || []).filter(p => VEHICLE_SPECS[p.itemId] && VEHICLE_SPECS[p.itemId].kind === 'boat');
+    const carStep = 1 / Math.max(1, allCars.length);
+    const boatStep = 1 / Math.max(1, allBoats.length);
+
     (q.placements || []).forEach(p => {
       const spec = VEHICLE_SPECS[p.itemId];
       if (!spec) return;
@@ -1820,10 +1865,10 @@
         nextStates[p.id] = oldStates[p.id];
       } else {
         if (spec.kind === 'car') {
-          nextStates[p.id] = { kind: 'car', progress: (carIdx * 0.23) % 1 };
+          nextStates[p.id] = { kind: 'car', progress: (carIdx * carStep) % 1, curSpeed: spec.cruiseSpeed };
           carIdx++;
         } else if (spec.kind === 'boat') {
-          nextStates[p.id] = { kind: 'boat', progress: (boatIdx * 0.27) % 1, angle: boatIdx * 1.9, radiusX: 20 + boatIdx * 4.5, radiusZ: 7.5 + boatIdx * 2.2 };
+          nextStates[p.id] = { kind: 'boat', progress: (boatIdx * boatStep) % 1, curSpeed: spec.cruiseSpeed, angle: boatIdx * 1.9, radiusX: 20 + boatIdx * 4.5, radiusZ: 7.5 + boatIdx * 2.2 };
           boatIdx++;
         } else if (spec.kind === 'heli') {
           nextStates[p.id] = { kind: 'heli', angle: heliIdx * 2.0 };
@@ -1858,47 +1903,151 @@
     if (!B) return;
     const q = B.ensureQuartierState();
     const groups = B.getPlacementGroups();
+    const placements = q.placements || [];
 
-    (q.placements || []).forEach(p => {
+    // Regrouper voitures (boucle côtière vs circuit) et bateaux pour maintenir une vraie distance de sécurité !
+    const roadLoopLen = isZoneOpen('ext_west') ? 186 : 138;
+    const circuitLoopLen = 165;
+    const riverLoopLen = 520;
+
+    const roadCars = [];
+    const circuitCars = [];
+    const riverBoats = [];
+
+    placements.forEach(p => {
+      if (lifeRuntime.riding && lifeRuntime.riding.placementId === p.id) return;
+      const spec = VEHICLE_SPECS[p.itemId];
+      const grp = groups[p.id];
+      const st = lifeRuntime.trafficStates[p.id];
+      if (!spec || !grp || !st) return;
+      if (spec.kind === 'car') {
+        const slotObj = B.getSlotById ? B.getSlotById(p.slotId) : null;
+        const onCircuit = Boolean(slotObj && slotObj.extId === 'ext_circuit' && isZoneOpen('ext_circuit'));
+        if (onCircuit) circuitCars.push({ p, spec, grp, st });
+        else roadCars.push({ p, spec, grp, st });
+      } else if (spec.kind === 'boat') {
+        riverBoats.push({ p, spec, grp, st });
+      }
+    });
+
+    // Liste des obstacles piétons / avatar sur la chaussée pour freinage automatique
+    const roadObstacles = [];
+    if (lifeRuntime.mode === 'walk') {
+      if (lifeRuntime.riding && lifeRuntime.riding.kind === 'car' && lifeRuntime.riding.group) {
+        roadObstacles.push({ x: lifeRuntime.riding.group.position.x, z: lifeRuntime.riding.group.position.z, r: 3.6 });
+      } else if (!lifeRuntime.riding) {
+        roadObstacles.push({ x: lifeRuntime.playerPos.x, z: lifeRuntime.playerPos.z, r: 2.0 });
+      }
+    }
+    if (lifeRuntime.spouseEntity && lifeRuntime.spouseEntity.pos) {
+      roadObstacles.push({ x: lifeRuntime.spouseEntity.pos.x, z: lifeRuntime.spouseEntity.pos.z, r: 1.8 });
+    }
+    (lifeRuntime.npcEntities || []).forEach(n => {
+      if (n && n.pos) roadObstacles.push({ x: n.pos.x, z: n.pos.z, r: 1.7 });
+    });
+
+    const computeSafeLoopSpeed = (entry, peers, loopLen, baseSpeed, minGapM, checkObstacles) => {
+      const myProg = ((entry.st.progress || 0) % 1 + 1) % 1;
+      let targetSpeed = baseSpeed;
+      let nearestGapM = Infinity;
+      let leaderSpeed = baseSpeed;
+
+      for (let i = 0; i < peers.length; i++) {
+        const other = peers[i];
+        if (other === entry) continue;
+        const oProg = ((other.st.progress || 0) % 1 + 1) % 1;
+        let dProg = oProg - myProg;
+        if (dProg <= 0) dProg += 1;
+        const gapM = dProg * loopLen;
+        if (gapM < nearestGapM) {
+          nearestGapM = gapM;
+          leaderSpeed = typeof other.st.curSpeed === 'number' ? other.st.curSpeed : baseSpeed;
+        }
+      }
+
+      const slowZone = minGapM * 2.1;
+      if (nearestGapM < minGapM) {
+        targetSpeed = 0;
+      } else if (nearestGapM < slowZone) {
+        const ratio = (nearestGapM - minGapM) / (slowZone - minGapM);
+        targetSpeed = Math.min(baseSpeed, leaderSpeed + (baseSpeed - leaderSpeed) * ratio * 0.65);
+        targetSpeed = Math.min(targetSpeed, baseSpeed * (0.15 + 0.85 * ratio));
+      }
+
+      if (checkObstacles && entry.grp) {
+        const cx = entry.grp.position.x;
+        const cz = entry.grp.position.z;
+        const fwdX = Math.cos(entry.grp.rotation.y);
+        const fwdZ = -Math.sin(entry.grp.rotation.y);
+        for (let i = 0; i < roadObstacles.length; i++) {
+          const ob = roadObstacles[i];
+          const dx = ob.x - cx;
+          const dz = ob.z - cz;
+          const along = dx * fwdX + dz * fwdZ;
+          const lateral = Math.abs(-dx * fwdZ + dz * fwdX);
+          if (along > 0.6 && along < 5.6 + ob.r && lateral < ob.r + 1.1) {
+            if (along < 2.8 + ob.r) {
+              targetSpeed = 0;
+              break;
+            }
+            const f = (along - (2.8 + ob.r)) / 2.8;
+            targetSpeed = Math.min(targetSpeed, baseSpeed * f);
+          }
+        }
+      }
+
+      const prevSpd = typeof entry.st.curSpeed === 'number' ? entry.st.curSpeed : baseSpeed;
+      const accel = targetSpeed < prevSpd ? 9.5 : 4.2;
+      entry.st.curSpeed = prevSpd + (targetSpeed - prevSpd) * Math.min(1, dt * accel);
+      return Math.max(0, entry.st.curSpeed);
+    };
+
+    const advanceCars = (list, loopLen, onCircuit) => {
+      const minGapM = onCircuit ? 9.5 : 7.8;
+      list.forEach(entry => {
+        const baseSpd = onCircuit ? entry.spec.cruiseSpeed * 1.45 : entry.spec.cruiseSpeed;
+        const spd = computeSafeLoopSpeed(entry, list, loopLen, baseSpd, minGapM, !onCircuit);
+        entry.st.progress = ((entry.st.progress || 0) + (spd / loopLen) * dt) % 1;
+        const pose = onCircuit ? sampleCircuitLoop(entry.st.progress) : sampleRoadLoop(entry.st.progress);
+        entry.grp.position.set(pose.x, 0.28, pose.z);
+        let diff = pose.angle - entry.grp.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        entry.grp.rotation.y += diff * Math.min(1, dt * 8.5);
+        entry.grp.rotation.x = 0;
+        entry.grp.rotation.z = 0;
+        spinVehicleWheels(entry.grp, spd * dt * 2.1);
+      });
+    };
+
+    advanceCars(roadCars, roadLoopLen, false);
+    advanceCars(circuitCars, circuitLoopLen, true);
+
+    riverBoats.forEach(entry => {
+      if (typeof entry.st.progress !== 'number') entry.st.progress = 0;
+      const baseSpd = entry.spec.cruiseSpeed * 2.2;
+      const spd = computeSafeLoopSpeed(entry, riverBoats, riverLoopLen, baseSpd, 22.0, false);
+      entry.st.progress = (entry.st.progress + (spd / riverLoopLen) * dt) % 1;
+      const pose = sampleRiverLoop(entry.st.progress);
+      entry.grp.position.set(pose.x, -0.32 + Math.sin(t * 2.2 + entry.st.progress * 20) * 0.08, pose.z);
+      let bDiff = pose.angle - entry.grp.rotation.y;
+      while (bDiff > Math.PI) bDiff -= Math.PI * 2;
+      while (bDiff < -Math.PI) bDiff += Math.PI * 2;
+      entry.grp.rotation.y += bDiff * Math.min(1, dt * 4.5);
+      entry.grp.rotation.z = Math.sin(t * 1.6 + entry.st.progress * 18) * 0.035;
+      if (spd > 1 && Math.random() < 0.12) {
+        spawnVehicleSpark(pose.x, -0.36, pose.z, 0xE0F2FE);
+      }
+    });
+
+    placements.forEach(p => {
       if (lifeRuntime.riding && lifeRuntime.riding.placementId === p.id) return;
       const spec = VEHICLE_SPECS[p.itemId];
       const grp = groups[p.id];
       const st = lifeRuntime.trafficStates[p.id];
       if (!spec || !grp || !st) return;
 
-      if (spec.kind === 'car') {
-        const slotObj = B.getSlotById ? B.getSlotById(p.slotId) : null;
-        const onCircuit = Boolean(slotObj && slotObj.extId === 'ext_circuit' && isZoneOpen('ext_circuit'));
-        if (onCircuit) {
-          st.progress = (st.progress + ((spec.cruiseSpeed * 1.45) / 165) * dt) % 1;
-        } else {
-          st.progress = (st.progress + (spec.cruiseSpeed / 138) * dt) % 1;
-        }
-        const pose = onCircuit ? sampleCircuitLoop(st.progress) : sampleRoadLoop(st.progress);
-        grp.position.set(pose.x, 0.28, pose.z);
-        // Lissage angulaire dans les virages
-        let diff = pose.angle - grp.rotation.y;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        grp.rotation.y += diff * Math.min(1, dt * 8.5);
-        grp.rotation.x = 0;
-        grp.rotation.z = 0;
-        spinVehicleWheels(grp, spec.cruiseSpeed * dt * 2.1);
-      } else if (spec.kind === 'boat') {
-        // Grand tour nautique complet autour de la ville par les 2 estuaires et le Grand Fleuve (~520 m)
-        if (typeof st.progress !== 'number') st.progress = 0;
-        st.progress = (st.progress + ((spec.cruiseSpeed * 2.2) / 520) * dt) % 1;
-        const pose = sampleRiverLoop(st.progress);
-        grp.position.set(pose.x, -0.32 + Math.sin(t * 2.2 + st.progress * 20) * 0.08, pose.z);
-        let bDiff = pose.angle - grp.rotation.y;
-        while (bDiff > Math.PI) bDiff -= Math.PI * 2;
-        while (bDiff < -Math.PI) bDiff += Math.PI * 2;
-        grp.rotation.y += bDiff * Math.min(1, dt * 4.5);
-        grp.rotation.z = Math.sin(t * 1.6 + st.progress * 18) * 0.035;
-        if (Math.random() < 0.12) {
-          spawnVehicleSpark(pose.x, -0.36, pose.z, 0xE0F2FE);
-        }
-      } else if (spec.kind === 'heli') {
+      if (spec.kind === 'heli') {
         st.angle += 0.24 * dt;
         const hx = 6 + Math.cos(st.angle) * 26;
         const hz = 0 + Math.sin(st.angle * 2) * 14;
@@ -3054,6 +3203,42 @@
       updateWanderEntity(ent, dt, 2.2, { minX: -22, maxX: 22, minZ: 10.8, maxZ: 13.4 });
     });
 
+    // Légère répulsion douce entre piétons pour éviter les chevauchements visuels
+    const walkers = [...lifeRuntime.npcEntities];
+    if (lifeRuntime.spouseEntity && lifeRuntime.spouseEntity.pos) walkers.push(lifeRuntime.spouseEntity);
+    const minSep = 1.05;
+    for (let i = 0; i < walkers.length; i++) {
+      const a = walkers[i];
+      if (!a || !a.pos || !a.group) continue;
+      for (let j = i + 1; j < walkers.length; j++) {
+        const b = walkers[j];
+        if (!b || !b.pos || !b.group) continue;
+        const dx = b.pos.x - a.pos.x;
+        const dz = b.pos.z - a.pos.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.001 && d < minSep) {
+          const push = (minSep - d) * 0.35;
+          const ux = dx / d;
+          const uz = dz / d;
+          const ax = a.pos.x - ux * push, az = a.pos.z - uz * push;
+          const bx = b.pos.x + ux * push, bz = b.pos.z + uz * push;
+          if (isWalkable(ax, az)) { a.pos.x = ax; a.pos.z = az; a.pos.y = getTerrainHeightAt(ax, az); a.group.position.set(ax, a.pos.y, az); }
+          if (isWalkable(bx, bz)) { b.pos.x = bx; b.pos.z = bz; b.pos.y = getTerrainHeightAt(bx, bz); b.group.position.set(bx, b.pos.y, bz); }
+        }
+      }
+      if (lifeRuntime.mode === 'walk' && !lifeRuntime.riding) {
+        const dx = a.pos.x - lifeRuntime.playerPos.x;
+        const dz = a.pos.z - lifeRuntime.playerPos.z;
+        const d = Math.hypot(dx, dz);
+        if (d > 0.001 && d < 0.95) {
+          const push = (0.95 - d) * 0.55;
+          const nx = a.pos.x + (dx / d) * push;
+          const nz = a.pos.z + (dz / d) * push;
+          if (isWalkable(nx, nz)) { a.pos.x = nx; a.pos.z = nz; a.pos.y = getTerrainHeightAt(nx, nz); a.group.position.set(nx, a.pos.y, nz); }
+        }
+      }
+    }
+
     const L = ensureLifeData();
     const home = getHomeAnchorPos();
     if (lifeRuntime.spouseEntity && L && L.spouse) {
@@ -3206,14 +3391,34 @@
           if (isDriveable(nx, nz)) {
             R.group.position.x = nx;
             R.group.position.z = nz;
-            R.group.position.y = getTerrainHeightAt(nx, nz) + 0.06;
+          } else if (isDriveable(nx, R.group.position.z)) {
+            R.group.position.x = nx;
+          } else if (isDriveable(R.group.position.x, nz)) {
+            R.group.position.z = nz;
           }
-          R.group.rotation.y = Math.atan2(-worldDZ, worldDX);
+          const targetYaw = Math.atan2(-worldDZ, worldDX);
+          let yDiff = targetYaw - R.group.rotation.y;
+          while (yDiff > Math.PI) yDiff -= Math.PI * 2;
+          while (yDiff < -Math.PI) yDiff += Math.PI * 2;
+          R.group.rotation.y += yDiff * Math.min(1, dt * 11.0);
           spinVehicleWheels(R.group, spec.speed * mag * dt * 2.2);
           if (spec.sporty && Math.random() < 0.32) {
             spawnVehicleSpark(R.group.position.x, R.group.position.y + 0.28, R.group.position.z, 0xF97316);
           }
         }
+        // Suivi exact de l'altitude et inclinaison (tangage) sur les ponts et rampes
+        const cx = R.group.position.x;
+        const cz = R.group.position.z;
+        const hCenter = getTerrainHeightAt(cx, cz);
+        const fwdX = Math.cos(R.group.rotation.y);
+        const fwdZ = -Math.sin(R.group.rotation.y);
+        const hFront = getTerrainHeightAt(cx + fwdX * 1.15, cz + fwdZ * 1.15);
+        const hBack = getTerrainHeightAt(cx - fwdX * 1.15, cz - fwdZ * 1.15);
+        const validSlope = hFront > -0.1 && hBack > -0.1 && Math.abs(hFront - hBack) < 2.2;
+        const targetPitch = validSlope ? Math.max(-0.55, Math.min(0.55, Math.atan2(hFront - hBack, 2.3))) : 0;
+        R.group.position.y = hCenter + 0.04;
+        R.group.rotation.x = 0;
+        R.group.rotation.z += (targetPitch - R.group.rotation.z) * Math.min(1, dt * 10.0);
       }
 
       lifeRuntime.playerPos.x = R.group.position.x;
@@ -3623,7 +3828,7 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V9.1.0
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V9.1.1
   // ==========================================================================
 
   function petCompanion(petId) {

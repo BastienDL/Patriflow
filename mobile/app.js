@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.1.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.0.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "9.1.0",
+    "version": "10.0.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -42,6 +42,8 @@ const DEFAULT_DATA = {
     "fileName": "",
     "soundEnabled": true,
     "simplifiedMode": true,
+    "uiMode": "simplified",
+    "minimalTheme": "dark",
     "includePrecautionInterestInPassive": false
   },
   "patrimoine": {
@@ -365,8 +367,8 @@ let subchargesContext = null;         // { monthStr, type, cat }
 let subchargesDraft = { items: [], marge: 0 };
 let dragCatState = null;
 let immoScope = 'part';               // 'part' | 'total'
-let immoSimMode = false;              // v9.1.0 : true = Mode Simulation éphémère (aucun enregistrement)
-let immoSimList = [];                 // v9.1.0 : biens simulés uniquement en mémoire vive
+let immoSimMode = false;              // v9.1.1 : true = Mode Simulation éphémère (aucun enregistrement)
+let immoSimList = [];                 // v9.1.1 : biens simulés uniquement en mémoire vive
 let budgetTxFilter = 'all';           // 'all' | 'revenu' | 'depense' | 'epargne'
 let budgetTxCategoryFilter = '';      // '' ou nom exact d'une catégorie cliquée
 let budgetTxSearch = '';
@@ -450,7 +452,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '9.1.0';
+  parsed.meta.version = '9.1.1';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -463,6 +465,12 @@ function normalizeProfileData(parsed, isPrimary = false) {
   }
   if (typeof parsed.meta.simplifiedMode !== 'boolean') {
     parsed.meta.simplifiedMode = true;
+  }
+  if (!['minimal', 'simplified', 'expert'].includes(parsed.meta.uiMode)) {
+    parsed.meta.uiMode = parsed.meta.simplifiedMode === false ? 'expert' : 'simplified';
+  }
+  if (!['dark', 'lagoon', 'girly'].includes(parsed.meta.minimalTheme)) {
+    parsed.meta.minimalTheme = ['dark', 'lagoon', 'girly'].includes(parsed.meta.theme) ? parsed.meta.theme : 'dark';
   }
   if (parsed.budget.plafondsDepenses['Épargne'] === undefined) {
     parsed.budget.plafondsDepenses['Épargne'] = 600;
@@ -813,7 +821,7 @@ async function syncAllProfilesWithDiskFolder() {
   localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   applyTheme(state.meta.theme || 'dark');
-  applyComplexityMode(state.meta.simplifiedMode !== false);
+  applyComplexityMode(resolveProfileUiMode(state.meta));
   applyPrivacyMode(Boolean(state.meta.privacyMode));
   updateHeaderProfileBadge();
   updateDiskSyncUI();
@@ -1144,6 +1152,7 @@ function applyPrivacyMode(enabled) {
   }
   state.meta.privacyMode = Boolean(enabled);
   saveState();
+  if (typeof syncMinimalTopBar === 'function') syncMinimalTopBar();
   lucide.createIcons();
 }
 
@@ -1238,30 +1247,81 @@ function toggleSoundMode() {
 
 
 
-function isSimplifiedMode() {
-  return document.documentElement.classList.contains('simplified-mode');
+function getUiMode() {
+  if (document.documentElement.classList.contains('minimal-mode')) return 'minimal';
+  if (document.documentElement.classList.contains('simplified-mode')) return 'simplified';
+  return 'expert';
 }
 
-function applyComplexityMode(simplified) {
-  const isSim = Boolean(simplified);
+function isMinimalMode() {
+  return document.documentElement.classList.contains('minimal-mode');
+}
+
+function isSimplifiedMode() {
+  return document.documentElement.classList.contains('simplified-mode') || document.documentElement.classList.contains('minimal-mode');
+}
+
+function resolveUiModeInput(modeOrBool) {
+  if (modeOrBool === 'minimal' || modeOrBool === 'simplified' || modeOrBool === 'expert') {
+    return modeOrBool;
+  }
+  return modeOrBool ? 'simplified' : 'expert';
+}
+
+function resolveProfileUiMode(meta) {
+  if (meta && ['minimal', 'simplified', 'expert'].includes(meta.uiMode)) {
+    return meta.uiMode;
+  }
+  return (meta && meta.simplifiedMode === false) ? 'expert' : 'simplified';
+}
+
+function applyComplexityMode(modeOrBool) {
+  const mode = resolveUiModeInput(modeOrBool);
+  const isMin = mode === 'minimal';
+  const isSim = mode === 'simplified';
+
+  document.documentElement.classList.toggle('minimal-mode', isMin);
   document.documentElement.classList.toggle('simplified-mode', isSim);
-  if (document.body) document.body.classList.toggle('simplified-mode', isSim);
+  if (document.body) {
+    document.body.classList.toggle('minimal-mode', isMin);
+    document.body.classList.toggle('simplified-mode', isSim);
+  }
+
   const btnEl = document.getElementById('btn-complexity-toggle');
   const iconEl = document.getElementById('complexity-icon');
   const labelEl = document.getElementById('complexity-label');
-  if (iconEl) iconEl.setAttribute('data-lucide', isSim ? 'feather' : 'sliders');
-  if (labelEl) labelEl.textContent = isSim ? 'Simplifié' : 'Expert';
+  if (iconEl) iconEl.setAttribute('data-lucide', isMin ? 'smartphone' : (isSim ? 'feather' : 'sliders'));
+  if (labelEl) labelEl.textContent = isMin ? 'Minimaliste' : (isSim ? 'Simplifié' : 'Expert');
   if (btnEl) {
-    btnEl.className = isSim
-      ? 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30 hover:opacity-95 transition cursor-pointer'
-      : 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-500 hover:opacity-95 shadow-xs transition cursor-pointer';
+    btnEl.className = isMin
+      ? 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-500/30 hover:opacity-95 transition cursor-pointer'
+      : (isSim
+        ? 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30 hover:opacity-95 transition cursor-pointer'
+        : 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white border border-indigo-500 hover:opacity-95 shadow-xs transition cursor-pointer');
   }
+
   if (state && state.meta && !isDemoTourActive) {
-    state.meta.simplifiedMode = isSim;
+    state.meta.uiMode = mode;
+    state.meta.simplifiedMode = (mode !== 'expert');
     saveState();
   }
-  // Si on passe en mode Simplifié depuis un onglet réservé au mode Expert, revenir à l'accueil
-  if (isSim && ['immobilier', 'analyses', 'simulateurs'].includes(currentView)) {
+
+  if (isMin) {
+    if (typeof getMinimalEffectiveTheme === 'function' && typeof applyMinimalVisualTheme === 'function') {
+      applyMinimalVisualTheme(getMinimalEffectiveTheme());
+    }
+  } else if (state && state.meta) {
+    applyTheme(state.meta.theme || 'dark');
+  }
+
+  const forbiddenViews = isMin
+    ? ['immobilier', 'analyses', 'simulateurs', 'quartier']
+    : (isSim ? ['immobilier', 'analyses', 'simulateurs'] : []);
+  if (forbiddenViews.includes(currentView)) {
+    if (currentView === 'quartier' && typeof window.pauseQuartier3D === 'function') {
+      window.pauseQuartier3D();
+      document.documentElement.classList.remove('q-walk-active');
+    }
     currentView = 'dashboard';
     document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
     const dashEl = document.getElementById('view-dashboard');
@@ -1274,15 +1334,37 @@ function applyComplexityMode(simplified) {
     if (pt) pt.textContent = VIEW_META.dashboard.title;
     if (ps) ps.textContent = VIEW_META.dashboard.subtitle;
   }
+
+  if (typeof syncMinimalTopBar === 'function') syncMinimalTopBar();
+  if (typeof syncMinimalDrawerUI === 'function') syncMinimalDrawerUI();
+  if (typeof updateComplexityDropdownChecks === 'function') updateComplexityDropdownChecks();
   lucide.createIcons();
 }
 
-function toggleComplexityMode() {
-  const next = !isSimplifiedMode();
-  applyComplexityMode(next);
-  playFX('tab');
+function setUiMode(mode, withFeedback = true) {
+  const valid = resolveUiModeInput(mode);
+  applyComplexityMode(valid);
+  if (withFeedback) playFX('tab');
   renderCurrentView();
-  showToast(next ? 'Mode Ultra Simplifié activé' : 'Mode Expert activé (tous les outils)', 'info');
+  if (withFeedback) {
+    const msgs = {
+      minimal: 'Mode Minimaliste activé (Mobile épuré)',
+      simplified: 'Mode Simplifié activé (essentiel)',
+      expert: 'Mode Expert activé (tous les outils)'
+    };
+    showToast(msgs[valid] || 'Mode activé', 'info');
+  }
+}
+
+function toggleComplexityMode() {
+  if (typeof toggleComplexityDropdown === 'function') {
+    toggleComplexityDropdown();
+    return;
+  }
+  const order = ['minimal', 'simplified', 'expert'];
+  const cur = getUiMode();
+  const next = order[(order.indexOf(cur) + 1) % order.length];
+  setUiMode(next, true);
 }
 
 // ============================================================================
@@ -1328,7 +1410,7 @@ function formatMonthLabel(monthStr) {
 
 
 // ============================================================================
-// HELPERS v9.1.0 : ASSURANCE-VIE (FONDS EUROS/UC) & JALONS FISCAUX (AV/PEA/PEL)
+// HELPERS v9.1.1 : ASSURANCE-VIE (FONDS EUROS/UC) & JALONS FISCAUX (AV/PEA/PEL)
 // ============================================================================
 
 function isAssuranceViePocheKey(key) {
@@ -2048,6 +2130,7 @@ function switchView(viewName) {
 
   document.getElementById('page-title').textContent = VIEW_META[viewName].title;
   document.getElementById('page-subtitle').textContent = VIEW_META[viewName].subtitle;
+  if (typeof syncMinimalTopBar === 'function') syncMinimalTopBar();
 
   // Attend le prochain frame de peinture pour que le conteneur ait sa vraie largeur
   requestAnimationFrame(() => {
@@ -2206,6 +2289,7 @@ function renderDashboard() {
     }).join('');
 
   renderSimplifiedDashboard(pStats, bStats, immoStats, displayedTotal);
+  if (isMinimalMode() && typeof renderMinimalDashboard === 'function') renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal);
   if (!isSimplifiedMode()) {
     renderEvolutionChart();
     renderTreemapChart(pStats);
@@ -3362,6 +3446,7 @@ function renderPatrimoine() {
   document.getElementById('patrimoine-count').textContent = `${totalAssetsCount} ligne${totalAssetsCount > 1 ? 's' : ''}`;
   document.getElementById('patrimoine-table-body').innerHTML = htmlRows;
   updatePatrimoineSortIndicators();
+  if (isMinimalMode() && typeof renderMinimalPatrimoine === 'function') renderMinimalPatrimoine();
 }
 
 function setPatrimoineFilter(key) {
@@ -4026,6 +4111,7 @@ function renderBudget() {
       </td>
     </tr>`;
   }).join('') : '<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">Aucune opération correspondante sur ce mois.</td></tr>';
+  if (isMinimalMode() && typeof renderMinimalBudget === 'function') renderMinimalBudget();
 }
 
 function updateBudgetSortIndicators() {
@@ -4440,7 +4526,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v9.1.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.0.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -7415,11 +7501,13 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '9.1.0',
+      version: '10.0.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
       simplifiedMode: true,
+      uiMode: 'simplified',
+      minimalTheme: ['dark', 'lagoon', 'girly'].includes(obSelectedTheme) ? obSelectedTheme : 'dark',
       uid: uid10,
       prenom,
       nom,
@@ -7521,6 +7609,7 @@ function updateHeaderProfileBadge() {
     lockEl.setAttribute('data-lucide', hasPwd ? 'lock' : 'unlock');
     lockEl.className = hasPwd ? 'w-3.5 h-3.5 text-emerald-500 ml-0.5' : 'w-3.5 h-3.5 text-amber-500 ml-0.5';
   }
+  if (typeof syncMinimalDrawerUI === 'function') syncMinimalDrawerUI();
   lucide.createIcons();
 }
 
@@ -7721,7 +7810,7 @@ function activateProfile(targetId) {
   state = normalized;
   saveState();
   applyTheme(state.meta.theme || 'dark');
-  applyComplexityMode(state.meta.simplifiedMode !== false);
+  applyComplexityMode(resolveProfileUiMode(state.meta));
   applyPrivacyMode(Boolean(state.meta.privacyMode));
   updateHeaderProfileBadge();
   updateDiskSyncUI();
@@ -8083,7 +8172,8 @@ function startDemoTour() {
     immoScope,
     budgetViewMode,
     activeSimTab,
-    simplifiedMode: isSimplifiedMode()
+    simplifiedMode: isSimplifiedMode(),
+    uiMode: getUiMode()
   };
 
   isDemoTourActive = true;
@@ -8190,7 +8280,7 @@ function stopDemoTour(completed = false) {
     if (mi) mi.value = selectedMonth;
 
     applyTheme(state.meta.theme || 'dark');
-    applyComplexityMode(demoBackupSnapshot.simplifiedMode === true);
+    applyComplexityMode(demoBackupSnapshot.uiMode || (demoBackupSnapshot.simplifiedMode === true ? 'simplified' : 'expert'));
     applyPrivacyMode(Boolean(state.meta.privacyMode));
     updateHeaderProfileBadge();
     switchView(demoBackupSnapshot.currentView || 'dashboard');
@@ -8350,7 +8440,7 @@ function updateOnlineStatus() {
 
 document.addEventListener('DOMContentLoaded', () => {
   applyTheme(state.meta.theme || 'dark');
-  applyComplexityMode(state.meta.simplifiedMode !== false);
+  applyComplexityMode(resolveProfileUiMode(state.meta));
   applyPrivacyMode(Boolean(state.meta.privacyMode));
   document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
   document.getElementById('btn-privacy-toggle').addEventListener('click', togglePrivacyMode);
