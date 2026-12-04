@@ -1,4 +1,33 @@
 ================================================================================
+PatriFlow v9.0.0 (Étape 1) — Le 3e Monde « Réaliste » (27 Modèles 3D HD)
+================================================================================
+Nouveautés de cette Étape 1 (v9.0.0) :
+
+1. SÉLECTEUR 3 MONDES DANS LA BARRE DU QUARTIER 3D :
+   - Cliquez sur le bouton de style pour alterner librement entre :
+     * 🎮 Kenney 3D (univers stylisé Nintendo — 28 modèles .glb)
+     * 🌍 Réaliste (27 nouveaux modèles 3D détaillés issus de votre pack)
+     * 🧱 Classique (rendu procédural léger, repli automatique en file://)
+
+2. PACK 3D RÉALISTE OPTIMISÉ (assets/glb_realistic/ — 27 MODÈLES) :
+   - Compression automatique des textures embarquées (16,2 Mo -> 5,06 Mo, -69 %)
+     sans perte visuelle pour un affichage rapide sur smartphone et GitHub Pages.
+   - 10 véhicules terrestres : Scooter, Moto, Citadine, SUV, Kart, Van, Humvee 4x4,
+     Sportive, Supercar Lamborghini Aventador et Cabriolet/Hypercar.
+   - 8 navires & aéronefs : Bateau à moteur, Offshore, Voilier, Grand Voilier,
+     Yacht, Paquebot/Méga-Yacht, Hélicoptère (avec disque rotor) et Jet Privé.
+   - 9 logements & gratte-ciel : Studio, Studio Moderne, Maison, Villa d'Architecte,
+     Immeuble, Villa + Piscine, Manoir, Tour et Gratte-ciel.
+   - Ton Avatar V7+ personnalisable reste 100 % préservé, et les arbres/PNJ
+     utilisent un repli fluide sans aucun trou visuel.
+
+3. CHARGEMENT À LA DEMANDE & CACHE PWA DÉDIÉ (sw.js) :
+   - Les 27 modèles réalistes ne sont téléchargés qu'au premier clic sur "🌍 Réaliste"
+     (0 Mo consommé si vous restez en Kenney ou Classique), puis mis en cache
+     hors-ligne dans patriflow-realistic-v9.0.0.
+   - Palette de pelouse naturelle dédiée au mode Réaliste.
+
+================================================================================
 PatriFlow v8.3.0 — Le Grand Fleuve & 2 Estuaires, Extension Grand Golf & Mini-Golf
 ================================================================================
 Nouveautés de la v8.3.0 :

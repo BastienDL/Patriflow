@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.3.0 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
+ * PatriFlow v9.0.0 — Gamification de l'Épargne, Arbre 3D & Salle des Trophées
  * - Mode Simplifié : 100 % absent des onglets sérieux (Vue d'ensemble & Budget)
  * - Mode Expert : replié par défaut dans l'accordéon discret
  *   « Lien avec mon quartier patrimonial 3D »

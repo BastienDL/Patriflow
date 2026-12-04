@@ -1,49 +1,50 @@
 /* ============================================================================
- * PatriFlow v8.3.0 — Service Worker PWA (Cache hors-ligne & Anti-cache périmé)
+ * PatriFlow v9.0.0 — Service Worker PWA (Cache hors-ligne & Anti-cache périmé)
  * ============================================================================ */
 
-const CACHE_NAME = 'patriflow-shell-v8.3.0';
-const RUNTIME_CACHE = 'patriflow-cdn-v8.3.0';
+const CACHE_NAME = 'patriflow-shell-v9.0.0';
+const RUNTIME_CACHE = 'patriflow-cdn-v9.0.0';
+const REALISTIC_CACHE = 'patriflow-realistic-v9.0.0';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
-  './style.css?v=8.3.0',
-  './app.js?v=8.3.0',
-  './assets_loader_v8.js?v=8.3.0',
-  './visuals_v8.js?v=8.3.0',
-  './quartier3d.js?v=8.3.0',
-  './assets/glb/boat_motor.glb?v=8.3.0',
-  './assets/glb/boat_sail.glb?v=8.3.0',
-  './assets/glb/boat_yacht.glb?v=8.3.0',
-  './assets/glb/car_sedan.glb?v=8.3.0',
-  './assets/glb/car_sport.glb?v=8.3.0',
-  './assets/glb/car_supercar.glb?v=8.3.0',
-  './assets/glb/car_suv.glb?v=8.3.0',
-  './assets/glb/char_female_a.glb?v=8.3.0',
-  './assets/glb/char_female_b.glb?v=8.3.0',
-  './assets/glb/char_male_a.glb?v=8.3.0',
-  './assets/glb/char_male_b.glb?v=8.3.0',
-  './assets/glb/house_maison.glb?v=8.3.0',
-  './assets/glb/house_manoir.glb?v=8.3.0',
-  './assets/glb/house_studio.glb?v=8.3.0',
-  './assets/glb/house_studio_mod.glb?v=8.3.0',
-  './assets/glb/house_villa.glb?v=8.3.0',
-  './assets/glb/rock_large.glb?v=8.3.0',
-  './assets/glb/tree_oak.glb?v=8.3.0',
-  './assets/glb/tree_palm.glb?v=8.3.0',
-  './assets/glb/tree_pine.glb?v=8.3.0',
-  './assets/glb/boat_house.glb?v=8.3.0',
-  './assets/glb/boat_megayacht.glb?v=8.3.0',
-  './assets/glb/boat_offshore.glb?v=8.3.0',
-  './assets/glb/car_hypercar.glb?v=8.3.0',
-  './assets/glb/car_kart.glb?v=8.3.0',
-  './assets/glb/car_suv_lux.glb?v=8.3.0',
-  './assets/glb/car_van.glb?v=8.3.0',
-  './assets/glb/house_architecte.glb?v=8.3.0',
-  './quartier_life.js?v=8.3.0',
-  './gamification.js?v=8.3.0',
-  './analyses3d.js?v=8.3.0',
+  './style.css?v=9.0.0',
+  './app.js?v=9.0.0',
+  './assets_loader_v8.js?v=9.0.0',
+  './visuals_v8.js?v=9.0.0',
+  './quartier3d.js?v=9.0.0',
+  './assets/glb/boat_motor.glb?v=9.0.0',
+  './assets/glb/boat_sail.glb?v=9.0.0',
+  './assets/glb/boat_yacht.glb?v=9.0.0',
+  './assets/glb/car_sedan.glb?v=9.0.0',
+  './assets/glb/car_sport.glb?v=9.0.0',
+  './assets/glb/car_supercar.glb?v=9.0.0',
+  './assets/glb/car_suv.glb?v=9.0.0',
+  './assets/glb/char_female_a.glb?v=9.0.0',
+  './assets/glb/char_female_b.glb?v=9.0.0',
+  './assets/glb/char_male_a.glb?v=9.0.0',
+  './assets/glb/char_male_b.glb?v=9.0.0',
+  './assets/glb/house_maison.glb?v=9.0.0',
+  './assets/glb/house_manoir.glb?v=9.0.0',
+  './assets/glb/house_studio.glb?v=9.0.0',
+  './assets/glb/house_studio_mod.glb?v=9.0.0',
+  './assets/glb/house_villa.glb?v=9.0.0',
+  './assets/glb/rock_large.glb?v=9.0.0',
+  './assets/glb/tree_oak.glb?v=9.0.0',
+  './assets/glb/tree_palm.glb?v=9.0.0',
+  './assets/glb/tree_pine.glb?v=9.0.0',
+  './assets/glb/boat_house.glb?v=9.0.0',
+  './assets/glb/boat_megayacht.glb?v=9.0.0',
+  './assets/glb/boat_offshore.glb?v=9.0.0',
+  './assets/glb/car_hypercar.glb?v=9.0.0',
+  './assets/glb/car_kart.glb?v=9.0.0',
+  './assets/glb/car_suv_lux.glb?v=9.0.0',
+  './assets/glb/car_van.glb?v=9.0.0',
+  './assets/glb/house_architecte.glb?v=9.0.0',
+  './quartier_life.js?v=9.0.0',
+  './gamification.js?v=9.0.0',
+  './analyses3d.js?v=9.0.0',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -76,7 +77,7 @@ self.addEventListener('activate', event => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(k => k !== CACHE_NAME && k !== RUNTIME_CACHE)
+          .filter(k => k !== CACHE_NAME && k !== RUNTIME_CACHE && k !== REALISTIC_CACHE)
           .map(k => caches.delete(k))
       )
     ).then(() => self.clients.claim())
@@ -89,6 +90,22 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
   if (NEVER_CACHE_HOSTS.some(h => url.hostname.includes(h))) return;
+
+  // Pack 3D Réaliste (chargement à la demande) : Cache-First pour 0 Mo consommé hors mode Réaliste + hors-ligne instantané ensuite
+  if (url.origin === self.location.origin && url.pathname.includes('/assets/glb_realistic/')) {
+    event.respondWith(
+      caches.open(REALISTIC_CACHE).then(cache =>
+        cache.match(req).then(cached => {
+          if (cached) return cached;
+          return fetch(req).then(resp => {
+            if (resp && resp.status === 200) cache.put(req, resp.clone());
+            return resp;
+          });
+        })
+      )
+    );
+    return;
+  }
 
   // Fichiers locaux : Network-First avec cache:'no-cache' pour bypasser le cache disque périmé
   if (url.origin === self.location.origin) {

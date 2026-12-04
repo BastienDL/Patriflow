@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.3.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v9.0.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -1505,7 +1505,7 @@
     const V8 = window.PatriFlowVisualsV8 || null;
     if (V8 && typeof V8.resetLampHalos === 'function') V8.resetLampHalos();
 
-    // 0. Dôme céleste atmosphérique physique (Étape 2 v8.3.0)
+    // 0. Dôme céleste atmosphérique physique (Étape 2 v9.0.0)
     if (V8 && typeof V8.createAtmosphericSkyDome === 'function') {
       const skyDome = V8.createAtmosphericSkyDome();
       if (skyDome) envGroup.add(skyDome);
@@ -1661,7 +1661,7 @@
     // Grande jetée Yacht
     addBox(envGroup, 12, 0.35, 2.4, 0xE2C59B, 20, 0.04, 21.0, pbrOpts('wood_planks', 4, 1, { roughness: 0.70 }));
 
-    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v8.3.0)
+    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v9.0.0)
     rebuildTerrainTrees();
 
     [-20, -10, 0, 10, 20].forEach(lx => {
@@ -4076,6 +4076,24 @@
       const goalMet = (Number(bSt.epargneAttendue || 0) > 0 && Number(bSt.epargne || 0) >= Number(bSt.epargneAttendue)) || Number(bSt.tauxEpargneReel || 0) >= 20;
       rainbowGroup.visible = !overdraft && goalMet;
     }
+    // Palette de terrain nuancée en mode 🌍 Réaliste (herbe naturelle vs vert bonbon Kenney)
+    const isRealStyle = Boolean(window.PatriFlowAssetsV8 && window.PatriFlowAssetsV8.isRealisticActive && window.PatriFlowAssetsV8.isRealisticActive());
+    if (scene) {
+      scene.traverse(obj => {
+        if (obj.isMesh && obj.userData && obj.userData.isGrass && obj.material && obj.material.color) {
+          if (obj.userData._origGrassHex === undefined) {
+            obj.userData._origGrassHex = obj.material.color.getHex();
+          }
+          if (isRealStyle) {
+            const c = new THREE.Color(obj.userData._origGrassHex);
+            c.lerp(new THREE.Color(0x2E5D3B), 0.56);
+            obj.material.color.copy(c);
+          } else {
+            obj.material.color.setHex(obj.userData._origGrassHex);
+          }
+        }
+      });
+    }
     updateMilestoneEventsVisibility();
     applyNightWindowGlow();
   }
@@ -4382,18 +4400,31 @@
         if (fileNotice && window.PatriFlowAssetsV8.isFileProtocol()) {
           fileNotice.classList.remove('hidden');
         }
+        const refreshAfterAssets = function () {
+          if (!scene) return;
+          rebuildTerrainTrees();
+          rebuildTerrainExtensions();
+          rebuildPlacedMeshes();
+          applySceneAtmosphere();
+          window.PatriFlowAssetsV8.applyQualityToRenderer(renderer, sunLight, scene);
+          if (typeof window._Q3D_onAssetsReady === 'function') window._Q3D_onAssetsReady();
+          renderQuartierHUD();
+        };
         window.PatriFlowAssetsV8.preloadAll(function (ok) {
           if (ok && scene) {
-            rebuildTerrainTrees();
-            rebuildTerrainExtensions();
-            rebuildPlacedMeshes();
-            window.PatriFlowAssetsV8.applyQualityToRenderer(renderer, sunLight, scene);
-            if (typeof window._Q3D_onAssetsReady === 'function') window._Q3D_onAssetsReady();
-            renderQuartierHUD();
+            refreshAfterAssets();
           } else {
             renderQuartierHUD();
           }
         });
+        if (window.PatriFlowAssetsV8.getVisualStyle() === 'realistic') {
+          window.PatriFlowAssetsV8.preloadRealistic(function (ok) {
+            if (ok && scene) refreshAfterAssets();
+            else renderQuartierHUD();
+          }, function () {
+            renderQuartierHUD();
+          });
+        }
       }
       qState.webglOk = true;
       return true;
@@ -4414,7 +4445,7 @@
 
     updateCameraTransform();
 
-    // Eau physique GLSL & ciel atmosphérique (Étape 2 v8.3.0)
+    // Eau physique GLSL & ciel atmosphérique (Étape 2 v9.0.0)
     if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.updateSea === 'function') {
       window.PatriFlowVisualsV8.updateSea(t, sunLight);
     }
@@ -4716,13 +4747,16 @@
     const styleBtn = document.getElementById('q-btn-style-toggle');
     if (styleBtn && window.PatriFlowAssetsV8) {
       const st = window.PatriFlowAssetsV8.getStatus();
-      const kActive = window.PatriFlowAssetsV8.isKenneyActive();
       if (window.PatriFlowAssetsV8.isFileProtocol()) {
         styleBtn.innerHTML = '🧱 <span class="hidden sm:inline">Classique (local)</span>';
-        styleBtn.title = 'Ouvrez via Lancer_PatriFlow.bat / .command ou GitHub Pages pour activer les modèles 3D Kenney (.glb)';
+        styleBtn.title = 'Ouvrez via Lancer_PatriFlow.bat / .command ou GitHub Pages pour activer Kenney 3D & Réaliste (.glb)';
+      } else if (st.style === 'realistic' && st.realLoadStatus === 'loading') {
+        styleBtn.innerHTML = '⏳ <span class="hidden sm:inline">Réaliste ' + st.realLoadedCount + '/' + st.realTotalCount + '</span>';
+      } else if (st.style === 'realistic' && st.realLoadedCount > 0) {
+        styleBtn.innerHTML = '🌍 <span class="hidden sm:inline">Réaliste</span>';
       } else if (st.loadStatus === 'loading') {
         styleBtn.innerHTML = '⏳ <span class="hidden sm:inline">3D…</span>';
-      } else if (kActive) {
+      } else if (st.style === 'kenney' && st.loadedCount > 0) {
         styleBtn.innerHTML = '🎮 <span class="hidden sm:inline">Kenney 3D</span>';
       } else {
         styleBtn.innerHTML = '🧱 <span class="hidden sm:inline">Classique</span>';
@@ -5394,18 +5428,44 @@
     if (window.PatriFlowAssetsV8.isFileProtocol()) {
       const fileNotice = document.getElementById('q-file-protocol-notice');
       if (fileNotice) fileNotice.classList.remove('hidden');
-      if (typeof showToast === 'function') showToast('Lancez Lancer_PatriFlow.bat (Windows) ou .command (Mac) pour activer les modèles 3D Kenney (.glb)', 'info');
+      if (typeof showToast === 'function') showToast('Lancez Lancer_PatriFlow.bat (Windows) ou .command (Mac) pour activer les modes Kenney 3D & Réaliste (.glb)', 'info');
       return;
     }
     const next = window.PatriFlowAssetsV8.toggleVisualStyle();
     if (typeof playFX === 'function') playFX('tab');
-    rebuildTerrainTrees();
-    rebuildTerrainExtensions();
-    rebuildPlacedMeshes();
-    if (typeof window._Q3D_onAssetsReady === 'function') window._Q3D_onAssetsReady();
-    renderQuartierHUD();
+
+    const applyWorldRebuild = function () {
+      rebuildTerrainTrees();
+      rebuildTerrainExtensions();
+      rebuildPlacedMeshes();
+      applySceneAtmosphere();
+      if (typeof window._Q3D_onAssetsReady === 'function') window._Q3D_onAssetsReady();
+      renderQuartierHUD();
+    };
+
+    if (next === 'realistic') {
+      const st = window.PatriFlowAssetsV8.getStatus();
+      if (st.realLoadStatus !== 'ready') {
+        renderQuartierHUD();
+        if (typeof showToast === 'function') showToast('Chargement du pack 3D Réaliste (27 modèles)… 🌍', 'info');
+        window.PatriFlowAssetsV8.preloadRealistic(function (ok) {
+          applyWorldRebuild();
+          if (typeof showToast === 'function') {
+            showToast(ok ? 'Monde Réaliste activé (27 modèles 3D HD) 🌍' : 'Pack Réaliste indisponible hors-ligne — repli Kenney actif.', ok ? 'success' : 'info');
+          }
+        }, function () {
+          renderQuartierHUD();
+        });
+        return;
+      }
+      applyWorldRebuild();
+      if (typeof showToast === 'function') showToast('Monde Réaliste activé 🌍', 'info');
+      return;
+    }
+
+    applyWorldRebuild();
     if (typeof showToast === 'function') {
-      showToast(next === 'kenney' ? 'Style Kenney 3D activé (modèles .glb) 🎮' : 'Style Classique procédural activé 🧱', 'info');
+      showToast(next === 'kenney' ? 'Monde Kenney 3D activé (style Nintendo) 🎮' : 'Monde Classique procédural activé 🧱', 'info');
     }
   };
 

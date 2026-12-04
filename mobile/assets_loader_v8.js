@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v8.3.0 — Moteur d'Assets 3D Kenney (.glb) & Qualité GPU
+ * PatriFlow v9.0.0 — Moteur d'Assets 3D Kenney (.glb) & Qualité GPU
  * ============================================================================
  * - Charge et met en cache les 20 modèles .glb autonomes (CC0 Kenney)
  * - Clonage squelettique complet (SkinnedMesh) pour AnimationMixer multi-acteurs
@@ -109,7 +109,7 @@
   function detectDefaultStyle() {
     try {
       const saved = localStorage.getItem(STYLE_KEY);
-      if (saved === 'kenney' || saved === 'classic') return saved;
+      if (saved === 'kenney' || saved === 'classic' || saved === 'realistic') return saved;
     } catch (_) {}
     return 'kenney';
   }
@@ -139,18 +139,21 @@
   }
 
   function setVisualStyle(st) {
-    if (st !== 'kenney' && st !== 'classic') return currentStyle;
+    if (st !== 'kenney' && st !== 'classic' && st !== 'realistic') return currentStyle;
     currentStyle = st;
     try { localStorage.setItem(STYLE_KEY, st); } catch (_) {}
     return currentStyle;
   }
 
   function toggleVisualStyle() {
-    return setVisualStyle(currentStyle === 'kenney' ? 'classic' : 'kenney');
+    const order = ['kenney', 'realistic', 'classic'];
+    const idx = order.indexOf(currentStyle);
+    return setVisualStyle(order[(idx + 1) % order.length]);
   }
 
   function isKenneyActive() {
-    return currentStyle === 'kenney' && loadedCount > 0 && !isFileProtocol();
+    // En mode Réaliste, Kenney reste actif en repli propre pour les arbres, rochers & PNJ
+    return (currentStyle === 'kenney' || currentStyle === 'realistic') && loadedCount > 0 && !isFileProtocol();
   }
 
   function hasModel(key) {
@@ -342,7 +345,7 @@
 
     entries.forEach(function (pair) {
       const key = pair[0];
-      const url = pair[1] + '?v=8.3.0';
+      const url = pair[1] + '?v=9.0.0';
       loader.load(
         url,
         function (gltf) {
@@ -554,7 +557,353 @@
     return g;
   }
 
+
+  // ==========================================================================
+  // V9.0.0 (Étape 1) — 3E MONDE : PACK RÉALISTE EN CHARGEMENT À LA DEMANDE
+  // ==========================================================================
+  const REALISTIC_MANIFEST = {
+    real_scooter: 'assets/glb_realistic/real_scooter.glb',
+    real_moto: 'assets/glb_realistic/real_moto.glb',
+    real_citadine: 'assets/glb_realistic/real_citadine.glb',
+    real_suv: 'assets/glb_realistic/real_suv.glb',
+    real_kart: 'assets/glb_realistic/real_kart.glb',
+    real_van: 'assets/glb_realistic/real_van.glb',
+    real_humvee: 'assets/glb_realistic/real_humvee.glb',
+    real_sport: 'assets/glb_realistic/real_sport.glb',
+    real_supercar: 'assets/glb_realistic/real_supercar.glb',
+    real_hypercar: 'assets/glb_realistic/real_hypercar.glb',
+    real_boat_motor: 'assets/glb_realistic/real_boat_motor.glb',
+    real_boat_offshore: 'assets/glb_realistic/real_boat_offshore.glb',
+    real_boat_sail: 'assets/glb_realistic/real_boat_sail.glb',
+    real_boat_house: 'assets/glb_realistic/real_boat_house.glb',
+    real_boat_yacht: 'assets/glb_realistic/real_boat_yacht.glb',
+    real_boat_megayacht: 'assets/glb_realistic/real_boat_megayacht.glb',
+    real_heli: 'assets/glb_realistic/real_heli.glb',
+    real_jet: 'assets/glb_realistic/real_jet.glb',
+    real_house_studio: 'assets/glb_realistic/real_house_studio.glb',
+    real_house_studio_mod: 'assets/glb_realistic/real_house_studio_mod.glb',
+    real_house_maison: 'assets/glb_realistic/real_house_maison.glb',
+    real_house_architecte: 'assets/glb_realistic/real_house_architecte.glb',
+    real_house_immeuble: 'assets/glb_realistic/real_house_immeuble.glb',
+    real_house_villa: 'assets/glb_realistic/real_house_villa.glb',
+    real_house_manoir: 'assets/glb_realistic/real_house_manoir.glb',
+    real_house_tour: 'assets/glb_realistic/real_house_tour.glb',
+    real_house_gratteciel: 'assets/glb_realistic/real_house_gratteciel.glb'
+  };
+
+  const realCache = {};
+  let realLoadStatus = 'idle'; // 'idle' | 'loading' | 'ready' | 'fallback_file' | 'fallback_error'
+  let realLoadedCount = 0;
+  const realTotalCount = Object.keys(REALISTIC_MANIFEST).length;
+  const realCallbacks = [];
+  let realProgressCb = null;
+
+  function isRealisticActive() {
+    return currentStyle === 'realistic' && realLoadedCount > 0 && !isFileProtocol();
+  }
+
+  function hasRealModel(key) {
+    return Boolean(realCache[key] && realCache[key].scene);
+  }
+
+  function flushRealCallbacks(ok) {
+    while (realCallbacks.length > 0) {
+      const cb = realCallbacks.shift();
+      try { cb(ok); } catch (e) { console.warn('[AssetsV9] realistic cb err:', e); }
+    }
+  }
+
+  function preloadRealistic(onComplete, onProgress) {
+    if (typeof onProgress === 'function') realProgressCb = onProgress;
+    if (typeof onComplete === 'function') {
+      if (realLoadStatus === 'ready') {
+        try { onComplete(true); } catch (_) {}
+        return;
+      }
+      realCallbacks.push(onComplete);
+    }
+    if (realLoadStatus === 'loading' || realLoadStatus === 'ready') return;
+
+    if (isFileProtocol()) {
+      realLoadStatus = 'fallback_file';
+      flushRealCallbacks(false);
+      return;
+    }
+    if (typeof THREE === 'undefined' || typeof THREE.GLTFLoader !== 'function') {
+      realLoadStatus = 'fallback_error';
+      flushRealCallbacks(false);
+      return;
+    }
+
+    realLoadStatus = 'loading';
+    const loader = new THREE.GLTFLoader();
+    const entries = Object.entries(REALISTIC_MANIFEST);
+    let settled = 0;
+
+    entries.forEach(function (pair) {
+      const key = pair[0];
+      const url = pair[1] + '?v=9.0.0';
+      loader.load(
+        url,
+        function (gltf) {
+          if (gltf && gltf.scene) {
+            realCache[key] = { scene: gltf.scene, animations: gltf.animations || [] };
+            realLoadedCount++;
+          }
+          settled++;
+          if (typeof realProgressCb === 'function') {
+            try { realProgressCb(settled, entries.length); } catch (_) {}
+          }
+          if (settled >= entries.length) {
+            realLoadStatus = realLoadedCount > 0 ? 'ready' : 'fallback_error';
+            flushRealCallbacks(realLoadedCount > 0);
+          }
+        },
+        undefined,
+        function () {
+          settled++;
+          if (typeof realProgressCb === 'function') {
+            try { realProgressCb(settled, entries.length); } catch (_) {}
+          }
+          if (settled >= entries.length) {
+            realLoadStatus = realLoadedCount > 0 ? 'ready' : 'fallback_error';
+            flushRealCallbacks(realLoadedCount > 0);
+          }
+        }
+      );
+    });
+  }
+
+  // Calibrated Realistic Vehicle Specs (PatriFlow road forward = +X)
+  const REAL_VEHICLE_MAP = {
+    scooter:          { key: 'real_scooter',  targetLen: 2.05, rotY: Math.PI / 2, isTwoWheel: true },
+    moto:             { key: 'real_moto',     targetLen: 2.30, rotY: Math.PI / 2, isTwoWheel: true },
+    citadine:         { key: 'real_citadine', targetLen: 2.85, rotY: -Math.PI / 2 },
+    suv_elec:         { key: 'real_suv',      targetLen: 3.35, rotY: Math.PI / 2 },
+    kart_course:      { key: 'real_kart',     targetLen: 2.15, rotY: Math.PI / 2 },
+    van_camper:       { key: 'real_van',      targetLen: 3.55, rotY: Math.PI / 2 },
+    suv_luxe:         { key: 'real_humvee',   targetLen: 3.55, rotY: Math.PI },
+    sportive_911:     { key: 'real_sport',    targetLen: 3.35, rotY: Math.PI / 2 },
+    supercar_ferrari: { key: 'real_supercar', targetLen: 3.55, rotY: Math.PI / 2 },
+    hypercar_f1:      { key: 'real_hypercar', targetLen: 3.50, rotY: Math.PI / 2 }
+  };
+
+  function buildRealisticVehicle(itemId, customColor) {
+    const spec = REAL_VEHICLE_MAP[itemId];
+    if (!spec || !hasRealModel(spec.key)) return null;
+
+    const g = new THREE.Group();
+    g.userData.itemId = itemId;
+    g.userData.isRealistic = true;
+
+    const model = realCache[spec.key].scene.clone(true);
+    prepareInstanceMaterials(model, customColor, customColor ? 0.36 : 0, 1.22);
+
+    const orientWrap = new THREE.Group();
+    orientWrap.add(model);
+    orientWrap.rotation.y = spec.rotY || 0;
+
+    orientWrap.updateMatrixWorld(true);
+    const b0 = new THREE.Box3().setFromObject(orientWrap);
+    const sz0 = new THREE.Vector3();
+    b0.getSize(sz0);
+    if (sz0.x > 0.0001) {
+      orientWrap.scale.multiplyScalar(spec.targetLen / sz0.x);
+    }
+    orientWrap.updateMatrixWorld(true);
+    const b1 = new THREE.Box3().setFromObject(orientWrap);
+    const c1 = new THREE.Vector3();
+    b1.getCenter(c1);
+    orientWrap.position.set(-c1.x, -b1.min.y, -c1.z);
+
+    // Night headlights & taillights (for 4-wheel vehicles)
+    if (!spec.isTwoWheel) {
+      const halfL = spec.targetLen * 0.485;
+      const hlMat = new THREE.MeshStandardMaterial({ color: 0xFEF9C3, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.15 });
+      const tlMat = new THREE.MeshStandardMaterial({ color: 0xDC2626, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.25 });
+      [-0.44, 0.44].forEach(function (lz) {
+        const hl = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 8), hlMat);
+        hl.position.set(halfL, 0.46, lz);
+        hl.userData.isHeadlight = true;
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.22), tlMat);
+        tl.position.set(-halfL, 0.48, lz);
+        tl.userData.isTaillight = true;
+        g.add(hl, tl);
+      });
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xFEF08A, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide });
+      const beam = new THREE.Mesh(new THREE.ConeGeometry(0.88, 2.8, 12, 1, true), beamMat);
+      beam.rotation.z = Math.PI / 2;
+      beam.position.set(halfL + 1.40, 0.42, 0);
+      beam.visible = false;
+      beam.userData.isHeadlightBeam = true;
+      g.add(beam);
+    }
+
+    g.userData.wheels = [];
+    g.add(orientWrap);
+    return g;
+  }
+
+  // Calibrated Realistic Boats & Aircraft (PatriFlow marine/air forward = +Z)
+  const REAL_BOAT_AIR_MAP = {
+    bateau_moteur:   { key: 'real_boat_motor',     targetLen: 5.0,  rotY: Math.PI,     kind: 'boat', yOff: -0.06 },
+    hors_bord_sport: { key: 'real_boat_offshore',  targetLen: 4.8,  rotY: 0,           kind: 'boat', yOff: -0.04 },
+    voilier:         { key: 'real_boat_sail',      targetLen: 5.8,  rotY: 0,           kind: 'boat', yOff: -0.08 },
+    house_boat:      { key: 'real_boat_house',     targetLen: 6.4,  rotY: 0,           kind: 'boat', yOff: -0.10 },
+    yacht:           { key: 'real_boat_yacht',     targetLen: 9.2,  rotY: -Math.PI / 2,kind: 'boat', yOff: -0.10 },
+    mega_yacht:      { key: 'real_boat_megayacht', targetLen: 12.2, rotY: 0,           kind: 'boat', yOff: -0.14 },
+    helicoptere:     { key: 'real_heli',           targetLen: 6.0,  rotY: Math.PI,     kind: 'heli', yOff: 0.24 },
+    jet_prive:       { key: 'real_jet',            targetLen: 11.8, rotY: 0,           kind: 'jet',  yOff: 0.24 }
+  };
+
+  function buildRealisticBoatOrAir(itemId, customColor) {
+    const spec = REAL_BOAT_AIR_MAP[itemId];
+    if (!spec || !hasRealModel(spec.key)) return null;
+
+    const g = new THREE.Group();
+    g.userData.itemId = itemId;
+    g.userData.isRealistic = true;
+    if (spec.kind === 'boat') g.userData.floatAnim = true;
+
+    const model = realCache[spec.key].scene.clone(true);
+    prepareInstanceMaterials(model, customColor, customColor ? 0.30 : 0, 1.18);
+
+    const orientWrap = new THREE.Group();
+    orientWrap.add(model);
+    orientWrap.rotation.y = spec.rotY || 0;
+
+    orientWrap.updateMatrixWorld(true);
+    const b0 = new THREE.Box3().setFromObject(orientWrap);
+    const sz0 = new THREE.Vector3();
+    b0.getSize(sz0);
+    if (sz0.z > 0.0001) {
+      orientWrap.scale.multiplyScalar(spec.targetLen / sz0.z);
+    }
+    orientWrap.updateMatrixWorld(true);
+    const b1 = new THREE.Box3().setFromObject(orientWrap);
+    const c1 = new THREE.Vector3();
+    b1.getCenter(c1);
+    orientWrap.position.set(-c1.x, -b1.min.y + (spec.yOff || 0), -c1.z);
+
+    g.add(orientWrap);
+
+    // Subtle spinning rotor blur disc on realistic Helicopter
+    if (spec.kind === 'heli') {
+      const topH = (b1.max.y - b1.min.y) + (spec.yOff || 0);
+      const disc = new THREE.Mesh(
+        new THREE.CylinderGeometry(2.8, 2.8, 0.03, 20),
+        new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.22, depthWrite: false })
+      );
+      disc.position.set(0, topH - 0.06, 0.15);
+      g.add(disc);
+    }
+    return g;
+  }
+
+  // Calibrated Realistic Housing & Towers
+  const REAL_HOUSE_MAP = {
+    studio:            { key: 'real_house_studio',     targetW: 4.5, targetD: 4.5, pad: true, padCol: 0xCBD5E1, padW: 5.4, padD: 5.2, pool: false },
+    studio_moderne:    { key: 'real_house_studio_mod', targetW: 5.0, targetD: 4.8, pad: true, padCol: 0xE2E8F0, padW: 5.8, padD: 5.6, pool: false },
+    maison:            { key: 'real_house_maison',     targetW: 5.8, targetD: 5.6, pad: true, padCol: 0x65A30D, padW: 6.8, padD: 6.5, pool: false },
+    chalet_architecte: { key: 'real_house_architecte', targetW: 5.6, targetD: 5.6, pad: true, padCol: 0xCBD5E1, padW: 7.0, padD: 6.8, pool: false },
+    immeuble:          { key: 'real_house_immeuble',   targetW: 5.8, targetD: 5.4, pad: true, padCol: 0x64748B, padW: 6.6, padD: 6.4, pool: false },
+    villa:             { key: 'real_house_villa',      targetW: 6.8, targetD: 6.6, pad: true, padCol: 0xE2E8F0, padW: 8.2, padD: 7.6, pool: true },
+    manoir:            { key: 'real_house_manoir',     targetW: 7.2, targetD: 6.8, pad: true, padCol: 0x4D7C0F, padW: 8.6, padD: 8.0, pool: false },
+    tour:              { key: 'real_house_tour',       targetW: 5.6, targetD: 5.6, targetH: 15.5, pad: true, padCol: 0x334155, padW: 7.4, padD: 7.2, pool: false },
+    gratte_ciel:       { key: 'real_house_gratteciel', targetW: 6.4, targetD: 6.4, targetH: 22.0, pad: true, padCol: 0x1E293B, padW: 7.8, padD: 7.6, pool: false }
+  };
+
+  function buildRealisticHouse(itemId, customColor, customSecondaryColor) {
+    const spec = REAL_HOUSE_MAP[itemId];
+    if (!spec || !hasRealModel(spec.key)) return null;
+
+    const g = new THREE.Group();
+    g.userData.itemId = itemId;
+    g.userData.isRealistic = true;
+
+    let baseY = 0;
+    if (spec.pad) {
+      const padMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(spec.padW, 0.18, spec.padD),
+        new THREE.MeshStandardMaterial({ color: spec.padCol, roughness: 0.88, metalness: 0.04 })
+      );
+      padMesh.position.set(0, 0.09, 0);
+      padMesh.receiveShadow = true;
+      g.add(padMesh);
+      baseY = 0.18;
+    }
+
+    const model = realCache[spec.key].scene.clone(true);
+    prepareInstanceMaterials(model, customColor, customColor ? 0.28 : 0, 1.0);
+
+    if (spec.targetH) {
+      groundAndScale(model, spec.targetW, spec.targetH, spec.targetD, 'height');
+    } else {
+      groundAndScale(model, spec.targetW, null, spec.targetD, 'fitXZ');
+    }
+    model.position.y += baseY;
+
+    if (spec.pool) {
+      model.position.z -= 0.72;
+      const poolRim = new THREE.Mesh(
+        new THREE.BoxGeometry(4.4, 0.14, 2.1),
+        new THREE.MeshStandardMaterial({ color: 0xE2E8F0, roughness: 0.55 })
+      );
+      poolRim.position.set(0, baseY + 0.07, 2.35);
+      poolRim.receiveShadow = true;
+      const poolWater = new THREE.Mesh(
+        new THREE.BoxGeometry(4.0, 0.16, 1.7),
+        new THREE.MeshStandardMaterial({
+          color: 0x06B6D4, emissive: 0x0891B2, emissiveIntensity: 0.25, roughness: 0.12, metalness: 0.28
+        })
+      );
+      poolWater.position.set(0, baseY + 0.08, 2.35);
+      g.add(poolRim, poolWater);
+    }
+
+    if (customSecondaryColor) {
+      const trimCol = parseHexColor(customSecondaryColor);
+      if (trimCol && spec.pad) {
+        const trim = new THREE.Mesh(
+          new THREE.BoxGeometry(spec.padW + 0.08, 0.08, spec.padD + 0.08),
+          new THREE.MeshStandardMaterial({ color: trimCol, roughness: 0.65 })
+        );
+        trim.position.set(0, 0.04, 0);
+        g.add(trim);
+      }
+    }
+
+    // Warm night lanterns on building entrance
+    const hBox = new THREE.Box3().setFromObject(model);
+    const lanternMat = new THREE.MeshStandardMaterial({ color: 0xFEF08A, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.25 });
+    const frontZ = Math.min(spec.padD * 0.46, hBox.max.z + 0.06);
+    const lanternY = baseY + Math.min(2.2, Math.max(0.85, (hBox.max.y - baseY) * 0.28));
+    [-0.95, 0.95].forEach(function (lx) {
+      const lan = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), lanternMat);
+      lan.position.set(lx, lanternY, frontZ);
+      lan.userData.isWindow = true;
+      g.add(lan);
+    });
+
+    g.add(model);
+    return g;
+  }
+
   function buildItem(itemId, customColor, customSecondaryColor) {
+    if (isRealisticActive()) {
+      if (REAL_VEHICLE_MAP[itemId]) {
+        const rv = buildRealisticVehicle(itemId, customColor);
+        if (rv) return rv;
+      }
+      if (REAL_BOAT_AIR_MAP[itemId]) {
+        const rb = buildRealisticBoatOrAir(itemId, customColor);
+        if (rb) return rb;
+      }
+      if (REAL_HOUSE_MAP[itemId]) {
+        const rh = buildRealisticHouse(itemId, customColor, customSecondaryColor);
+        if (rh) return rh;
+      }
+    }
     if (!isKenneyActive()) return null;
     if (VEHICLE_MAP[itemId]) return buildVehicle(itemId, customColor);
     if (HOUSE_MAP[itemId]) return buildHouse(itemId, customColor, customSecondaryColor);
@@ -702,8 +1051,16 @@
     setVisualStyle,
     toggleVisualStyle,
     isKenneyActive,
-    getStatus: function () { return { loadStatus, loadedCount, totalCount, style: currentStyle, quality: currentQuality }; },
+    isRealisticActive,
+    getStatus: function () {
+      return {
+        loadStatus, loadedCount, totalCount,
+        realLoadStatus, realLoadedCount, realTotalCount,
+        style: currentStyle, quality: currentQuality
+      };
+    },
     preloadAll,
+    preloadRealistic,
     applyQualityToRenderer,
     buildItem,
     buildVehicle,
