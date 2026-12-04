@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.6.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.6.1 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2687,4 +2687,14 @@ html, body {
   background: var(--bg-card);
   color: var(--text-primary);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+
+/* ==========================================================================
+   V10.6.1 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   ========================================================================== */
+.min-wallet-card-house-sim {
+  background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
+  box-shadow: 0 16px 32px -8px rgba(124, 58, 237, 0.50) !important;
+  border: 1px solid rgba(221, 214, 254, 0.45) !important;
 }

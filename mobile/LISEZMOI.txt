@@ -1,4 +1,21 @@
 ================================================================================
+PatriFlow v10.6.1 (Mobile & PC) — Simulation Immo Mobile & Mois Adjacent PC
+================================================================================
+Nouveautés de cette version v10.6.1 (Mobile & PC alignés) :
+1. Simulation immobilière sur Mobile (Carte Petite Maison) :
+   - Nouveau bouton « 🧪 Simuler » juste à côté de « + Bien » sur la carte
+     Maison de l'onglet Actifs (Mode Simplifié).
+   - La carte Maison bascule en teinte violette/indigo avec bandeau « Mode
+     Simulation — non enregistré » et bouton « Quitter » : testez librement
+     un projet locatif (valeur, dette, loyers, cash-flow) sans toucher à vos
+     biens réels.
+2. Attribution au mois budgétaire adjacent sur PC & Expert (#tx-modal) :
+   - Sélecteur 3 pilules (‹ Mois préc. · Mois de la date · Mois suiv. ›) intégré
+     directement dans la fenêtre d'opération classique (ajout & modification).
+   - Badge discret « 📅 décalé » dans le tableau du Journal Budget PC.
+3. Alignement complet Mobile & PC en v10.6.1 (100 % compatibles JSON).
+
+================================================================================
 PatriFlow v10.6.0 Mobile — Graphiques Accueil, Poste par poste v2, DnD & Simul.
 ================================================================================
 Nouveautés de cette version v10.6.0 Mobile :

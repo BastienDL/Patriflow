@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.6.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v10.6.1 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -495,10 +495,30 @@ function toggleMobileImmoScope() {
   lucide.createIcons();
 }
 
-function openMobileImmoModal(propId = null) {
-  if (typeof immoSimMode !== 'undefined') immoSimMode = false;
+function toggleMobileImmoSimMode(forceState = null) {
+  const next = typeof forceState === 'boolean' ? forceState : !immoSimMode;
+  immoSimMode = next;
+  if (immoSimMode && (!Array.isArray(immoSimList) || immoSimList.length === 0)) {
+    immoSimList = structuredClone(Array.isArray(state.immobilier) ? state.immobilier : []);
+  }
+  if (typeof playFX === 'function') playFX('tab');
+  renderMinimalPatrimoine();
+  lucide.createIcons();
+  if (typeof showToast === 'function') {
+    showToast(immoSimMode ? 'Mode Simulation Immo actif (non enregistré)' : 'Retour sur vos biens immobiliers réels', 'info');
+  }
+}
+
+function openMobileImmoModal(propId = null, forceSim = null) {
+  if (typeof forceSim === 'boolean') {
+    immoSimMode = forceSim;
+    if (immoSimMode && (!Array.isArray(immoSimList) || immoSimList.length === 0)) {
+      immoSimList = structuredClone(Array.isArray(state.immobilier) ? state.immobilier : []);
+    }
+  }
+  const src = immoSimMode ? (Array.isArray(immoSimList) ? immoSimList : []) : (Array.isArray(state.immobilier) ? state.immobilier : []);
   if (propId) {
-    const prop = (state.immobilier || []).find(p => String(p.id) === String(propId));
+    const prop = src.find(p => String(p.id) === String(propId));
     if (prop && typeof openImmoModal === 'function') openImmoModal(prop);
   } else if (typeof openImmoModal === 'function') {
     openImmoModal(null);
@@ -1588,9 +1608,12 @@ function renderWalletFilteredBody() {
     dot.classList.toggle('active', dot.dataset.walletKey === mobileActiveWalletCard);
   });
 
-  // --- VUE CARTE MAISON (IMMOBILIER COMPLET EN SIMPLIFIÉ) ---
+  // --- VUE CARTE MAISON (IMMOBILIER COMPLET + MODE SIMULATION EN SIMPLIFIÉ) ---
   if (mobileActiveWalletCard === 'immo') {
-    const props = Array.isArray(state.immobilier) ? state.immobilier : [];
+    const isSimImmo = Boolean(typeof immoSimMode !== 'undefined' && immoSimMode);
+    const props = isSimImmo
+      ? (Array.isArray(immoSimList) ? immoSimList : [])
+      : (Array.isArray(state.immobilier) ? state.immobilier : []);
     const propCards = props.map(prop => {
       const m = getImmoPropertyMetrics(prop, selectedMonth);
       const val = scope === 'part' ? m.myValeur : m.valeur100;
@@ -1654,14 +1677,27 @@ function renderWalletFilteredBody() {
       `;
     }).join('');
 
+    const simBannerHtml = isSimImmo
+      ? `<div class="pf-card min-card px-3.5 py-2.5 flex items-center justify-between gap-2 border border-violet-500/40 bg-violet-500/10">
+           <div class="min-w-0">
+             <div class="text-[11px] font-extrabold text-violet-600 dark:text-violet-300">🧪 Mode Simulation — non enregistré</div>
+             <div class="text-[10px] min-text-muted">Testez librement un achat, un loyer ou un crédit.</div>
+           </div>
+           <button type="button" onclick="toggleMobileImmoSimMode(false)" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white text-[10px] font-extrabold shrink-0 active:scale-95 transition">
+             Quitter
+           </button>
+         </div>`
+      : '';
+
     bodyEl.innerHTML = `
+      ${simBannerHtml}
       <div class="flex items-center justify-between px-1">
         <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">
-          Biens immobiliers (${props.length}) · ${scope === 'part' ? 'Ma part' : '100 %'}
+          ${isSimImmo ? 'Simulation immo' : 'Biens immobiliers'} (${props.length}) · ${scope === 'part' ? 'Ma part' : '100 %'}
         </span>
-        <button type="button" onclick="openMobileImmoModal()" class="inline-flex items-center gap-1 text-[11px] font-bold text-orange-500">
+        <button type="button" onclick="openMobileImmoModal(null, ${isSimImmo ? 'true' : 'false'})" class="inline-flex items-center gap-1 text-[11px] font-bold ${isSimImmo ? 'text-violet-500' : 'text-orange-500'}">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>Ajouter un bien</span>
+          <span>${isSimImmo ? 'Simuler un bien' : 'Ajouter un bien'}</span>
         </button>
       </div>
       ${props.length > 0
@@ -1939,8 +1975,11 @@ function renderMinimalPatrimoine() {
   // --- MODE SIMPLIFIÉ MOBILE : Portefeuille Global + Cartes Bancaires + Petite Maison Immo + Nouvelle enveloppe ---
   const orderedAllPoches = getOrderedPocheKeys(pStats.poches).map(k => pStats.poches[k]).filter(Boolean);
   const scope = (typeof immoScope !== 'undefined' && immoScope === 'total') ? 'total' : 'part';
+  const isSimImmo = Boolean(typeof immoSimMode !== 'undefined' && immoSimMode);
   const immoPartStats = (typeof getImmoTotals === 'function') ? getImmoTotals(selectedMonth, 'part') : { count: 0, valeur: 0, dette: 0, net: 0, loyers: 0, cashflow: 0 };
-  const immoCardStats = (typeof getImmoTotals === 'function') ? getImmoTotals(selectedMonth, scope) : immoPartStats;
+  const immoCardStats = (typeof getImmoTotals === 'function')
+    ? getImmoTotals(selectedMonth, scope, isSimImmo ? (Array.isArray(immoSimList) ? immoSimList : []) : null)
+    : immoPartStats;
 
   const isNet = typeof dashboardPatrimoineMode !== 'undefined' && dashboardPatrimoineMode === 'net';
   const pStatsNoCheck = getPatrimoineStats({ includeChecking: false });
@@ -2057,9 +2096,9 @@ function renderMinimalPatrimoine() {
     `;
   }).join('');
 
-  // 3. CARTE PETITE MAISON IMMOBILIER (Toujours visible, même à 0 bien !)
+  // 3. CARTE PETITE MAISON IMMOBILIER (Toujours visible · Violette en Mode Simulation !)
   const houseCardHtml = `
-    <div data-wallet-key="immo" class="min-wallet-card min-wallet-card-house">
+    <div data-wallet-key="immo" class="min-wallet-card min-wallet-card-house ${isSimImmo ? 'min-wallet-card-house-sim' : ''}">
       <!-- Toiture & Cheminée illustrées en haut de la carte Maison -->
       <div class="min-house-roof" aria-hidden="true">
         <svg viewBox="0 0 320 44" preserveAspectRatio="none" class="w-full h-full">
@@ -2079,8 +2118,8 @@ function renderMinimalPatrimoine() {
             <i data-lucide="home" class="w-4 h-4"></i>
           </span>
           <div class="min-w-0">
-            <div class="text-xs font-display font-extrabold text-white truncate">Immobilier</div>
-            <div class="text-[10px] font-semibold text-white/80">${immoCardStats.count} bien${immoCardStats.count > 1 ? 's' : ''}</div>
+            <div class="text-xs font-display font-extrabold text-white truncate">${isSimImmo ? '🧪 Simulation Immo' : 'Immobilier'}</div>
+            <div class="text-[10px] font-semibold text-white/80">${immoCardStats.count} bien${immoCardStats.count > 1 ? 's' : ''}${isSimImmo ? ' · non enregistré' : ''}</div>
           </div>
         </div>
         ${immoCardStats.count > 0
@@ -2112,10 +2151,16 @@ function renderMinimalPatrimoine() {
             : `<div>Suivi crédit, loyers</div><div>& charges annexes</div>`
           }
         </div>
-        <button type="button" onclick="openMobileImmoModal()" class="inline-flex items-center gap-1.5 py-2 px-3.5 rounded-xl bg-white text-orange-700 hover:opacity-95 text-xs font-extrabold shadow-xs transition active:scale-95 shrink-0">
-          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-          <span>Bien</span>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="toggleMobileImmoSimMode()" title="${isSimImmo ? 'Quitter le mode Simulation' : 'Simuler un projet immobilier sans enregistrer'}"
+            class="inline-flex items-center gap-1 py-2 px-2.5 rounded-xl ${isSimImmo ? 'bg-black/30 text-white border border-white/35' : 'bg-white/20 text-white hover:bg-white/30'} text-[11px] font-extrabold backdrop-blur-xs transition active:scale-95">
+            <span>${isSimImmo ? 'Quitter' : '🧪 Simuler'}</span>
+          </button>
+          <button type="button" onclick="openMobileImmoModal(null, ${isSimImmo ? 'true' : 'false'})" class="inline-flex items-center gap-1 py-2 px-3 rounded-xl bg-white ${isSimImmo ? 'text-violet-700' : 'text-orange-700'} hover:opacity-95 text-xs font-extrabold shadow-xs transition active:scale-95">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Bien</span>
+          </button>
+        </div>
       </div>
     </div>
   `;
