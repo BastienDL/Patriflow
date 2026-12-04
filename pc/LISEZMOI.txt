@@ -1,4 +1,55 @@
 ================================================================================
+PatriFlow v10.6.1 (Mobile & PC) — Simulation Immo Mobile & Mois Adjacent PC
+================================================================================
+Nouveautés de cette version v10.6.1 (Mobile & PC alignés) :
+1. Simulation immobilière sur Mobile (Carte Petite Maison) :
+   - Nouveau bouton « 🧪 Simuler » juste à côté de « + Bien » sur la carte
+     Maison de l'onglet Actifs (Mode Simplifié).
+   - La carte Maison bascule en teinte violette/indigo avec bandeau « Mode
+     Simulation — non enregistré » et bouton « Quitter » : testez librement
+     un projet locatif (valeur, dette, loyers, cash-flow) sans toucher à vos
+     biens réels.
+2. Attribution au mois budgétaire adjacent sur PC & Expert (#tx-modal) :
+   - Sélecteur 3 pilules (‹ Mois préc. · Mois de la date · Mois suiv. ›) intégré
+     directement dans la fenêtre d'opération classique (ajout & modification).
+   - Badge discret « 📅 décalé » dans le tableau du Journal Budget PC.
+3. Alignement complet Mobile & PC en v10.6.1 (100 % compatibles JSON).
+
+================================================================================
+PatriFlow v10.6.0 Mobile — Graphiques Accueil, Poste par poste v2, DnD & Simul.
+================================================================================
+Nouveautés de cette version v10.6.0 Mobile :
+1. Onglet Accueil (Mode Simplifié) — 3 cartouches experts dépliables (repliés au démarrage) :
+   - Répartition Treemap (façon Finary) interactive.
+   - Évolution du patrimoine avec pilules de période (1M · 3M · 6M · 1A · Tout).
+   - Analyse des revenus passifs (couverture des dépenses, sources & toggle livrets).
+2. Onglet Budget amélioré :
+   - Nouveau style épuré « Poste par poste » : intitulé et montant attendu
+     modifiables en 1 clic directement dans la ligne, plus poignée Drag & Drop
+     vertical (⠿) pour réordonner vos catégories de dépenses.
+   - Correctif jauge Taux d'épargne : remplissage calibré sur l'objectif avec
+     passage en vert émeraude et badge « ✓ Atteint / +X € » dès dépassement.
+   - Attribution au mois budgétaire adjacent (mois précédent / mois de la date /
+     mois suivant) dans la Bottom Sheet en ajout comme en modification.
+3. Onglet Actifs — Drag & Drop vertical complet :
+   - Poignée ⠿ pour réordonner verticalement vos enveloppes (synchronisé en
+     direct avec l'ordre des cartes bancaires du carrousel !).
+   - Poignée ⠿ pour réordonner verticalement les actifs/comptes au sein de
+     chaque enveloppe (ordre personnalisé mémorisé).
+4. Onglet Simulateurs disponible en Mode Simplifié :
+   - Accès direct depuis la barre basse (6 onglets : Accueil · Budget · Actifs ·
+     3D · Simul. · Quartier) aux simulateurs Intérêts composés & Crédit immobilier.
+
+================================================================================
+PatriFlow v10.5.1 Mobile (Patch) — Bouton Export Patrimoine PDF sur Accueil
+================================================================================
+Nouveauté de ce patch v10.5.1 Mobile :
+- Ajout d'un bouton compact « 📄 PDF » (Export patrimoine) dans la barre haute,
+  juste à côté de l'œil Confidentialité, visible uniquement sur l'onglet Accueil.
+- Ouvre la fenêtre de choix du Dossier Bancaire PDF (Synthèse 1 page ou Dossier
+  détaillé complet) habillée en Bottom Sheet sur mobile.
+
+================================================================================
 PatriFlow v10.5.0 (Mobile & PC) — Visite Guidée Adaptative par Mode
 ================================================================================
 Nouveautés de cette version v10.5.0 (Mobile & PC) :

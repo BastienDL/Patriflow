@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.5.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.6.1 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.5.0",
+    "version": "10.6.1",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -454,7 +454,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '10.5.0';
+  parsed.meta.version = '10.6.1';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -1367,7 +1367,7 @@ function applyComplexityMode(modeOrBool) {
 
   const forbiddenViews = isMin
     ? ['immobilier', 'analyses', 'simulateurs', 'quartier']
-    : (isSim ? ['immobilier', 'simulateurs'] : []);
+    : (isSim ? ['immobilier'] : []);
   if (forbiddenViews.includes(currentView)) {
     if (currentView === 'quartier' && typeof window.pauseQuartier3D === 'function') {
       window.pauseQuartier3D();
@@ -1872,8 +1872,15 @@ function syncLinkedCheckingAccount() {
   }
 }
 
+function getTxBudgetMonth(t) {
+  if (t && typeof t.budgetMonth === 'string' && /^\d{4}-\d{2}$/.test(t.budgetMonth)) {
+    return t.budgetMonth;
+  }
+  return (t && typeof t.date === 'string') ? t.date.slice(0, 7) : '';
+}
+
 function getBudgetStats(monthStr) {
-  const txs = state.budget.transactions.filter(t => t.date.startsWith(monthStr));
+  const txs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === monthStr);
   const activeTxs = txs.filter(t => !t.isNeutral);
   const soldeDebut = Number((state.budget.soldesDebutMois && state.budget.soldesDebutMois[monthStr]) || 0);
 
@@ -1948,6 +1955,10 @@ function getBudgetStats(monthStr) {
 function getOrInitEChart(key, elementId) {
   const el = document.getElementById(elementId);
   if (!el) return null;
+  if (echartsInstances[key] && typeof echartsInstances[key].getDom === 'function' && echartsInstances[key].getDom() !== el) {
+    try { echartsInstances[key].dispose(); } catch (e) {}
+    delete echartsInstances[key];
+  }
   if (!echartsInstances[key]) {
     echartsInstances[key] = echarts.init(el);
   }
@@ -2886,6 +2897,7 @@ function setEvoRange(rangeKey) {
     b.classList.toggle('active', b.dataset.evoRange === currentEvoRange);
   });
   renderEvolutionChart();
+  if (typeof renderMobileDashOpenExpertCharts === 'function') renderMobileDashOpenExpertCharts();
 }
 
 function parseIsoDateToTs(dateStr) {
@@ -2895,8 +2907,8 @@ function parseIsoDateToTs(dateStr) {
   return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0).getTime();
 }
 
-function renderEvolutionChart() {
-  const chart = getOrInitEChart('evolution', 'chart-evolution');
+function renderEvolutionChart(targetKey = 'evolution', targetElementId = 'chart-evolution') {
+  const chart = getOrInitEChart(targetKey, targetElementId);
   if (!chart) return;
 
   const tok = getChartThemeTokens();
@@ -3013,8 +3025,8 @@ function renderEvolutionChart() {
   }, true);
 }
 
-function renderTreemapChart(pStats) {
-  const chart = getOrInitEChart('treemap', 'chart-treemap');
+function renderTreemapChart(pStats, targetKey = 'treemap', targetElementId = 'chart-treemap') {
+  const chart = getOrInitEChart(targetKey, targetElementId);
   if (!chart) return;
 
   const dark = isDarkMode();
@@ -4155,6 +4167,7 @@ function renderBudget() {
         ${isTxPassive(t) ? '<span class="ml-1.5 pf-tag-pill bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">Passif</span>' : ''}
         ${t.type === 'depense' && t.depenseTag === 'fixe' ? '<span class="ml-1.5 pf-tag-pill bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300">Fixe</span>' : ''}
         ${t.type === 'depense' && t.depenseTag === 'exceptionnelle' ? '<span class="ml-1.5 pf-tag-pill bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">Exceptionnelle</span>' : ''}
+        ${t.budgetMonth && t.date && t.budgetMonth !== t.date.slice(0, 7) ? '<span class="ml-1.5 pf-tag-pill bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300" title="Attribuée au budget d\'un mois adjacent">📅 décalé</span>' : ''}
       </td>
       <td class="py-3.5 px-4 text-right font-extrabold pf-secret ${amtCls}">
         ${amtPrefix}${formatEuro(t.montant)}
@@ -4584,7 +4597,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.5.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.6.1</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6346,8 +6359,9 @@ function editImmoProperty(id) {
 
 function deleteImmoProperty(id) {
   if (immoSimMode) {
-    immoSimList = immoSimList.filter(p => p.id !== id);
-    renderImmobilier();
+    immoSimList = immoSimList.filter(p => String(p.id) !== String(id));
+    if (currentView === 'immobilier') renderImmobilier();
+    else renderCurrentView();
     lucide.createIcons();
     showToast('Bien retiré de la simulation', 'info');
     return;
@@ -6697,6 +6711,57 @@ function setTxModalType(type) {
   }
 }
 
+let txModalBudgetOffset = 0;
+
+function shiftYmStr(ymStr, delta) {
+  if (!ymStr || ymStr.length < 7) return getCurrentMonthStr();
+  const [y, m] = ymStr.slice(0, 7).split('-').map(Number);
+  const d = new Date(y, (m || 1) - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function formatShortMonthNameFr(ymStr) {
+  if (!ymStr || ymStr.length < 7) return '';
+  const names = ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
+  const m = parseInt(ymStr.slice(5, 7), 10) - 1;
+  return (m >= 0 && m < 12) ? names[m] : ymStr;
+}
+
+function refreshTxModalBudgetPills() {
+  const dateEl = document.getElementById('tx-date');
+  const baseYm = (dateEl && dateEl.value && dateEl.value.length >= 7) ? dateEl.value.slice(0, 7) : selectedMonth;
+  const prevYm = shiftYmStr(baseYm, -1);
+  const nextYm = shiftYmStr(baseYm, 1);
+
+  const bPrev = document.getElementById('tx-bm-prev');
+  const bCurr = document.getElementById('tx-bm-curr');
+  const bNext = document.getElementById('tx-bm-next');
+  const hint = document.getElementById('tx-modal-bmonth-hint');
+
+  if (bPrev) bPrev.textContent = `‹ ${formatShortMonthNameFr(prevYm)}`;
+  if (bCurr) bCurr.textContent = formatShortMonthNameFr(baseYm);
+  if (bNext) bNext.textContent = `${formatShortMonthNameFr(nextYm)} ›`;
+
+  document.querySelectorAll('.tx-bmonth-btn').forEach(btn => {
+    const isAct = Number(btn.dataset.txBmonthOffset) === Number(txModalBudgetOffset);
+    btn.className = isAct
+      ? 'tx-bmonth-btn active py-1.5 px-2 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs transition'
+      : 'tx-bmonth-btn py-1.5 px-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition';
+  });
+  if (hint) {
+    const off = Number(txModalBudgetOffset) || 0;
+    hint.classList.toggle('hidden', off === 0);
+    if (off !== 0) {
+      hint.textContent = `Compté en ${formatShortMonthNameFr(shiftYmStr(baseYm, off))}`;
+    }
+  }
+}
+
+function setTxModalBudgetOffset(offset) {
+  txModalBudgetOffset = Math.max(-1, Math.min(1, Number(offset) || 0));
+  refreshTxModalBudgetPills();
+}
+
 function openTxModal(defaultType = 'depense', tx = null) {
   const modal = document.getElementById('tx-modal');
   document.getElementById('tx-modal-title').textContent = tx ? "Modifier l'opération" : "Nouvelle opération";
@@ -6704,7 +6769,16 @@ function openTxModal(defaultType = 'depense', tx = null) {
   setTxModalType(tx ? tx.type : defaultType);
   updateTxCategoryOptions(tx ? tx.categorie : null);
   document.getElementById('tx-montant').value = tx ? tx.montant : '';
-  document.getElementById('tx-date').value = tx ? tx.date : getDefaultTxDate(selectedMonth);
+  const resolvedTxDate = tx ? tx.date : getDefaultTxDate(selectedMonth);
+  document.getElementById('tx-date').value = resolvedTxDate;
+  txModalBudgetOffset = 0;
+  if (tx && tx.budgetMonth && tx.date) {
+    const [y1, m1] = tx.date.slice(0, 7).split('-').map(Number);
+    const [y2, m2] = tx.budgetMonth.slice(0, 7).split('-').map(Number);
+    const diff = (y2 - y1) * 12 + (m2 - m1);
+    if (diff === -1 || diff === 1) txModalBudgetOffset = diff;
+  }
+  refreshTxModalBudgetPills();
   document.getElementById('tx-note').value = tx ? (tx.note || '') : '';
   const passChk = document.getElementById('tx-is-passive');
   if (passChk) {
@@ -6744,8 +6818,13 @@ function saveTxFromModal(keepOpen = false) {
   const isPassive = currentTxType === 'revenu' ? Boolean(document.getElementById('tx-is-passive')?.checked) : false;
   const depenseTag = currentTxType === 'depense' ? (document.getElementById('tx-depense-tag')?.value || 'variable') : undefined;
   const isNeutral = Boolean(document.getElementById('tx-is-neutral')?.checked);
+  const baseDateYm = date.slice(0, 7);
+  const off = Number(txModalBudgetOffset) || 0;
+  const effectiveBudgetMonth = off !== 0 ? shiftYmStr(baseDateYm, off) : baseDateYm;
+
   const txObj = { id: editId ? Number(editId) : Date.now(), date, type: currentTxType, categorie, montant, note, isPassive, isNeutral };
   if (depenseTag) txObj.depenseTag = depenseTag;
+  if (off !== 0) txObj.budgetMonth = effectiveBudgetMonth;
 
   if (editId) {
     const idx = state.budget.transactions.findIndex(t => String(t.id) === String(editId));
@@ -6757,9 +6836,8 @@ function saveTxFromModal(keepOpen = false) {
   }
 
   saveState();
-  const txMonth = date.slice(0, 7);
-  if (txMonth !== selectedMonth) {
-    selectedMonth = txMonth;
+  if (effectiveBudgetMonth && effectiveBudgetMonth !== selectedMonth) {
+    selectedMonth = effectiveBudgetMonth;
     const monthInput = document.getElementById('global-month-picker');
     if (monthInput) monthInput.value = selectedMonth;
   }
@@ -7170,7 +7248,7 @@ function getPreviousMonthStr(monthStr) {
 
 function openDuplicateMonthModal() {
   const prevMonthStr = getPreviousMonthStr(selectedMonth);
-  const prevTxs = state.budget.transactions.filter(t => t.date.startsWith(prevMonthStr));
+  const prevTxs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === prevMonthStr);
   const fixedTxs = prevTxs.filter(t => !t.isNeutral && (t.type === 'revenu' || isSavingsTx(t) || (t.type === 'depense' && t.depenseTag === 'fixe')));
 
   document.getElementById('dup-month-subtitle').textContent = `${formatMonthLabel(prevMonthStr)} → ${formatMonthLabel(selectedMonth)}`;
@@ -7222,7 +7300,7 @@ function executeDuplicatePreviousMonth(mode = 'caps_only') {
 
   let copiedTxCount = 0;
   if (mode === 'caps_and_fixed' || mode === 'caps_and_all') {
-    const prevTxs = state.budget.transactions.filter(t => t.date.startsWith(prevMonthStr));
+    const prevTxs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === prevMonthStr);
     const toCopy = mode === 'caps_and_fixed'
       ? prevTxs.filter(t => !t.isNeutral && (t.type === 'revenu' || isSavingsTx(t) || (t.type === 'depense' && t.depenseTag === 'fixe')))
       : prevTxs;
@@ -7571,7 +7649,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.5.0',
+      version: '10.6.1',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -7921,7 +7999,7 @@ function deleteProfile(profileId) {
 }
 
 // ============================================================================
-// 10d. MODE DÉMO AUTO-PILOTÉE ADAPTATIVE PAR MODE (V10.5.0)
+// 10d. MODE DÉMO AUTO-PILOTÉE ADAPTATIVE PAR MODE (V10.5.1)
 //      - Minimaliste : présentation succincte (5 étapes)
 //      - Simplifié   : présentation complète & fournie (8 étapes)
 //      - Expert      : présentation ultra détaillée (12 étapes)
@@ -8878,7 +8956,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.5.0). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.6.1). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -8957,7 +9035,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=10.5.0', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=10.6.1', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -9510,7 +9588,8 @@ document.addEventListener('DOMContentLoaded', () => {
         immoSimList.push(newProp);
       }
       closeImmoModal();
-      renderImmobilier();
+      if (currentView === 'immobilier') renderImmobilier();
+      else renderCurrentView();
       lucide.createIcons();
       showToast(editId ? 'Simulation mise à jour (non enregistrée)' : 'Bien simulé prêt à analyser (non enregistré) !', 'info');
       return;
