@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.1 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v9.0.2 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -1568,7 +1568,7 @@
     const V8 = window.PatriFlowVisualsV8 || null;
     if (V8 && typeof V8.resetLampHalos === 'function') V8.resetLampHalos();
 
-    // 0. Dôme céleste atmosphérique physique (Étape 2 v9.0.1)
+    // 0. Dôme céleste atmosphérique physique (Étape 2 v9.0.2)
     if (V8 && typeof V8.createAtmosphericSkyDome === 'function') {
       const skyDome = V8.createAtmosphericSkyDome();
       if (skyDome) envGroup.add(skyDome);
@@ -1724,7 +1724,7 @@
     // Grande jetée Yacht
     addBox(envGroup, 12, 0.35, 2.4, 0xE2C59B, 20, 0.04, 21.0, pbrOpts('wood_planks', 4, 1, { roughness: 0.70 }));
 
-    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v9.0.1)
+    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v9.0.2)
     rebuildTerrainTrees();
 
     [-20, -10, 0, 10, 20].forEach(lx => {
@@ -4683,7 +4683,7 @@
 
     updateCameraTransform();
 
-    // Eau physique GLSL & ciel atmosphérique (Étape 2 v9.0.1)
+    // Eau physique GLSL & ciel atmosphérique (Étape 2 v9.0.2)
     if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.updateSea === 'function') {
       window.PatriFlowVisualsV8.updateSea(t, sunLight);
     }
@@ -5698,11 +5698,11 @@
       const st = window.PatriFlowAssetsV8.getStatus();
       if (st.realLoadStatus !== 'ready') {
         renderQuartierHUD();
-        if (typeof showToast === 'function') showToast('Chargement du pack 3D Réaliste (27 modèles)… 🌍', 'info');
+        if (typeof showToast === 'function') showToast('Chargement du pack 3D Réaliste (35 modèles : véhicules, bâtiments & habitants)… 🌍', 'info');
         window.PatriFlowAssetsV8.preloadRealistic(function (ok) {
           applyWorldRebuild();
           if (typeof showToast === 'function') {
-            showToast(ok ? 'Monde Réaliste activé (27 modèles 3D HD) 🌍' : 'Pack Réaliste indisponible hors-ligne — repli Kenney actif.', ok ? 'success' : 'info');
+            showToast(ok ? 'Monde Réaliste activé (35 modèles 3D HD & habitants animés) 🌍' : 'Pack Réaliste indisponible hors-ligne — repli Kenney actif.', ok ? 'success' : 'info');
           }
         }, function () {
           renderQuartierHUD();

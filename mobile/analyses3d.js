@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.1 — Analyses Ludiques 3D (Arbre Centenaire 7 Stades, Fresnel, Heightmap, Lingots PBR)
+ * PatriFlow v9.0.2 — Analyses Ludiques 3D (Arbre Centenaire 7 Stades, Fresnel, Heightmap, Lingots PBR)
  * Architecture Ultra-Fluide : 1 SEUL contexte WebGL partagé + ACESFilmic + EnvMap
  *   1. L'Arbre de l'Épargne 3D (Écorce striée, cerisier rose auto & paliers cliquables)
  *   2. Le Système Solaire du Patrimoine 3D (Planètes texturées, Soleil solaire & fiche actif)

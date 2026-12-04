@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.1 — Moteur d'Assets 3D Kenney (.glb) & Qualité GPU
+ * PatriFlow v9.0.2 — Moteur d'Assets 3D Kenney (.glb) & Qualité GPU
  * ============================================================================
  * - Charge et met en cache les 20 modèles .glb autonomes (CC0 Kenney)
  * - Clonage squelettique complet (SkinnedMesh) pour AnimationMixer multi-acteurs
@@ -345,7 +345,7 @@
 
     entries.forEach(function (pair) {
       const key = pair[0];
-      const url = pair[1] + '?v=9.0.1';
+      const url = pair[1] + '?v=9.0.2';
       loader.load(
         url,
         function (gltf) {
@@ -588,7 +588,15 @@
     real_house_villa: 'assets/glb_realistic/real_house_villa.glb',
     real_house_manoir: 'assets/glb_realistic/real_house_manoir.glb',
     real_house_tour: 'assets/glb_realistic/real_house_tour.glb',
-    real_house_gratteciel: 'assets/glb_realistic/real_house_gratteciel.glb'
+    real_house_gratteciel: 'assets/glb_realistic/real_house_gratteciel.glb',
+    real_char_male_beach: 'assets/glb_realistic/real_char_male_beach.glb',
+    real_char_male_suit: 'assets/glb_realistic/real_char_male_suit.glb',
+    real_char_male_hoodie: 'assets/glb_realistic/real_char_male_hoodie.glb',
+    real_char_male_casual: 'assets/glb_realistic/real_char_male_casual.glb',
+    real_char_female_suit: 'assets/glb_realistic/real_char_female_suit.glb',
+    real_char_female_casual: 'assets/glb_realistic/real_char_female_casual.glb',
+    real_char_female_adventurer: 'assets/glb_realistic/real_char_female_adventurer.glb',
+    real_char_female_formal: 'assets/glb_realistic/real_char_female_formal.glb'
   };
 
   const realCache = {};
@@ -642,7 +650,7 @@
 
     entries.forEach(function (pair) {
       const key = pair[0];
-      const url = pair[1] + '?v=9.0.1';
+      const url = pair[1] + '?v=9.0.2';
       loader.load(
         url,
         function (gltf) {
@@ -935,7 +943,83 @@
     return g;
   }
 
+  const REAL_CHAR_BY_NPC = {
+    lea: 'real_char_female_suit',
+    chloe: 'real_char_female_casual',
+    emma: 'real_char_female_adventurer',
+    sofia: 'real_char_female_formal',
+    lucas: 'real_char_male_beach',
+    theo: 'real_char_male_suit',
+    nathan: 'real_char_male_hoodie',
+    hugo: 'real_char_male_casual'
+  };
+  const REAL_CHAR_MALES = ['real_char_male_beach', 'real_char_male_suit', 'real_char_male_hoodie', 'real_char_male_casual'];
+  const REAL_CHAR_FEMALES = ['real_char_female_suit', 'real_char_female_casual', 'real_char_female_adventurer', 'real_char_female_formal'];
+
+  function buildRealisticCharacter(opts) {
+    if (!isRealisticActive()) return null;
+    const isFemale = opts && opts.gender === 'femme';
+    let key = (opts && opts.npcId && REAL_CHAR_BY_NPC[opts.npcId]) ? REAL_CHAR_BY_NPC[opts.npcId] : null;
+    if (!key || !hasRealModel(key)) {
+      const pool = (isFemale ? REAL_CHAR_FEMALES : REAL_CHAR_MALES).filter(hasRealModel);
+      if (!pool.length) return null;
+      const seed = Math.abs(
+        (opts && typeof opts.topHex === 'number' ? opts.topHex : 0) +
+        (opts && typeof opts.hairHex === 'number' ? opts.hairHex : 0) +
+        (opts && opts.isSpouse ? 2 : 1)
+      );
+      key = pool[seed % pool.length];
+    }
+    if (!hasRealModel(key)) return null;
+
+    const g = new THREE.Group();
+    g.userData.isRealistic = true;
+    const scale = (opts && opts.scale) || 1.0;
+
+    const entry = realCache[key];
+    const model = cloneSkinnedScene(entry.scene);
+
+    // Préserver les teintes naturelles Quaternius (peau, yeux, cheveux, tenues sur mesure)
+    prepareInstanceMaterials(model, null, 0, 0.92);
+    groundAndScale(model, null, 1.78, null, 'height');
+    g.add(model);
+
+    const mixer = new THREE.AnimationMixer(model);
+    const actions = {};
+    (entry.animations || []).forEach(function (clip) {
+      if (clip && clip.name) {
+        actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
+      }
+    });
+
+    const initialAction = actions.idle || actions.walk || Object.values(actions)[0] || null;
+    if (initialAction) {
+      initialAction.play();
+    }
+
+    g.userData.kenneyMixer = mixer;
+    g.userData.kenneyActions = actions;
+    g.userData.kenneyActiveClip = initialAction ? (actions.idle ? 'idle' : 'walk') : '';
+
+    if (opts && opts.isSpouse) {
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(0.15, 0.032, 8, 16),
+        new THREE.MeshStandardMaterial({ color: 0xFACC15, emissive: 0xEAB308, emissiveIntensity: 0.72, roughness: 0.24 })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(0, 2.02, 0);
+      g.add(ring);
+    }
+
+    g.scale.setScalar(scale);
+    return g;
+  }
+
   function buildCharacter(opts) {
+    if (isRealisticActive()) {
+      const rc = buildRealisticCharacter(opts);
+      if (rc) return rc;
+    }
     if (!isKenneyActive()) return null;
     const isFemale = opts && opts.gender === 'femme';
     const seed = Math.abs(
@@ -1010,10 +1094,12 @@
     const mixer = group.userData.kenneyMixer;
     const actions = group.userData.kenneyActions || {};
     let targetName = 'idle';
-    if (desiredState === 'drive') {
+    if (desiredState === 'wave') {
+      targetName = actions.wave ? 'wave' : (actions.interact ? 'interact' : (actions.idle ? 'idle' : 'static'));
+    } else if (desiredState === 'drive') {
       targetName = actions.drive ? 'drive' : (actions.sit ? 'sit' : 'idle');
     } else if (desiredState === 'sprint') {
-      targetName = actions.sprint ? 'sprint' : (actions.walk ? 'walk' : 'idle');
+      targetName = actions.sprint ? 'sprint' : (actions.run ? 'run' : (actions.walk ? 'walk' : 'idle'));
     } else if (desiredState === 'walk') {
       targetName = actions.walk ? 'walk' : 'idle';
     } else {

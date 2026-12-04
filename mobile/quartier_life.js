@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v9.0.2 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -1144,7 +1144,11 @@
 
   function animateCharacterLimbs(group, phase, isMoving, isRidingBike = false) {
     if (group && group.userData && group.userData.kenneyMixer && window.PatriFlowAssetsV8) {
-      const mode = isRidingBike ? 'drive' : (isMoving ? 'walk' : 'idle');
+      let mode = isRidingBike ? 'drive' : (isMoving ? 'walk' : 'idle');
+      if (group.userData.waveTimer && group.userData.waveTimer > 0) {
+        group.userData.waveTimer = Math.max(0, group.userData.waveTimer - 0.016);
+        mode = 'wave';
+      }
       window.PatriFlowAssetsV8.updateCharacterAnim(group, 0.016, mode);
       return;
     }
@@ -2038,6 +2042,7 @@
 
     candidates.forEach((def, idx) => {
       const grp = buildCharacterMesh({
+        npcId: def.id,
         gender: def.gender,
         silhouette: def.silhouette,
         outfitStyle: def.outfitStyle,
@@ -2069,6 +2074,7 @@
     if (L.spouse) {
       const sp = L.spouse;
       const grp = buildCharacterMesh({
+        npcId: sp.id,
         gender: sp.gender || (sp.silhouette === 'slim' ? 'femme' : 'homme'),
         silhouette: sp.silhouette || 'slim',
         outfitStyle: sp.outfitStyle || (sp.silhouette === 'slim' ? 'robe' : 'pantalon'),
@@ -2305,6 +2311,20 @@
     const def = NPC_ROSTER.find(n => n.id === npcId);
     if (!L || !def) return;
     playNpcVoiceChirp(def.gender === 'femme');
+    // Déclenche le salut animé (Wave) du PNJ / conjoint en mode Réaliste !
+    const talkEnt = (L.spouse && L.spouse.id === npcId)
+      ? lifeRuntime.spouseEntity
+      : lifeRuntime.npcEntities.find(e => e.def && e.def.id === npcId);
+    if (talkEnt && talkEnt.group) {
+      talkEnt.group.userData.waveTimer = 2.4;
+      talkEnt.waitTimer = Math.max(talkEnt.waitTimer || 0, 2.5);
+      const dxP = lifeRuntime.playerPos.x - talkEnt.pos.x;
+      const dzP = lifeRuntime.playerPos.z - talkEnt.pos.z;
+      if (Math.hypot(dxP, dzP) > 0.1) {
+        talkEnt.rotY = Math.atan2(dxP, dzP);
+        talkEnt.group.rotation.y = talkEnt.rotY;
+      }
+    }
     if (L.spouse && L.spouse.id === npcId) {
       if (typeof showToast === 'function') showToast(`💕 ${L.spouse.name} : « Tellement heureux(se) de vivre ici avec toi ! »`, 'success');
       return;
@@ -3603,7 +3623,7 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V9.0.1
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V9.0.2
   // ==========================================================================
 
   function petCompanion(petId) {

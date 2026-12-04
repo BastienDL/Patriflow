@@ -1,4 +1,26 @@
 ================================================================================
+PatriFlow v9.0.2 — Habitants 3D Réalistes Animés (Quaternius Hommes & Femmes)
+================================================================================
+Nouveautés de la v9.0.2 :
+
+1. +8 HABITANTS 3D RÉALISTES ANIMÉS DANS LE MODE « 🌍 RÉALISTE » (CC0 QUATERNIUS)
+   - Conversion et optimisation en .glb binaire compact (24,04 Mo -> 7,30 Mo, -70 %)
+     en conservant les 5 animations squelettiques fluides (Idle, Walk, Run, Wave, Interact).
+   - Chaque habitant du quartier dispose de sa tenue dédiée en mode Réaliste :
+     * Femmes : Léa (Tailleur chic), Chloé (Casual), Emma (Aventurière outdoor), Sofia (Tenue élégante).
+     * Hommes : Lucas (Tenue plage/skipper), Théo (Costume investisseur), Nathan (Hoodie sport), Hugo (Casual).
+   - Le conjoint et les enfants adoptent également le rendu Quaternius réaliste,
+     tandis que votre Avatar joueur V7+ "Playmobil" reste 100 % préservé et personnalisable !
+
+2. INTERACTION SALUT ANIMÉ (« WAVE ») EN BALADE 3D
+   - Lorsque vous parlez à un voisin ou à votre conjoint en Balade 3D, le personnage
+     se tourne vers vous et vous fait un grand signe de la main animé (Wave) !
+
+3. PACK RÉALISTE COMPLET (35 MODÈLES .GLB EN CHARGEMENT À LA DEMANDE)
+   - Toujours 0 Mo téléchargé si vous utilisez le mode Kenney ou Classique ;
+     mise en cache PWA dédiée (patriflow-realistic-v9.0.2) au clic sur 🌍 Réaliste.
+
+================================================================================
 PatriFlow v9.0.1 — Extension « Banlieue » (-50 % Logements), 2 Grands Ponts & Grand Tour
 ================================================================================
 Nouveautés de la v9.0.1 :
