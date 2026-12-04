@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <title>PatriFlow v9.0.2 — Gestion de Patrimoine & Quartier 3D</title>
+  <title>PatriFlow v9.1.0 — Gestion de Patrimoine & Quartier 3D</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g1%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2338BDF8%27/%3E%3Cstop offset=%2750%25%27 stop-color=%27%23A855F7%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23EC4899%27/%3E%3C/linearGradient%3E%3ClinearGradient id=%27g2%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2310B981%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23F59E0B%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230F172A%27/%3E%3Cpath d=%27M18 48V24c0-7 5-12 13-12h4l-4-5 11 7-11 7 4-5h-4c-4 0-6 2-6 8v24h-7z%27 fill=%27url(%23g1)%27/%3E%3Cpath d=%27M32 48V33c0-5 4-9 10-9h4l-3-4 10 6-10 6 3-4h-4c-2 0-3 1-3 5v15h-7z%27 fill=%27url(%23g2)%27/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
@@ -33,7 +33,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 
   <!-- Styles personnalisés PatriFlow -->
-  <link rel="stylesheet" href="style.css?v=9.0.2" />
+  <link rel="stylesheet" href="style.css?v=9.1.0" />
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
@@ -70,7 +70,7 @@
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v9.0.2 · Quartier 3D & PWA</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v9.1.0 · Quartier 3D & PWA</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -979,7 +979,7 @@
           </div>
         </div>
 
-        <!-- PANNEAU B (MASQUÉ PAR DÉFAUT) : EXPÉRIENCES 3D LUDIQUES INTERACTIVES V9.0.2 -->
+        <!-- PANNEAU B (MASQUÉ PAR DÉFAUT) : EXPÉRIENCES 3D LUDIQUES INTERACTIVES V9.1.0 -->
         <div id="analyses-ludic-panel" class="hidden space-y-5">
           <!-- Mini-sommaire en pilules pour accès rapide sur mobile & PC -->
           <div id="an3d-quick-nav" class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -1093,7 +1093,7 @@
               <div id="an3d-balance-stats" class="space-y-2.5"></div>
             </div>
 
-            <!-- 6. La Boule de Neige 3D des Intérêts Composés (Affichée directement par défaut en v9.0.2) -->
+            <!-- 6. La Boule de Neige 3D des Intérêts Composés (Affichée directement par défaut en v9.1.0) -->
             <div id="an3d-card-snowball" class="pf-card p-4 sm:p-5 space-y-3">
               <div class="flex items-center justify-between gap-2">
                 <div>
@@ -1532,15 +1532,45 @@
       <!-- ================================================================== -->
       <section id="view-immobilier" class="view-section hidden space-y-6">
 
-        <!-- Barre d'outils Immobilier -->
+        <!-- Barre d'outils Immobilier (avec Switch Biens réels / Mode Simulation · v9.1.0) -->
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="pf-pill-group inline-flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-xs font-bold shadow-xs">
-            <button id="btn-immo-scope-part" onclick="setImmoScope('part')" class="pill-btn active px-3.5 py-1.5 rounded-lg transition">Ma quote-part</button>
-            <button id="btn-immo-scope-total" onclick="setImmoScope('total')" class="pill-btn px-3.5 py-1.5 rounded-lg transition">Total bien (100 %)</button>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="pf-pill-group inline-flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-xs font-bold shadow-xs">
+              <button id="btn-immo-scope-part" onclick="setImmoScope('part')" class="pill-btn active px-3.5 py-1.5 rounded-lg transition">Ma quote-part</button>
+              <button id="btn-immo-scope-total" onclick="setImmoScope('total')" class="pill-btn px-3.5 py-1.5 rounded-lg transition">Total bien (100 %)</button>
+            </div>
+            <label id="immo-sim-switch-wrap" class="pf-sim-switch px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/80 text-xs font-bold shadow-xs" title="Basculer entre vos biens réels et une simulation ponctuelle sans enregistrement">
+              <span id="immo-switch-label-real" class="text-slate-700 dark:text-slate-200">Biens réels</span>
+              <input type="checkbox" id="immo-sim-toggle" onchange="toggleImmoSimMode(this.checked)" />
+              <span class="pf-sim-slider"></span>
+              <span id="immo-switch-label-sim" class="text-slate-400">Simulation</span>
+            </label>
           </div>
-          <button id="btn-open-immo-modal" class="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/20 transition">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            <span>Ajouter un bien</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-immo-sim-reset" onclick="resetImmoSimulation()" class="hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/25 border border-amber-300/60 dark:border-amber-500/30 transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Réinitialiser</span>
+            </button>
+            <button id="btn-open-immo-modal" class="inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:opacity-95 text-white text-xs font-bold rounded-xl shadow-md shadow-blue-500/20 transition">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span id="btn-open-immo-label">Ajouter un bien</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bandeau Mode Simulation (100 % éphémère, aucun enregistrement) -->
+        <div id="immo-sim-banner" class="hidden pf-card px-4 py-3 border-l-4 border-l-amber-500 bg-amber-50/75 dark:bg-amber-500/10 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="p-2 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-300 shrink-0">
+              <i data-lucide="flask-conical" class="w-4 h-4"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-display font-extrabold text-amber-800 dark:text-amber-200">Mode Simulation — Simulez la rentabilité d'un achat immobilier</div>
+              <p class="text-[11px] text-amber-700/90 dark:text-amber-300/80">Analyse ponctuelle non enregistrée : zéro impact sur votre patrimoine, vos dettes 3D, votre budget ou vos badges tant que vous ne cliquez pas sur « Ajouter à mes biens réels ».</p>
+            </div>
+          </div>
+          <button type="button" onclick="loadSampleImmoSimulation()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-white/80 dark:bg-slate-800/80 text-amber-700 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/30 hover:bg-amber-100 dark:hover:bg-amber-500/20 transition shrink-0">
+            ⚡ Pré-remplir un exemple
           </button>
         </div>
 
@@ -1624,7 +1654,7 @@
       </section>
 
       <!-- ================================================================== -->
-      <!-- VUE 7 : MON QUARTIER PATRIMONIAL (VILLE CÔTIÈRE 3D · V9.0.2) -->
+      <!-- VUE 7 : MON QUARTIER PATRIMONIAL (VILLE CÔTIÈRE 3D · V9.1.0) -->
       <!-- ================================================================== -->
       <section id="view-quartier" class="view-section hidden space-y-5">
 
@@ -1695,7 +1725,7 @@
         <!-- Scène 3D Grand Format (100 % largeur) + Tiroir de gestion rétractable à droite -->
         <div id="q-stage-card" class="pf-card p-3 sm:p-4 space-y-3 relative overflow-hidden">
 
-          <!-- Barre de contrôle unifiée & compacte V9.0.2 -->
+          <!-- Barre de contrôle unifiée & compacte V9.1.0 -->
           <div class="space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
               <div class="flex items-center gap-1.5">
@@ -1809,7 +1839,7 @@
           <!-- Aide commandes PC & Mobile -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
             <span id="q-controls-help-text"><strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un panneau « À vendre » · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.</span>
-            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V9.0.2 · 3 Mondes (Classique · Kenney 3D · Réaliste), Fleuve, Golf, Circuit & Arbre Centenaire</span>
+            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V9.1.0 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
           </div>
         </div>
       </section>
@@ -1836,6 +1866,7 @@
             <select id="asset-poche" required class="pf-input w-full px-3.5 py-2 text-sm rounded-xl">
               <option value="compte_courant">Compte courant</option>
               <option value="livrets">Livrets Épargne</option>
+              <option value="assurance_vie">Assurance-Vie</option>
               <option value="pea">PEA</option>
               <option value="cto">CTO</option>
               <option value="crypto">CryptoMonnaies</option>
@@ -1847,6 +1878,19 @@
             <label id="asset-nom-label" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nom de l'actif</label>
             <input type="text" id="asset-nom" required placeholder="Ex: Amundi MSCI World, S&P 500, Bitcoin..." class="pf-input w-full px-3.5 py-2 text-sm rounded-xl" />
           </div>
+        </div>
+
+        <!-- Sélecteur hybride Assurance-Vie (Fonds Euros vs Unités de Compte · v9.1.0) -->
+        <div id="asset-av-support-wrap" class="hidden p-3 rounded-xl bg-pink-50/70 dark:bg-pink-500/10 border border-pink-200/80 dark:border-pink-500/30 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-pink-700 dark:text-pink-300">Type de support Assurance-Vie</span>
+            <div class="pf-pill-group inline-flex items-center gap-1 p-0.5 rounded-lg bg-white/80 dark:bg-slate-900/70 text-[11px] font-bold">
+              <button type="button" id="btn-asset-av-fe" onclick="setAssetSupportType('fonds_euros')" class="pill-btn active px-2.5 py-1 rounded-md">🛡️ Fonds Euros</button>
+              <button type="button" id="btn-asset-av-uc" onclick="setAssetSupportType('uc')" class="pill-btn px-2.5 py-1 rounded-md">📈 Unités de Compte (UC)</button>
+            </div>
+          </div>
+          <input type="hidden" id="asset-support-type" value="fonds_euros" />
+          <p id="asset-av-support-hint" class="text-[10px] text-slate-500 dark:text-slate-400">Fonds Euros : classé côté Sécurité dans la Balance 3D avec taux annuel estimé.</p>
         </div>
 
         <div id="asset-market-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1903,6 +1947,25 @@
             <option value="investment">Forcer en Investissement</option>
             <option value="precaution">Forcer en Précaution / Liquidités</option>
           </select>
+        </div>
+
+        <!-- Date d'ouverture facultative (Assurance-Vie par contrat / PEL dans Livrets · v9.1.0) -->
+        <div id="asset-opening-date-wrap" class="hidden p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label id="asset-open-date-label" class="text-xs font-bold text-slate-600 dark:text-slate-300">📅 Date d'ouverture (optionnelle · suivi fiscal)</label>
+            <button type="button" id="btn-asset-open-clear" onclick="clearAssetOpenDate()" class="hidden text-[11px] font-bold text-rose-500 hover:underline">Effacer</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="asset-open-month" onchange="updateAssetOpenPreview()" class="pf-input px-2.5 py-1.5 text-xs font-semibold rounded-lg">
+              <option value="">— Mois —</option>
+              <option value="01">Janvier</option><option value="02">Février</option><option value="03">Mars</option>
+              <option value="04">Avril</option><option value="05">Mai</option><option value="06">Juin</option>
+              <option value="07">Juillet</option><option value="08">Août</option><option value="09">Septembre</option>
+              <option value="10">Octobre</option><option value="11">Novembre</option><option value="12">Décembre</option>
+            </select>
+            <select id="asset-open-year" onchange="updateAssetOpenPreview()" class="pf-input px-2.5 py-1.5 text-xs font-semibold rounded-lg"></select>
+          </div>
+          <div id="asset-open-preview" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">Renseignez la date pour suivre automatiquement vos jalons fiscaux.</div>
         </div>
 
         <div id="asset-budget-sync-wrap" class="hidden p-3.5 rounded-xl bg-sky-50/80 dark:bg-sky-500/10 border border-sky-200/80 dark:border-sky-500/30 space-y-1.5">
@@ -2089,6 +2152,23 @@
             <label class="block text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Rendement visé (% / an)</label>
             <input type="number" step="0.1" min="0" max="50" id="poche-expected-rate" placeholder="Ex: 7.5" class="pf-input w-full px-3 py-2 text-xs font-bold rounded-xl" />
           </div>
+        </div>
+        <div id="poche-opening-date-wrap" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label id="poche-open-date-label" class="text-xs font-bold text-slate-600 dark:text-slate-300">📅 Date d'ouverture de l'enveloppe (optionnelle)</label>
+            <button type="button" id="btn-poche-open-clear" onclick="clearPocheOpenDate()" class="hidden text-[11px] font-bold text-rose-500 hover:underline">Effacer</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="poche-open-month" onchange="updatePocheOpenPreview()" class="pf-input px-2.5 py-1.5 text-xs font-semibold rounded-lg">
+              <option value="">— Mois —</option>
+              <option value="01">Janvier</option><option value="02">Février</option><option value="03">Mars</option>
+              <option value="04">Avril</option><option value="05">Mai</option><option value="06">Juin</option>
+              <option value="07">Juillet</option><option value="08">Août</option><option value="09">Septembre</option>
+              <option value="10">Octobre</option><option value="11">Novembre</option><option value="12">Décembre</option>
+            </select>
+            <select id="poche-open-year" onchange="updatePocheOpenPreview()" class="pf-input px-2.5 py-1.5 text-xs font-semibold rounded-lg"></select>
+          </div>
+          <div id="poche-open-preview" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">Utile notamment pour suivre le cap fiscal des 5 ans du PEA.</div>
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Couleur d'accent</label>
@@ -2366,6 +2446,9 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
+      <div id="immo-modal-sim-hint" class="hidden mb-3 px-3.5 py-2 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-300/60 dark:border-amber-500/30 text-[11px] font-bold text-amber-800 dark:text-amber-200">
+        🧪 Mode Simulation : ce bien est analysé en mémoire uniquement et ne sera pas enregistré dans votre patrimoine.
+      </div>
       <form id="immo-form" class="space-y-4">
         <input type="hidden" id="immo-edit-id" />
 
@@ -2398,7 +2481,13 @@
             <input type="number" id="immo-apport" min="0" step="100" value="0" oninput="updateImmoModalSplitPreview()" class="pf-input w-full px-3 py-1.5 text-xs font-bold rounded-xl" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Frais notaire (€)</label>
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400">Frais notaire (€)</label>
+              <span class="inline-flex gap-1">
+                <button type="button" onclick="estimateImmoNotaryFees(8)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-500/20 text-[9px] font-bold text-slate-500 dark:text-slate-300" title="Estimer 8 % (ancien)">8%</button>
+                <button type="button" onclick="estimateImmoNotaryFees(2.5)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-500/20 text-[9px] font-bold text-slate-500 dark:text-slate-300" title="Estimer 2,5 % (neuf)">2,5%</button>
+              </span>
+            </div>
             <input type="number" id="immo-notaire" min="0" step="10" value="0" class="pf-input w-full px-3 py-1.5 text-xs rounded-xl" />
           </div>
           <div>
@@ -2952,7 +3041,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v9.0.2. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v9.1.0. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -3116,12 +3205,12 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="app.js?v=9.0.2"></script>
-  <script src="assets_loader_v8.js?v=9.0.2"></script>
-  <script src="visuals_v8.js?v=9.0.2"></script>
-  <script src="quartier3d.js?v=9.0.2"></script>
-  <script src="quartier_life.js?v=9.0.2"></script>
-  <script src="gamification.js?v=9.0.2"></script>
-  <script src="analyses3d.js?v=9.0.2"></script>
+  <script src="app.js?v=9.1.0"></script>
+  <script src="assets_loader_v8.js?v=9.1.0"></script>
+  <script src="visuals_v8.js?v=9.1.0"></script>
+  <script src="quartier3d.js?v=9.1.0"></script>
+  <script src="quartier_life.js?v=9.1.0"></script>
+  <script src="gamification.js?v=9.1.0"></script>
+  <script src="analyses3d.js?v=9.1.0"></script>
 </body>
 </html>

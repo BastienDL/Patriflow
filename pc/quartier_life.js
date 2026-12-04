@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.2 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v9.1.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -2765,16 +2765,16 @@
 
     // 5. Mini-défis sportifs d'adresse (Tennis / Football / Pétanque / Basket)
     const sportPrompts = {
-      tennis: '🎾 Défi Service Ace (+1 500 P€)',
-      football: '⚽ Défi Penalty (+1 500 P€)',
-      petanque: '⚪ Défi Pétanque (+1 500 P€)',
-      basket: '🏀 Défi Lancer-Franc (+1 500 P€)',
-      mini_golf: '⛳ Défi Mini-Golf (+1 500 P€)'
+      tennis: '🎾 Défi Service Ace (+3 000 P€)',
+      football: '⚽ Défi Penalty (+3 000 P€)',
+      petanque: '⚪ Défi Pétanque (+3 000 P€)',
+      basket: '🏀 Défi Lancer-Franc (+3 000 P€)',
+      mini_golf: '⛳ Défi Mini-Golf (+3 000 P€)'
     };
     if (isZoneOpen('ext_golf')) {
       const dg = Math.hypot(11 - px, -68 - pz);
       if (dg <= 7.2 && (!best || dg < best.dist)) {
-        best = { type: 'skill', id: 'golf', label: '⛳ Défi Grand Golf · Trou-en-Un (+1 500 P€)', dist: dg };
+        best = { type: 'skill', id: 'golf', label: '⛳ Défi Grand Golf · Trou-en-Un (+3 000 P€)', dist: dg };
       }
     }
     (q.placements || []).forEach(p => {
@@ -3623,7 +3623,7 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V9.0.2
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V9.1.0
   // ==========================================================================
 
   function petCompanion(petId) {
@@ -3788,7 +3788,7 @@
           q.records[recKey] = finalSec;
           if (typeof saveState === 'function') saveState();
         }
-        const reward = rc.isSuburb ? (isNewRecord ? 5000 : 2000) : ((rc.isCircuit || rc.isRiver) ? (isNewRecord ? 4000 : 1500) : (isNewRecord ? 3000 : 1000));
+        const reward = rc.isSuburb ? (isNewRecord ? 10000 : 4000) : ((rc.isCircuit || rc.isRiver) ? (isNewRecord ? 8000 : 3000) : (isNewRecord ? 6000 : 2000));
         const raceTitle = rc.isSuburb ? 'Grand Tour Banlieue' : (rc.isRiver ? 'Tour du Fleuve' : (rc.isCircuit ? 'Chrono Grand Prix' : 'Chrono Boucle Côtière'));
         const awarded = B && typeof B.addChallengeRewardPE === 'function'
           ? B.addChallengeRewardPE(reward, `🏁 ${raceTitle} (${finalSec.toFixed(1)}s)`, isNewRecord ? `${recKey}_${Math.floor(finalSec * 10)}` : `${recKey}_day_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`)
@@ -3908,12 +3908,12 @@
     if (hit) {
       const todayKey = `skill_${sc.kind}_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`;
       const awarded = B && typeof B.addChallengeRewardPE === 'function'
-        ? B.addChallengeRewardPE(1500, cfg.history, todayKey)
+        ? B.addChallengeRewardPE(3000, cfg.history, todayKey)
         : false;
       launch3DFireworks(lifeRuntime.playerPos.x, lifeRuntime.playerPos.y + 1, lifeRuntime.playerPos.z, 1);
       if (typeof playFX === 'function') playFX('success');
       if (typeof showToast === 'function') {
-        showToast(`${cfg.winTitle} ${awarded ? '+1 500 P€ !' : '(Défi du jour déjà validé)'}`, 'success');
+        showToast(`${cfg.winTitle} ${awarded ? '+3 000 P€ !' : '(Défi du jour déjà validé)'}`, 'success');
       }
     } else {
       if (typeof playFX === 'function') playFX('tab');

@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.2 — Moteur Visuel PBR, Eau Physique & Ciel Atmosphérique
+ * PatriFlow v9.1.0 — Moteur Visuel PBR, Eau Physique & Ciel Atmosphérique
  * ============================================================================
  * - Eau physique GLSL réfléchissante (ondes multi-directions, Fresnel, reflet
  *   solaire/lunaire temps réel, écume côtière dynamique, brouillard intégré)
@@ -393,12 +393,13 @@
     '  float dCape  = shoreBoxDist(p, vec2(36.0, 1.5), vec2(12.2, 11.6));',
     '  float dWest  = length(p - vec2(-31.0, 16.0)) - 6.8;',
     '  float dIsle  = shoreBoxDist(p, vec2(45.0, 30.0), vec2(12.5, 9.5));',
+    '  float dNorth = shoreBoxDist(p, vec2(0.0, -35.8), vec2(29.0, 7.2));',
     '  float dCirc  = shoreBoxDist(p, vec2(-64.0, -35.0), vec2(28.0, 21.0));',
     '  float dGolf  = shoreBoxDist(p, vec2(30.0, -78.0), vec2(28.0, 18.0));',
     '  float dBankW = shoreBoxDist(p, vec2(-126.0, -32.0), vec2(10.2, 48.0));',
     '  float dBankN = shoreBoxDist(p, vec2(-70.0, -91.0), vec2(66.0, 11.2));',
     '  float dBankE = shoreBoxDist(p, vec2(94.0, -30.0), vec2(8.0, 46.0));',
-    '  float dC1 = min(min(dBeach, dCape), min(dWest, dIsle));',
+    '  float dC1 = min(min(dBeach, dCape), min(min(dWest, dIsle), dNorth));',
     '  float dC2 = min(min(dCirc, dGolf), min(dBankW, min(dBankN, dBankE)));',
     '  float dCoast = min(dC1, dC2);',
     '',

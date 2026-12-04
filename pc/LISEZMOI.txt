@@ -1,7 +1,7 @@
 ================================================================================
-PatriFlow v9.0.2 — Habitants 3D Réalistes Animés (Quaternius Hommes & Femmes)
+PatriFlow v9.1.0 — Habitants 3D Réalistes Animés (Quaternius Hommes & Femmes)
 ================================================================================
-Nouveautés de la v9.0.2 :
+Nouveautés de la v9.1.0 :
 
 1. +8 HABITANTS 3D RÉALISTES ANIMÉS DANS LE MODE « 🌍 RÉALISTE » (CC0 QUATERNIUS)
    - Conversion et optimisation en .glb binaire compact (24,04 Mo -> 7,30 Mo, -70 %)
@@ -18,7 +18,7 @@ Nouveautés de la v9.0.2 :
 
 3. PACK RÉALISTE COMPLET (35 MODÈLES .GLB EN CHARGEMENT À LA DEMANDE)
    - Toujours 0 Mo téléchargé si vous utilisez le mode Kenney ou Classique ;
-     mise en cache PWA dédiée (patriflow-realistic-v9.0.2) au clic sur 🌍 Réaliste.
+     mise en cache PWA dédiée (patriflow-realistic-v9.1.0) au clic sur 🌍 Réaliste.
 
 ================================================================================
 PatriFlow v9.0.1 — Extension « Banlieue » (-50 % Logements), 2 Grands Ponts & Grand Tour
@@ -712,3 +712,37 @@ NOUVEAUTÉS PATRIFLOW V7.6.2 — BOULE DE NEIGE OUVERTE, LISIBILITÉ & NAVIGATIO
   d'Équilibre Patrimonial pour une lecture immédiate sur smartphone.
 - Barre de navigation mobile sur toute la largeur de l'écran (retrait de la
   marge réservée à Netlify suite au passage sur GitHub Pages).
+
+===============================================================================
+NOUVEAUTÉS PATRIFLOW V9.1.0 — ASSURANCE-VIE, SIMULATION IMMO & QUARTIER REVALORISÉ
+===============================================================================
+1. Mon Quartier Patrimonial 3D :
+   - Récompenses des badges multipliées par 10 (+ rattrapage automatique crédité
+     au premier lancement pour les badges déjà acquis en v9.0.x).
+   - Gains des mini-jeux multipliés par 2 : défis sportifs (Tennis, Football,
+     Pétanque, Basket, Mini-Golf, Grand Golf) à +3 000 P€, et courses chrono
+     doublées (jusqu'à +10 000 P€ sur record Grand Tour Banlieue).
+   - Pré-annonce visuelle de l'extension « Sur les hauteurs » corrigée :
+     eaux peu profondes plus claires + pancarte « À VENDRE » dédiée.
+   - Nouveau 6e monument gratuit : La Statue de la Transmission (Assurance-Vie)
+     représentant un aîné transmettant une graine dorée à un enfant (Bronze /
+     Argent à 10 000 € / Or à 50 000 €), sur le nouveau Belvédère Nord-Est.
+   - Nouveaux badges :
+       * Assurance-Vie : Couteau Suisse, Pilier de Transmission (10k €),
+         Maturité Fiscale AV (8 ans), Héritage Optimisé (152 500 €).
+       * PEA : Maturité Fiscale PEA (5 ans).
+       * Immobilier (biens réels uniquement) : Premier Bien (+1 000 000 P€),
+         Multi-Propriétaire (+3 000 000 P€), Véritable SCPI (+10 000 000 P€).
+2. Onglet Patrimoine (Actifs) & Analyses 3D :
+   - Enveloppe Assurance-Vie proposée nativement (sans doublon à la migration),
+     avec choix hybride Fonds Euros (Sécurité) / Unités de Compte (Dynamique)
+     répercuté automatiquement dans la Balance 3D Sécurité / Risque.
+   - Dates d'ouverture facultatives (Mois / Année) avec suivi fiscal automatique
+     pour l'Assurance-Vie (par contrat, cap 8 ans), le PEA (cap 5 ans) et le
+     PEL dans les Livrets Épargne (caps 4 / 10 / 15 ans).
+3. Onglet Immobilier :
+   - Interrupteur Biens réels / Mode Simulation pour analyser un achat futur
+     avec les mêmes KPIs, graphiques et tableau d'amortissement qu'un bien réel,
+     100 % en mémoire (aucun enregistrement ni impact sur le patrimoine/badges).
+   - Bouton « Réinitialiser », exemple locatif en 1 clic, estimation rapide des
+     frais de notaire (8 % / 2,5 %) et bouton « Ajouter à mes biens réels ».
