@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.0 — Moteur Visuel PBR, Eau Physique & Ciel Atmosphérique
+ * PatriFlow v9.0.1 — Moteur Visuel PBR, Eau Physique & Ciel Atmosphérique
  * ============================================================================
  * - Eau physique GLSL réfléchissante (ondes multi-directions, Fresnel, reflet
  *   solaire/lunaire temps réel, écume côtière dynamique, brouillard intégré)
@@ -395,8 +395,8 @@
     '  float dIsle  = shoreBoxDist(p, vec2(45.0, 30.0), vec2(12.5, 9.5));',
     '  float dCirc  = shoreBoxDist(p, vec2(-64.0, -35.0), vec2(28.0, 21.0));',
     '  float dGolf  = shoreBoxDist(p, vec2(30.0, -78.0), vec2(28.0, 18.0));',
-    '  float dBankW = shoreBoxDist(p, vec2(-123.0, -26.0), vec2(7.2, 42.0));',
-    '  float dBankN = shoreBoxDist(p, vec2(-66.0, -91.0), vec2(62.0, 11.0));',
+    '  float dBankW = shoreBoxDist(p, vec2(-126.0, -32.0), vec2(10.2, 48.0));',
+    '  float dBankN = shoreBoxDist(p, vec2(-70.0, -91.0), vec2(66.0, 11.2));',
     '  float dBankE = shoreBoxDist(p, vec2(94.0, -30.0), vec2(8.0, 46.0));',
     '  float dC1 = min(min(dBeach, dCape), min(dWest, dIsle));',
     '  float dC2 = min(min(dCirc, dGolf), min(dBankW, min(dBankN, dBankE)));',

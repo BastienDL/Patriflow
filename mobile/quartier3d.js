@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v9.0.1 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 5 Trophées évolutifs
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -40,16 +40,16 @@
   // ==========================================================================
   const QUARTIER_CATALOG = [
     // LOGEMENTS
-    { id: 'yourte', name: 'Yourte bohème + terrasse bois', category: 'logement', price: 75000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '⛺', desc: 'Habitat circulaire écolo très cosy avec lucarne et guirlande.' },
-    { id: 'studio', name: 'Cabanon côtier / Studio', category: 'logement', price: 120000, slotTypes: ['land', 'hill'], zoneLabel: 'Cœur côtier', icon: '🏠', desc: 'Première résidence cosy face à la promenade.' },
-    { id: 'studio_moderne', name: 'Studio design + roof-top', category: 'logement', price: 185000, slotTypes: ['land', 'hill'], zoneLabel: 'Cœur côtier', icon: '🪟', desc: 'Studio vitré moderne avec toit-terrasse panoramique et parasol.' },
-    { id: 'maison', name: 'Maison familiale + jardin', category: 'logement', price: 320000, slotTypes: ['land', 'hill'], zoneLabel: 'Cœur côtier', icon: '🏡', desc: 'Pavillon chaleureux avec jardin arboré.' },
-    { id: 'immeuble', name: 'Petit immeuble (4 lots)', category: 'logement', price: 650000, slotTypes: ['land'], zoneLabel: 'Cœur côtier', icon: '🏢', desc: 'Immeuble de rapport côtier avec balcons.' },
-    { id: 'villa', name: 'Villa contemporaine + piscine', category: 'logement', price: 1250000, slotTypes: ['hill', 'cape'], zoneLabel: 'Hauteurs / Cap', icon: '🏖️', desc: 'Architecture moderne, baies vitrées et piscine turquoise.' },
-    { id: 'chalet_architecte', name: 'Villa d’Architecte & Patio', category: 'logement', price: 890000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🏡', desc: 'Pavillon contemporain bois & verre avec patio lumineux.' },
-    { id: 'manoir', name: 'Manoir patrimonial', category: 'logement', price: 4500000, slotTypes: ['cape', 'hill'], zoneLabel: 'Cap Privé', icon: '🏰', desc: 'Demeure d’exception avec tourelles et parc privé.' },
-    { id: 'tour', name: 'Tour résidentielle', category: 'logement', price: 15000000, slotTypes: ['hill'], zoneLabel: 'Hauteurs', icon: '🏙️', desc: 'Tour cylindrique vitrée qui domine toute la baie.' },
-    { id: 'gratte_ciel', name: 'Gratte-ciel iconique (Skyline)', category: 'logement', price: 25000000, slotTypes: ['hill', 'cape'], zoneLabel: 'Hauteurs / Cap', icon: '🗼', desc: 'Monumental gratte-ciel à gradins vitrés et flèche illuminée.' },
+    { id: 'yourte', name: 'Yourte bohème + terrasse bois', category: 'logement', price: 75000, slotTypes: ['land', 'hill', 'cape', 'suburb'], zoneLabel: 'Tout terrain', icon: '⛺', desc: 'Habitat circulaire écolo très cosy avec lucarne et guirlande.' },
+    { id: 'studio', name: 'Cabanon côtier / Studio', category: 'logement', price: 120000, slotTypes: ['land', 'hill', 'suburb'], zoneLabel: 'Cœur côtier', icon: '🏠', desc: 'Première résidence cosy face à la promenade.' },
+    { id: 'studio_moderne', name: 'Studio design + roof-top', category: 'logement', price: 185000, slotTypes: ['land', 'hill', 'suburb'], zoneLabel: 'Cœur côtier', icon: '🪟', desc: 'Studio vitré moderne avec toit-terrasse panoramique et parasol.' },
+    { id: 'maison', name: 'Maison familiale + jardin', category: 'logement', price: 320000, slotTypes: ['land', 'hill', 'suburb'], zoneLabel: 'Cœur côtier', icon: '🏡', desc: 'Pavillon chaleureux avec jardin arboré.' },
+    { id: 'immeuble', name: 'Petit immeuble (4 lots)', category: 'logement', price: 650000, slotTypes: ['land', 'suburb'], zoneLabel: 'Cœur côtier', icon: '🏢', desc: 'Immeuble de rapport côtier avec balcons.' },
+    { id: 'villa', name: 'Villa contemporaine + piscine', category: 'logement', price: 1250000, slotTypes: ['hill', 'cape', 'suburb'], zoneLabel: 'Hauteurs / Cap', icon: '🏖️', desc: 'Architecture moderne, baies vitrées et piscine turquoise.' },
+    { id: 'chalet_architecte', name: 'Villa d’Architecte & Patio', category: 'logement', price: 890000, slotTypes: ['land', 'hill', 'cape', 'suburb'], zoneLabel: 'Tout terrain', icon: '🏡', desc: 'Pavillon contemporain bois & verre avec patio lumineux.' },
+    { id: 'manoir', name: 'Manoir patrimonial', category: 'logement', price: 4500000, slotTypes: ['cape', 'hill', 'suburb'], zoneLabel: 'Cap Privé', icon: '🏰', desc: 'Demeure d’exception avec tourelles et parc privé.' },
+    { id: 'tour', name: 'Tour résidentielle', category: 'logement', price: 15000000, slotTypes: ['hill', 'suburb'], zoneLabel: 'Hauteurs', icon: '🏙️', desc: 'Tour cylindrique vitrée qui domine toute la baie.' },
+    { id: 'gratte_ciel', name: 'Gratte-ciel iconique (Skyline)', category: 'logement', price: 25000000, slotTypes: ['hill', 'cape', 'suburb'], zoneLabel: 'Hauteurs / Cap', icon: '🗼', desc: 'Monumental gratte-ciel à gradins vitrés et flèche illuminée.' },
 
     // VÉHICULES (VOITURES & 2-ROUES)
     { id: 'scooter', name: 'Scooter rétro (type Vespa)', category: 'voiture', price: 5500, slotTypes: ['car'], zoneLabel: 'Boucle côtière', icon: '🛵', desc: 'Deux-roues rétro agile et chic pour longer la plage.' },
@@ -152,10 +152,33 @@
     { id: 'car_c4', extId: 'ext_circuit', type: 'car', zone: 'Grand Circuit', label: 'Stand Paddock #4', x: -49, y: 0.26, z: -27.2, w: 4.4, d: 2.8 },
 
     // Extension Nord-Est — Grand Golf & Country Club (1 seul emplacement : Héliport VIP)
-    { id: 'heli_2', extId: 'ext_golf', type: 'heli', zone: 'Grand Golf', label: 'Héliport du Country Club', x: 49, y: 1.1, z: -69, w: 7.5, d: 7.5 }
+    { id: 'heli_2', extId: 'ext_golf', type: 'heli', zone: 'Grand Golf', label: 'Héliport du Country Club', x: 49, y: 1.1, z: -69, w: 7.5, d: 7.5 },
+
+    // Extension Banlieue Résidentielle (Logements habitables uniquement · -50 % sur le prix !)
+    { id: 'sub_w1', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Ouest (-50 %)', label: 'Banlieue Ouest · Lot 1', x: -128.5, y: 2.35, z: 4, w: 8.6, d: 8.6 },
+    { id: 'sub_w2', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Ouest (-50 %)', label: 'Banlieue Ouest · Lot 2', x: -128.5, y: 2.35, z: -12, w: 8.6, d: 8.6 },
+    { id: 'sub_w3', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Ouest (-50 %)', label: 'Banlieue Ouest · Lot 3', x: -128.5, y: 2.35, z: -28, w: 8.6, d: 8.6 },
+    { id: 'sub_w4', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Ouest (-50 %)', label: 'Banlieue Ouest · Lot 4', x: -128.5, y: 2.35, z: -44, w: 8.6, d: 8.6 },
+    { id: 'sub_w5', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Ouest (-50 %)', label: 'Banlieue Ouest · Lot 5', x: -128.5, y: 2.35, z: -60, w: 8.6, d: 8.6 },
+    { id: 'sub_n1', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Nord (-50 %)', label: 'Banlieue Nord · Lot 1', x: -106, y: 2.35, z: -94.5, w: 8.8, d: 8.8 },
+    { id: 'sub_n2', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Nord (-50 %)', label: 'Banlieue Nord · Lot 2', x: -88, y: 2.35, z: -94.5, w: 8.8, d: 8.8 },
+    { id: 'sub_n3', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Nord (-50 %)', label: 'Banlieue Nord · Lot 3', x: -70, y: 2.35, z: -94.5, w: 8.8, d: 8.8 },
+    { id: 'sub_n4', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Nord (-50 %)', label: 'Banlieue Nord · Lot 4', x: -52, y: 2.35, z: -94.5, w: 8.8, d: 8.8 },
+    { id: 'sub_n5', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Nord (-50 %)', label: 'Banlieue Nord · Lot 5', x: -34, y: 2.35, z: -94.5, w: 8.8, d: 8.8 },
+    { id: 'sub_n6', extId: 'ext_suburb', type: 'suburb', zone: 'Banlieue Nord (-50 %)', label: 'Banlieue Nord · Lot 6', x: -16, y: 2.35, z: -94.5, w: 8.8, d: 8.8 }
   ];
 
   const TERRAIN_EXTENSIONS = [
+    {
+      id: 'ext_suburb',
+      name: 'Banlieue Résidentielle (-50 % Logements)',
+      price: 150000,
+      icon: '🏘️',
+      zoneLabel: 'Banlieue',
+      desc: 'Ouvre les 2 grandes rives du fond (+11 parcelles logements habitables à -50 % du prix ville) + 2 Grands Ponts suspendus & Chrono Grand Tour !',
+      signPos: [-118, 2.8, -14],
+      focus: [-84, 2.5, -56, 88]
+    },
     {
       id: 'ext_west',
       name: 'Extension Ouest — Quartier Résidentiel',
@@ -286,7 +309,8 @@
     hauteurs: { target: [0, 2.5, -24], radius: 42, theta: 0.55, phi: 0.96 },
     cap: { target: [39, 1.2, 10], radius: 44, theta: 0.68, phi: 0.95 },
     circuit: { target: [-64, 1.0, -35], radius: 58, theta: 0.42, phi: 0.88 },
-    golf: { target: [30, 1.8, -76], radius: 58, theta: 0.48, phi: 0.88 }
+    golf: { target: [30, 1.8, -76], radius: 58, theta: 0.48, phi: 0.88 },
+    banlieue: { target: [-84, 2.5, -56], radius: 88, theta: 0.56, phi: 0.88 }
   };
 
   // ==========================================================================
@@ -422,6 +446,28 @@
 
   function getCatalogItem(itemId) {
     return QUARTIER_CATALOG.find(it => it.id === itemId) || null;
+  }
+
+  function getEffectiveItemPrice(item, slot) {
+    if (!item) return 0;
+    if (slot && slot.type === 'suburb' && item.category === 'logement') {
+      return Math.round(item.price * 0.5);
+    }
+    return item.price;
+  }
+
+  function hasFreeSuburbSlot() {
+    if (!isZoneUnlocked('ext_suburb')) return false;
+    return getActiveSlots().some(s => s.type === 'suburb' && !getPlacementOnSlot(s.id));
+  }
+
+  function getMinAvailablePrice(item, selSlot = null) {
+    if (!item) return 0;
+    if (selSlot) return getEffectiveItemPrice(item, selSlot);
+    if (item.category === 'logement' && item.slotTypes.includes('suburb') && hasFreeSuburbSlot()) {
+      return Math.round(item.price * 0.5);
+    }
+    return item.price;
   }
 
   function getSlotById(slotId) {
@@ -858,13 +904,18 @@
       return false;
     }
 
+    const effectivePrice = getEffectiveItemPrice(item, slot);
+    const isSuburbDiscount = (slot.type === 'suburb' && effectivePrice < item.price);
     const econ = getQuartierEconomy();
     if (econ.isOverdraft) {
       if (typeof showToast === 'function') showToast('Achats bloqués en mode Découvert : vendez un bien (-20 %) ou renforcez votre patrimoine.', 'error');
       return false;
     }
-    if (econ.balancePE < item.price) {
-      if (typeof showToast === 'function') showToast(`Solde insuffisant : il manque ${formatPE(item.price - econ.balancePE)}.`, 'error');
+    if (econ.balancePE < effectivePrice) {
+      const hintSub = (!isSuburbDiscount && item.category === 'logement' && hasFreeSuburbSlot())
+        ? ` (Astuce : ${formatPE(Math.round(item.price * 0.5))} en Banlieue !)`
+        : '';
+      if (typeof showToast === 'function') showToast(`Solde insuffisant : il manque ${formatPE(effectivePrice - econ.balancePE)}.${hintSub}`, 'error');
       return false;
     }
 
@@ -873,16 +924,16 @@
       itemId: item.id,
       slotId: slot.id,
       rotation: 0,
-      paidPrice: item.price,
+      paidPrice: effectivePrice,
       boughtAt: typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : new Date().toISOString().slice(0, 10)
     };
     q.placements.push(placement);
-    q.totalSpent = Math.round((Number(q.totalSpent) || 0) + item.price);
+    q.totalSpent = Math.round((Number(q.totalSpent) || 0) + effectivePrice);
     q.history.unshift({
       date: placement.boughtAt,
       type: 'buy',
-      label: `Achat : ${item.name}`,
-      delta: -item.price
+      label: isSuburbDiscount ? `Achat (Banlieue -50 %) : ${item.name}` : `Achat : ${item.name}`,
+      delta: -effectivePrice
     });
     if (q.history.length > 40) q.history = q.history.slice(0, 40);
 
@@ -892,7 +943,14 @@
     if (typeof saveState === 'function') saveState();
     if (typeof playFX === 'function') playFX('epargne');
     if (typeof triggerThemeEffect === 'function') triggerThemeEffect('major');
-    if (typeof showToast === 'function') showToast(`${item.icon} ${item.name} installé sur ${slot.label} !`, 'success');
+    if (typeof showToast === 'function') {
+      showToast(
+        isSuburbDiscount
+          ? `${item.icon} ${item.name} installé en Banlieue (-50 % : ${formatPE(effectivePrice)}) !`
+          : `${item.icon} ${item.name} installé sur ${slot.label} !`,
+        'success'
+      );
+    }
 
     rebuildPlacedMeshes();
     updateSlotHighlights();
@@ -978,6 +1036,11 @@
     const item = getCatalogItem(p.itemId);
     if (!item || !item.slotTypes.includes(slot.type) || getPlacementOnSlot(targetSlotId)) {
       if (typeof showToast === 'function') showToast('Choisissez une parcelle libre compatible.', 'error');
+      return false;
+    }
+    const paid = Number(p.paidPrice || item.price);
+    if (slot.type !== 'suburb' && paid < item.price * 0.95) {
+      if (typeof showToast === 'function') showToast('Un logement acheté à -50 % en Banlieue ne peut être déplacé que sur une autre parcelle de Banlieue.', 'error');
       return false;
     }
     p.slotId = targetSlotId;
@@ -1505,7 +1568,7 @@
     const V8 = window.PatriFlowVisualsV8 || null;
     if (V8 && typeof V8.resetLampHalos === 'function') V8.resetLampHalos();
 
-    // 0. Dôme céleste atmosphérique physique (Étape 2 v9.0.0)
+    // 0. Dôme céleste atmosphérique physique (Étape 2 v9.0.1)
     if (V8 && typeof V8.createAtmosphericSkyDome === 'function') {
       const skyDome = V8.createAtmosphericSkyDome();
       if (skyDome) envGroup.add(skyDome);
@@ -1661,7 +1724,7 @@
     // Grande jetée Yacht
     addBox(envGroup, 12, 0.35, 2.4, 0xE2C59B, 20, 0.04, 21.0, pbrOpts('wood_planks', 4, 1, { roughness: 0.70 }));
 
-    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v9.0.0)
+    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v9.0.1)
     rebuildTerrainTrees();
 
     [-20, -10, 0, 10, 20].forEach(lx => {
@@ -1672,14 +1735,14 @@
     const riverCliffOpts = pbrOpts('stone_cliff', 10, 1, { roughness: 0.90 });
     const riverGrassOpts = pbrOpts('grass_rich', 8, 3, { roughness: 0.88 });
 
-    // Rive Ouest (encadre l'Estuaire Ouest — Entrée du Fleuve)
-    const bankW = addBox(envGroup, 14, 3.0, 84, 0x16A34A, -123, 0.45, -26, riverGrassOpts);
+    // Rive Ouest / Banlieue Ouest (unifiée à y = 2.35, reliée au coin Nord-Ouest)
+    const bankW = addBox(envGroup, 20, 3.4, 96, 0x16A34A, -126, 0.65, -32, riverGrassOpts);
     bankW.userData.isGrass = true;
-    addBox(envGroup, 1.4, 2.2, 82, 0x94A3B8, -116.2, 0.1, -26, riverCliffOpts);
-    // Rive Nord-Ouest (berge boisée du Grand Fleuve derrière le Circuit & les Hauteurs)
-    const bankNW = addBox(envGroup, 124, 3.4, 22, 0x15803D, -66, 0.65, -91, riverGrassOpts);
+    addBox(envGroup, 1.4, 2.4, 94, 0x94A3B8, -116.2, 0.2, -32, riverCliffOpts);
+    // Rive Nord-Ouest / Banlieue Nord (unifiée à y = 2.35 jusqu'à x = -136)
+    const bankNW = addBox(envGroup, 132, 3.4, 22, 0x15803D, -70, 0.65, -91, riverGrassOpts);
     bankNW.userData.isGrass = true;
-    addBox(envGroup, 122, 2.4, 1.4, 0x94A3B8, -66, 0.2, -80.2, riverCliffOpts);
+    addBox(envGroup, 114, 2.4, 1.4, 0x94A3B8, -60, 0.2, -80.2, riverCliffOpts);
     // Rive Nord-Est lointaine (au-delà du futur Grand Golf)
     const bankNE = addBox(envGroup, 40, 3.4, 26, 0x15803D, 82, 0.65, -89, riverGrassOpts);
     bankNE.userData.isGrass = true;
@@ -1691,8 +1754,8 @@
 
     // Collines boisées, pins et rochers pittoresques le long des rives du fleuve
     [
-      [-123, 1.9, 10, 1.35], [-122, 1.9, -12, 1.5], [-124, 1.9, -36, 1.45], [-121, 1.9, -58, 1.4],
-      [-108, 2.3, -86, 1.5], [-84, 2.3, -85, 1.6], [-56, 2.3, -86, 1.55], [-28, 2.3, -85, 1.45], [-10, 2.3, -86, 1.4],
+      [-134.5, 2.35, 12, 1.35], [-134.5, 2.35, -4, 1.45], [-134.5, 2.35, -20, 1.45], [-134.5, 2.35, -36, 1.45], [-134.5, 2.35, -52, 1.4], [-134.5, 2.35, -70, 1.45],
+      [-126, 2.35, -100, 1.5], [-97, 2.35, -100, 1.55], [-79, 2.35, -100, 1.5], [-61, 2.35, -100, 1.55], [-43, 2.35, -100, 1.45], [-25, 2.35, -100, 1.45], [-7, 2.35, -100, 1.4],
       [74, 2.3, -84, 1.5], [91, 2.3, -82, 1.4],
       [94, 1.9, -52, 1.5], [93, 1.9, -24, 1.45], [95, 1.9, 4, 1.35]
     ].forEach(([tx, ty, tz, ts]) => envGroup.add(createPineTree(tx, ty, tz, ts)));
@@ -3655,6 +3718,176 @@
       extSignMeshes.ext_golf = signG;
     }
 
+    // 6. EXTENSION BANLIEUE RÉSIDENTIELLE (Boulevards + 2 GRANDS PONTS SUSPENDUS SUR LE FLEUVE)
+    if (isZoneUnlocked('ext_suburb')) {
+      const roadC = 0x334155;
+      const pylonRed = smoothMat(0xDC2626, { roughness: 0.42, metalness: 0.25 });
+      const pylonBlue = smoothMat(0x2563EB, { roughness: 0.42, metalness: 0.25 });
+      const cableMat = smoothMat(0xE2E8F0, { metalness: 0.65, roughness: 0.35 });
+      const pierMat = smoothMat(0x64748B, { roughness: 0.85 });
+
+      // 6a. Boulevards de la Banlieue (Ouest & Nord, y = 2.38) + marquages blancs + lampadaires
+      addBox(extensionsGroup, 4.0, 0.08, 96, roadC, -119.5, 2.38, -36, { castShadow: false });
+      addBox(extensionsGroup, 114, 0.08, 4.0, roadC, -64.5, 2.38, -84.0, { castShadow: false });
+      // Trottoirs résidentiels devant les 11 lots
+      addBox(extensionsGroup, 1.4, 0.12, 90, 0xCBD5E1, -122.4, 2.40, -34, { castShadow: false });
+      addBox(extensionsGroup, 110, 0.12, 1.4, 0xCBD5E1, -64, 2.40, -87.0, { castShadow: false });
+      for (let z = 8; z >= -80; z -= 5.2) {
+        addBox(extensionsGroup, 0.16, 0.03, 1.9, 0xF8FAFC, -119.5, 2.43, z, { castShadow: false });
+      }
+      for (let x = -114; x <= -12; x += 5.2) {
+        addBox(extensionsGroup, 1.9, 0.03, 0.16, 0xF8FAFC, x, 2.43, -84.0, { castShadow: false });
+      }
+      [-4, -20, -36, -52, -68].forEach(lz => extensionsGroup.add(createStreetLamp(-122.2, 2.38, lz)));
+      [-114, -96, -78, -60, -42, -24].forEach(lx => extensionsGroup.add(createStreetLamp(lx, 2.38, -86.8)));
+
+      // 6b. Bretelle côtière Sud-Ouest (z = 9.4, x = -24 .. -50.5) si Extension Ouest pas encore achetée
+      if (!isZoneUnlocked('ext_west')) {
+        addBox(extensionsGroup, 26.5, 0.28, 4.6, roadC, -37.25, 0.18, 9.4);
+        [-31, -40, -49].forEach(px => {
+          addBox(extensionsGroup, 1.1, 2.4, 4.2, 0x64748B, px, -0.9, 9.4);
+        });
+      }
+
+      // 6c. GRAND PONT SUSPENDU OUEST (VIADUC DE L'ESTUAIRE : z = 9.4, x = -50.5 -> -116.5, apex y ~ 10.9m)
+      // Hauteur généreuse au-dessus du chenal Estuaire Ouest (x = -104 => y ~ 8.8m) pour tous les bateaux !
+      const wbSteps = 32;
+      const wbX0 = -50.5;
+      const wbSpan = 66.0;
+      const wbY = (f) => 0.25 + f * (2.35 - 0.25) + Math.pow(Math.sin(f * Math.PI), 0.58) * 9.6;
+      for (let i = 0; i <= wbSteps; i++) {
+        const f = i / wbSteps;
+        const fNext = Math.min(1, (i + 1) / wbSteps);
+        const fPrev = Math.max(0, (i - 1) / wbSteps);
+        const bx = wbX0 - f * wbSpan;
+        const by = wbY(f);
+        const dy = wbY(fNext) - wbY(fPrev);
+        const dx = -(fNext - fPrev) * wbSpan;
+        const slopeAngle = Math.atan2(dy, -dx);
+        const segLen = (wbSpan / wbSteps) * 1.18;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.42, 4.8), smoothMat(roadC, { roughness: 0.78 }));
+        deck.position.set(bx, by, 9.4);
+        deck.rotation.z = -slopeAngle;
+        deck.castShadow = true;
+        deck.receiveShadow = true;
+        extensionsGroup.add(deck);
+        // Garde-corps blancs latéraux
+        [-2.25, 2.25].forEach(rz => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.52, 0.14), smoothMat(0xF8FAFC, { roughness: 0.5 }));
+          rail.position.set(bx, by + 0.46, 9.4 + rz);
+          rail.rotation.z = -slopeAngle;
+          extensionsGroup.add(rail);
+        });
+      }
+      // 2 Pylônes rouges monumentaux + haubans + feux nocturnes (en dehors du chenal principal x = -104)
+      [-68.0, -96.0].forEach(tx => {
+        const fT = (wbX0 - tx) / wbSpan;
+        const deckY = wbY(fT);
+        const topH = 21.5;
+        [-2.5, 2.5].forEach(tz => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(1.15, topH + 2.0, 1.05), pylonRed);
+          leg.position.set(tx, (topH - 2.0) / 2, 9.4 + tz);
+          leg.castShadow = true;
+          extensionsGroup.add(leg);
+          const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 8), smoothMat(0xFEF08A, { emissive: 0xF59E0B, emissiveIntensity: 1.0 }));
+          beacon.position.set(tx, topH + 0.2, 9.4 + tz);
+          extensionsGroup.add(beacon);
+        });
+        addBox(extensionsGroup, 1.05, 0.9, 5.8, 0xDC2626, tx, topH - 1.4, 9.4);
+        addBox(extensionsGroup, 1.05, 0.8, 5.8, 0xDC2626, tx, deckY + 4.8, 9.4);
+        // Haubans symétriques ancrés sur le tablier
+        [-13, -8, -4, 4, 8, 13].forEach(offX => {
+          const ax = tx + offX;
+          const af = Math.max(0.02, Math.min(0.98, (wbX0 - ax) / wbSpan));
+          const ay = wbY(af) + 0.35;
+          [-2.35, 2.35].forEach(cz => {
+            const pTop = new THREE.Vector3(tx, topH - 1.2, 9.4 + cz);
+            const pBot = new THREE.Vector3(ax, ay, 9.4 + cz);
+            const len = pTop.distanceTo(pBot);
+            const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, len, 5), cableMat);
+            cab.position.copy(pTop).add(pBot).multiplyScalar(0.5);
+            cab.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pBot.clone().sub(pTop).normalize());
+            extensionsGroup.add(cab);
+          });
+        });
+      });
+
+      // 6d. Bretelle Nord sur Hauteurs Ouest (x = -24.0, z = -15.8 .. -42.5, y = 2.62)
+      addBox(extensionsGroup, 4.4, 0.24, 27.0, roadC, -24.0, 2.58, -29.15, { castShadow: false });
+      if (!isZoneUnlocked('ext_north')) {
+        [-34, -41].forEach(pz => {
+          const pCol = new THREE.Mesh(new THREE.BoxGeometry(3.8, 4.2, 1.2), pierMat);
+          pCol.position.set(-24.0, 0.5, pz);
+          extensionsGroup.add(pCol);
+        });
+      }
+
+      // 6e. GRAND PONT SUSPENDU NORD (VIADUC DU FLEUVE : x = -24.0, z = -42.5 -> -80.2, apex y ~ 10.7m)
+      const nbSteps = 22;
+      const nbZ0 = -42.5;
+      const nbSpan = 37.7;
+      const nbY = (f) => 2.60 + f * (2.35 - 2.60) + Math.pow(Math.sin(f * Math.PI), 0.65) * 8.2;
+      for (let i = 0; i <= nbSteps; i++) {
+        const f = i / nbSteps;
+        const fNext = Math.min(1, (i + 1) / nbSteps);
+        const fPrev = Math.max(0, (i - 1) / nbSteps);
+        const bz = nbZ0 - f * nbSpan;
+        const by = nbY(f);
+        const dy = nbY(fNext) - nbY(fPrev);
+        const dz = -(fNext - fPrev) * nbSpan;
+        const slopeAngle = Math.atan2(dy, -dz);
+        const segLen = (nbSpan / nbSteps) * 1.18;
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.42, segLen), smoothMat(roadC, { roughness: 0.78 }));
+        deck.position.set(-24.0, by, bz);
+        deck.rotation.x = slopeAngle;
+        deck.castShadow = true;
+        deck.receiveShadow = true;
+        extensionsGroup.add(deck);
+        [-2.25, 2.25].forEach(rx => {
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, segLen), smoothMat(0xF8FAFC, { roughness: 0.5 }));
+          rail.position.set(-24.0 + rx, by + 0.46, bz);
+          rail.rotation.x = slopeAngle;
+          extensionsGroup.add(rail);
+        });
+      }
+      // 2 Pylônes bleus élégants à haubans sur les rives du Grand Fleuve
+      [-50.5, -72.2].forEach(tz => {
+        const topH = 19.5;
+        [-2.5, 2.5].forEach(tx => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(1.05, topH + 2.0, 1.15), pylonBlue);
+          leg.position.set(-24.0 + tx, (topH - 2.0) / 2, tz);
+          leg.castShadow = true;
+          extensionsGroup.add(leg);
+          const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), smoothMat(0x38BDF8, { emissive: 0x0EA5E9, emissiveIntensity: 1.0 }));
+          beacon.position.set(-24.0 + tx, topH + 0.2, tz);
+          extensionsGroup.add(beacon);
+        });
+        addBox(extensionsGroup, 5.8, 0.85, 1.05, 0x2563EB, -24.0, topH - 1.3, tz);
+        [-9, -5, 5, 9].forEach(offZ => {
+          const az = tz + offZ;
+          const af = Math.max(0.02, Math.min(0.98, (nbZ0 - az) / nbSpan));
+          const ay = nbY(af) + 0.35;
+          [-2.35, 2.35].forEach(cx => {
+            const pTop = new THREE.Vector3(-24.0 + cx, topH - 1.2, tz);
+            const pBot = new THREE.Vector3(-24.0 + cx, ay, az);
+            const len = pTop.distanceTo(pBot);
+            const cab = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len, 5), cableMat);
+            cab.position.copy(pTop).add(pBot).multiplyScalar(0.5);
+            cab.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pBot.clone().sub(pTop).normalize());
+            extensionsGroup.add(cab);
+          });
+        });
+      });
+      // Raccord Nord entre le Viaduc (z = -80.2) et le Boulevard Nord (z = -84.0)
+      addBox(extensionsGroup, 4.8, 0.14, 5.0, roadC, -24.0, 2.38, -82.0, { castShadow: false });
+      // Raccord Ouest entre le Viaduc (x = -116.5) et le Boulevard Ouest (x = -119.5)
+      addBox(extensionsGroup, 5.2, 0.14, 4.8, roadC, -118.0, 2.38, 9.4, { castShadow: false });
+    } else {
+      const signS = createForSaleSign(TERRAIN_EXTENSIONS.find(e => e.id === 'ext_suburb'));
+      extensionsGroup.add(signS);
+      extSignMeshes.ext_suburb = signS;
+    }
+
     scene.add(extensionsGroup);
   }
 
@@ -3844,7 +4077,8 @@
       water: 0x0EA5E9,
       yacht: 0x06B6D4,
       heli: 0xEC4899,
-      runway: 0x0EA5E9
+      runway: 0x0EA5E9,
+      suburb: 0x14B8A6
     };
 
     getActiveSlots().forEach(slot => {
@@ -3943,16 +4177,20 @@
       const occ = getPlacementOnSlot(slot.id);
       const isSelected = qState.selectedSlotId === slot.id;
 
+      const econCur = pendingItem ? getQuartierEconomy() : null;
       if (movingItem) {
-        const compat = movingItem.slotTypes.includes(slot.type) && !occ;
+        const paidMv = Number(movingPl.paidPrice || movingItem.price);
+        const allowMove = !(slot.type !== 'suburb' && paidMv < movingItem.price * 0.95);
+        const compat = movingItem.slotTypes.includes(slot.type) && !occ && allowMove;
         pad.material.color.setHex(compat ? 0x38BDF8 : 0x475569);
         pad.material.emissive.setHex(compat ? 0x0284C7 : 0x000000);
         pad.material.emissiveIntensity = compat ? 0.75 : 0;
         pad.material.opacity = compat ? 0.85 : 0.16;
       } else if (pendingItem) {
-        const compat = pendingItem.slotTypes.includes(slot.type) && !occ;
-        pad.material.color.setHex(compat ? 0x10B981 : 0x475569);
-        pad.material.emissive.setHex(compat ? 0x059669 : 0x000000);
+        const slotPrice = getEffectiveItemPrice(pendingItem, slot);
+        const compat = pendingItem.slotTypes.includes(slot.type) && !occ && (!econCur || (!econCur.isOverdraft && econCur.balancePE >= slotPrice));
+        pad.material.color.setHex(compat ? (slot.type === 'suburb' ? 0x14B8A6 : 0x10B981) : 0x475569);
+        pad.material.emissive.setHex(compat ? (slot.type === 'suburb' ? 0x0D9488 : 0x059669) : 0x000000);
         pad.material.emissiveIntensity = compat ? 0.75 : 0;
         pad.material.opacity = compat ? 0.85 : 0.16;
       } else if (isSelected) {
@@ -4371,9 +4609,9 @@
       sunLight.shadow.bias = -0.0004;
       sunLight.shadow.camera.near = 10;
       sunLight.shadow.camera.far = 280;
-      sunLight.shadow.camera.left = -132;
+      sunLight.shadow.camera.left = -148;
       sunLight.shadow.camera.right = 108;
-      sunLight.shadow.camera.top = 118;
+      sunLight.shadow.camera.top = 124;
       sunLight.shadow.camera.bottom = -85;
       scene.add(sunLight);
 
@@ -4445,7 +4683,7 @@
 
     updateCameraTransform();
 
-    // Eau physique GLSL & ciel atmosphérique (Étape 2 v9.0.0)
+    // Eau physique GLSL & ciel atmosphérique (Étape 2 v9.0.1)
     if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.updateSea === 'function') {
       window.PatriFlowVisualsV8.updateSea(t, sunLight);
     }
@@ -4819,11 +5057,12 @@
 
     if (qState.pendingBuyItemId) {
       const it = getCatalogItem(qState.pendingBuyItemId);
-      const freeCompat = getActiveSlots().filter(s => it && it.slotTypes.includes(s.type) && !getPlacementOnSlot(s.id));
+      const freeCompat = getActiveSlots().filter(s => it && it.slotTypes.includes(s.type) && !getPlacementOnSlot(s.id) && econ.balancePE >= getEffectiveItemPrice(it, s));
+      const subTag = (it && it.category === 'logement' && hasFreeSuburbSlot()) ? ` · Banlieue -50 % : ${formatPE(Math.round(it.price * 0.5))}` : '';
       bar.classList.remove('hidden');
       bar.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span class="font-bold text-emerald-300">${it.icon} ${it.name} (${formatPE(it.price)}) — Cliquez sur une parcelle verte (${freeCompat.length} libre${freeCompat.length > 1 ? 's' : ''})</span>
+          <span class="font-bold text-emerald-300">${it.icon} ${it.name} (${formatPE(it.price)}${subTag}) — Cliquez sur une parcelle verte (${freeCompat.length} libre${freeCompat.length > 1 ? 's' : ''})</span>
           <div class="flex items-center gap-1.5">
             ${freeCompat.length > 0 ? `<button type="button" onclick="window.quartierAutoPlace('${it.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold">Pose auto</button>` : ''}
             <button type="button" onclick="window.quartierCancelAction()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold">Annuler</button>
@@ -4978,28 +5217,34 @@
         }">${c.label}</button>
     `).join('');
 
+    const subUnlockedFree = hasFreeSuburbSlot();
     const itemsHtml = filtered.length ? filtered.map(it => {
       const freeCompat = getActiveSlots().filter(s => it.slotTypes.includes(s.type) && !getPlacementOnSlot(s.id));
-      const canAfford = !econ.isOverdraft && econ.balancePE >= it.price;
+      const isSubSel = Boolean(selSlot && selSlot.type === 'suburb' && it.category === 'logement');
+      const effPrice = getMinAvailablePrice(it, selSlot);
+      const halfPrice = Math.round(it.price * 0.5);
+      const showSubPill = !selSlot && it.category === 'logement' && subUnlockedFree;
+      const canAfford = !econ.isOverdraft && econ.balancePE >= effPrice;
       const hasSpace = freeCompat.length > 0;
       const canBuy = canAfford && hasSpace;
       const isSelectedItem = qState.pendingBuyItemId === it.id;
-      const resale = Math.round(it.price * RESALE_RATIO);
+      const resale = Math.round((isSubSel ? halfPrice : it.price) * RESALE_RATIO);
 
       let btnLabel = 'Choisir parcelle';
       if (econ.isOverdraft) btnLabel = 'Bloqué (Découvert)';
       else if (!hasSpace) btnLabel = 'Zone complète';
       else if (!canAfford) btnLabel = 'Solde insuffisant';
-      else if (selSlot) btnLabel = 'Acheter & Poser ici';
+      else if (selSlot) btnLabel = isSubSel ? 'Poser (-50 %)' : 'Acheter & Poser ici';
       else if (isSelectedItem) btnLabel = 'Parcelle à cliquer…';
+      else if (showSubPill && econ.balancePE < it.price) btnLabel = 'Poser en Banlieue (-50 %)';
 
       const clickHandler = selSlot
         ? `window.quartierBuyOnSelected('${it.id}', '${selSlot.id}')`
         : `window.quartierSelectBuyItem('${it.id}')`;
 
       const lockedByMoney = !canAfford;
-      const missingPE = Math.max(0, it.price - Math.max(0, econ.balancePE));
-      const pctAvail = Math.max(0, Math.min(100, Math.round((Math.max(0, econ.balancePE) / Math.max(1, it.price)) * 100)));
+      const missingPE = Math.max(0, effPrice - Math.max(0, econ.balancePE));
+      const pctAvail = Math.max(0, Math.min(100, Math.round((Math.max(0, econ.balancePE) / Math.max(1, effPrice)) * 100)));
 
       return `
         <div class="pf-soft-panel p-3 rounded-xl border space-y-2 transition ${
@@ -5015,9 +5260,12 @@
               <span>${lockedByMoney ? '🔒 ' : ''}${it.name}</span>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-display font-extrabold ${canAfford ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}">${formatPE(it.price)}</span>
+              ${isSubSel
+                ? `<span class="inline-flex items-center gap-1.5"><span class="text-[10px] line-through text-slate-400">${formatPE(it.price)}</span><span class="text-xs font-display font-extrabold text-emerald-500">${formatPE(halfPrice)}</span><span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 text-[9px] font-extrabold">-50 % Banlieue</span></span>`
+                : `<span class="text-xs font-display font-extrabold ${canAfford ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}">${formatPE(it.price)}</span>`}
               <span class="text-[10px] text-slate-400">Revente : ${formatPE(resale)}</span>
             </div>
+            ${showSubPill ? `<div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-teal-500/15 text-teal-700 dark:text-teal-300 text-[10px] font-bold">🏘️ Banlieue (-50 %) : ${formatPE(halfPrice)}</div>` : ''}
             <p class="text-[11px] text-slate-500 dark:text-slate-400">${it.desc}</p>
           </div>
           ${lockedByMoney ? `
@@ -5363,7 +5611,10 @@
   window.quartierAutoPlace = function (itemId) {
     const it = getCatalogItem(itemId);
     if (!it) return;
-    const freeSlot = getActiveSlots().find(s => it.slotTypes.includes(s.type) && !getPlacementOnSlot(s.id));
+    const econ = getQuartierEconomy();
+    const compatFree = getActiveSlots().filter(s => it.slotTypes.includes(s.type) && !getPlacementOnSlot(s.id));
+    const affordable = compatFree.find(s => econ.balancePE >= getEffectiveItemPrice(it, s));
+    const freeSlot = affordable || compatFree[0];
     if (!freeSlot) {
       if (typeof showToast === 'function') showToast('Plus aucune parcelle libre compatible.', 'error');
       return;

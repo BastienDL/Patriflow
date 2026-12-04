@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.0.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v9.0.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -1527,7 +1527,32 @@
     const hasIsland = isZoneOpen('ext_island');
     const hasCircuit = isZoneOpen('ext_circuit');
     const hasGolf = isZoneOpen('ext_golf');
+    const hasSuburb = isZoneOpen('ext_suburb');
     const minXLand = hasWest ? -51.0 : -29.0;
+
+    if (hasSuburb) {
+      // 1. Grand Pont Suspendu Ouest (z = 9.4, x = -50.5 .. -116.5)
+      if (z >= 6.8 && z <= 12.0 && x >= -116.8 && x <= -50.2) {
+        const f = Math.max(0, Math.min(1, (-50.5 - x) / 66.0));
+        return 0.25 + f * (2.35 - 0.25) + Math.pow(Math.sin(f * Math.PI), 0.58) * 9.6;
+      }
+      // Bretelle côtière Sud-Ouest vers le Pont Ouest (même sans Extension Ouest)
+      if (!hasWest && z >= 6.8 && z <= 12.0 && x >= -50.8 && x <= -24.0) {
+        return 0.25;
+      }
+      // 2. Grand Pont Suspendu Nord (x = -24.0, z = -42.5 .. -80.2)
+      if (x >= -26.6 && x <= -21.4 && z >= -80.5 && z <= -42.2) {
+        const f = Math.max(0, Math.min(1, (-42.5 - z) / 37.7));
+        return 2.60 + f * (2.35 - 2.60) + Math.pow(Math.sin(f * Math.PI), 0.65) * 8.2;
+      }
+      // Bretelle Nord sur Hauteurs Ouest vers le Viaduc Nord (même sans Extension Nord)
+      if (!hasNorth && x >= -26.5 && x <= -21.5 && z >= -42.6 && z <= -28.5) {
+        return 2.6;
+      }
+      // 3. Banlieue Ouest (x = -135.8 .. -116.0, z = -80.2 .. +15.8) & Banlieue Nord (x = -135.8 .. -4.2, z = -101.8 .. -80.0)
+      if (x >= -135.8 && x <= -116.0 && z >= -80.5 && z <= 15.8) return 2.35;
+      if (x >= -135.8 && x <= -4.2 && z >= -101.8 && z <= -80.0) return 2.35;
+    }
 
     if (hasGolf) {
       // Grand Viaduc en arche haute au-dessus du fleuve (x = 42, z = -28.6 .. -60.6)
@@ -1598,8 +1623,9 @@
   function isWalkable(x, z) {
     const hasCirc = isZoneOpen('ext_circuit');
     const hasGolf = isZoneOpen('ext_golf');
-    const minX = hasCirc ? -91.2 : (isZoneOpen('ext_west') ? -50.5 : -28.5);
-    const minZ = hasGolf ? -95.2 : (hasCirc ? -55.2 : (isZoneOpen('ext_north') ? -41.5 : -28.5));
+    const hasSub = isZoneOpen('ext_suburb');
+    const minX = hasSub ? -135.2 : (hasCirc ? -91.2 : (isZoneOpen('ext_west') ? -50.5 : -28.5));
+    const minZ = hasSub ? -101.2 : (hasGolf ? -95.2 : (hasCirc ? -55.2 : (isZoneOpen('ext_north') ? -41.5 : -28.5)));
     const maxX = Math.max(59.4, isZoneOpen('ext_island') ? 57.0 : 46.5);
     const maxZ = isZoneOpen('ext_island') ? 43.6 : 28.2;
     if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
@@ -1612,8 +1638,9 @@
   function isDriveable(x, z) {
     const hasCirc = isZoneOpen('ext_circuit');
     const hasGolf = isZoneOpen('ext_golf');
-    const minX = hasCirc ? -90.8 : (isZoneOpen('ext_west') ? -50.0 : -27.0);
-    const minZ = hasGolf ? -94.5 : (hasCirc ? -54.8 : (isZoneOpen('ext_north') ? -40.0 : -26.0));
+    const hasSub = isZoneOpen('ext_suburb');
+    const minX = hasSub ? -134.8 : (hasCirc ? -90.8 : (isZoneOpen('ext_west') ? -50.0 : -27.0));
+    const minZ = hasSub ? -100.8 : (hasGolf ? -94.5 : (hasCirc ? -54.8 : (isZoneOpen('ext_north') ? -40.0 : -26.0)));
     const maxX = Math.max(58.5, isZoneOpen('ext_island') ? 56.0 : 45.0);
     const maxZ = isZoneOpen('ext_island') ? 39.5 : 13.8;
     if (x < minX || x > maxX || z < minZ || z > maxZ) return false;
@@ -2880,6 +2907,11 @@
       }
       raceStartBtn.classList.toggle('hidden', !inChronoVehicle || Boolean(lifeRuntime.roadChallenge));
       raceHud.classList.toggle('hidden', !lifeRuntime.roadChallenge);
+      const subRaceBtn = document.getElementById('q-suburb-race-btn');
+      if (subRaceBtn) {
+        const showSubRace = Boolean(isWalk && lifeRuntime.riding && lifeRuntime.riding.kind === 'car' && isZoneOpen('ext_suburb') && !lifeRuntime.roadChallenge);
+        subRaceBtn.classList.toggle('hidden', !showSubRace);
+      }
     }
 
     if (interactBtn && exitBtn) {
@@ -3103,8 +3135,8 @@
       } else if (R.kind === 'jet') {
         R.altitude += (22.0 - R.altitude) * Math.min(1, dt * 2.2);
         if (mag > 0.08) {
-          R.group.position.x = Math.max(-118, Math.min(96, R.group.position.x + worldDX * spec.speed * dt));
-          R.group.position.z = Math.max(-104, Math.min(68, R.group.position.z + worldDZ * spec.speed * dt));
+          R.group.position.x = Math.max(-142, Math.min(96, R.group.position.x + worldDX * spec.speed * dt));
+          R.group.position.z = Math.max(-114, Math.min(68, R.group.position.z + worldDZ * spec.speed * dt));
           R.group.rotation.y = Math.atan2(worldDX, worldDZ);
           R.group.rotation.z = -ix * 0.28;
           if (Math.random() < 0.45) spawnVehicleSpark(R.group.position.x, R.altitude, R.group.position.z, 0xFFFFFF);
@@ -3115,8 +3147,8 @@
       } else if (R.kind === 'heli') {
         R.altitude += (14.5 - R.altitude) * Math.min(1, dt * 2.4);
         if (mag > 0.08) {
-          R.group.position.x = Math.max(-108, Math.min(84, R.group.position.x + worldDX * spec.speed * dt));
-          R.group.position.z = Math.max(-96, Math.min(62, R.group.position.z + worldDZ * spec.speed * dt));
+          R.group.position.x = Math.max(-138, Math.min(84, R.group.position.x + worldDX * spec.speed * dt));
+          R.group.position.z = Math.max(-108, Math.min(62, R.group.position.z + worldDZ * spec.speed * dt));
           R.group.rotation.y = Math.atan2(worldDX, worldDZ);
           R.group.rotation.x = 0.14;
         } else {
@@ -3571,7 +3603,7 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V9.0.0
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V9.0.1
   // ==========================================================================
 
   function petCompanion(petId) {
@@ -3610,12 +3642,24 @@
     { name: 'Arrivée Baie & Marina', x: 6.0, z: 42.0 }
   ];
 
+  const SUBURB_CHECKPOINTS = [
+    { name: 'Entrée Pont Ouest', x: -50.0, z: 9.4 },
+    { name: 'Sommet Pont Suspendu Ouest', x: -83.5, z: 9.4 },
+    { name: 'Boulevard Banlieue Ouest', x: -119.5, z: -26.0 },
+    { name: 'Virage Nord-Ouest', x: -119.5, z: -83.5 },
+    { name: 'Boulevard Banlieue Nord', x: -64.0, z: -84.0 },
+    { name: 'Sommet Viaduc Nord', x: -24.0, z: -61.3 },
+    { name: 'Descente des Hauteurs', x: -24.0, z: -13.0 },
+    { name: 'Arrivée Promenade Sud', x: 0.0, z: 9.4 }
+  ];
+
   function createRaceGateMesh(x, z) {
     const B = getBridge();
     const scene = B ? B.getScene() : null;
     if (!scene || typeof THREE === 'undefined') return null;
     const g = new THREE.Group();
-    g.position.set(x, 0.35, z);
+    const gy = Math.max(0.25, getTerrainHeightAt(x, z));
+    g.position.set(x, gy + 0.10, z);
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(2.6, 0.16, 8, 22),
       smoothMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.95, transparent: true, opacity: 0.88 })
@@ -3653,6 +3697,32 @@
     updateRoadChallenge(0);
   }
 
+  function startSuburbChallenge() {
+    if (!lifeRuntime.riding || lifeRuntime.riding.kind !== 'car') return;
+    if (!isZoneOpen('ext_suburb')) {
+      if (typeof showToast === 'function') showToast('Débloquez d’abord l’extension Banlieue Résidentielle !', 'info');
+      return;
+    }
+    stopRoadChallenge(false);
+    const cps = SUBURB_CHECKPOINTS;
+    const cp0 = cps[0];
+    lifeRuntime.roadChallenge = {
+      isSuburb: true,
+      isRiver: false,
+      isCircuit: false,
+      checkpoints: cps,
+      startTime: performance.now(),
+      cpIndex: 0,
+      gateMesh: createRaceGateMesh(cp0.x, cp0.z)
+    };
+    if (typeof playFX === 'function') playFX('success');
+    if (typeof showToast === 'function') {
+      showToast('🌉 Chrono Grand Tour Banlieue lancé ! Traversez les 2 Grands Ponts et la Banlieue (8 portes dorées) !', 'info');
+    }
+    updateWalkHUD();
+    updateRoadChallenge(0);
+  }
+
   function stopRoadChallenge(keepToast = false) {
     const rc = lifeRuntime.roadChallenge;
     if (rc && rc.gateMesh) {
@@ -3674,18 +3744,18 @@
     const hud = document.getElementById('q-race-hud');
     const B = getBridge();
     const q = B ? B.ensureQuartierState() : null;
-    const recKey = rc.isRiver ? 'bestBoatLapSec' : (rc.isCircuit ? 'bestCircuitLapSec' : 'bestLapSec');
+    const recKey = rc.isSuburb ? 'bestSuburbLapSec' : (rc.isRiver ? 'bestBoatLapSec' : (rc.isCircuit ? 'bestCircuitLapSec' : 'bestLapSec'));
     const best = (q && q.records && q.records[recKey]) ? Number(q.records[recKey]) : null;
 
     if (rc.gateMesh) rc.gateMesh.rotation.y += dt * 1.8;
 
     if (hud) {
-      const iconC = rc.isRiver ? '⛵' : (rc.isCircuit ? '🏁' : '⏱️');
+      const iconC = rc.isSuburb ? '🌉' : (rc.isRiver ? '⛵' : (rc.isCircuit ? '🏁' : '⏱️'));
       hud.innerHTML = `<span>${iconC} ${elapsed.toFixed(1)}s</span><span class="text-amber-300">· Porte ${rc.cpIndex + 1}/${cps.length} (${cp.name})</span>${best ? `<span class="text-emerald-300 text-[10px]">Record ${best.toFixed(1)}s</span>` : ''}<button type="button" onclick="window.quartierStopRoadChallenge()" class="ml-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px]">✕</button>`;
     }
 
     const dist = Math.hypot(R.group.position.x - cp.x, R.group.position.z - cp.z);
-    const gateRadius = rc.isRiver ? 7.5 : 4.8;
+    const gateRadius = rc.isRiver ? 7.5 : (rc.isSuburb ? 5.6 : 4.8);
     if (dist <= gateRadius) {
       if (typeof playFX === 'function') playFX('tab');
       const scene = B ? B.getScene() : null;
@@ -3698,8 +3768,8 @@
           q.records[recKey] = finalSec;
           if (typeof saveState === 'function') saveState();
         }
-        const reward = (rc.isCircuit || rc.isRiver) ? (isNewRecord ? 4000 : 1500) : (isNewRecord ? 3000 : 1000);
-        const raceTitle = rc.isRiver ? 'Tour du Fleuve' : (rc.isCircuit ? 'Chrono Grand Prix' : 'Chrono Boucle Côtière');
+        const reward = rc.isSuburb ? (isNewRecord ? 5000 : 2000) : ((rc.isCircuit || rc.isRiver) ? (isNewRecord ? 4000 : 1500) : (isNewRecord ? 3000 : 1000));
+        const raceTitle = rc.isSuburb ? 'Grand Tour Banlieue' : (rc.isRiver ? 'Tour du Fleuve' : (rc.isCircuit ? 'Chrono Grand Prix' : 'Chrono Boucle Côtière'));
         const awarded = B && typeof B.addChallengeRewardPE === 'function'
           ? B.addChallengeRewardPE(reward, `🏁 ${raceTitle} (${finalSec.toFixed(1)}s)`, isNewRecord ? `${recKey}_${Math.floor(finalSec * 10)}` : `${recKey}_day_${typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : 'today'}`)
           : false;
@@ -4017,6 +4087,7 @@
     updateWalkHUD();
   };
   window.quartierStartRoadChallenge = startRoadChallenge;
+  window.quartierStartSuburbChallenge = startSuburbChallenge;
   window.quartierStopRoadChallenge = () => stopRoadChallenge(false);
   window.quartierPlaySportChallenge = function (kind, placementId) {
     const B = getBridge();

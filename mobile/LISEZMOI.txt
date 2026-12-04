@@ -1,4 +1,35 @@
 ================================================================================
+PatriFlow v9.0.1 — Extension « Banlieue » (-50 % Logements), 2 Grands Ponts & Grand Tour
+================================================================================
+Nouveautés de la v9.0.1 :
+
+1. NOUVELLE EXTENSION ACCESSIBLE DÈS LE DÉBUT : BANLIEUE RÉSIDENTIELLE (150 000 P€)
+   - Rend constructibles les 2 grandes rives du fond (Rive Ouest & Rive Nord)
+     unifiées en une grande Banlieue résidentielle arborée (+11 parcelles
+     exclusivement dédiées aux logements habitables : de la Yourte au Gratte-ciel).
+   - Tarif préférentiel -50 % : tous les logements construits en Banlieue coûtent
+     moitié prix par rapport à la ville (ex. Studio à 60k P€, Maison à 160k P€,
+     Villa à 625k P€), avec revente alignée sur le prix réellement payé et
+     protection anti-arbitrage lors des déplacements.
+   - Raccourci caméra dédié "🏘️ Banlieue" dans la barre du Quartier.
+
+2. DEUX GRANDS PONTS SUSPENDUS (ACCÈS DIRECT DÈS LE DÉBUT + PASSAGE DES BATEAUX)
+   - Grand Pont Suspendu Ouest (Viaduc de l'Estuaire, pylônes rouges à haubans) :
+     relie directement la Promenade Sud à la Banlieue Ouest (fonctionne même
+     sans l'Extension Ouest), culminant à ~10,9 m au-dessus de l'Estuaire Ouest.
+   - Grand Pont Suspendu Nord (Viaduc du Fleuve, pylônes bleus à haubans) :
+     relie les Hauteurs Ouest à la Banlieue Nord (fonctionne même sans
+     l'Extension Nord), culminant à ~10,7 m au-dessus du Grand Fleuve pour
+     laisser passer tous les bateaux, voiliers et Méga-Yachts dessous !
+
+3. NOUVEAU DÉFI : CHRONO GRAND TOUR BANLIEUE (VOITURE · 8 PORTES DORÉES)
+   - Dès que la Banlieue est débloquée et que vous conduisez un véhicule terrestre,
+     le bouton "🌉 Chrono Grand Tour Banlieue" vous lance sur un grand tour
+     panoramique complet (~470 m) traversant les 2 Grands Ponts suspendus, les
+     boulevards de la Banlieue Ouest & Nord, la descente des Hauteurs et la
+     Promenade Sud (+5 000 P€ au nouveau record personnel !).
+
+================================================================================
 PatriFlow v9.0.0 (Étape 1) — Le 3e Monde « Réaliste » (27 Modèles 3D HD)
 ================================================================================
 Nouveautés de cette Étape 1 (v9.0.0) :
