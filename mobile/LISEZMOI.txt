@@ -1,4 +1,41 @@
 ================================================================================
+PatriFlow v10.5.1 Mobile (Patch) — Bouton Export Patrimoine PDF sur Accueil
+================================================================================
+Nouveauté de ce patch v10.5.1 Mobile :
+- Ajout d'un bouton compact « 📄 PDF » (Export patrimoine) dans la barre haute,
+  juste à côté de l'œil Confidentialité, visible uniquement sur l'onglet Accueil.
+- Ouvre la fenêtre de choix du Dossier Bancaire PDF (Synthèse 1 page ou Dossier
+  détaillé complet) habillée en Bottom Sheet sur mobile.
+
+================================================================================
+PatriFlow v10.5.0 (Mobile & PC) — Visite Guidée Adaptative par Mode
+================================================================================
+Nouveautés de cette version v10.5.0 (Mobile & PC) :
+1. Trois visites guidées auto-pilotées distinctes selon le mode actif :
+   - Mode Minimaliste (5 étapes · succincte) : Accueil zen, saisie express en
+     Bottom Sheet, Budget accordéon & Journal, Patrimoine en consultation pure,
+     3 thèmes (Obscur, Lagoon, Girly) & Confidentialité.
+   - Mode Simplifié (8 étapes · complète & fournie) : Accueil Brut/Net & Objectifs,
+     Bottom Sheet, Budget + calculatrice sous-charges + Bilan 12 mois, Carrousel
+     Portefeuille & Cartes Bancaires, Petite Maison Immobilier, Univers 3D Focus
+     + Graphiques, Quartier 3D & Balade, 5 thèmes & Disque data/.
+   - Mode Expert (12 étapes · ultra détaillée) : Pilotage global, Courbe/Treemap/
+     Objectifs, Patrimoine détaillé, Immobilier locatif complet, Budget + Donut 3D
+     + Bilan 12 mois, Analyses 3D classiques, Univers 3D ludique, Simulateur
+     intérêts composés en direct, Simulateur de crédit, Quartier 3D & Balade,
+     Dossier Bancaire PDF & CSV, 5 thèmes + Disque data/ + Confidentialité.
+2. Sandbox Démo V10 enrichi & isolation 100 % sécurisée :
+   - Données fictives complètes (8 enveloppes dont Assurance-Vie et Compte courant,
+     2 biens immobiliers, 4 mois d'historique budget + sous-charges, 3 objectifs,
+     Quartier 3D aménagé) avec restauration intégrale du profil, du mode et du
+     thème à la fermeture.
+3. Ergonomie du lecteur HUD & fin de visite :
+   - Repositionnement automatique du lecteur en haut d'écran pendant les étapes
+     Bottom Sheet / Modale pour ne jamais masquer les champs.
+   - Accès direct à la Visite guidée dans le menu tiroir ≡ en Minimaliste comme
+     en Simplifié, et bouton « Découvrir le mode supérieur → » en fin de visite.
+
+================================================================================
 PatriFlow v10.4.0 (Mobile & PC) — Correctifs Quartier 3D, Persistance & Carrousel
 ================================================================================
 Nouveautés & correctifs de cette version v10.4.0 (numéro aligné Mobile & PC) :

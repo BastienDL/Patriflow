@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.4.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.5.1 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2546,4 +2546,40 @@ html.fairground .min-theme-btn.active { border-color: #F472B6; }
    ========================================================================== */
 html, body {
   overscroll-behavior-y: contain;
+}
+
+
+/* ==========================================================================
+   V10.5.0 : LECTEUR VISITE GUIDÉE ADAPTATIF (Position haute pendant Bottom Sheet / Modale)
+   ========================================================================== */
+#demo-autopilot-hud.demo-hud-top {
+  bottom: auto !important;
+  top: 0.75rem !important;
+}
+
+
+/* ==========================================================================
+   V10.5.1 : BOUTON EXPORT PATRIMOINE PDF (Barre haute · Onglet Accueil uniquement)
+   ========================================================================== */
+.min-pdf-btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-card);
+  transition: transform 0.14s ease, opacity 0.14s ease;
+  flex-shrink: 0;
+}
+.min-pdf-btn.hidden {
+  display: none !important;
+}
+.min-pdf-btn:active {
+  transform: scale(0.94);
 }
