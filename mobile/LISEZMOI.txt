@@ -1,4 +1,29 @@
 ================================================================================
+PatriFlow v10.4.0 (Mobile & PC) — Correctifs Quartier 3D, Persistance & Carrousel
+================================================================================
+Nouveautés & correctifs de cette version v10.4.0 (numéro aligné Mobile & PC) :
+1. Quartier 3D — Fin du blocage dans le lampadaire au démarrage :
+   - Point d'apparition de l'avatar déplacé sur une zone dégagée de la promenade
+     (x = 2.8, z = 11.4), à l'écart du lampadaire central (x = 0, z = 11.4).
+   - Sécurité anti-blocage automatique (findNearestWalkableSpot) + nouveau bouton
+     « 🎯 Recentrer » dans le HUD Balade 3D.
+2. Persistance blindée & fin du retour « Partir de zéro » au rafraîchissement :
+   - Protection anti Pull-to-Refresh accidentel (overscroll-behavior-y: contain).
+   - Double sauvegarde locale (localStorage + miroir IndexedDB automatique) et
+     correction de la migration legacy + normalisation avant sauvegarde à l'import.
+   - Reconnexion disque en 1 tap proposée sur l'écran d'accueil et sur le tableau
+     de bord mobile si le dossier local data/ doit être ré-autorisé.
+3. Carrousel Cartes Bancaires (Actifs Mobile) 100 % synchronisé :
+   - Détection de la carte active fiabilisée via getBoundingClientRect() +
+     événements scrollend / touchend pour filtrer instantanément chaque enveloppe.
+4. Fluidité de navigation & cohérence Mobile / PC :
+   - Remise en haut de page automatique lors du changement d'onglet (supprime le
+     flash vide sur Quartier 3D et révèle immédiatement le switch Univers 3D /
+     Graphiques dans Analyses & 3D).
+   - Publication synchronisée des deux éditions : Mobile (Simplifié par défaut)
+     et PC (Expert par défaut), 100 % compatibles JSON.
+
+================================================================================
 PatriFlow v10.3.0 Mobile — Portefeuille Global, Maison Immo, Graphiques & 🧮
 ================================================================================
 Nouveautés de cette version v10.3.0 Mobile :

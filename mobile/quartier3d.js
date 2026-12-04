@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.1.1 — Mon Quartier Patrimonial (Ville Côtière 3D)
+ * PatriFlow v10.4.0 — Mon Quartier Patrimonial (Ville Côtière 3D)
  * Étape 1 : Moteur 3D Low-Poly (Three.js), Économie Patri€uros (1 € = 500 P€),
  *           Mode Découvert, Revente -20 %, Bonus Épargne, 6 Trophées évolutifs (dont Assurance-Vie)
  *           et Mode Architecte complet (PC & Mobile tactile).
@@ -1582,7 +1582,7 @@
     const V8 = window.PatriFlowVisualsV8 || null;
     if (V8 && typeof V8.resetLampHalos === 'function') V8.resetLampHalos();
 
-    // 0. Dôme céleste atmosphérique physique (Étape 2 v9.1.1)
+    // 0. Dôme céleste atmosphérique physique (Étape 2 v10.4.0)
     if (V8 && typeof V8.createAtmosphericSkyDome === 'function') {
       const skyDome = V8.createAtmosphericSkyDome();
       if (skyDome) envGroup.add(skyDome);
@@ -1745,7 +1745,7 @@
     // Grande jetée Yacht
     addBox(envGroup, 12, 0.35, 2.4, 0xE2C59B, 20, 0.04, 21.0, pbrOpts('wood_planks', 4, 1, { roughness: 0.70 }));
 
-    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v9.1.1)
+    // 8. Végétation côtière & lampadaires (reconstructible à chaud en v10.4.0)
     rebuildTerrainTrees();
 
     [-20, -10, 0, 10, 20].forEach(lx => {
@@ -4788,7 +4788,7 @@
 
     updateCameraTransform();
 
-    // Eau physique GLSL & ciel atmosphérique (Étape 2 v9.1.1)
+    // Eau physique GLSL & ciel atmosphérique (Étape 2 v10.4.0)
     if (window.PatriFlowVisualsV8 && typeof window.PatriFlowVisualsV8.updateSea === 'function') {
       window.PatriFlowVisualsV8.updateSea(t, sunLight);
     }

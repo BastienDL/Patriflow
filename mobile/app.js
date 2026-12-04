@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.3.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.4.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.3.0",
+    "version": "10.4.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -367,8 +367,8 @@ let subchargesContext = null;         // { monthStr, type, cat }
 let subchargesDraft = { items: [], marge: 0 };
 let dragCatState = null;
 let immoScope = 'part';               // 'part' | 'total'
-let immoSimMode = false;              // v9.1.1 : true = Mode Simulation éphémère (aucun enregistrement)
-let immoSimList = [];                 // v9.1.1 : biens simulés uniquement en mémoire vive
+let immoSimMode = false;              // v10.4.0 : true = Mode Simulation éphémère (aucun enregistrement)
+let immoSimList = [];                 // v10.4.0 : biens simulés uniquement en mémoire vive
 let budgetTxFilter = 'all';           // 'all' | 'revenu' | 'depense' | 'epargne'
 let budgetTxCategoryFilter = '';      // '' ou nom exact d'une catégorie cliquée
 let budgetTxSearch = '';
@@ -452,7 +452,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '9.1.1';
+  parsed.meta.version = '10.4.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -590,8 +590,9 @@ function loadState() {
       const parsed = JSON.parse(legacy);
       if (parsed && parsed.patrimoine && parsed.budget) {
         const migrated = normalizeProfileData(parsed, true);
-        profilesStore = { activeId: '', profiles: {} };
-        localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
+        const uid10 = migrated.meta.uid;
+        profilesStore = { activeId: uid10, profiles: { [uid10]: migrated } };
+        try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore)); } catch (e) {}
         return migrated;
       }
     }
@@ -633,14 +634,20 @@ function saveState() {
   }
   state.meta.profilNom = formatDisplayFullName(state.meta);
   if (!state.meta.profilNom || state.meta.profilNom === 'Nouveau profil') return;
-  syncLinkedCheckingAccount();
-  autoRecordPatrimoineSnapshot();
+  isFreshInstall = false;
+  try { syncLinkedCheckingAccount(); } catch (e) { console.warn('[PatriFlow] syncLinkedCheckingAccount:', e); }
+  try { autoRecordPatrimoineSnapshot(); } catch (e) { console.warn('[PatriFlow] autoRecordPatrimoineSnapshot:', e); }
   state.meta.derniereMiseAJour = getLocalTodayStr();
   state.meta.fileName = buildProfileFileName(state.meta.uid);
   profilesStore.activeId = state.meta.uid;
   profilesStore.profiles[state.meta.uid] = state;
-  localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    console.warn('[PatriFlow] Écriture localStorage limitée, sauvegarde IndexedDB active :', err);
+  }
+  saveProfilesStoreToIDB(profilesStore);
 
   // Écriture automatique sur le disque dur si le dossier data/ est lié
   if (diskDirHandle) {
@@ -693,6 +700,39 @@ async function loadDirHandleFromIDB() {
   } catch (e) {
     return null;
   }
+}
+
+async function saveProfilesStoreToIDB(storeObj) {
+  if (!storeObj || !storeObj.profiles || Object.keys(storeObj.profiles).length === 0) return;
+  try {
+    const db = await openDiskIDB();
+    const tx = db.transaction(DISK_IDB_STORE, 'readwrite');
+    tx.objectStore(DISK_IDB_STORE).put(structuredClone(storeObj), 'profilesBackup');
+  } catch (e) {
+    console.warn('[PatriFlow] Backup IndexedDB ignoré :', e);
+  }
+}
+
+async function loadProfilesStoreFromIDB() {
+  try {
+    const db = await openDiskIDB();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(DISK_IDB_STORE, 'readonly');
+      const req = tx.objectStore(DISK_IDB_STORE).get('profilesBackup');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+async function clearProfilesStoreFromIDB() {
+  try {
+    const db = await openDiskIDB();
+    const tx = db.transaction(DISK_IDB_STORE, 'readwrite');
+    tx.objectStore(DISK_IDB_STORE).delete('profilesBackup');
+  } catch (e) {}
 }
 
 function updateDiskSyncUI(lastSavedTime = null) {
@@ -818,9 +858,16 @@ async function syncAllProfilesWithDiskFolder() {
     }
   }
 
-  // Mettre à jour localStorage + interface
-  localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  // Mettre à jour localStorage + backup IndexedDB + interface
+  if (Object.keys(profilesStore.profiles || {}).length > 0) {
+    isFreshInstall = false;
+    if (typeof closeOnboardingModal === 'function') closeOnboardingModal();
+  }
+  try {
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {}
+  saveProfilesStoreToIDB(profilesStore);
   applyTheme(state.meta.theme || 'dark');
   applyComplexityMode(resolveProfileUiMode(state.meta));
   applyPrivacyMode(Boolean(state.meta.privacyMode));
@@ -1412,7 +1459,7 @@ function formatMonthLabel(monthStr) {
 
 
 // ============================================================================
-// HELPERS v9.1.1 : ASSURANCE-VIE (FONDS EUROS/UC) & JALONS FISCAUX (AV/PEA/PEL)
+// HELPERS v10.4.0 : ASSURANCE-VIE (FONDS EUROS/UC) & JALONS FISCAUX (AV/PEA/PEL)
 // ============================================================================
 
 function isAssuranceViePocheKey(key) {
@@ -2125,6 +2172,7 @@ function switchView(viewName) {
   currentView = viewName;
   document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
   document.getElementById(`view-${viewName}`).classList.remove('hidden');
+  try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }
 
   document.querySelectorAll('.nav-item, .mobile-nav-item').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.view === viewName);
@@ -4534,7 +4582,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.3.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.4.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -7521,7 +7569,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.3.0',
+      version: '10.4.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -8972,11 +9020,15 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const parsed = JSON.parse(ev.target.result);
         if (!parsed.patrimoine || !parsed.budget) throw new Error('Format invalide');
-        state = parsed;
-        saveState();
-        state = normalizeProfileData(state);
+        state = normalizeProfileData(parsed, false);
+        if (!state.meta.prenom && !state.meta.nom && (!state.meta.profilNom || state.meta.profilNom === 'Nouveau profil')) {
+          state.meta.prenom = 'Mon profil';
+          state.meta.profilNom = 'Mon profil';
+        }
+        isFreshInstall = false;
         saveState();
         applyTheme(state.meta.theme || 'dark');
+        applyComplexityMode(resolveProfileUiMode(state.meta));
         updateHeaderProfileBadge();
         renderCurrentView();
         showToast('Données JSON importées avec succès !');
@@ -8992,6 +9044,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!confirm("Effacer toutes les données locales et remettre PatriFlow à zéro ?")) return;
     localStorage.removeItem(PROFILES_KEY);
     localStorage.removeItem(STORAGE_KEY);
+    clearProfilesStoreFromIDB();
     profilesStore = { activeId: '', profiles: {} };
     state = structuredClone(DEFAULT_DATA);
     isFreshInstall = true;
@@ -9039,19 +9092,53 @@ document.addEventListener('DOMContentLoaded', () => {
   // Bouton Liaison Disque Directe + détection d'un dossier déjà mémorisé
   updateDiskSyncUI();
   document.getElementById('btn-link-disk').addEventListener('click', linkDiskFolder);
-  loadDirHandleFromIDB().then(async handle => {
-    if (!handle) return;
-    rememberedDirHandle = handle;
-    try {
-      const perm = await handle.queryPermission({ mode: 'readwrite' });
-      if (perm === 'granted') {
-        diskDirHandle = handle;
-        await syncAllProfilesWithDiskFolder();
-        return;
+  // Hydratation résiliente au démarrage (IndexedDB + dossier disque data/) — évite tout retour à zéro après rafraîchissement !
+  (async () => {
+    if (isFreshInstall) {
+      const idbStore = await loadProfilesStoreFromIDB();
+      if (idbStore && idbStore.profiles && Object.keys(idbStore.profiles).length > 0) {
+        profilesStore = idbStore;
+        const keys = Object.keys(profilesStore.profiles);
+        keys.forEach((k, idx) => {
+          profilesStore.profiles[k] = normalizeProfileData(profilesStore.profiles[k], idx === 0);
+        });
+        const activeId = profilesStore.profiles[profilesStore.activeId] ? profilesStore.activeId : keys[0];
+        profilesStore.activeId = activeId;
+        state = profilesStore.profiles[activeId];
+        isFreshInstall = false;
+        try {
+          localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+        applyTheme(state.meta.theme || 'dark');
+        applyComplexityMode(resolveProfileUiMode(state.meta));
+        applyPrivacyMode(Boolean(state.meta.privacyMode));
+        updateHeaderProfileBadge();
+        renderCurrentView();
       }
-    } catch (e) {}
-    updateDiskSyncUI();
-  });
+    }
+
+    const handle = await loadDirHandleFromIDB();
+    if (handle) {
+      rememberedDirHandle = handle;
+      try {
+        const perm = await handle.queryPermission({ mode: 'readwrite' });
+        if (perm === 'granted') {
+          diskDirHandle = handle;
+          await syncAllProfilesWithDiskFolder();
+        }
+      } catch (e) {}
+      updateDiskSyncUI();
+      if (typeof renderMinimalActiveView === 'function') renderMinimalActiveView();
+    }
+
+    if (isFreshInstall) {
+      openOnboardingModal(0);
+      updateDiskSyncUI();
+    } else {
+      setTimeout(() => maybeShowDailyWelcome(), 380);
+    }
+  })();
 
   // Badge Profil central & Switcher d'utilisateurs
   updateHeaderProfileBadge();
@@ -9246,10 +9333,16 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         const parsed = JSON.parse(ev.target.result);
         if (!parsed.patrimoine || !parsed.budget) throw new Error('Format invalide');
-        state = parsed;
-        if (!state.budget.plafondsDepenses) state.budget.plafondsDepenses = {};
+        state = normalizeProfileData(parsed, false);
+        if (!state.meta.prenom && !state.meta.nom && (!state.meta.profilNom || state.meta.profilNom === 'Nouveau profil')) {
+          state.meta.prenom = 'Mon profil';
+          state.meta.profilNom = 'Mon profil';
+        }
+        isFreshInstall = false;
         saveState();
         applyTheme(state.meta.theme || 'dark');
+        applyComplexityMode(resolveProfileUiMode(state.meta));
+        updateHeaderProfileBadge();
         closeOnboardingModal();
         renderCurrentView();
         showToast('Sauvegarde JSON importée avec succès !');
@@ -9271,12 +9364,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderDashboard();
   lucide.createIcons();
 
-  // Si navigateur vierge (aucune donnée locale), ouvrir automatiquement l'écran d'accueil guidé
-  if (isFreshInstall) {
-    openOnboardingModal(0);
-  } else {
-    setTimeout(() => maybeShowDailyWelcome(), 380);
-  }
+  // L'ouverture éventuelle de l'onboarding est désormais gérée après vérification IndexedDB + dossier data/ ci-dessus.
 });
 
 /* ============================================================================

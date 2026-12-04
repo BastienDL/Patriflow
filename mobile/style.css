@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.3.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.4.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2538,4 +2538,12 @@ html.fairground .min-theme-btn.active { border-color: #F472B6; }
     padding: 0.65rem !important;
     border-radius: 1.2rem !important;
   }
+}
+
+
+/* ==========================================================================
+   V10.4.0 : PROTECTION ANTI PULL-TO-REFRESH ACCIDENTEL SUR MOBILE
+   ========================================================================== */
+html, body {
+  overscroll-behavior-y: contain;
 }

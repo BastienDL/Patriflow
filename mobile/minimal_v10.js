@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.3.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v10.4.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -234,6 +234,17 @@ function syncMinimalDiskUI(lastSavedTime = null) {
     btnLabelEl.textContent = 'Lier le dossier data/';
     if (linkBtn) linkBtn.classList.remove('opacity-75');
   }
+
+  // Mettre à jour aussi le bandeau de reconnexion rapide sur l'écran d'accueil onboarding
+  const obRecWrap = document.getElementById('ob-reconnect-disk-banner');
+  const obRecLbl = document.getElementById('ob-reconnect-disk-label');
+  if (obRecWrap) {
+    const showObRec = !hasHandle && hasRem && Boolean(window.showDirectoryPicker);
+    obRecWrap.classList.toggle('hidden', !showObRec);
+    if (showObRec && obRecLbl) {
+      obRecLbl.textContent = `Reconnecter le dossier « ${rememberedDirHandle.name}/ »`;
+    }
+  }
 }
 
 function syncMinimalDrawerUI() {
@@ -304,6 +315,29 @@ function closeMinimalDrawer() {
   setTimeout(() => {
     if (!drawer.classList.contains('open')) drawer.classList.add('hidden');
   }, 220);
+}
+
+function buildMinimalReconnectDiskBannerHtml() {
+  const hasHandle = (typeof diskDirHandle !== 'undefined' && diskDirHandle);
+  const hasRem = (typeof rememberedDirHandle !== 'undefined' && rememberedDirHandle);
+  if (hasHandle || !hasRem || !window.showDirectoryPicker) return '';
+  const folderName = escMinHtml(rememberedDirHandle.name || 'data');
+  return `
+    <div class="pf-card min-card px-3.5 py-2.5 flex items-center justify-between gap-2.5 border border-emerald-500/35">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center shrink-0">
+          <i data-lucide="hard-drive" class="w-4 h-4"></i>
+        </span>
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold min-text-main truncate">Dossier ${folderName}/ à reconnecter</div>
+          <div class="text-[10px] min-text-muted truncate">Synchronisation directe en 1 tap</div>
+        </div>
+      </div>
+      <button type="button" onclick="linkDiskFolder()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[11px] font-extrabold shrink-0 shadow-xs active:scale-95 transition">
+        Reconnecter
+      </button>
+    </div>
+  `;
 }
 
 function buildMinimalNegativeAlertHtml(bStats) {
@@ -583,6 +617,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       </div>
     </div>
 
+    ${buildMinimalReconnectDiskBannerHtml()}
     ${alertHtml}
 
     <!-- Mois en cours : Grille 2x2 Attendu / Réalisé -->
@@ -1327,29 +1362,38 @@ function selectMobileWalletCard(key, smooth = true) {
   lucide.createIcons();
 }
 
+function syncMobileWalletActiveFromViewport(track) {
+  if (!track) return;
+  const cards = Array.from(track.querySelectorAll('.min-wallet-card[data-wallet-key]'));
+  if (!cards.length) return;
+  const trackRect = track.getBoundingClientRect();
+  const trackCenter = trackRect.left + trackRect.width / 2;
+  let bestKey = mobileActiveWalletCard;
+  let bestDist = Infinity;
+  cards.forEach(c => {
+    const key = c.dataset.walletKey;
+    if (!key || key === '__add__') return;
+    const rect = c.getBoundingClientRect();
+    const cCenter = rect.left + rect.width / 2;
+    const dist = Math.abs(cCenter - trackCenter);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestKey = key;
+    }
+  });
+  if (bestKey && bestKey !== mobileActiveWalletCard) {
+    mobileActiveWalletCard = bestKey;
+    renderWalletFilteredBody();
+    lucide.createIcons();
+  }
+}
+
 function onMobileWalletScroll(track) {
   if (!track) return;
   clearTimeout(mobileWalletScrollTimer);
   mobileWalletScrollTimer = setTimeout(() => {
-    const cards = Array.from(track.querySelectorAll('.min-wallet-card[data-wallet-key]'));
-    if (!cards.length) return;
-    const center = track.scrollLeft + track.clientWidth / 2;
-    let bestKey = mobileActiveWalletCard;
-    let bestDist = Infinity;
-    cards.forEach(c => {
-      const cCenter = c.offsetLeft + c.offsetWidth / 2;
-      const dist = Math.abs(cCenter - center);
-      if (dist < bestDist) {
-        bestDist = dist;
-        bestKey = c.dataset.walletKey;
-      }
-    });
-    if (bestKey && bestKey !== '__add__' && bestKey !== mobileActiveWalletCard) {
-      mobileActiveWalletCard = bestKey;
-      renderWalletFilteredBody();
-      lucide.createIcons();
-    }
-  }, 90);
+    syncMobileWalletActiveFromViewport(track);
+  }, 60);
 }
 
 function renderMinimalPatrimoine() {
@@ -1660,6 +1704,15 @@ function renderMinimalPatrimoine() {
   `;
 
   renderWalletFilteredBody();
+
+  const carouselEl = document.getElementById('min-wallet-carousel');
+  if (carouselEl) {
+    carouselEl.addEventListener('scrollend', () => syncMobileWalletActiveFromViewport(carouselEl), { passive: true });
+    carouselEl.addEventListener('touchend', () => {
+      setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 180);
+      setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 420);
+    }, { passive: true });
+  }
 
   if (mobileActiveWalletCard !== 'all') {
     requestAnimationFrame(() => {

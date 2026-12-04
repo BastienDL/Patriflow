@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v9.1.1 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
+ * PatriFlow v10.4.0 — Mon Quartier Patrimonial : Vie, Rondeurs, Trafic & Son 3D
  * - Personnages & Chien tout en rondeur (style Sims / Animal Crossing lissé)
  * - Avatar complet : Genre (Homme / Femme), Silhouette, Tenue (Pantalon/Short/
  *   Robe), 7 coiffures volumineuses, Barbe optionnelle, Teint & Couleurs
@@ -532,7 +532,7 @@
     mode: 'architect',
     trafficEnabled: true,
     playerGroup: null,
-    playerPos: { x: 0, y: 0.25, z: 11.4 },
+    playerPos: { x: 2.8, y: 0.25, z: 11.4 },
     playerRotY: Math.PI,
     playerVelY: 0,
     walkPhase: 0,
@@ -1679,6 +1679,48 @@
     return true;
   }
 
+  const SAFE_WALK_SPAWN = { x: 2.8, z: 11.4 };
+
+  function findNearestWalkableSpot(x, z) {
+    if (isWalkable(x, z)) return { x, z };
+    const radii = [0.9, 1.8, 2.7, 3.6, 4.8];
+    for (let rIdx = 0; rIdx < radii.length; rIdx++) {
+      const r = radii[rIdx];
+      for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * Math.PI * 2;
+        const cx = x + Math.cos(ang) * r;
+        const cz = z + Math.sin(ang) * r;
+        if (isWalkable(cx, cz)) return { x: cx, z: cz };
+      }
+    }
+    return { x: SAFE_WALK_SPAWN.x, z: SAFE_WALK_SPAWN.z };
+  }
+
+  function recenterPlayerToPromenade() {
+    const B = getBridge();
+    if (lifeRuntime.riding) exitVehicle();
+    const spot = findNearestWalkableSpot(SAFE_WALK_SPAWN.x, SAFE_WALK_SPAWN.z);
+    lifeRuntime.playerPos.x = spot.x;
+    lifeRuntime.playerPos.z = spot.z;
+    lifeRuntime.playerPos.y = getTerrainHeightAt(spot.x, spot.z);
+    lifeRuntime.playerRotY = Math.PI;
+    lifeRuntime.playerVelY = 0;
+    if (lifeRuntime.playerGroup) {
+      lifeRuntime.playerGroup.position.set(lifeRuntime.playerPos.x, lifeRuntime.playerPos.y, lifeRuntime.playerPos.z);
+      lifeRuntime.playerGroup.rotation.y = lifeRuntime.playerRotY;
+    }
+    if (B) {
+      const cc = B.getCamCtrl();
+      if (cc) {
+        cc.desiredTarget.x = lifeRuntime.playerPos.x;
+        cc.desiredTarget.y = lifeRuntime.playerPos.y + 1.4;
+        cc.desiredTarget.z = lifeRuntime.playerPos.z;
+      }
+    }
+    if (typeof playFX === 'function') playFX('tab');
+    if (typeof showToast === 'function') showToast('Avatar recentré sur la promenade 🎯', 'info');
+  }
+
   function isDriveable(x, z) {
     const hasCirc = isZoneOpen('ext_circuit');
     const hasGolf = isZoneOpen('ext_golf');
@@ -2747,8 +2789,9 @@
       if (lifeRuntime.playerGroup) {
         lifeRuntime.playerGroup.visible = !lifeRuntime.riding;
         if (!isWalkable(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z)) {
-          lifeRuntime.playerPos.x = 0;
-          lifeRuntime.playerPos.z = 11.4;
+          const safe = findNearestWalkableSpot(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
+          lifeRuntime.playerPos.x = safe.x;
+          lifeRuntime.playerPos.z = safe.z;
         }
         lifeRuntime.playerPos.y = getTerrainHeightAt(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
         lifeRuntime.playerGroup.position.set(lifeRuntime.playerPos.x, lifeRuntime.playerPos.y, lifeRuntime.playerPos.z);
@@ -3446,6 +3489,11 @@
       stopVehicleEngineSound();
       const walkSpeed = 8.4;
       let isMoving = false;
+      if (!isWalkable(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z)) {
+        const safe = findNearestWalkableSpot(lifeRuntime.playerPos.x, lifeRuntime.playerPos.z);
+        lifeRuntime.playerPos.x = safe.x;
+        lifeRuntime.playerPos.z = safe.z;
+      }
       if (mag > 0.08) {
         const nx = lifeRuntime.playerPos.x + worldDX * walkSpeed * dt;
         const nz = lifeRuntime.playerPos.z + worldDZ * walkSpeed * dt;
@@ -3828,7 +3876,7 @@
 
 
   // ==========================================================================
-  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V9.1.1
+  // 11b. CARESSER SON ANIMAL & MINI-DÉFIS DÉTENTE (CHRONO + ADRESSE) V10.4.0
   // ==========================================================================
 
   function petCompanion(petId) {
@@ -4330,4 +4378,5 @@
   };
   window.quartierShootSkillChallenge = shootSkillChallenge;
   window.quartierCloseSkillChallenge = closeSkillChallenge;
+  window.quartierRecenterPlayer = recenterPlayerToPromenade;
 })();
