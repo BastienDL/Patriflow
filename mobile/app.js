@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.1.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.2.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.1.0",
+    "version": "10.2.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -731,9 +731,7 @@ function updateDiskSyncUI(lastSavedTime = null) {
     labelEl.textContent = 'Non lié';
     btnLabelEl.textContent = 'Lier le dossier data/';
   }
-  if (typeof syncMinimalDiskSyncUI === 'function') {
-    syncMinimalDiskSyncUI(lastSavedTime);
-  }
+  if (typeof syncMinimalDiskUI === 'function') syncMinimalDiskUI(lastSavedTime);
 }
 
 /**
@@ -1124,6 +1122,7 @@ function applyTheme(theme) {
     state.meta.theme = validTheme;
     saveState();
   }
+  if (typeof syncMinimalDrawerUI === 'function') syncMinimalDrawerUI();
   if (typeof window.syncQuartierTheme === 'function') {
     window.syncQuartierTheme(validTheme);
   }
@@ -1320,15 +1319,6 @@ function applyComplexityMode(modeOrBool) {
   const forbiddenViews = isMin
     ? ['immobilier', 'analyses', 'simulateurs', 'quartier']
     : (isSim ? ['immobilier', 'simulateurs'] : []);
-
-  // Par défaut : Univers 3D Ludique en premier en Simplifié, Analyses classiques en premier en Expert
-  if (typeof window.setAnalysesViewMode === 'function') {
-    if (isSim) {
-      window.setAnalysesViewMode('ludic', currentView === 'analyses');
-    } else if (mode === 'expert') {
-      window.setAnalysesViewMode('classic', currentView === 'analyses');
-    }
-  }
   if (forbiddenViews.includes(currentView)) {
     if (currentView === 'quartier' && typeof window.pauseQuartier3D === 'function') {
       window.pauseQuartier3D();
@@ -2155,12 +2145,7 @@ function renderCurrentView() {
   if (currentView === 'dashboard') renderDashboard();
   if (currentView === 'patrimoine') renderPatrimoine();
   if (currentView === 'budget') renderBudget();
-  if (currentView === 'analyses') {
-    renderAnalyses();
-    if (typeof window.getAnalysesViewMode === 'function' && window.getAnalysesViewMode() === 'ludic' && typeof window.renderAnalysesLudic3D === 'function') {
-      window.renderAnalysesLudic3D();
-    }
-  }
+  if (currentView === 'analyses') renderAnalyses();
   if (currentView === 'immobilier') renderImmobilier();
   if (currentView === 'simulateurs') renderSimulateurs();
   if (currentView === 'quartier' && typeof window.renderQuartierView === 'function') window.renderQuartierView();
@@ -2306,7 +2291,7 @@ function renderDashboard() {
     }).join('');
 
   renderSimplifiedDashboard(pStats, bStats, immoStats, displayedTotal);
-  if (typeof isMobileShellMode === 'function' && isMobileShellMode() && typeof renderMinimalDashboard === 'function') renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal);
+  if ((isMinimalMode() || getUiMode() === 'simplified') && typeof renderMinimalDashboard === 'function') renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal);
   if (!isSimplifiedMode()) {
     renderEvolutionChart();
     renderTreemapChart(pStats);
@@ -2621,6 +2606,8 @@ function updateGoalModalFields() {
 function openGoalModal(goal = null) {
   document.getElementById('goal-modal-title').textContent = goal ? "Modifier l'objectif" : 'Nouvel objectif patrimonial';
   document.getElementById('goal-edit-id').value = goal ? goal.id : '';
+  const delGoalBtn = document.getElementById('btn-delete-goal-modal');
+  if (delGoalBtn) delGoalBtn.classList.toggle('hidden', !goal);
   document.getElementById('goal-nom').value = goal ? goal.nom : '';
   document.getElementById('goal-type').value = goal ? (goal.type || 'enveloppes') : 'enveloppes';
   document.getElementById('goal-cible').value = goal ? goal.cible : '';
@@ -3463,7 +3450,7 @@ function renderPatrimoine() {
   document.getElementById('patrimoine-count').textContent = `${totalAssetsCount} ligne${totalAssetsCount > 1 ? 's' : ''}`;
   document.getElementById('patrimoine-table-body').innerHTML = htmlRows;
   updatePatrimoineSortIndicators();
-  if (typeof isMobileShellMode === 'function' && isMobileShellMode() && typeof renderMinimalPatrimoine === 'function') renderMinimalPatrimoine();
+  if ((isMinimalMode() || getUiMode() === 'simplified') && typeof renderMinimalPatrimoine === 'function') renderMinimalPatrimoine();
 }
 
 function setPatrimoineFilter(key) {
@@ -3787,7 +3774,11 @@ function renderBudget() {
   document.getElementById('budget-monthly-content').classList.toggle('hidden', budgetViewMode !== 'month');
   document.getElementById('budget-annual-content').classList.toggle('hidden', budgetViewMode !== 'year');
   if (budgetViewMode === 'year') {
-    renderAnnualBudget();
+    if ((isMinimalMode() || getUiMode() === 'simplified') && typeof renderMinimalBudget === 'function') {
+      renderMinimalBudget();
+    } else {
+      renderAnnualBudget();
+    }
     return;
   }
 
@@ -4128,7 +4119,7 @@ function renderBudget() {
       </td>
     </tr>`;
   }).join('') : '<tr><td colspan="6" class="py-10 text-center text-xs text-slate-400">Aucune opération correspondante sur ce mois.</td></tr>';
-  if (typeof isMobileShellMode === 'function' && isMobileShellMode() && typeof renderMinimalBudget === 'function') renderMinimalBudget();
+  if ((isMinimalMode() || getUiMode() === 'simplified') && typeof renderMinimalBudget === 'function') renderMinimalBudget();
 }
 
 function updateBudgetSortIndicators() {
@@ -4543,7 +4534,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.1.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.2.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -4610,6 +4601,11 @@ function printBankDossier(mode = 'summary') {
 // ============================================================================
 
 function renderAnalyses() {
+  if (getUiMode() === 'simplified') {
+    if (typeof window.setAnalysesViewMode === 'function') window.setAnalysesViewMode('ludic', true);
+    else if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();
+    return;
+  }
   if (typeof window.renderAnalysesLudic3D === 'function') window.renderAnalysesLudic3D();
   const pStats = getPatrimoineStats();
   const dark = isDarkMode();
@@ -6325,6 +6321,8 @@ function populateAssetPocheSelect() {
 function openPocheModal(editKey = null) {
   const existing = editKey ? state.patrimoine[editKey] : null;
   document.getElementById('poche-edit-key').value = existing ? editKey : '';
+  const delPocheBtn = document.getElementById('btn-delete-poche-modal');
+  if (delPocheBtn) delPocheBtn.classList.toggle('hidden', !existing);
   document.getElementById('poche-modal-title').textContent = existing ? "Modifier l'enveloppe" : 'Nouvelle enveloppe';
   document.getElementById('btn-submit-poche').textContent = existing ? 'Enregistrer' : "Créer l'enveloppe";
   document.getElementById('poche-nom').value = existing ? existing.nom : '';
@@ -6595,7 +6593,7 @@ function closeAssetModal() {
 }
 
 function editAsset(pocheKey, assetId) {
-  const asset = state.patrimoine[pocheKey].actifs.find(a => a.id === assetId);
+  const asset = state.patrimoine[pocheKey] && state.patrimoine[pocheKey].actifs.find(a => String(a.id) === String(assetId));
   if (asset) openAssetModal(pocheKey, asset);
 }
 
@@ -7520,7 +7518,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.1.0',
+      version: '10.2.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -7571,6 +7569,8 @@ function finishOnboarding() {
   document.getElementById('global-month-picker').value = selectedMonth;
   currentPatrimoineFilter = 'all';
   collapsedPoches = {};
+  if (typeof minimalExpandedEnvelopes !== 'undefined' && minimalExpandedEnvelopes && minimalExpandedEnvelopes.clear) minimalExpandedEnvelopes.clear();
+  if (typeof mobileActiveWalletCard !== 'undefined') mobileActiveWalletCard = 'all';
   saveState();
   updateHeaderProfileBadge();
   closeOnboardingModal();
@@ -7835,6 +7835,8 @@ function activateProfile(targetId) {
   updateDiskSyncUI();
   currentPatrimoineFilter = 'all';
   collapsedPoches = {};
+  if (typeof minimalExpandedEnvelopes !== 'undefined' && minimalExpandedEnvelopes && minimalExpandedEnvelopes.clear) minimalExpandedEnvelopes.clear();
+  if (typeof mobileActiveWalletCard !== 'undefined') mobileActiveWalletCard = 'all';
   switchView('dashboard');
   showToast(`Profil actif : ${formatDisplayFullName(state.meta)}`, 'success');
 }
@@ -8461,13 +8463,6 @@ document.addEventListener('DOMContentLoaded', () => {
   applyTheme(state.meta.theme || 'dark');
   applyComplexityMode(resolveProfileUiMode(state.meta));
   applyPrivacyMode(Boolean(state.meta.privacyMode));
-  setTimeout(() => {
-    if (typeof window.setAnalysesViewMode === 'function') {
-      const m = getUiMode();
-      if (m === 'simplified') window.setAnalysesViewMode('ludic', currentView === 'analyses');
-      else if (m === 'expert') window.setAnalysesViewMode('classic', currentView === 'analyses');
-    }
-  }, 0);
   document.getElementById('btn-theme-toggle').addEventListener('click', toggleTheme);
   document.getElementById('btn-privacy-toggle').addEventListener('click', togglePrivacyMode);
 

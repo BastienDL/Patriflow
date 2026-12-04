@@ -1,28 +1,28 @@
 ================================================================================
-PatriFlow v10.1.0 Mobile — Simplifié 100 % Mobile + Analyses 3D Ludique & Fixs
+PatriFlow v10.2.0 Mobile — Mode Mobile Complet (Wallet, Objectifs, Bilan 12 mois)
 ================================================================================
-Nouveautés de cette version v10.1.0 Mobile :
-1. Correctifs vitaux sur le Mode Minimaliste (et l'ensemble de l'app) :
-   - Bloc « Disque local / dossier data/ » réintégré tout en haut du menu ≡ avec
-     statut de synchro temps réel (Écrit · HH:MM:SS / Non lié) et bouton direct.
-   - Enveloppes Patrimoine repliées par défaut à l'ouverture (un tap déplie).
-   - Bandeau supérieur #minimal-top-bar affiné (suppression totale de l'espace
-     vide sous la barre qui coupait les cartes au scroll).
-   - Menu de changement de mode aligné à gauche sur mobile en mode Expert pour
-     rester 100 % lisible dans l'écran.
-2. Refonte 100 % Mobile-First du Mode « Simplifié » (par défaut sur mobile) :
-   - Même carrosserie ultra-épurée que Minimaliste (en-tête 1 ligne + menu ≡ +
-     grilles 2x2 + accordéons + Bottom Sheet tactile + enveloppes repliées).
-   - Barre basse équilibrée sur 5 onglets : Accueil · Budget · Actifs · 3D · Quartier.
-   - Analyses & 3D intégré en mode Simplifié : s'ouvre directement sur l'Univers
-     3D Ludique (6 scènes interactives) avant les graphiques classiques (tandis
-     que le mode Expert conserve les analyses classiques en premier).
-   - Accueil Simplifié : + Opération (Bottom Sheet), + Actif et raccourcis 3D.
-   - Budget Simplifié : Solde début de mois toujours éditable, bouton Catégories
-     & Attendus, et Bilan 12 mois mobile (tap sur un mois pour l'ouvrir).
-   - Actifs Simplifié : enveloppes repliées au démarrage, + Actif, et édition /
-     suppression d'un actif au tap sans encombrement visuel.
-   - 5 thèmes complets accessibles dans le menu ≡ en Simplifié (3 en Minimaliste).
+Nouveautés de cette version v10.2.0 Mobile :
+1. Correctif Bilan 12 mois & micro-correctifs visuels :
+   - Le bouton « Bilan 12 mois » dans Budget (Mode Simplifié) fonctionne désormais
+     instantanément (4 KPIs annuels + liste cliquable des 12 mois).
+   - Correction du double « + » sur le bouton Actif.
+   - Menus déroulants Mode & Thème opaques et lisibles en Mode Expert (notamment
+     sous thème Girly) + alignement anti-débordement sur mobile.
+   - Suppression définitive de la bande vide sous la barre haute mobile.
+2. Onglet Actifs en Carrousel de Cartes Bancaires (Mode Simplifié) :
+   - Glissez latéralement pour passer de « Patrimoine Total » aux cartes bancaires
+     de chaque enveloppe (Compte courant, Livrets, PEA, CTO, Crypto…), à la carte
+     « Immobilier » (si biens présents) et jusqu'à « + Nouvelle enveloppe ».
+   - Filtrage automatique de la liste d'actifs selon la carte affichée, avec
+     édition/suppression complète des enveloppes et des actifs au tap.
+3. Mode Mobile Complet (Simplifié) + Mode Minimaliste conservé :
+   - Bloc vital « Disque local (data/) » intégré dans le menu tiroir ≡.
+   - Thèmes visuels présentés en carrousel horizontal sur une seule ligne.
+   - Bouton « Dupliquer mois précédent » (1 tap) directement dans Budget.
+   - Mini-cartes horizontales « Objectifs patrimoniaux » (barre + ETA) sur Accueil.
+   - Habillage Bottom Sheet natif sur mobile pour les fenêtres Actif, Enveloppe,
+     Attendus & Catégories, Objectif et Dupliquer mois.
+   - Onglet 3D 100 % Ultra Ludique en Simplifié (6 scènes en mode Focus).
 
 ================================================================================
 PatriFlow v10.0.0 Mobile — Mode « Minimaliste » (Mobile-First Épuré)

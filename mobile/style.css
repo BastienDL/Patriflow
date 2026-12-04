@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.1.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.2.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -759,7 +759,7 @@ html.simplified-mode .pf-expert-only {
     font-size: 9px !important;
     white-space: nowrap;
   }
-  main > #pf-main-content {
+  #pf-main-content {
     padding-bottom: 6.75rem !important;
   }
   #toast-container {
@@ -1433,76 +1433,109 @@ html.dark .pf-sim-slider {
 
 
 /* ==========================================================================
-   V10.1.0 : CARROSSERIE MOBILE-FIRST (Minimaliste 3 onglets & Simplifié 5 onglets)
+   V10.2.0 : SHELL MOBILE-FIRST UNIFIÉ (Minimaliste 3 onglets & Simplifié Wallet 5 onglets)
    ========================================================================== */
 
-.pf-minimal-only,
-.pf-minimal-flex {
+/* Menus déroulants opaques et 100 % lisibles (y compris en thème Girly glassmorphism) */
+.pf-solid-dropdown {
+  background: #FFFFFF !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.dark .pf-solid-dropdown {
+  background: #0F172A !important;
+}
+html.lagoon .pf-solid-dropdown {
+  background: #F4FBFE !important;
+}
+html.jungle .pf-solid-dropdown {
+  background: #F3FBF6 !important;
+}
+html.fairground .pf-solid-dropdown {
+  background: #231042 !important;
+}
+html.girly .pf-solid-dropdown {
+  background: #FFF6FA !important;
+  border-color: rgba(244, 114, 182, 0.45) !important;
+}
+
+.pf-mobile-shell-only,
+.pf-mobile-shell-flex {
   display: none !important;
 }
 
-html.minimal-mode .pf-minimal-only,
-body.minimal-mode .pf-minimal-only,
-html.simplified-mode .pf-minimal-only,
-body.simplified-mode .pf-minimal-only {
+html.minimal-mode .pf-mobile-shell-only,
+body.minimal-mode .pf-mobile-shell-only,
+html.simplified-mode .pf-mobile-shell-only,
+body.simplified-mode .pf-mobile-shell-only {
   display: block !important;
 }
 
-html.minimal-mode .pf-minimal-flex,
-body.minimal-mode .pf-minimal-flex,
-html.simplified-mode .pf-minimal-flex,
-body.simplified-mode .pf-minimal-flex {
+html.minimal-mode .pf-mobile-shell-flex,
+body.minimal-mode .pf-mobile-shell-flex,
+html.simplified-mode .pf-mobile-shell-flex,
+body.simplified-mode .pf-mobile-shell-flex {
   display: flex !important;
 }
 
-/* Masquer la carrosserie PC (sidebar + gros header + anciens blocs) dans Minimaliste ET Simplifié */
+/* Masquer tous les éléments hérités PC en Mode Minimaliste ET en Mode Simplifié Mobile */
 html.minimal-mode .pf-sidebar,
 html.minimal-mode #pf-main-header,
 html.minimal-mode .pf-non-minimal,
+html.minimal-mode .pf-non-mobile-shell,
 html.minimal-mode .pf-simplified-only,
 html.minimal-mode .pf-expert-only,
 body.minimal-mode .pf-sidebar,
 body.minimal-mode #pf-main-header,
 body.minimal-mode .pf-non-minimal,
+body.minimal-mode .pf-non-mobile-shell,
 body.minimal-mode .pf-simplified-only,
 body.minimal-mode .pf-expert-only,
 html.simplified-mode .pf-sidebar,
 html.simplified-mode #pf-main-header,
+html.simplified-mode .pf-non-mobile-shell,
 html.simplified-mode .pf-simplified-only,
-html.simplified-mode #view-patrimoine > .pf-non-minimal,
-html.simplified-mode #view-budget > .pf-non-minimal,
+html.simplified-mode .pf-expert-only,
 body.simplified-mode .pf-sidebar,
 body.simplified-mode #pf-main-header,
-body.simplified-mode .pf-simplified-only {
+body.simplified-mode .pf-non-mobile-shell,
+body.simplified-mode .pf-simplified-only,
+body.simplified-mode .pf-expert-only {
   display: none !important;
 }
 
-/* En mode Balade 3D du Quartier, masquer aussi la barre haute pour un plein écran total */
-html.q-walk-active #minimal-top-bar {
-  display: none !important;
-}
-
-/* Conteneur principal mobile-first (cible UNIQUEMENT #pf-main-content, jamais #minimal-top-bar !) */
-html.minimal-mode main > #pf-main-content {
+html.minimal-mode #pf-main-content,
+html.simplified-mode #pf-main-content {
   max-width: 540px !important;
-  padding: 0.75rem 0.9rem 6.25rem !important;
+  padding: 0.65rem 0.9rem 6.5rem !important;
 }
 
-html.simplified-mode main > #pf-main-content {
-  max-width: 960px !important;
-  padding: 0.75rem 0.9rem 6.25rem !important;
+@media (min-width: 768px) {
+  html.simplified-mode #pf-main-content {
+    max-width: 760px !important;
+  }
 }
 
-/* Centrer élégamment les vues cartes (Accueil, Budget, Actifs) même sur écran plus large */
-html.simplified-mode #minimal-dashboard-shell,
-html.simplified-mode #minimal-budget-shell,
-html.simplified-mode #minimal-patrimoine-shell {
-  max-width: 540px;
-  margin-left: auto;
-  margin-right: auto;
+/* Habillage Bottom Sheet natif sur les modales clés en Mode Minimaliste & Simplifié */
+@media (max-width: 767px) {
+  html.minimal-mode .pf-mobile-sheet-modal,
+  html.simplified-mode .pf-mobile-sheet-modal {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  html.minimal-mode .pf-mobile-sheet-modal > .pf-card,
+  html.simplified-mode .pf-mobile-sheet-modal > .pf-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 90vh !important;
+    border-radius: 1.6rem 1.6rem 0 0 !important;
+    padding-bottom: calc(1.35rem + env(safe-area-inset-bottom, 0px)) !important;
+    border-bottom: none !important;
+    box-shadow: 0 -16px 44px rgba(2, 6, 23, 0.42) !important;
+  }
 }
 
-/* Barre basse flottante mobile-first (Minimaliste = 3 onglets, Simplifié = 5 onglets) */
+/* Barre basse flottante unifiée : 3 onglets en Minimaliste, 5 onglets en Simplifié */
 html.minimal-mode #mobile-bottom-nav,
 html.simplified-mode #mobile-bottom-nav {
   display: block !important;
@@ -1511,10 +1544,10 @@ html.simplified-mode #mobile-bottom-nav {
   left: 50% !important;
   right: auto !important;
   transform: translateX(-50%) !important;
-  width: calc(100% - 20px) !important;
-  max-width: 520px !important;
+  width: calc(100% - 22px) !important;
+  max-width: 516px !important;
   border-radius: 1.35rem !important;
-  padding: 6px 6px !important;
+  padding: 6px 8px !important;
   border: 1px solid var(--border-card) !important;
   background: var(--bg-card) !important;
   backdrop-filter: blur(18px) saturate(150%);
@@ -1522,19 +1555,22 @@ html.simplified-mode #mobile-bottom-nav {
   box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.35);
 }
 
+html.q-walk-active #mobile-bottom-nav {
+  display: none !important;
+}
+
 html.minimal-mode #mobile-bottom-nav > div,
 html.simplified-mode #mobile-bottom-nav > div {
   display: flex !important;
   align-items: center !important;
   justify-content: space-around !important;
-  gap: 2px !important;
+  gap: 4px !important;
 }
 
 html.minimal-mode #mobile-bottom-nav .mobile-nav-item,
 html.simplified-mode #mobile-bottom-nav .mobile-nav-item {
   flex: 1 1 0 !important;
-  min-width: 0 !important;
-  padding: 4px 2px !important;
+  padding: 5px 2px !important;
 }
 
 html.minimal-mode #mobile-bottom-nav [data-view="dashboard"],
@@ -1559,58 +1595,44 @@ html.minimal-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
 }
 html.simplified-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
   font-size: 10px !important;
-  margin-top: 2px !important;
+  margin-top: 3px !important;
 }
 
-/* En-tête mobile-first ultra-fin (0 espace mort dessous !) */
+/* En-tête mobile-first ultra fin sur UNE seule ligne (0 bande vide !) */
 #minimal-top-bar {
-  width: 100%;
   max-width: 540px;
+  width: 100%;
   margin: 0 auto;
-  padding: 0.6rem 0.95rem !important;
-  min-height: 52px;
+  padding: 0.65rem 1rem !important;
+  min-height: 0 !important;
+  height: auto !important;
   background: color-mix(in srgb, var(--bg-page) 86%, transparent);
   backdrop-filter: blur(16px) saturate(150%);
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   border-bottom: 1px solid var(--border-card);
 }
-html.simplified-mode #minimal-top-bar {
-  max-width: 960px;
+
+@media (min-width: 768px) {
+  html.simplified-mode #minimal-top-bar {
+    max-width: 760px;
+  }
 }
 
-/* Analyses & 3D en mode Simplifié : switch compact + Univers 3D EN PREMIER */
-html.simplified-mode .an3d-switch-banner {
-  padding: 0.55rem 0.7rem !important;
-  border-radius: 1.15rem !important;
-  justify-content: center !important;
+.min-top-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border-card);
+  flex-shrink: 0;
+  transition: opacity 0.14s ease;
 }
-html.simplified-mode .an3d-switch-intro {
-  display: none !important;
-}
-html.simplified-mode .an3d-switch-pills {
-  width: 100%;
-  display: flex !important;
-  justify-content: stretch;
-}
-html.simplified-mode .an3d-switch-pills > button {
-  flex: 1 1 0;
-  justify-content: center;
-  padding: 0.55rem 0.6rem !important;
-  font-size: 11px !important;
-}
-html.simplified-mode #btn-analyses-mode-ludic {
-  order: -1;
-}
-html.simplified-mode #an3d-quick-nav {
-  position: sticky;
-  top: 54px;
-  z-index: 15;
-  padding: 0.45rem 0.25rem;
-  background: color-mix(in srgb, var(--bg-page) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border-radius: 0.9rem;
-}
+.min-top-mode-pill:active { opacity: 0.7; }
 
 .min-brand-dot {
   width: 9px;
@@ -1660,6 +1682,133 @@ html.simplified-mode #an3d-quick-nav {
   background: var(--bg-subtle);
   color: var(--text-muted);
 }
+
+.min-seg-btn {
+  padding: 0.48rem 0.75rem;
+  border-radius: 0.85rem;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+  text-align: center;
+}
+.min-seg-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+
+/* Carrousel horizontal générique (Objectifs sur Accueil) */
+.min-h-scroll {
+  display: flex;
+  gap: 0.65rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.min-h-scroll::-webkit-scrollbar { display: none; }
+
+.min-goal-card {
+  flex: 0 0 74%;
+  max-width: 248px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 1.1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  transition: transform 0.14s ease;
+}
+.min-goal-card:active { transform: scale(0.98); }
+
+/* Carrousel de Cartes Bancaires (Onglet Actifs — Mode Simplifié Mobile) */
+.min-wallet-carousel {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 2px 6px;
+}
+.min-wallet-carousel::-webkit-scrollbar { display: none; }
+
+.min-wallet-card {
+  flex: 0 0 90%;
+  scroll-snap-align: center;
+  min-height: 196px;
+  padding: 1.15rem 1.2rem;
+  border-radius: 1.45rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.45rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.min-wallet-card::after {
+  content: "";
+  position: absolute;
+  top: -35%;
+  right: -18%;
+  width: 170px;
+  height: 170px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.min-wallet-chip {
+  width: 26px;
+  height: 18px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.15));
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  flex-shrink: 0;
+}
+
+.min-wallet-card-add {
+  background: var(--bg-card);
+  border: 2px dashed var(--border-card);
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-card);
+}
+.min-wallet-card-add::after { display: none; }
+
+.min-wallet-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.4);
+  transition: all 0.2s ease;
+}
+.min-wallet-dot.active {
+  width: 22px;
+  background: #3B82F6;
+}
+html.lagoon .min-wallet-dot.active { background: #0284C7; }
+html.girly .min-wallet-dot.active { background: #EC4899; }
+html.jungle .min-wallet-dot.active { background: #16A34A; }
+html.fairground .min-wallet-dot.active { background: #F472B6; }
+
+/* Carrousel horizontal des Thèmes dans le menu tiroir ≡ (1 seule ligne !) */
+.min-theme-strip {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 1px 4px;
+}
+.min-theme-strip::-webkit-scrollbar { display: none; }
 
 .min-kpi-card {
   background: var(--bg-card);
@@ -1772,11 +1921,11 @@ html.jungle .min-alert-orange {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  padding: 0.85rem 1rem;
+  gap: 0.5rem;
+  padding: 0.9rem 1.1rem;
   border-radius: 1.15rem;
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 800;
   color: #FFFFFF;
   background: linear-gradient(135deg, #2563EB 0%, #6366F1 100%);
@@ -1791,31 +1940,52 @@ html.jungle .min-alert-orange {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  padding: 0.85rem 1rem;
+  padding: 0.9rem 1rem;
   border-radius: 1.15rem;
   font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 800;
-  color: var(--text-primary);
   background: var(--bg-card);
+  color: var(--text-primary);
   border: 1px solid var(--border-card);
   box-shadow: var(--shadow-card);
   transition: transform 0.15s ease;
 }
 .min-secondary-cta:active { transform: scale(0.985); }
 
-.min-period-btn {
-  padding: 0.48rem 0.5rem;
-  border-radius: 0.85rem;
-  font-size: 11.5px;
-  font-weight: 800;
-  color: var(--text-muted);
-  transition: all 0.16s ease;
+.min-ludic-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 1.15rem;
+  box-shadow: 0 10px 22px -8px rgba(15, 23, 42, 0.35);
+  transition: transform 0.15s ease, opacity 0.15s ease;
 }
-.min-period-btn.active {
-  background: var(--bg-card);
-  color: var(--text-primary);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+.min-ludic-tile:active { transform: scale(0.975); }
+.min-ludic-tile-3d {
+  background: linear-gradient(135deg, #7C3AED 0%, #DB2777 100%);
+}
+.min-ludic-tile-city {
+  background: linear-gradient(135deg, #059669 0%, #0EA5E9 100%);
+}
+.min-ludic-emoji {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.an3d-nav-pill-active {
+  transform: scale(1.04);
+  box-shadow: 0 4px 14px -2px rgba(139, 92, 246, 0.45);
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
 }
 
 html.lagoon .min-primary-cta,
@@ -1835,7 +2005,7 @@ html.girly .min-sheet-primary-btn {
 html.jungle .min-primary-cta,
 html.jungle .min-inline-add-btn,
 html.jungle .min-sheet-primary-btn {
-  background: linear-gradient(135deg, #059669 0%, #10B981 100%);
+  background: linear-gradient(135deg, #15803D 0%, #10B981 100%);
   box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.40);
 }
 
@@ -1857,13 +2027,13 @@ html.lagoon .min-brand-dot {
 }
 
 html.jungle .min-brand-dot {
-  background: linear-gradient(135deg, #059669, #34D399);
+  background: linear-gradient(135deg, #16A34A, #34D399);
   box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
 }
 
 html.fairground .min-brand-dot {
   background: linear-gradient(135deg, #F472B6, #FACC15);
-  box-shadow: 0 0 10px rgba(244, 114, 182, 0.60);
+  box-shadow: 0 0 10px rgba(244, 114, 182, 0.6);
 }
 
 .min-month-pill {
@@ -1961,7 +2131,7 @@ html.fairground .min-brand-dot {
 }
 html.girly .min-poste-add-btn { color: #DB2777; background: rgba(236, 72, 153, 0.11); }
 html.lagoon .min-poste-add-btn { color: #0284C7; background: rgba(2, 132, 199, 0.11); }
-html.jungle .min-poste-add-btn { color: #059669; background: rgba(16, 185, 129, 0.11); }
+html.jungle .min-poste-add-btn { color: #15803D; background: rgba(22, 163, 74, 0.11); }
 
 .min-tx-row {
   width: 100%;
@@ -2115,10 +2285,21 @@ html.jungle .min-poste-add-btn { color: #059669; background: rgba(16, 185, 129, 
   border-color: #2563EB;
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
 }
-html.lagoon .min-cat-chip.active { background: #0284C7; border-color: #0284C7; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.32); }
-html.girly .min-cat-chip.active { background: #EC4899; border-color: #EC4899; box-shadow: 0 4px 12px rgba(236, 72, 153, 0.32); }
-html.jungle .min-cat-chip.active { background: #059669; border-color: #059669; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32); }
-html.fairground .min-cat-chip.active { background: #EC4899; border-color: #F59E0B; box-shadow: 0 4px 12px rgba(236, 72, 153, 0.35); }
+html.lagoon .min-cat-chip.active {
+  background: #0284C7;
+  border-color: #0284C7;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.32);
+}
+html.girly .min-cat-chip.active {
+  background: #EC4899;
+  border-color: #EC4899;
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.32);
+}
+html.jungle .min-cat-chip.active {
+  background: #15803D;
+  border-color: #15803D;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.32);
+}
 
 .min-sheet-primary-btn {
   flex: 1 1 0;
@@ -2184,12 +2365,14 @@ html.fairground .min-cat-chip.active { background: #EC4899; border-color: #F59E0
 }
 
 .min-theme-btn {
+  flex: 0 0 88px;
+  scroll-snap-align: start;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 0.65rem 0.45rem;
+  padding: 0.65rem 0.4rem;
   border-radius: 1rem;
   font-size: 11px;
   font-weight: 800;
@@ -2205,17 +2388,17 @@ html.fairground .min-cat-chip.active { background: #EC4899; border-color: #F59E0
 }
 html.lagoon .min-theme-btn.active { border-color: #0284C7; }
 html.girly .min-theme-btn.active { border-color: #EC4899; }
-html.jungle .min-theme-btn.active { border-color: #10B981; }
-html.fairground .min-theme-btn.active { border-color: #F59E0B; }
+html.jungle .min-theme-btn.active { border-color: #16A34A; }
+html.fairground .min-theme-btn.active { border-color: #F472B6; }
 
 .min-util-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  padding: 0.7rem 0.8rem;
+  padding: 0.7rem 0.75rem;
   border-radius: 0.95rem;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   background: var(--bg-subtle);
   color: var(--text-primary);

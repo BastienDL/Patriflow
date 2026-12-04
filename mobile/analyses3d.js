@@ -30,6 +30,8 @@
     balanceMode: 'debt',
     snowball: { monthly: null, rate: 7.5, years: 20 },
     snowballExpanded: true,
+    spotlightActive: true,
+    spotlightCardId: 'an3d-card-tree',
     selectedSolarKey: null,
     selectedVesselKey: null,
     selectedSummitIdx: null,
@@ -1986,7 +1988,62 @@
     startLudicLoop();
   }
 
+  const SPOTLIGHT_CARD_ORDER = [
+    'an3d-card-tree',
+    'an3d-card-solar',
+    'an3d-card-vessels',
+    'an3d-card-summit',
+    'an3d-card-balance',
+    'an3d-card-snowball'
+  ];
+
+  function isSimplifiedLudicSpotlightEnabled() {
+    return typeof getUiMode === 'function' && getUiMode() === 'simplified' && a3d.spotlightActive;
+  }
+
+  function applyAnalysesSpotlightUI() {
+    const isSim = typeof getUiMode === 'function' && getUiMode() === 'simplified';
+    const spotOn = isSim && a3d.spotlightActive;
+    const bar = document.getElementById('an3d-spotlight-bar');
+    if (bar) {
+      bar.classList.toggle('hidden', !isSim);
+      bar.classList.toggle('flex', isSim);
+    }
+
+    const idx = Math.max(0, SPOTLIGHT_CARD_ORDER.indexOf(a3d.spotlightCardId));
+    const toggleBtn = document.getElementById('an3d-spotlight-toggle-btn');
+    if (toggleBtn) {
+      toggleBtn.textContent = spotOn ? `${idx + 1}/6 · Tout voir` : 'Mode focus (1 vue)';
+    }
+
+    SPOTLIGHT_CARD_ORDER.forEach(cid => {
+      const card = document.getElementById(cid);
+      if (!card) return;
+      if (spotOn) {
+        card.classList.toggle('hidden', cid !== a3d.spotlightCardId);
+      } else {
+        card.classList.remove('hidden');
+      }
+    });
+
+    document.querySelectorAll('#an3d-quick-nav .an3d-nav-pill').forEach(btn => {
+      const active = isSim && spotOn && btn.dataset.an3dCard === a3d.spotlightCardId;
+      btn.classList.toggle('an3d-nav-pill-active', active);
+    });
+
+    if (spotOn && a3d.spotlightCardId === 'an3d-card-snowball' && !a3d.snowballExpanded) {
+      a3d.snowballExpanded = true;
+      const body = document.getElementById('an3d-snowball-body');
+      const foldBtn = document.getElementById('an3d-snowball-fold-btn');
+      if (body) body.classList.remove('hidden');
+      if (foldBtn) foldBtn.innerHTML = '<span>Replier</span><span>▴</span>';
+      buildSnowballView();
+    }
+  }
+
   function syncAnalysesModeUI() {
+    const isSim = typeof getUiMode === 'function' && getUiMode() === 'simplified';
+    if (isSim) a3d.mode = 'ludic';
     const isLudic = a3d.mode === 'ludic';
     const classicEl = document.getElementById('analyses-classic-panel');
     const ludicEl = document.getElementById('analyses-ludic-panel');
@@ -2001,6 +2058,7 @@
     if (btnLudic) {
       btnLudic.className = `an3d-ludic-switch-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${isLudic ? 'bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 text-white shadow-lg ring-2 ring-fuchsia-400/50' : 'bg-gradient-to-r from-fuchsia-500/15 via-violet-500/15 to-cyan-500/15 text-fuchsia-700 dark:text-fuchsia-200 border border-fuchsia-400/45 hover:from-fuchsia-500/25 hover:to-cyan-500/25'}`;
     }
+    if (isLudic) applyAnalysesSpotlightUI();
   }
 
   // ==========================================================================
@@ -2010,8 +2068,8 @@
   window.setAnalysesViewMode = function (mode, shouldRender = true) {
     a3d.mode = mode === 'ludic' ? 'ludic' : 'classic';
     syncAnalysesModeUI();
-    if (!shouldRender) return;
     if (typeof playFX === 'function') playFX('tab');
+    if (!shouldRender) return;
     if (a3d.mode === 'ludic') {
       renderAnalysesLudic3D();
     } else {
@@ -2025,10 +2083,35 @@
   window.stopAnalysesLudic3D = stopLudicLoop;
 
   window.scrollToAnalyses3DCard = function (cardId) {
+    if (isSimplifiedLudicSpotlightEnabled()) {
+      a3d.spotlightCardId = cardId;
+      applyAnalysesSpotlightUI();
+      if (cardId === 'an3d-card-snowball' && !a3d.snowballExpanded) window.toggleAnalysesSnowballFold(true);
+      startLudicLoop();
+      if (typeof playFX === 'function') playFX('tab');
+      return;
+    }
     const el = document.getElementById(cardId);
     if (!el) return;
     if (cardId === 'an3d-card-snowball' && !a3d.snowballExpanded) window.toggleAnalysesSnowballFold(true);
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (typeof playFX === 'function') playFX('tab');
+  };
+
+  window.stepAnalyses3DSpotlight = function (delta) {
+    a3d.spotlightActive = true;
+    const curIdx = Math.max(0, SPOTLIGHT_CARD_ORDER.indexOf(a3d.spotlightCardId));
+    const nextIdx = (curIdx + delta + SPOTLIGHT_CARD_ORDER.length) % SPOTLIGHT_CARD_ORDER.length;
+    a3d.spotlightCardId = SPOTLIGHT_CARD_ORDER[nextIdx];
+    applyAnalysesSpotlightUI();
+    startLudicLoop();
+    if (typeof playFX === 'function') playFX('tab');
+  };
+
+  window.toggleAnalyses3DSpotlightMode = function () {
+    a3d.spotlightActive = !a3d.spotlightActive;
+    applyAnalysesSpotlightUI();
+    startLudicLoop();
     if (typeof playFX === 'function') playFX('tab');
   };
   window.toggleAnalyses3DPause = function (key) {
