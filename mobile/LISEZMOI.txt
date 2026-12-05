@@ -1,4 +1,11 @@
 ================================================================================
+PatriFlow v10.9.1 (Correctif urgent · Mobile & PC)
+================================================================================
+- Correctif critique de syntaxe dans minimal_v10.js (saveMinimalTxFromSheet)
+  qui empêchait le chargement des 3 onglets mobiles (Accueil, Budget, Actifs)
+  en v10.9.0.
+
+================================================================================
 PatriFlow v10.9.0 (Mobile & PC) — Switchs Accueil, Note > Catégorie & Filigranes
 ================================================================================
 Nouveautés & correctifs de cette version v10.9.0 (Mobile & PC alignés) :

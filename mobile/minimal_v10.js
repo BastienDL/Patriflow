@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.9.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v10.9.1 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -2358,7 +2358,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v10.9.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v10.9.1) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -2994,8 +2994,6 @@ function saveMinimalTxFromSheet(keepOpen = false) {
         : (state.budget.passiveCategories || []).includes(categorie))
     : false;
   const depenseTag = type === 'depense' ? (minimalSheetState.depenseTag || 'variable') : undefined;
-    ? ((existing && existing.depenseTag) ? existing.depenseTag : 'variable')
-    : undefined;
   const isNeutral = existing ? Boolean(existing.isNeutral) : false;
 
   const baseDateYm = date.slice(0, 7);
