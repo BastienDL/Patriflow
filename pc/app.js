@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.6.1 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.7.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.6.1",
+    "version": "10.7.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -454,7 +454,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '10.6.1';
+  parsed.meta.version = '10.7.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -1342,7 +1342,7 @@ function applyComplexityMode(modeOrBool) {
   const iconEl = document.getElementById('complexity-icon');
   const labelEl = document.getElementById('complexity-label');
   if (iconEl) iconEl.setAttribute('data-lucide', isMin ? 'smartphone' : (isSim ? 'feather' : 'sliders'));
-  if (labelEl) labelEl.textContent = isMin ? 'Minimaliste' : (isSim ? 'Simplifié' : 'Expert');
+  if (labelEl) labelEl.textContent = isMin ? 'Consultation' : (isSim ? 'Gestion' : 'Expertise');
   if (btnEl) {
     btnEl.className = isMin
       ? 'relative z-10 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-200/80 dark:border-sky-500/30 hover:opacity-95 transition cursor-pointer'
@@ -1399,9 +1399,9 @@ function setUiMode(mode, withFeedback = true) {
   renderCurrentView();
   if (withFeedback) {
     const msgs = {
-      minimal: 'Mode Minimaliste activé (Mobile épuré)',
-      simplified: 'Mode Simplifié activé (essentiel)',
-      expert: 'Mode Expert activé (tous les outils)'
+      minimal: 'Mode Consultation activé (Lecture rapide)',
+      simplified: 'Mode Gestion activé (Mobile complet)',
+      expert: 'Mode Expertise activé (Tous les outils)'
     };
     showToast(msgs[valid] || 'Mode activé', 'info');
   }
@@ -4597,7 +4597,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.6.1</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.7.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -7649,7 +7649,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.6.1',
+      version: '10.7.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -8255,9 +8255,9 @@ function spotlightDemoElement(selector, scrollOffsetPx = 180) {
 }
 
 const DEMO_MODE_LABELS = {
-  minimal: { short: 'Minimaliste', tag: 'Démo Minimaliste · Express', nextMode: 'simplified', nextLabel: 'Découvrir le mode Simplifié →' },
-  simplified: { short: 'Simplifié', tag: 'Démo Simplifiée · Mobile Complet', nextMode: 'expert', nextLabel: 'Découvrir le mode Expert →' },
-  expert: { short: 'Expert', tag: 'Démo Experte · Complète', nextMode: 'minimal', nextLabel: 'Découvrir le mode Minimaliste →' }
+  minimal: { short: 'Consultation', tag: 'Démo Consultation · Express', nextMode: 'simplified', nextLabel: 'Découvrir le mode Gestion →' },
+  simplified: { short: 'Gestion', tag: 'Démo Gestion · Mobile Complet', nextMode: 'expert', nextLabel: 'Découvrir le mode Expertise →' },
+  expert: { short: 'Expertise', tag: 'Démo Expertise · Complète', nextMode: 'minimal', nextLabel: 'Découvrir le mode Consultation →' }
 };
 
 function getDemoStepsForMode(mode) {
@@ -8350,7 +8350,7 @@ function getDemoStepsForMode(mode) {
         title: 'Obscur, Lagoon, Girly & Mode Confidentialité',
         sub: 'Le menu ≡ réunit profil, dossier data/, 3 modes et 3 thèmes épurés. Floutez vos montants d’un tap sur l’œil.',
         duration: 7500,
-        actionHint: 'Ambiances Minimalistes : Obscur → Lagoon → Girly · Confidentialité',
+        actionHint: 'Ambiances Consultation : Obscur → Lagoon → Girly · Confidentialité',
         run: () => {
           closeAllDemoOverlays();
           switchView('dashboard');
@@ -8956,7 +8956,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.6.1). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.7.0). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9035,7 +9035,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=10.6.1', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=10.7.0', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);

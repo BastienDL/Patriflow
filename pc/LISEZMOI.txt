@@ -1,4 +1,32 @@
 ================================================================================
+PatriFlow v10.7.0 (Mobile & PC) — Modes Consultation · Gestion · Expertise
+================================================================================
+Nouveautés de cette version v10.7.0 (Mobile & PC alignés) :
+1. Renommage complet et cohérent des 3 modes (100 % rétrocompatible JSON) :
+   - « Consultation » (ex-Minimaliste) : lecture rapide & saisie express.
+   - « Gestion » (ex-Simplifié) : vrai mode mobile complet du quotidien.
+   - « Expertise » (ex-Expert) : poste de pilotage avancé (par défaut sur PC).
+   Tous les libellés (barre haute, menu ≡, sélecteur, toasts et les 3 visites
+   guidées) sont harmonisés sans modifier le format des fichiers data-*.json.
+2. Onglet Simulateurs compacté sur mobile :
+   - Les résultats clés (Intérêts composés & Crédit immobilier) s'affichent
+     désormais en grille 2x2 compacte au-dessus du graphique pour lire l'impact
+     en direct sans scroller.
+3. Fondu discret sur les barres défilantes horizontales :
+   - Un léger dégradé sur le bord droit des barres de pilules (caméras Quartier
+     3D, scènes 3D, thèmes du tiroir ≡) indique visuellement qu'on peut glisser.
+
+================================================================================
+PatriFlow v10.6.2 Mobile (Patch) — Barre d'outils Quartier 3D compactée
+================================================================================
+Correctif ergonomique de ce patch v10.6.2 Mobile :
+- Suppression de l'espace vide à droite dans la barre d'outils de Quartier 3D :
+  * « Architecte | Balade » et « 🛠️ Gérer » tiennent désormais sur une seule
+    ligne équilibrée bord à bord.
+  * Les boutons de zoom « + / − » sont alignés proprement à droite de la rangée
+    d'icônes juste en dessous, libérant environ 45 px de hauteur pour la 3D.
+
+================================================================================
 PatriFlow v10.6.1 (Mobile & PC) — Simulation Immo Mobile & Mois Adjacent PC
 ================================================================================
 Nouveautés de cette version v10.6.1 (Mobile & PC alignés) :

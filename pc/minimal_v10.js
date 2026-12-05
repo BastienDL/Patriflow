@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.6.1 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v10.7.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -601,7 +601,7 @@ function syncMinimalTopBar() {
   }
   const modePill = document.getElementById('minimal-top-mode-pill');
   if (modePill) {
-    modePill.textContent = isMin ? 'Minimaliste' : 'Simplifié';
+    modePill.textContent = isMin ? 'Consultation' : 'Gestion';
   }
   const pdfBtn = document.getElementById('minimal-pdf-btn');
   if (pdfBtn) {
