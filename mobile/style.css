@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.7.1 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.8.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2691,7 +2691,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.7.1 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V10.8.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2701,7 +2701,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.7.1 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V10.8.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2728,7 +2728,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.7.1 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   V10.8.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
    ========================================================================== */
 
 /* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
@@ -2822,4 +2822,89 @@ html, body {
     margin-top: 0.45rem !important;
     height: 3px !important;
   }
+}
+
+
+/* ==========================================================================
+   V10.8.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   ========================================================================== */
+
+/* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
+.min-budget-stack-stage {
+  position: relative;
+  width: 100%;
+  min-height: 168px;
+  perspective: 1050px;
+  transform-style: preserve-3d;
+  transition: height 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.min-benv-card {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  min-height: 162px;
+  padding: 0.85rem 1rem 0.95rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transform-origin: top center;
+  will-change: transform, opacity;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.28s ease,
+              box-shadow 0.32s ease;
+  cursor: pointer;
+}
+
+.min-benv-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 38px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 2. Deck de Cartes à Jouer 3D (Coverflow latéral sur Univers 3D Ludique) */
+#an3d-cards-grid.an3d-deck-stage {
+  display: block !important;
+  position: relative;
+  width: 100%;
+  min-height: 410px;
+  perspective: 1250px;
+  transform-style: preserve-3d;
+  overflow-x: clip;
+  transition: height 0.32s ease;
+}
+
+#an3d-cards-grid.an3d-deck-stage > .an3d-deck-card {
+  position: absolute !important;
+  top: 0;
+  left: 4%;
+  width: 92% !important;
+  margin: 0 !important;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.32s ease,
+              box-shadow 0.35s ease;
+}
+
+#an3d-cards-grid.an3d-deck-stage > .an3d-deck-card.is-active {
+  box-shadow: 0 20px 44px -12px rgba(79, 70, 229, 0.38), 0 0 0 1px rgba(139, 92, 246, 0.35) !important;
+}
+
+#an3d-cards-grid.an3d-deck-stage > .an3d-deck-card.is-side {
+  cursor: pointer;
+  filter: brightness(0.92);
 }

@@ -1931,8 +1931,13 @@
       let renderedOnMobile = 0;
       const entries = Object.values(a3d.views);
       if (isMobile && entries.length > 1) {
+        const activeCanvasId = a3d.spotlightCardId ? a3d.spotlightCardId.replace('an3d-card-', 'an3d-') + '-canvas' : '';
         const vhCenter = window.innerHeight * 0.5;
         entries.sort((a, b) => {
+          if (a3d.spotlightActive && activeCanvasId) {
+            if (a.canvasId === activeCanvasId) return -1;
+            if (b.canvasId === activeCanvasId) return 1;
+          }
           const ca = document.getElementById(a.canvasId);
           const cb = document.getElementById(b.canvasId);
           const da = ca ? Math.abs((ca.getBoundingClientRect().top + ca.getBoundingClientRect().bottom) / 2 - vhCenter) : 9999;
@@ -1976,6 +1981,49 @@
     if (a3d.animId) { cancelAnimationFrame(a3d.animId); a3d.animId = null; }
   }
 
+  function bindAnalyses3DDeckGestures() {
+    const grid = document.getElementById('an3d-cards-grid');
+    if (!grid || grid.dataset.deckBound === '1') return;
+    grid.dataset.deckBound = '1';
+    let sx = null;
+    let sy = null;
+
+    grid.addEventListener('touchstart', e => {
+      if (!isSimplifiedLudicSpotlightEnabled()) return;
+      if (e.target && e.target.closest('canvas, input, button')) { sx = null; return; }
+      if (e.touches && e.touches.length === 1) {
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+      }
+    }, { passive: true });
+
+    grid.addEventListener('touchend', e => {
+      if (sx === null || !isSimplifiedLudicSpotlightEnabled()) return;
+      const ex = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : sx;
+      const ey = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : sy;
+      const dx = ex - sx;
+      const dy = ey - sy;
+      sx = null;
+      sy = null;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        window.stepAnalyses3DSpotlight(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    SPOTLIGHT_CARD_ORDER.forEach(cid => {
+      const card = document.getElementById(cid);
+      if (!card) return;
+      card.addEventListener('click', ev => {
+        if (!isSimplifiedLudicSpotlightEnabled()) return;
+        if (cid !== a3d.spotlightCardId) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          window.scrollToAnalyses3DCard(cid);
+        }
+      }, true);
+    });
+  }
+
   function renderAnalysesLudic3D() {
     syncAnalysesModeUI();
     if (a3d.mode !== 'ludic') { stopLudicLoop(); return; }
@@ -1986,6 +2034,8 @@
     buildSummitView();
     buildBalanceView();
     buildSnowballView();
+    bindAnalyses3DDeckGestures();
+    applyAnalysesSpotlightUI();
     startLudicLoop();
   }
 
@@ -2002,6 +2052,22 @@
     return typeof getUiMode === 'function' && getUiMode() === 'simplified' && a3d.spotlightActive;
   }
 
+  function syncAnalyses3DDeckHeight() {
+    const grid = document.getElementById('an3d-cards-grid');
+    if (!grid) return;
+    const isSim = typeof getUiMode === 'function' && getUiMode() === 'simplified';
+    const deckOn = isSim && a3d.spotlightActive;
+    if (!deckOn) {
+      grid.style.height = '';
+      return;
+    }
+    const activeCard = document.getElementById(a3d.spotlightCardId);
+    if (activeCard) {
+      const h = activeCard.offsetHeight;
+      if (h > 120) grid.style.height = `${h + 14}px`;
+    }
+  }
+
   function applyAnalysesSpotlightUI() {
     const isSim = typeof getUiMode === 'function' && getUiMode() === 'simplified';
     const spotOn = isSim && a3d.spotlightActive;
@@ -2011,19 +2077,59 @@
       bar.classList.toggle('flex', isSim);
     }
 
-    const idx = Math.max(0, SPOTLIGHT_CARD_ORDER.indexOf(a3d.spotlightCardId));
+    const activeIdx = Math.max(0, SPOTLIGHT_CARD_ORDER.indexOf(a3d.spotlightCardId));
     const toggleBtn = document.getElementById('an3d-spotlight-toggle-btn');
     if (toggleBtn) {
-      toggleBtn.textContent = spotOn ? `${idx + 1}/6 · Tout voir` : 'Mode focus (1 vue)';
+      toggleBtn.textContent = spotOn ? `${activeIdx + 1}/6 · Grille` : 'Cartes 3D (1 vue)';
     }
 
-    SPOTLIGHT_CARD_ORDER.forEach(cid => {
+    const grid = document.getElementById('an3d-cards-grid');
+    if (grid) {
+      grid.classList.toggle('an3d-deck-stage', spotOn);
+    }
+
+    SPOTLIGHT_CARD_ORDER.forEach((cid, idx) => {
       const card = document.getElementById(cid);
       if (!card) return;
-      if (spotOn) {
-        card.classList.toggle('hidden', cid !== a3d.spotlightCardId);
+      card.classList.remove('hidden');
+      if (!spotOn) {
+        card.classList.remove('an3d-deck-card', 'is-active', 'is-side');
+        card.style.transform = '';
+        card.style.opacity = '';
+        card.style.zIndex = '';
+        card.style.pointerEvents = '';
+        return;
+      }
+
+      card.classList.add('an3d-deck-card');
+      const total = SPOTLIGHT_CARD_ORDER.length;
+      let diff = idx - activeIdx;
+      if (diff > total / 2) diff -= total;
+      if (diff < -total / 2) diff += total;
+
+      if (diff === 0) {
+        card.classList.add('is-active');
+        card.classList.remove('is-side');
+        card.style.zIndex = '30';
+        card.style.opacity = '1';
+        card.style.pointerEvents = 'auto';
+        card.style.transform = 'translate3d(0%, 0px, 0px) rotateY(0deg) scale(1)';
+      } else if (diff === -1 || diff === 1) {
+        card.classList.remove('is-active');
+        card.classList.add('is-side');
+        card.style.zIndex = '20';
+        card.style.opacity = '0.62';
+        card.style.pointerEvents = 'auto';
+        const tx = diff * 78;
+        const rotY = -diff * 24;
+        card.style.transform = `translate3d(${tx}%, 12px, -90px) rotateY(${rotY}deg) scale(0.86)`;
       } else {
-        card.classList.remove('hidden');
+        card.classList.remove('is-active', 'is-side');
+        card.style.zIndex = '10';
+        card.style.opacity = '0';
+        card.style.pointerEvents = 'none';
+        const tx = diff < 0 ? -120 : 120;
+        card.style.transform = `translate3d(${tx}%, 24px, -160px) rotateY(${diff < 0 ? 35 : -35}deg) scale(0.76)`;
       }
     });
 
@@ -2039,6 +2145,11 @@
       if (body) body.classList.remove('hidden');
       if (foldBtn) foldBtn.innerHTML = '<span>Replier</span><span>▴</span>';
       buildSnowballView();
+    }
+
+    if (spotOn) {
+      requestAnimationFrame(() => syncAnalyses3DDeckHeight());
+      setTimeout(() => syncAnalyses3DDeckHeight(), 120);
     }
   }
 
@@ -2146,32 +2257,38 @@
     a3d.treeStagesOpen = !a3d.treeStagesOpen;
     if (typeof playFX === 'function') playFX('tab');
     buildTreeView();
+    syncAnalyses3DDeckHeight();
   };
   window.previewAnalysesTreeStage = function (stageNum) {
     const n = Number(stageNum);
     a3d.previewTreeStage = (stageNum !== null && n >= 1 && n <= 7) ? n : null;
     if (typeof playFX === 'function') playFX('tab');
     buildTreeView();
+    syncAnalyses3DDeckHeight();
   };
   window.selectAnalysesSolarBody = function (key) {
     a3d.selectedSolarKey = (key && a3d.selectedSolarKey !== key) ? key : null;
     if (typeof playFX === 'function') playFX('tab');
     buildSolarView();
+    syncAnalyses3DDeckHeight();
   };
   window.selectAnalysesVessel = function (key) {
     a3d.selectedVesselKey = (key && a3d.selectedVesselKey !== key) ? key : null;
     if (typeof playFX === 'function') playFX('tab');
     buildVesselsView();
+    syncAnalyses3DDeckHeight();
   };
   window.selectAnalysesSummitCap = function (idx) {
     a3d.selectedSummitIdx = (idx !== null && idx !== undefined && a3d.selectedSummitIdx !== idx) ? idx : null;
     if (typeof playFX === 'function') playFX('tab');
     buildSummitView();
+    syncAnalyses3DDeckHeight();
   };
   window.selectAnalysesBalanceSide = function (side) {
     a3d.selectedBalanceSide = (side && a3d.selectedBalanceSide !== side) ? side : null;
     if (typeof playFX === 'function') playFX('tab');
     buildBalanceView();
+    syncAnalyses3DDeckHeight();
   };
   window.toggleAnalysesSnowballFold = function (forceOpen) {
     a3d.snowballExpanded = typeof forceOpen === 'boolean' ? forceOpen : !a3d.snowballExpanded;
@@ -2188,16 +2305,19 @@
     a3d.selectedSummitIdx = null;
     if (typeof playFX === 'function') playFX('tab');
     buildSummitView();
+    syncAnalyses3DDeckHeight();
   };
   window.setAnalysesBalanceMode = function (m) {
     a3d.balanceMode = m === 'risk' ? 'risk' : 'debt';
     a3d.selectedBalanceSide = null;
     if (typeof playFX === 'function') playFX('tab');
     buildBalanceView();
+    syncAnalyses3DDeckHeight();
   };
   window.updateSnowballParam = function (field, val) {
     a3d.snowball[field] = Number(val);
     buildSnowballView();
+    syncAnalyses3DDeckHeight();
   };
   window.refreshAnalyses3DQuality = function () {
     if (!a3d.renderer) return;

@@ -1,4 +1,22 @@
 ================================================================================
+PatriFlow v10.8.0 (Mobile & PC) — Pile 3D Inversée, Enveloppes Budget & Deck 3D
+================================================================================
+Nouveautés de cette version v10.8.0 (Mobile & PC alignés) :
+1. Onglet Actifs — Pile 3D inversée façon intercalaires Apple Wallet :
+   - Les cartes à venir dépassent désormais PAR LE HAUT (en-tête, couleur et
+     solde lisibles en escalier) au-dessus de la carte active au premier plan.
+   - Touchez directement n'importe quel onglet supérieur pour amener la carte
+     devant, ou glissez vers le bas ↓.
+2. Onglet Budget — Option « Liste | Pile 3D » d'enveloppes budgétaires :
+   - Nouveau switch en haut de « Poste par poste » (Mode Gestion) pour empiler
+     vos catégories de dépenses sous forme d'enveloppes 3D colorées à rabat,
+     avec voyant d'état (vert / ambre / rouge), édition 1-clic et sous-charges.
+3. Onglet 3D — Défilement latéral « Cartes à jouer 3D » (Coverflow) :
+   - Les 6 expériences 3D ludiques s'affichent sous forme de deck de cartes à
+     jouer en perspective 3D (carte active de face + cartes voisines inclinées
+     sur les côtés, glissement latéral ou tap sur une carte latérale).
+
+================================================================================
 PatriFlow v10.7.1 (Mobile & PC) — Vue Pile 3D (Wallet) & Mini-Lecteur Démo
 ================================================================================
 Nouveautés de cette version v10.7.1 (Mobile & PC alignés) :

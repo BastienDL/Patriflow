@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.7.1 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v10.8.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -31,6 +31,9 @@ let mobileActiveWalletCard = 'all'; // 'all' | <pocheKey> | 'immo'
 let mobileWalletScrollTimer = null;
 let mobileWalletDisplayStyle = 'carousel'; // 'carousel' | 'stack3d'
 let mobileStackTouchStartY = null;
+let mobileBudgetPosteStyle = 'list'; // 'list' | 'stack3d'
+let mobileActiveBudgetCat = '';
+let mobileBudgetStackTouchStartY = null;
 let mobileQuartierDetailsOpen = false;
 
 let minimalSheetState = {
@@ -1232,6 +1235,139 @@ function buildMinimalAnnualBudgetHtml() {
   `;
 }
 
+
+const BUDGET_ENV_PALETTE = [
+  { bg1: '#1E3A8A', bg2: '#3B82F6', accent: '#93C5FD' },
+  { bg1: '#065F46', bg2: '#10B981', accent: '#6EE7B7' },
+  { bg1: '#5B21B6', bg2: '#8B5CF6', accent: '#C4B5FD' },
+  { bg1: '#9A3412', bg2: '#F97316', accent: '#FDBA74' },
+  { bg1: '#9D174D', bg2: '#EC4899', accent: '#F9A8D4' },
+  { bg1: '#155E75', bg2: '#06B6D4', accent: '#67E8F9' },
+  { bg1: '#3730A3', bg2: '#6366F1', accent: '#A5B4FC' },
+  { bg1: '#854D0E', bg2: '#EAB308', accent: '#FDE047' }
+];
+
+function setMobileBudgetPosteStyle(style) {
+  const valid = style === 'stack3d' ? 'stack3d' : 'list';
+  mobileBudgetPosteStyle = valid;
+  if (state && state.meta) {
+    state.meta.budgetPosteStyle = valid;
+    saveState();
+  }
+  if (typeof playFX === 'function') playFX('tab');
+  renderMinimalBudget();
+  lucide.createIcons();
+}
+
+function getMobileBudgetActiveCatsOrdered() {
+  const b = getBudgetStats(selectedMonth);
+  const allDepCats = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne');
+  Object.keys(b.parCatDepense || {}).forEach(c => {
+    if (c !== 'Épargne' && !allDepCats.includes(c)) allDepCats.push(c);
+  });
+  return allDepCats.filter(cat => {
+    const spent = Number((b.parCatDepense && b.parCatDepense[cat]) || 0);
+    const expected = Number((b.expected && b.expected.depenses && b.expected.depenses[cat]) || 0);
+    return isSimplifiedMobileMode() || spent > 0 || expected > 0;
+  });
+}
+
+function applyMobileBudgetStack3DTransforms() {
+  const stage = document.getElementById('min-budget-stack-stage');
+  if (!stage) return;
+  const cats = getMobileBudgetActiveCatsOrdered();
+  if (!cats.length) return;
+  let activeIdx = cats.indexOf(mobileActiveBudgetCat);
+  if (activeIdx < 0) {
+    activeIdx = 0;
+    mobileActiveBudgetCat = cats[0];
+  }
+  const peekPx = 34;
+  const maxBehind = 4;
+  const visibleBehind = Math.min(maxBehind, Math.max(0, cats.length - 1 - activeIdx));
+  const frontTopY = visibleBehind * peekPx;
+  stage.style.height = `${168 + frontTopY}px`;
+
+  const cards = Array.from(stage.querySelectorAll('.min-benv-card[data-bcat]'));
+  cards.forEach((card, idx) => {
+    const rel = idx - activeIdx;
+    if (rel < 0) {
+      card.style.zIndex = String(50 + idx);
+      card.style.opacity = '0';
+      card.style.pointerEvents = 'none';
+      card.style.transform = `translate3d(0, ${frontTopY + 48}px, 20px) scale(1.02) rotateX(-5deg)`;
+    } else if (rel === 0) {
+      card.style.zIndex = '40';
+      card.style.opacity = '1';
+      card.style.pointerEvents = 'auto';
+      card.style.transform = `translate3d(0, ${frontTopY}px, 0px) scale(1) rotateX(0deg)`;
+    } else if (rel <= maxBehind) {
+      const yOff = (visibleBehind - rel) * peekPx;
+      const scaleVal = Math.max(0.88, 1 - rel * 0.032);
+      const zOff = -rel * 22;
+      card.style.zIndex = String(39 - rel);
+      card.style.opacity = String(Math.max(0.76, 1 - rel * 0.055));
+      card.style.pointerEvents = 'auto';
+      card.style.transform = `translate3d(0, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg)`;
+    } else {
+      card.style.zIndex = '5';
+      card.style.opacity = '0';
+      card.style.pointerEvents = 'none';
+      card.style.transform = 'translate3d(0, 0px, -110px) scale(0.86)';
+    }
+  });
+
+  const counterEl = document.getElementById('min-bstack-counter');
+  if (counterEl) {
+    counterEl.textContent = `${activeIdx + 1}/${cats.length}`;
+  }
+}
+
+function selectMobileBudgetStackCat(encodedCat) {
+  const cat = decodeURIComponent(encodedCat);
+  if (!cat || mobileActiveBudgetCat === cat) return;
+  mobileActiveBudgetCat = cat;
+  if (typeof playFX === 'function') playFX('tab');
+  renderMinimalBudget();
+  lucide.createIcons();
+}
+
+function stepMobileBudgetStackCat(delta) {
+  const cats = getMobileBudgetActiveCatsOrdered();
+  if (!cats.length) return;
+  const curIdx = Math.max(0, cats.indexOf(mobileActiveBudgetCat));
+  const nextIdx = (curIdx + delta + cats.length) % cats.length;
+  mobileActiveBudgetCat = cats[nextIdx];
+  if (typeof playFX === 'function') playFX('tab');
+  renderMinimalBudget();
+  lucide.createIcons();
+}
+
+function bindMobileBudgetStack3DTouch() {
+  const stage = document.getElementById('min-budget-stack-stage');
+  if (!stage) return;
+  stage.addEventListener('touchstart', e => {
+    if (e.touches && e.touches.length === 1) {
+      mobileBudgetStackTouchStartY = e.touches[0].clientY;
+    } else {
+      mobileBudgetStackTouchStartY = null;
+    }
+  }, { passive: true });
+  stage.addEventListener('touchmove', e => {
+    if (mobileBudgetStackTouchStartY === null || !e.touches || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - mobileBudgetStackTouchStartY;
+    if (Math.abs(dy) > 10 && e.cancelable) e.preventDefault();
+  }, { passive: false });
+  stage.addEventListener('touchend', e => {
+    if (mobileBudgetStackTouchStartY === null) return;
+    const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : mobileBudgetStackTouchStartY;
+    const dy = endY - mobileBudgetStackTouchStartY;
+    mobileBudgetStackTouchStartY = null;
+    if (dy > 32) stepMobileBudgetStackCat(1);
+    else if (dy < -32) stepMobileBudgetStackCat(-1);
+  }, { passive: true });
+}
+
 function renderMinimalBudget() {
   const shell = document.getElementById('minimal-budget-shell');
   if (!shell) return;
@@ -1493,17 +1629,145 @@ function renderMinimalBudget() {
       </div>
     </div>
 
-    <!-- Poste par poste (Édition 1-clic, Drag & Drop vertical, Accordéon & 🧮) -->
-    <div class="pf-card min-card p-4 space-y-2.5">
-      <div class="flex items-center justify-between gap-2">
-        <div>
-          <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Poste par poste</h3>
-          ${isSim ? `<span class="text-[10px] min-text-muted">1 clic pour renommer ou modifier · ⠿ pour réordonner</span>` : ''}
+    <!-- Poste par poste : Vue Liste épurée OU Vue Pile 3D Enveloppes Budgétaires -->
+    ${(() => {
+      if (isSim && state && state.meta && (state.meta.budgetPosteStyle === 'stack3d' || state.meta.budgetPosteStyle === 'list')) {
+        mobileBudgetPosteStyle = state.meta.budgetPosteStyle;
+      }
+      const isBStack = isSim && mobileBudgetPosteStyle === 'stack3d' && activePostes.length > 0;
+      const modeSwitchHtml = isSim && activePostes.length > 0
+        ? `<div class="inline-flex items-center gap-0.5 p-0.5 rounded-xl min-soft-box text-[10.5px] font-extrabold shrink-0">
+             <button type="button" onclick="setMobileBudgetPosteStyle('list')" class="min-seg-btn !py-1 !px-2 flex items-center gap-1 ${!isBStack ? 'active' : ''}">
+               <i data-lucide="list" class="w-3 h-3"></i>
+               <span>Liste</span>
+             </button>
+             <button type="button" onclick="setMobileBudgetPosteStyle('stack3d')" class="min-seg-btn !py-1 !px-2 flex items-center gap-1 ${isBStack ? 'active' : ''}">
+               <i data-lucide="layers" class="w-3 h-3"></i>
+               <span>Pile 3D</span>
+             </button>
+           </div>`
+        : '';
+
+      if (!isBStack) {
+        return `
+          <div class="pf-card min-card p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Poste par poste</h3>
+                <span class="text-[10.5px] font-bold min-text-muted pf-secret">${formatEuroRound(b.depenses)} / ${formatEuroRound(b.totalDepensesAttendues)}</span>
+              </div>
+              ${modeSwitchHtml}
+            </div>
+            ${isSim ? `<div class="text-[10px] min-text-muted -mt-1">1 clic pour renommer ou modifier · ⠿ pour réordonner</div>` : ''}
+            <div class="space-y-2">${postesHtml}</div>
+          </div>
+        `;
+      }
+
+      // Mode Pile 3D d'Enveloppes Budgétaires
+      const catNames = activePostes.map(p => p.cat);
+      if (!catNames.includes(mobileActiveBudgetCat)) mobileActiveBudgetCat = catNames[0];
+      const activePosteObj = activePostes.find(p => p.cat === mobileActiveBudgetCat) || activePostes[0];
+      const activeEncCat = encodeURIComponent(activePosteObj.cat);
+      const activeHasSub = typeof hasSubchargesFor === 'function' && hasSubchargesFor(selectedMonth, 'depense', activePosteObj.cat);
+
+      const envCardsHtml = activePostes.map((p, idx) => {
+        const encCat = encodeURIComponent(p.cat);
+        const pal = BUDGET_ENV_PALETTE[idx % BUDGET_ENV_PALETTE.length];
+        const pct = p.expected > 0 ? Math.min(100, (p.spent / p.expected) * 100) : (p.spent > 0 ? 100 : 0);
+        const isOver = p.expected > 0 && p.spent > p.expected;
+        const statusDot = isOver ? '#FB7185' : (pct >= 85 ? '#FBBF24' : '#34D399');
+        const rem = p.expected - p.spent;
+        const remLabel = p.expected > 0
+          ? (rem >= 0 ? `Reste ${formatEuroRound(rem)}` : `Dépassé de ${formatEuroRound(Math.abs(rem))}`)
+          : 'Sans plafond défini';
+
+        return `
+          <div data-bcat="${escMinHtml(p.cat)}" data-bcat-enc="${encCat}" class="min-benv-card"
+            style="background: linear-gradient(145deg, ${pal.bg1} 0%, ${pal.bg2} 100%); box-shadow: 0 14px 28px -8px ${pal.bg2}66;">
+            <!-- Rabat d'enveloppe budgétaire -->
+            <div class="min-benv-flap" aria-hidden="true"></div>
+
+            <!-- Onglet supérieur (toujours visible quand empilé par-dessus !) -->
+            <div class="relative z-10 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0" style="background:${statusDot}; box-shadow: 0 0 8px ${statusDot};"></span>
+                <span role="button" tabindex="0" onclick="startMobilePosteRename(event, this, '${encCat}')" title="1 clic pour renommer"
+                  class="text-xs font-display font-extrabold text-white truncate border-b border-dashed border-transparent hover:border-white/60">${escMinHtml(p.cat)}</span>
+                <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-white/18 text-white shrink-0">${p.txs.length}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0 text-xs">
+                <span class="font-extrabold text-white pf-secret">${formatEuroRound(p.spent)}</span>
+                <button type="button" onclick="startMobilePosteExpectedEdit(event, this, '${encCat}', ${p.expected})" title="1 clic pour modifier l'attendu"
+                  class="px-1.5 py-0.5 rounded-md text-[10.5px] font-extrabold bg-black/25 hover:bg-black/35 text-white border border-white/25 pf-secret">/ ${formatEuroRound(p.expected)}</button>
+              </div>
+            </div>
+
+            <!-- Corps de l'enveloppe active -->
+            <div class="relative z-10 pt-2 space-y-2">
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="text-xl font-display font-extrabold text-white pf-secret">${formatEuro(p.spent)}</div>
+                <div class="text-[11px] font-bold text-white/85 pf-secret">${remLabel}</div>
+              </div>
+              <div class="w-full h-2 rounded-full bg-black/25 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${pct.toFixed(0)}%; background:${statusDot};"></div>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <button type="button" onclick="openMinimalTxSheet('depense', '${encCat}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white text-slate-900 text-[11px] font-extrabold shadow-xs active:scale-95 transition">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Dépense</span>
+                </button>
+                <button type="button" onclick="openSubchargesModal('depense', '${encCat}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-[11px] font-extrabold backdrop-blur-xs active:scale-95 transition">
+                  <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+                  <span>Sous-charges</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="pf-card min-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Enveloppes Budget</h3>
+              <span class="text-[10.5px] font-bold min-text-muted pf-secret">${formatEuroRound(b.depenses)} / ${formatEuroRound(b.totalDepensesAttendues)}</span>
+            </div>
+            ${modeSwitchHtml}
+          </div>
+
+          <div id="min-budget-stack-stage" class="min-budget-stack-stage">
+            ${envCardsHtml}
+          </div>
+
+          <div class="flex items-center justify-between gap-2 px-0.5">
+            <span class="text-[10px] min-text-muted">Touchez une enveloppe au-dessus ou glissez ↓</span>
+            <div class="inline-flex items-center gap-1">
+              <button type="button" onclick="stepMobileBudgetStackCat(-1)" class="w-6 h-6 rounded-lg min-soft-box min-text-main flex items-center justify-center active:scale-90 transition">
+                <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+              </button>
+              <span id="min-bstack-counter" class="text-[10px] font-extrabold min-text-muted px-1">1/${activePostes.length}</span>
+              <button type="button" onclick="stepMobileBudgetStackCat(1)" class="w-6 h-6 rounded-lg min-soft-box min-text-main flex items-center justify-center active:scale-90 transition">
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Opérations de l'enveloppe budgétaire active -->
+          <div class="pt-2 border-t min-border space-y-1.5">
+            <div class="flex items-center justify-between text-[10.5px] font-bold min-text-muted">
+              <span>Opérations · ${escMinHtml(activePosteObj.cat)} (${activePosteObj.txs.length})</span>
+              ${activeHasSub ? `<span class="text-indigo-400">🧮 Sous-charges actives</span>` : ''}
+            </div>
+            ${activePosteObj.txs.length > 0
+              ? `<div class="divide-y min-divide">${activePosteObj.txs.map(buildMinimalTxRowHtml).join('')}</div>`
+              : `<p class="py-3 text-center text-[11px] min-text-muted">Aucune dépense enregistrée dans ${escMinHtml(activePosteObj.cat)}.</p>`
+            }
+          </div>
         </div>
-        <span class="text-[11px] font-bold min-text-muted pf-secret shrink-0">${formatEuroRound(b.depenses)} / ${formatEuroRound(b.totalDepensesAttendues)}</span>
-      </div>
-      <div class="space-y-2">${postesHtml}</div>
-    </div>
+      `;
+    })()}
 
     <!-- Journal des opérations (Cliquable pour modifier/supprimer) -->
     <div class="pf-card min-card p-4 space-y-3">
@@ -1527,6 +1791,24 @@ function renderMinimalBudget() {
       </div>
     </div>
   `;
+
+  const bStage = document.getElementById('min-budget-stack-stage');
+  if (bStage) {
+    bStage.querySelectorAll('.min-benv-card[data-bcat-enc]').forEach(cardEl => {
+      cardEl.addEventListener('click', ev => {
+        if (ev.target && ev.target.closest('button, input, [role="button"]')) return;
+        const enc = cardEl.dataset.bcatEnc;
+        const cat = cardEl.dataset.bcat;
+        if (cat && cat !== mobileActiveBudgetCat && enc) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          selectMobileBudgetStackCat(enc);
+        }
+      }, true);
+    });
+    applyMobileBudgetStack3DTransforms();
+    bindMobileBudgetStack3DTouch();
+  }
 }
 
 // ============================================================================
@@ -1915,37 +2197,42 @@ function applyMobileStack3DTransforms() {
     activeIdx = 0;
     mobileActiveWalletCard = 'all';
   }
-  const peekPx = 30;
+  // Les cartes à venir dépassent PAR LE HAUT (en-tête & solde visibles façon intercalaires Apple Wallet)
+  const peekPx = 36;
   const maxBehind = 4;
   const visibleBehind = Math.min(maxBehind, Math.max(0, keys.length - 1 - activeIdx));
-  stage.style.height = `${210 + visibleBehind * peekPx}px`;
+  const frontTopY = visibleBehind * peekPx;
+  stage.style.height = `${206 + frontTopY}px`;
 
   const cards = Array.from(stage.querySelectorAll('.min-stack-card[data-wallet-key]'));
   cards.forEach((card, idx) => {
     const rel = idx - activeIdx;
     if (rel < 0) {
-      card.style.zIndex = String(10 + idx);
+      // Déjà consultée : glissée vers le bas hors de la pile
+      card.style.zIndex = String(50 + idx);
       card.style.opacity = '0';
       card.style.pointerEvents = 'none';
-      card.style.transform = 'translate3d(0, -44px, 0) scale(1.03) rotateX(6deg)';
+      card.style.transform = `translate3d(0, ${frontTopY + 54}px, 24px) scale(1.03) rotateX(-6deg)`;
     } else if (rel === 0) {
+      // Carte active tout devant en bas de la pile
       card.style.zIndex = '40';
       card.style.opacity = '1';
       card.style.pointerEvents = 'auto';
-      card.style.transform = 'translate3d(0, 0px, 0px) scale(1) rotateX(0deg)';
+      card.style.transform = `translate3d(0, ${frontTopY}px, 0px) scale(1) rotateX(0deg)`;
     } else if (rel <= maxBehind) {
-      const yOff = rel * peekPx;
-      const scaleVal = Math.max(0.84, 1 - rel * 0.042);
-      const zOff = -rel * 28;
+      // Cartes suivantes empilées PAR DESSUS (leurs entêtes dépassent en haut !)
+      const yOff = (visibleBehind - rel) * peekPx;
+      const scaleVal = Math.max(0.86, 1 - rel * 0.036);
+      const zOff = -rel * 26;
       card.style.zIndex = String(39 - rel);
-      card.style.opacity = String(Math.max(0.58, 1 - rel * 0.09));
+      card.style.opacity = String(Math.max(0.72, 1 - rel * 0.06));
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(0, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(-2deg)`;
+      card.style.transform = `translate3d(0, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg)`;
     } else {
       card.style.zIndex = '5';
       card.style.opacity = '0';
       card.style.pointerEvents = 'none';
-      card.style.transform = `translate3d(0, ${maxBehind * peekPx}px, -120px) scale(0.82)`;
+      card.style.transform = 'translate3d(0, 0px, -130px) scale(0.84)';
     }
   });
 
@@ -2000,9 +2287,9 @@ function bindMobileStack3DTouch() {
     const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : mobileStackTouchStartY;
     const dy = endY - mobileStackTouchStartY;
     mobileStackTouchStartY = null;
-    if (dy < -36) {
+    if (dy > 34) {
       stepMobileStackCard(1);
-    } else if (dy > 36) {
+    } else if (dy < -34) {
       stepMobileStackCard(-1);
     }
   }, { passive: true });
@@ -2352,7 +2639,7 @@ function renderMinimalPatrimoine() {
           ${stackRaw}
         </div>
         <div class="flex items-center justify-between gap-2 px-1 pt-0.5">
-          <span class="text-[10px] min-text-muted">Glissez ↑↓ ou touchez une carte</span>
+          <span class="text-[10px] min-text-muted">Touchez un onglet au-dessus ou glissez ↓</span>
           <div class="flex items-center gap-1.5">${dotsHtml}</div>
         </div>
       </div>
