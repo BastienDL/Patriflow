@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.6.1 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.7.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2691,10 +2691,37 @@ html, body {
 
 
 /* ==========================================================================
-   V10.6.1 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V10.7.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
   box-shadow: 0 16px 32px -8px rgba(124, 58, 237, 0.50) !important;
   border: 1px solid rgba(221, 214, 254, 0.45) !important;
+}
+
+
+/* ==========================================================================
+   V10.7.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   ========================================================================== */
+
+.pf-scroll-fade-r {
+  -webkit-mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+}
+
+@media (max-width: 1023px) {
+  html.simplified-mode #view-simulateurs {
+    gap: 0.85rem !important;
+  }
+  html.simplified-mode #view-simulateurs .pf-card {
+    padding: 0.9rem !important;
+    border-radius: 1.15rem !important;
+  }
+  html.simplified-mode #view-simulateurs .sim-kpi-grid .pf-card {
+    padding: 0.75rem 0.8rem !important;
+  }
+  html.simplified-mode #view-simulateurs .sim-kpi-grid .text-xl,
+  html.simplified-mode #view-simulateurs .sim-kpi-grid .text-lg {
+    font-size: 1rem !important;
+  }
 }
