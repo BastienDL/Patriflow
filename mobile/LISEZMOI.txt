@@ -1,4 +1,30 @@
 ================================================================================
+PatriFlow v10.10.2 (Mobile & PC) — Nuancier Tactile Continu avec Aperçu Direct
+================================================================================
+Nouveautés de cette version v10.10.2 (Mobile & PC alignés) :
+- Nouveau nuancier tactile continu intégré dans les fenêtres de personnalisation
+  des enveloppes d'actifs et des catégories de dépenses Budget :
+  * Mini-aperçu de la carte / enveloppe mis à jour en temps réel (dégradé,
+    intitulé et icône filigrane centrée).
+  * Curseur de teinte continu (spectre arc-en-ciel 0-360°) + curseur
+    « Douceur · Profondeur » borné pour garantir un contraste toujours lisible.
+  * Rangée de favoris rapides reprenant automatiquement les couleurs déjà
+    utilisées sur vos autres cartes pour les assortir en 1 tap.
+
+================================================================================
+PatriFlow v10.10.1 (Patch · Mobile & PC) — Filtre Épargne & Finitions Visuelles
+================================================================================
+Correctifs & finitions de ce patch v10.10.1 (Mobile & PC alignés) :
+- Filtre Épargne → Compte cible : ne propose désormais que les comptes
+  d'épargne / précaution / liquidités (exclut les enveloppes d'investissement).
+- Compteur de taux d'épargne : chiffre et objectif replacés proprement sous le
+  pivot central pour ne plus jamais être recouverts par l'aiguille.
+- Badge « → Compte cible » affiché sur les lignes d'épargne liées (Journal
+  Mobile, Popin KPI & Journal PC).
+- Accès direct au choix de couleur et d'icône filigrane depuis la vue Pile 3D
+  des enveloppes Budget.
+
+================================================================================
 PatriFlow v10.10.0 (Mobile & PC) — Épargne Liée, Compteur, Popins KPI & Icônes
 ================================================================================
 Nouveautés de cette version v10.10.0 (Mobile & PC alignés) :

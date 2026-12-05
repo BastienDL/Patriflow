@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.10.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.10.2 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.10.0",
+    "version": "10.10.2",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -454,7 +454,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '10.10.0';
+  parsed.meta.version = '10.10.2';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -4168,6 +4168,7 @@ function renderBudget() {
         ${t.type === 'depense' && t.depenseTag === 'fixe' ? '<span class="ml-1.5 pf-tag-pill bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300">Fixe</span>' : ''}
         ${t.type === 'depense' && t.depenseTag === 'exceptionnelle' ? '<span class="ml-1.5 pf-tag-pill bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">Exceptionnelle</span>' : ''}
         ${t.budgetMonth && t.date && t.budgetMonth !== t.date.slice(0, 7) ? '<span class="ml-1.5 pf-tag-pill bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300" title="Attribuée au budget d\'un mois adjacent">📅 décalé</span>' : ''}
+        ${t.linkedSavings ? `<span class="ml-1.5 pf-tag-pill bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-300" title="Virement synchronisé avec vos actifs">→ ${getLinkedSavingsBadgeLabel(t)}</span>` : ''}
       </td>
       <td class="py-3.5 px-4 text-right font-extrabold pf-secret ${amtCls}">
         ${amtPrefix}${formatEuro(t.montant)}
@@ -4597,7 +4598,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.10.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.10.2</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6387,7 +6388,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V10.10.0 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V10.10.2 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6407,7 +6408,16 @@ function getSavingsTargetOptions() {
     if (k === 'compte_courant') return;
     const p = state.patrimoine[k];
     if (!p || !Array.isArray(p.actifs)) return;
+    const risk = String(p.categorieRisque || '').toLowerCase();
+    const nom = String(p.nom || '').toLowerCase();
+    const isPocheLiquidOrSavings = (p.isInvestment === false)
+      || k === 'livrets'
+      || risk.includes('précaution') || risk.includes('precaution') || risk.includes('liquidit')
+      || nom.includes('livret') || nom.includes('épargne') || nom.includes('epargne') || nom.includes('liquidit');
     p.actifs.forEach(a => {
+      const assetIsNonInv = (a.isInvestmentOverride === false)
+        || (a.isInvestmentOverride !== true && isPocheLiquidOrSavings);
+      if (!assetIsNonInv) return;
       opts.push({
         value: `${k}::${a.id}`,
         label: `${getPocheIcon({ ...p, key: k })} ${p.nom} — ${a.nom}`
@@ -6415,6 +6425,15 @@ function getSavingsTargetOptions() {
     });
   });
   return opts;
+}
+
+function getLinkedSavingsBadgeLabel(tx) {
+  if (!tx || !tx.linkedSavings) return '';
+  const { pocheKey, assetId } = tx.linkedSavings;
+  const p = state && state.patrimoine && state.patrimoine[pocheKey];
+  if (!p || !Array.isArray(p.actifs)) return 'Épargne liée';
+  const a = p.actifs.find(x => String(x.id) === String(assetId));
+  return a ? a.nom : (p.nom || 'Épargne liée');
 }
 
 function populateSavingsTargetSelect(selectId, selectedVal = '') {
@@ -6494,7 +6513,7 @@ function renderMobileSavingsGauge(bStats) {
       max: Math.max(50, Math.ceil((Math.max(rate, target) + 10) / 10) * 10),
       splitNumber: 5,
       radius: '95%',
-      center: ['50%', '66%'],
+      center: ['50%', '58%'],
       progress: {
         show: true,
         width: 16,
@@ -6506,16 +6525,17 @@ function renderMobileSavingsGauge(bStats) {
         }
       },
       axisLine: { roundCap: true, lineStyle: { width: 16, color: [[1, dark ? 'rgba(148,163,184,0.18)' : 'rgba(148,163,184,0.22)']] } },
-      pointer: { show: true, length: '55%', width: 4, itemStyle: { color: reached ? '#10B981' : '#8B5CF6' } },
+      pointer: { show: true, length: '52%', width: 4, offsetCenter: [0, '-12%'], itemStyle: { color: reached ? '#10B981' : '#8B5CF6' } },
+      anchor: { show: true, showAbove: true, size: 8, itemStyle: { color: reached ? '#10B981' : '#8B5CF6' } },
       axisTick: { show: false },
       splitLine: { length: 7, lineStyle: { width: 1.5, color: dark ? '#64748B' : '#94A3B8' } },
       axisLabel: { distance: 20, color: dark ? '#94A3B8' : '#64748B', fontSize: 10, formatter: '{value}%' },
-      title: { show: true, offsetCenter: [0, '24%'], fontSize: 11, color: dark ? '#94A3B8' : '#64748B' },
+      title: { show: true, offsetCenter: [0, '50%'], fontSize: 11, color: dark ? '#94A3B8' : '#64748B' },
       detail: {
         valueAnimation: true,
-        fontSize: 22,
+        fontSize: 21,
         fontWeight: 800,
-        offsetCenter: [0, '-4%'],
+        offsetCenter: [0, '26%'],
         color: reached ? '#10B981' : (dark ? '#F8FAFC' : '#0F172A'),
         formatter: v => `${Number(v).toFixed(1).replace('.', ',')} %`
       },
@@ -6598,7 +6618,9 @@ function openPocheModal(editKey = null) {
   if (pIconEl) pIconEl.value = existing ? getPocheIcon({ ...existing, key: editKey }) : '📊';
   document.getElementById('poche-risque').value = existing ? (existing.categorieRisque || 'Autre') : 'Sécurisé';
   document.getElementById('poche-type').value = existing ? (existing.typeMarche || 'manuel') : 'manuel';
-  document.getElementById('poche-couleur').value = existing ? (existing.couleur || '#3B82F6') : '#EC4899';
+  const initPocheCol = existing ? (existing.couleur || '#3B82F6') : '#EC4899';
+  renderNuancierFavorites('poche');
+  syncNuancierFromHex('poche', initPocheCol);
   const isInv = existing ? (existing.isInvestment !== undefined ? Boolean(existing.isInvestment) : (editKey !== 'livrets' && editKey !== 'compte_courant')) : true;
   document.getElementById('poche-is-investment').value = isInv ? 'true' : 'false';
   const expRateEl = document.getElementById('poche-expected-rate');
@@ -6645,8 +6667,175 @@ function closePocheModal() {
   modal.classList.remove('flex');
 }
 
+
+// ============================================================================
+// V10.10.2 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// ============================================================================
+function pfHslToHex(h, s, l) {
+  const hh = ((Number(h) % 360) + 360) % 360;
+  const ss = Math.max(0, Math.min(100, Number(s))) / 100;
+  const ll = Math.max(0, Math.min(100, Number(l))) / 100;
+  const c = (1 - Math.abs(2 * ll - 1)) * ss;
+  const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));
+  const m = ll - c / 2;
+  let r = 0, g = 0, b = 0;
+  if (hh < 60) { r = c; g = x; }
+  else if (hh < 120) { r = x; g = c; }
+  else if (hh < 180) { g = c; b = x; }
+  else if (hh < 240) { g = x; b = c; }
+  else if (hh < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  const toHex = v => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+}
+
+function pfHexToHsl(hex) {
+  const clean = String(hex || '#3B82F6').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0').slice(0, 6);
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)); break;
+      case g: h = ((b - r) / d + 2); break;
+      default: h = ((r - g) / d + 4); break;
+    }
+    h *= 60;
+  }
+  return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
+function pfDarkenHex(hex, factor = 0.56) {
+  const clean = String(hex || '#3B82F6').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0').slice(0, 6);
+  const r = Math.max(0, Math.min(255, Math.round(parseInt(full.slice(0, 2), 16) * factor)));
+  const g = Math.max(0, Math.min(255, Math.round(parseInt(full.slice(2, 4), 16) * factor)));
+  const b = Math.max(0, Math.min(255, Math.round(parseInt(full.slice(4, 6), 16) * factor)));
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+function getNuancierFavoriteColors(kind) {
+  const used = [];
+  if (kind === 'poche' && state && state.patrimoine) {
+    Object.values(state.patrimoine).forEach(p => {
+      if (p && p.couleur) used.push(p.couleur.toUpperCase());
+    });
+  } else if (kind === 'cat' && state && state.budget && state.budget.categoryStyles) {
+    Object.values(state.budget.categoryStyles).forEach(st => {
+      if (st && st.color) used.push(st.color.toUpperCase());
+    });
+  }
+  const baseDefaults = ['#3B82F6', '#10B981', '#8B5CF6', '#F97316', '#EC4899', '#06B6D4', '#EAB308', '#EF4444'];
+  const unique = [];
+  [...used, ...baseDefaults].forEach(c => {
+    if (c && !unique.includes(c)) unique.push(c);
+  });
+  return unique.slice(0, 10);
+}
+
+function refreshNuancierPreview(kind) {
+  const isPoche = kind === 'poche';
+  const hex = (document.getElementById(isPoche ? 'poche-couleur' : 'cat-style-color-input')?.value || '#3B82F6').toUpperCase();
+  const darkHex = pfDarkenHex(hex, 0.55);
+  const prevEl = document.getElementById(isPoche ? 'poche-color-preview' : 'cat-color-preview');
+  const wmEl = document.getElementById(isPoche ? 'poche-preview-watermark' : 'cat-preview-watermark');
+  const nameEl = document.getElementById(isPoche ? 'poche-preview-name' : 'cat-preview-name');
+  const badgeEl = document.getElementById(isPoche ? 'poche-color-hex-badge' : 'cat-color-hex-badge');
+  const depthSlider = document.getElementById(isPoche ? 'poche-depth-slider' : 'cat-depth-slider');
+  const hueSlider = document.getElementById(isPoche ? 'poche-hue-slider' : 'cat-hue-slider');
+
+  if (prevEl) {
+    prevEl.style.background = `linear-gradient(135deg, ${darkHex} 0%, ${hex} 100%)`;
+    prevEl.style.boxShadow = `0 10px 24px -8px ${hex}88`;
+  }
+  if (badgeEl) badgeEl.textContent = hex;
+  if (wmEl) {
+    const ic = (document.getElementById(isPoche ? 'poche-icon' : 'cat-style-icon-input')?.value || '').trim();
+    wmEl.textContent = ic;
+  }
+  if (nameEl) {
+    nameEl.textContent = isPoche
+      ? ((document.getElementById('poche-nom')?.value || '').trim() || 'Mon enveloppe')
+      : (catStyleModalTarget || 'Catégorie');
+  }
+  if (depthSlider && hueSlider) {
+    const h = Number(hueSlider.value) || 0;
+    const softC = pfHslToHex(h, 52, 54);
+    const midC = pfHslToHex(h, 76, 44);
+    const deepC = pfHslToHex(h, 88, 28);
+    depthSlider.style.background = `linear-gradient(90deg, ${softC} 0%, ${midC} 50%, ${deepC} 100%)`;
+  }
+}
+
+function updateNuancierFromSliders(kind) {
+  const isPoche = kind === 'poche';
+  const hueEl = document.getElementById(isPoche ? 'poche-hue-slider' : 'cat-hue-slider');
+  const depthEl = document.getElementById(isPoche ? 'poche-depth-slider' : 'cat-depth-slider');
+  const colorInp = document.getElementById(isPoche ? 'poche-couleur' : 'cat-style-color-input');
+  const hueValEl = document.getElementById(isPoche ? 'poche-hue-val' : 'cat-hue-val');
+  const depthValEl = document.getElementById(isPoche ? 'poche-depth-val' : 'cat-depth-val');
+  if (!hueEl || !depthEl || !colorInp) return;
+
+  const h = Number(hueEl.value) || 0;
+  const d = Number(depthEl.value);
+  const sat = Math.round(52 + (d / 100) * 36);
+  const light = Math.round(54 - (d / 100) * 26);
+  const hex = pfHslToHex(h, sat, light);
+  colorInp.value = hex;
+  if (hueValEl) hueValEl.textContent = `${h}°`;
+  if (depthValEl) depthValEl.textContent = `${d} %`;
+  refreshNuancierPreview(kind);
+}
+
+function syncNuancierFromHex(kind, hex) {
+  const isPoche = kind === 'poche';
+  const cleanHex = String(hex || '#3B82F6').toUpperCase();
+  const colorInp = document.getElementById(isPoche ? 'poche-couleur' : 'cat-style-color-input');
+  const hueEl = document.getElementById(isPoche ? 'poche-hue-slider' : 'cat-hue-slider');
+  const depthEl = document.getElementById(isPoche ? 'poche-depth-slider' : 'cat-depth-slider');
+  const hueValEl = document.getElementById(isPoche ? 'poche-hue-val' : 'cat-hue-val');
+  const depthValEl = document.getElementById(isPoche ? 'poche-depth-val' : 'cat-depth-val');
+  if (colorInp) colorInp.value = cleanHex;
+
+  const { h, l } = pfHexToHsl(cleanHex);
+  const depth = Math.max(0, Math.min(100, Math.round(((54 - l) / 26) * 100)));
+  if (hueEl) hueEl.value = String(h);
+  if (depthEl) depthEl.value = String(depth);
+  if (hueValEl) hueValEl.textContent = `${h}°`;
+  if (depthValEl) depthValEl.textContent = `${depth} %`;
+  refreshNuancierPreview(kind);
+}
+
+function renderNuancierFavorites(kind) {
+  const wrap = document.getElementById(kind === 'poche' ? 'poche-color-favorites' : 'cat-style-swatches');
+  if (!wrap) return;
+  const favs = getNuancierFavoriteColors(kind);
+  wrap.innerHTML = favs.map(c => `
+    <button type="button" onclick="syncNuancierFromHex('${kind}', '${c}')" title="${c}"
+      class="w-6 h-6 rounded-full border border-white/50 shadow-xs hover:scale-110 active:scale-95 transition" style="background:${c}"></button>
+  `).join('');
+}
+
+function setPocheIconValue(em) {
+  const el = document.getElementById('poche-icon');
+  if (el) el.value = em;
+  refreshNuancierPreview('poche');
+}
+
+function setCatIconValue(em) {
+  const el = document.getElementById('cat-style-icon-input');
+  if (el) el.value = em;
+  refreshNuancierPreview('cat');
+}
+
 function setPocheColor(hex) {
-  document.getElementById('poche-couleur').value = hex;
+  syncNuancierFromHex('poche', hex);
 }
 
 
@@ -7309,7 +7498,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V10.10.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V10.10.2 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -7388,17 +7577,13 @@ function openCategoryStyleModal(ev, encodedCat) {
   if (colorInp) colorInp.value = cur.color;
   if (iconInp) iconInp.value = cur.icon;
 
-  if (swatchesEl) {
-    swatchesEl.innerHTML = V109_COLOR_PALETTE.map(c => `
-      <button type="button" onclick="document.getElementById('cat-style-color-input').value='${c}'"
-        class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:${c}"></button>
-    `).join('');
-  }
+  renderNuancierFavorites('cat');
+  syncNuancierFromHex('cat', cur.color);
   if (emojisEl) {
     emojisEl.innerHTML = V109_EMOJI_PALETTE.map(em => `
-      <button type="button" onclick="document.getElementById('cat-style-icon-input').value='${em}'"
+      <button type="button" onclick="setCatIconValue('${em}')"
         class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">${em}</button>
-    `).join('') + `<button type="button" onclick="document.getElementById('cat-style-icon-input').value=''" class="px-2 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500">Aucun</button>`;
+    `).join('') + `<button type="button" onclick="setCatIconValue('')" class="px-2 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500">Aucun</button>`;
   }
 
   const modal = document.getElementById('cat-style-modal');
@@ -8045,7 +8230,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.10.0',
+      version: '10.10.2',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9352,7 +9537,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.10.0). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.10.2). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9431,7 +9616,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=10.10.0', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=10.10.2', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);

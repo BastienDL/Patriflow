@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.10.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v10.10.2 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -949,6 +949,8 @@ function buildMinimalTxRowHtml(tx, opts = null) {
     : (isSav ? 'bg-violet-500/12 text-violet-500' : 'bg-rose-500/12 text-rose-500');
   const isShiftedMonth = tx.budgetMonth && tx.date && tx.budgetMonth !== tx.date.slice(0, 7);
   const shiftedBadge = isShiftedMonth ? ` · 📅 décalé` : '';
+  const linkedSavLbl = (tx.linkedSavings && typeof getLinkedSavingsBadgeLabel === 'function') ? getLinkedSavingsBadgeLabel(tx) : '';
+  const linkedSavBadge = linkedSavLbl ? ` · → ${escMinHtml(linkedSavLbl)}` : '';
   const depTagBadge = (tx.type === 'depense' && tx.depenseTag === 'fixe')
     ? ` · Fixe`
     : (tx.type === 'depense' && tx.depenseTag === 'exceptionnelle' ? ` · Except.` : '');
@@ -958,8 +960,8 @@ function buildMinimalTxRowHtml(tx, opts = null) {
     ? escMinHtml(cleanNote)
     : escMinHtml(tx.categorie || 'Opération');
   const secondaryLine = (insideCat && cleanNote)
-    ? `${formatShortDateFr(tx.date)}${depTagBadge}${shiftedBadge}`
-    : `${formatShortDateFr(tx.date)}${cleanNote ? ` · ${escMinHtml(cleanNote)}` : ''}${depTagBadge}${shiftedBadge}`;
+    ? `${formatShortDateFr(tx.date)}${depTagBadge}${linkedSavBadge}${shiftedBadge}`
+    : `${formatShortDateFr(tx.date)}${cleanNote ? ` · ${escMinHtml(cleanNote)}` : ''}${depTagBadge}${linkedSavBadge}${shiftedBadge}`;
 
   return `
     <button type="button" onclick="openMinimalTxSheetById('${escMinHtml(tx.id)}')" class="min-tx-row">
@@ -1732,7 +1734,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v10.10.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v10.10.2) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -1852,6 +1854,7 @@ function renderMinimalBudget() {
             <div class="relative z-10 flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="w-2 h-2 rounded-full shrink-0" style="background:${statusDot}; box-shadow: 0 0 8px ${statusDot};"></span>
+                ${isSim ? `<button type="button" onclick="openCategoryStyleModal(event, '${encCat}')" title="Modifier couleur & icône" class="w-5 h-5 rounded-md bg-white/15 hover:bg-white/30 flex items-center justify-center text-[11px] shrink-0 transition">${catStyle.icon || '🎨'}</button>` : ''}
                 <span role="button" tabindex="0" onclick="startMobilePosteRename(event, this, '${encCat}')" title="1 clic pour renommer"
                   class="text-xs font-display font-extrabold text-white truncate border-b border-dashed border-transparent hover:border-white/60">${escMinHtml(p.cat)}</span>
                 <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-white/18 text-white shrink-0">${p.txs.length}</span>
@@ -2474,7 +2477,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v10.10.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v10.10.2) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;

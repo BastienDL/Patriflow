@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.10.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.10.2 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2691,7 +2691,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.10.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V10.10.2 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2701,7 +2701,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.10.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V10.10.2 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2728,7 +2728,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.10.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   V10.10.2 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
    ========================================================================== */
 
 /* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
@@ -2826,7 +2826,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.10.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   V10.10.2 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
    ========================================================================== */
 
 /* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
@@ -2911,7 +2911,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.10.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
+   V10.10.2 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
    ========================================================================== */
 .min-hero-switch {
   display: inline-flex;
@@ -2982,4 +2982,67 @@ html, body {
   user-select: none;
   z-index: 1;
   filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.18));
+}
+
+
+/* ==========================================================================
+   V10.10.2 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
+   ========================================================================== */
+.pf-nuancier-preview {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  padding: 0.7rem 0.9rem;
+  min-height: 74px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  transition: background 0.14s ease, box-shadow 0.14s ease;
+}
+.pf-nuancier-preview-wm {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  font-size: 52px;
+  line-height: 1;
+  opacity: 0.25;
+  pointer-events: none;
+  user-select: none;
+}
+.pf-nuancier-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+.pf-nuancier-hue {
+  background: linear-gradient(90deg, #EF4444 0%, #F97316 12%, #EAB308 24%, #22C55E 38%, #06B6D4 52%, #3B82F6 66%, #8B5CF6 78%, #EC4899 90%, #EF4444 100%);
+}
+.pf-nuancier-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 2.5px solid #0F172A;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.pf-nuancier-slider::-webkit-slider-thumb:active { transform: scale(1.15); }
+.pf-nuancier-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 2.5px solid #0F172A;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+  cursor: pointer;
 }
