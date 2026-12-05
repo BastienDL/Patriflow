@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.7.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.10.5 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.7.0",
+    "version": "10.10.5",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -454,7 +454,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '10.7.0';
+  parsed.meta.version = '10.10.5';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -4168,6 +4168,7 @@ function renderBudget() {
         ${t.type === 'depense' && t.depenseTag === 'fixe' ? '<span class="ml-1.5 pf-tag-pill bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300">Fixe</span>' : ''}
         ${t.type === 'depense' && t.depenseTag === 'exceptionnelle' ? '<span class="ml-1.5 pf-tag-pill bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">Exceptionnelle</span>' : ''}
         ${t.budgetMonth && t.date && t.budgetMonth !== t.date.slice(0, 7) ? '<span class="ml-1.5 pf-tag-pill bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300" title="Attribuée au budget d\'un mois adjacent">📅 décalé</span>' : ''}
+        ${t.linkedSavings ? `<span class="ml-1.5 pf-tag-pill bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-300" title="Virement synchronisé avec vos actifs">→ ${getLinkedSavingsBadgeLabel(t)}</span>` : ''}
       </td>
       <td class="py-3.5 px-4 text-right font-extrabold pf-secret ${amtCls}">
         ${amtPrefix}${formatEuro(t.montant)}
@@ -4597,7 +4598,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.7.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.10.5</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6385,6 +6386,226 @@ function populateAssetPocheSelect() {
     .join('');
 }
 
+
+// ============================================================================
+// V10.10.5 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// ============================================================================
+function getPocheIcon(p) {
+  if (!p) return '📊';
+  if (typeof p.icon === 'string' && p.icon.trim() !== '') return p.icon.trim();
+  const key = String(p.key || '').toLowerCase();
+  const nom = String(p.nom || '').toLowerCase();
+  const risk = String(p.categorieRisque || '').toLowerCase();
+  if (key === 'compte_courant' || nom.includes('courant') || nom.includes('liquidit') || risk.includes('liquidit')) return '💵';
+  if (key === 'livrets' || nom.includes('livret') || nom.includes('précaution') || nom.includes('precaution') || risk.includes('précaution')) return '🔒';
+  return '📊';
+}
+
+function getSavingsTargetOptions() {
+  const opts = [];
+  const keys = getOrderedPocheKeys(state.patrimoine || {});
+  keys.forEach(k => {
+    if (k === 'compte_courant') return;
+    const p = state.patrimoine[k];
+    if (!p || !Array.isArray(p.actifs)) return;
+    const risk = String(p.categorieRisque || '').toLowerCase();
+    const nom = String(p.nom || '').toLowerCase();
+    const isPocheLiquidOrSavings = (p.isInvestment === false)
+      || k === 'livrets'
+      || risk.includes('précaution') || risk.includes('precaution') || risk.includes('liquidit')
+      || nom.includes('livret') || nom.includes('épargne') || nom.includes('epargne') || nom.includes('liquidit');
+    p.actifs.forEach(a => {
+      const assetIsNonInv = (a.isInvestmentOverride === false)
+        || (a.isInvestmentOverride !== true && isPocheLiquidOrSavings);
+      if (!assetIsNonInv) return;
+      opts.push({
+        value: `${k}::${a.id}`,
+        label: `${getPocheIcon({ ...p, key: k })} ${p.nom} — ${a.nom}`
+      });
+    });
+  });
+  return opts;
+}
+
+function getLinkedSavingsBadgeLabel(tx) {
+  if (!tx || !tx.linkedSavings) return '';
+  const { pocheKey, assetId } = tx.linkedSavings;
+  const p = state && state.patrimoine && state.patrimoine[pocheKey];
+  if (!p || !Array.isArray(p.actifs)) return 'Épargne liée';
+  const a = p.actifs.find(x => String(x.id) === String(assetId));
+  return a ? a.nom : (p.nom || 'Épargne liée');
+}
+
+function populateSavingsTargetSelect(selectId, selectedVal = '') {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const opts = getSavingsTargetOptions();
+  if (!opts.length) {
+    sel.innerHTML = '<option value="">Aucun compte cible disponible</option>';
+    return;
+  }
+  sel.innerHTML = opts.map(o => `<option value="${o.value}" ${o.value === selectedVal ? 'selected' : ''}>${o.label}</option>`).join('');
+  if (selectedVal && opts.some(o => o.value === selectedVal)) {
+    sel.value = selectedVal;
+  }
+}
+
+function toggleTxSavingsSelect(surface) {
+  const chkId = surface === 'mobile' ? 'min-sheet-sav-link-chk' : 'tx-savings-link-chk';
+  const selId = surface === 'mobile' ? 'min-sheet-sav-target-select' : 'tx-savings-target-select';
+  const chk = document.getElementById(chkId);
+  const sel = document.getElementById(selId);
+  if (sel && chk) {
+    sel.classList.toggle('hidden', !chk.checked);
+    if (chk.checked && sel.options.length === 0) {
+      populateSavingsTargetSelect(selId);
+    }
+  }
+}
+
+function adjustAssetBalanceForSavings(pocheKey, assetId, delta) {
+  if (!delta || Math.abs(delta) < 0.001) return;
+  const p = state.patrimoine && state.patrimoine[pocheKey];
+  if (p && Array.isArray(p.actifs)) {
+    const a = p.actifs.find(x => String(x.id) === String(assetId));
+    if (a) {
+      a.actuel = Math.max(0, Math.round((Number(a.actuel || 0) + delta) * 100) / 100);
+      a.investi = Math.max(0, Math.round((Number(a.investi || 0) + delta) * 100) / 100);
+    }
+  }
+  const cc = state.patrimoine && state.patrimoine.compte_courant;
+  if (cc && Array.isArray(cc.actifs) && cc.actifs.length > 0) {
+    const cAsset = cc.actifs[0];
+    cAsset.actuel = Math.round((Number(cAsset.actuel || 0) - delta) * 100) / 100;
+    cAsset.investi = Math.round((Number(cAsset.investi || 0) - delta) * 100) / 100;
+  }
+}
+
+function syncSavingsLinkOnTxSave(oldTx, newTx, enabled, targetValue) {
+  const prevLink = oldTx && oldTx.linkedSavings ? oldTx.linkedSavings : null;
+  if (prevLink) {
+    adjustAssetBalanceForSavings(prevLink.pocheKey, prevLink.assetId, -Number(prevLink.amount || 0));
+  }
+  if (enabled && targetValue && targetValue.includes('::') && Number(newTx.montant) > 0) {
+    const [pocheKey, assetId] = targetValue.split('::');
+    const amount = Number(newTx.montant);
+    adjustAssetBalanceForSavings(pocheKey, assetId, amount);
+    newTx.linkedSavings = { pocheKey, assetId, amount };
+  } else {
+    delete newTx.linkedSavings;
+  }
+}
+
+function renderMobileSavingsGauge(bStats) {
+  const gauge = getOrInitEChart('min_savingsGauge', 'min-chart-savings-gauge');
+  if (!gauge) return;
+  const dark = isDarkMode();
+  const rate = Math.max(0, Math.min(60, Number(bStats.tauxEpargneEnCours || 0)));
+  const target = Number(bStats.tauxEpargneAttendu || 0);
+  const reached = rate >= target && target > 0;
+  gauge.setOption({
+    backgroundColor: 'transparent',
+    series: [{
+      type: 'gauge',
+      startAngle: 195,
+      endAngle: -15,
+      min: 0,
+      max: Math.max(50, Math.ceil((Math.max(rate, target) + 10) / 10) * 10),
+      splitNumber: 5,
+      radius: '95%',
+      center: ['50%', '58%'],
+      progress: {
+        show: true,
+        width: 16,
+        roundCap: true,
+        itemStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 1, 0, reached
+            ? [{ offset: 0, color: '#10B981' }, { offset: 1, color: '#14B8A6' }]
+            : [{ offset: 0, color: '#6366F1' }, { offset: 1, color: '#EC4899' }])
+        }
+      },
+      axisLine: { roundCap: true, lineStyle: { width: 16, color: [[1, dark ? 'rgba(148,163,184,0.18)' : 'rgba(148,163,184,0.22)']] } },
+      pointer: { show: true, length: '52%', width: 4, offsetCenter: [0, '-12%'], itemStyle: { color: reached ? '#10B981' : '#8B5CF6' } },
+      anchor: { show: true, showAbove: true, size: 8, itemStyle: { color: reached ? '#10B981' : '#8B5CF6' } },
+      axisTick: { show: false },
+      splitLine: { length: 7, lineStyle: { width: 1.5, color: dark ? '#64748B' : '#94A3B8' } },
+      axisLabel: { distance: 20, color: dark ? '#94A3B8' : '#64748B', fontSize: 10, formatter: '{value}%' },
+      title: { show: true, offsetCenter: [0, '50%'], fontSize: 11, color: dark ? '#94A3B8' : '#64748B' },
+      detail: {
+        valueAnimation: true,
+        fontSize: 21,
+        fontWeight: 800,
+        offsetCenter: [0, '26%'],
+        color: reached ? '#10B981' : (dark ? '#F8FAFC' : '#0F172A'),
+        formatter: v => `${Number(v).toFixed(1).replace('.', ',')} %`
+      },
+      data: [{ value: Number(rate.toFixed(1)), name: target > 0 ? `Objectif ${target.toFixed(0)} %` : "Taux d'épargne" }]
+    }]
+  });
+}
+
+function renderMobileBudgetBreakdownChart(bStats) {
+  const chart = getOrInitEChart('min_budgetExpReal', 'min-chart-budget-exp-real');
+  if (!chart) return;
+  const dark = isDarkMode();
+  const cats = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne');
+  const rows = cats.map(c => ({
+    cat: c,
+    exp: Number((bStats.expected && bStats.expected.depenses && bStats.expected.depenses[c]) || 0),
+    real: Number((bStats.parCatDepense && bStats.parCatDepense[c]) || 0)
+  })).filter(r => r.exp > 0 || r.real > 0);
+
+  const isPriv = Boolean(state && state.meta && state.meta.privacyMode);
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: '#0F172A',
+      borderWidth: 0,
+      textStyle: { color: '#F8FAFC', fontSize: 11 },
+      valueFormatter: v => isPriv ? '••• €' : formatEuroRound(v)
+    },
+    legend: {
+      top: 0,
+      textStyle: { color: dark ? '#CBD5E1' : '#475569', fontSize: 11 }
+    },
+    grid: { left: 4, right: 12, top: 30, bottom: 4, containLabel: true },
+    xAxis: {
+      type: 'value',
+      axisLabel: { color: dark ? '#94A3B8' : '#64748B', fontSize: 10, formatter: v => isPriv ? '•' : `${v}€` },
+      splitLine: { lineStyle: { color: dark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.18)' } }
+    },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: rows.map(r => r.cat.length > 14 ? r.cat.slice(0, 13) + '…' : r.cat),
+      axisLabel: { color: dark ? '#E2E8F0' : '#334155', fontSize: 10.5, fontWeight: 600 }
+    },
+    series: [
+      {
+        name: 'Attendu',
+        type: 'bar',
+        barMaxWidth: 10,
+        data: rows.map(r => Math.round(r.exp)),
+        itemStyle: { color: dark ? '#475569' : '#CBD5E1', borderRadius: [0, 4, 4, 0] }
+      },
+      {
+        name: 'Réalisé',
+        type: 'bar',
+        barMaxWidth: 10,
+        data: rows.map(r => ({
+          value: Math.round(r.real),
+          itemStyle: {
+            color: (r.exp > 0 && r.real > r.exp) ? '#F43F5E' : '#3B82F6',
+            borderRadius: [0, 4, 4, 0]
+          }
+        }))
+      }
+    ]
+  });
+}
+
 function openPocheModal(editKey = null) {
   const existing = editKey ? state.patrimoine[editKey] : null;
   document.getElementById('poche-edit-key').value = existing ? editKey : '';
@@ -6393,9 +6614,13 @@ function openPocheModal(editKey = null) {
   document.getElementById('poche-modal-title').textContent = existing ? "Modifier l'enveloppe" : 'Nouvelle enveloppe';
   document.getElementById('btn-submit-poche').textContent = existing ? 'Enregistrer' : "Créer l'enveloppe";
   document.getElementById('poche-nom').value = existing ? existing.nom : '';
+  const pIconEl = document.getElementById('poche-icon');
+  if (pIconEl) pIconEl.value = existing ? getPocheIcon({ ...existing, key: editKey }) : '📊';
   document.getElementById('poche-risque').value = existing ? (existing.categorieRisque || 'Autre') : 'Sécurisé';
   document.getElementById('poche-type').value = existing ? (existing.typeMarche || 'manuel') : 'manuel';
-  document.getElementById('poche-couleur').value = existing ? (existing.couleur || '#3B82F6') : '#EC4899';
+  const initPocheCol = existing ? (existing.couleur || '#3B82F6') : '#EC4899';
+  renderNuancierFavorites('poche');
+  syncNuancierFromHex('poche', initPocheCol);
   const isInv = existing ? (existing.isInvestment !== undefined ? Boolean(existing.isInvestment) : (editKey !== 'livrets' && editKey !== 'compte_courant')) : true;
   document.getElementById('poche-is-investment').value = isInv ? 'true' : 'false';
   const expRateEl = document.getElementById('poche-expected-rate');
@@ -6442,8 +6667,175 @@ function closePocheModal() {
   modal.classList.remove('flex');
 }
 
+
+// ============================================================================
+// V10.10.5 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// ============================================================================
+function pfHslToHex(h, s, l) {
+  const hh = ((Number(h) % 360) + 360) % 360;
+  const ss = Math.max(0, Math.min(100, Number(s))) / 100;
+  const ll = Math.max(0, Math.min(100, Number(l))) / 100;
+  const c = (1 - Math.abs(2 * ll - 1)) * ss;
+  const x = c * (1 - Math.abs(((hh / 60) % 2) - 1));
+  const m = ll - c / 2;
+  let r = 0, g = 0, b = 0;
+  if (hh < 60) { r = c; g = x; }
+  else if (hh < 120) { r = x; g = c; }
+  else if (hh < 180) { g = c; b = x; }
+  else if (hh < 240) { g = x; b = c; }
+  else if (hh < 300) { r = x; b = c; }
+  else { r = c; b = x; }
+  const toHex = v => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
+}
+
+function pfHexToHsl(hex) {
+  const clean = String(hex || '#3B82F6').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0').slice(0, 6);
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  let h = 0, s = 0;
+  const l = (max + min) / 2;
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r: h = ((g - b) / d + (g < b ? 6 : 0)); break;
+      case g: h = ((b - r) / d + 2); break;
+      default: h = ((r - g) / d + 4); break;
+    }
+    h *= 60;
+  }
+  return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
+function pfDarkenHex(hex, factor = 0.56) {
+  const clean = String(hex || '#3B82F6').replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean.padEnd(6, '0').slice(0, 6);
+  const r = Math.max(0, Math.min(255, Math.round(parseInt(full.slice(0, 2), 16) * factor)));
+  const g = Math.max(0, Math.min(255, Math.round(parseInt(full.slice(2, 4), 16) * factor)));
+  const b = Math.max(0, Math.min(255, Math.round(parseInt(full.slice(4, 6), 16) * factor)));
+  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
+}
+
+function getNuancierFavoriteColors(kind) {
+  const used = [];
+  if (kind === 'poche' && state && state.patrimoine) {
+    Object.values(state.patrimoine).forEach(p => {
+      if (p && p.couleur) used.push(p.couleur.toUpperCase());
+    });
+  } else if (kind === 'cat' && state && state.budget && state.budget.categoryStyles) {
+    Object.values(state.budget.categoryStyles).forEach(st => {
+      if (st && st.color) used.push(st.color.toUpperCase());
+    });
+  }
+  const baseDefaults = ['#3B82F6', '#10B981', '#8B5CF6', '#F97316', '#EC4899', '#06B6D4', '#EAB308', '#EF4444'];
+  const unique = [];
+  [...used, ...baseDefaults].forEach(c => {
+    if (c && !unique.includes(c)) unique.push(c);
+  });
+  return unique.slice(0, 10);
+}
+
+function refreshNuancierPreview(kind) {
+  const isPoche = kind === 'poche';
+  const hex = (document.getElementById(isPoche ? 'poche-couleur' : 'cat-style-color-input')?.value || '#3B82F6').toUpperCase();
+  const darkHex = pfDarkenHex(hex, 0.55);
+  const prevEl = document.getElementById(isPoche ? 'poche-color-preview' : 'cat-color-preview');
+  const wmEl = document.getElementById(isPoche ? 'poche-preview-watermark' : 'cat-preview-watermark');
+  const nameEl = document.getElementById(isPoche ? 'poche-preview-name' : 'cat-preview-name');
+  const badgeEl = document.getElementById(isPoche ? 'poche-color-hex-badge' : 'cat-color-hex-badge');
+  const depthSlider = document.getElementById(isPoche ? 'poche-depth-slider' : 'cat-depth-slider');
+  const hueSlider = document.getElementById(isPoche ? 'poche-hue-slider' : 'cat-hue-slider');
+
+  if (prevEl) {
+    prevEl.style.background = `linear-gradient(135deg, ${darkHex} 0%, ${hex} 100%)`;
+    prevEl.style.boxShadow = `0 10px 24px -8px ${hex}88`;
+  }
+  if (badgeEl) badgeEl.textContent = hex;
+  if (wmEl) {
+    const ic = (document.getElementById(isPoche ? 'poche-icon' : 'cat-style-icon-input')?.value || '').trim();
+    wmEl.textContent = ic;
+  }
+  if (nameEl) {
+    nameEl.textContent = isPoche
+      ? ((document.getElementById('poche-nom')?.value || '').trim() || 'Mon enveloppe')
+      : (catStyleModalTarget || 'Catégorie');
+  }
+  if (depthSlider && hueSlider) {
+    const h = Number(hueSlider.value) || 0;
+    const softC = pfHslToHex(h, 52, 54);
+    const midC = pfHslToHex(h, 76, 44);
+    const deepC = pfHslToHex(h, 88, 28);
+    depthSlider.style.background = `linear-gradient(90deg, ${softC} 0%, ${midC} 50%, ${deepC} 100%)`;
+  }
+}
+
+function updateNuancierFromSliders(kind) {
+  const isPoche = kind === 'poche';
+  const hueEl = document.getElementById(isPoche ? 'poche-hue-slider' : 'cat-hue-slider');
+  const depthEl = document.getElementById(isPoche ? 'poche-depth-slider' : 'cat-depth-slider');
+  const colorInp = document.getElementById(isPoche ? 'poche-couleur' : 'cat-style-color-input');
+  const hueValEl = document.getElementById(isPoche ? 'poche-hue-val' : 'cat-hue-val');
+  const depthValEl = document.getElementById(isPoche ? 'poche-depth-val' : 'cat-depth-val');
+  if (!hueEl || !depthEl || !colorInp) return;
+
+  const h = Number(hueEl.value) || 0;
+  const d = Number(depthEl.value);
+  const sat = Math.round(52 + (d / 100) * 36);
+  const light = Math.round(54 - (d / 100) * 26);
+  const hex = pfHslToHex(h, sat, light);
+  colorInp.value = hex;
+  if (hueValEl) hueValEl.textContent = `${h}°`;
+  if (depthValEl) depthValEl.textContent = `${d} %`;
+  refreshNuancierPreview(kind);
+}
+
+function syncNuancierFromHex(kind, hex) {
+  const isPoche = kind === 'poche';
+  const cleanHex = String(hex || '#3B82F6').toUpperCase();
+  const colorInp = document.getElementById(isPoche ? 'poche-couleur' : 'cat-style-color-input');
+  const hueEl = document.getElementById(isPoche ? 'poche-hue-slider' : 'cat-hue-slider');
+  const depthEl = document.getElementById(isPoche ? 'poche-depth-slider' : 'cat-depth-slider');
+  const hueValEl = document.getElementById(isPoche ? 'poche-hue-val' : 'cat-hue-val');
+  const depthValEl = document.getElementById(isPoche ? 'poche-depth-val' : 'cat-depth-val');
+  if (colorInp) colorInp.value = cleanHex;
+
+  const { h, l } = pfHexToHsl(cleanHex);
+  const depth = Math.max(0, Math.min(100, Math.round(((54 - l) / 26) * 100)));
+  if (hueEl) hueEl.value = String(h);
+  if (depthEl) depthEl.value = String(depth);
+  if (hueValEl) hueValEl.textContent = `${h}°`;
+  if (depthValEl) depthValEl.textContent = `${depth} %`;
+  refreshNuancierPreview(kind);
+}
+
+function renderNuancierFavorites(kind) {
+  const wrap = document.getElementById(kind === 'poche' ? 'poche-color-favorites' : 'cat-style-swatches');
+  if (!wrap) return;
+  const favs = getNuancierFavoriteColors(kind);
+  wrap.innerHTML = favs.map(c => `
+    <button type="button" onclick="syncNuancierFromHex('${kind}', '${c}')" title="${c}"
+      class="w-6 h-6 rounded-full border border-white/50 shadow-xs hover:scale-110 active:scale-95 transition" style="background:${c}"></button>
+  `).join('');
+}
+
+function setPocheIconValue(em) {
+  const el = document.getElementById('poche-icon');
+  if (el) el.value = em;
+  refreshNuancierPreview('poche');
+}
+
+function setCatIconValue(em) {
+  const el = document.getElementById('cat-style-icon-input');
+  if (el) el.value = em;
+  refreshNuancierPreview('cat');
+}
+
 function setPocheColor(hex) {
-  document.getElementById('poche-couleur').value = hex;
+  syncNuancierFromHex('poche', hex);
 }
 
 
@@ -6698,6 +7090,8 @@ function setTxModalType(type) {
   if (btnEp) {
     btnEp.className = type === 'epargne' ? 'py-2 rounded-lg text-xs font-bold transition bg-violet-600 text-white shadow-sm' : inactiveCls;
   }
+  const savWrapT = document.getElementById('tx-savings-target-wrap');
+  if (savWrapT) savWrapT.classList.toggle('hidden', type !== 'epargne');
   updateTxCategoryOptions();
   const passWrap = document.getElementById('tx-passive-wrap');
   const depWrap = document.getElementById('tx-depense-tag-wrap');
@@ -6788,6 +7182,17 @@ function openTxModal(defaultType = 'depense', tx = null) {
       passChk.checked = (state.budget.passiveCategories || []).includes(cat);
     }
   }
+  const savWrap = document.getElementById('tx-savings-target-wrap');
+  const savChk = document.getElementById('tx-savings-link-chk');
+  const savSel = document.getElementById('tx-savings-target-select');
+  const isSavMode = (tx ? tx.type : defaultType) === 'epargne';
+  if (savWrap) savWrap.classList.toggle('hidden', !isSavMode);
+  if (savChk && savSel) {
+    const linked = tx && tx.linkedSavings ? `${tx.linkedSavings.pocheKey}::${tx.linkedSavings.assetId}` : '';
+    savChk.checked = Boolean(linked);
+    populateSavingsTargetSelect('tx-savings-target-select', linked);
+    savSel.classList.toggle('hidden', !savChk.checked);
+  }
   const depTagSel = document.getElementById('tx-depense-tag');
   if (depTagSel) depTagSel.value = (tx && tx.depenseTag) ? tx.depenseTag : 'variable';
   const neuChk = document.getElementById('tx-is-neutral');
@@ -6826,12 +7231,19 @@ function saveTxFromModal(keepOpen = false) {
   if (depenseTag) txObj.depenseTag = depenseTag;
   if (off !== 0) txObj.budgetMonth = effectiveBudgetMonth;
 
+  const savChkEl = document.getElementById('tx-savings-link-chk');
+  const savSelEl = document.getElementById('tx-savings-target-select');
+  const savEnabled = currentTxType === 'epargne' && Boolean(savChkEl && savChkEl.checked);
+  const savTargetVal = savSelEl ? savSelEl.value : '';
+
   if (editId) {
     const idx = state.budget.transactions.findIndex(t => String(t.id) === String(editId));
     if (idx >= 0) {
+      syncSavingsLinkOnTxSave(state.budget.transactions[idx], txObj, savEnabled, savTargetVal);
       state.budget.transactions[idx] = txObj;
     }
   } else {
+    syncSavingsLinkOnTxSave(null, txObj, savEnabled, savTargetVal);
     state.budget.transactions.push(txObj);
   }
 
@@ -6870,7 +7282,11 @@ function editTransaction(id) {
 
 function deleteTransaction(id) {
   if (!confirm('Supprimer cette opération ?')) return;
-  state.budget.transactions = state.budget.transactions.filter(t => t.id !== id);
+  const targetTx = state.budget.transactions.find(t => String(t.id) === String(id));
+  if (targetTx && targetTx.linkedSavings) {
+    adjustAssetBalanceForSavings(targetTx.linkedSavings.pocheKey, targetTx.linkedSavings.assetId, -Number(targetTx.linkedSavings.amount || 0));
+  }
+  state.budget.transactions = state.budget.transactions.filter(t => String(t.id) !== String(id));
   saveState();
   renderCurrentView();
   showToast('Opération supprimée');
@@ -7080,6 +7496,156 @@ function hasSubchargesFor(monthStr, type, cat) {
   return Boolean(entry && ((entry.items && entry.items.length > 0) || Number(entry.marge) > 0));
 }
 
+
+// ============================================================================
+// V10.10.5 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// ============================================================================
+const V109_COLOR_PALETTE = [
+  '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
+  '#22C55E', '#84CC16', '#EAB308', '#F59E0B', '#F97316', '#EF4444',
+  '#F43F5E', '#EC4899', '#D946EF', '#A855F7', '#8B5CF6', '#6366F1'
+];
+
+const V109_EMOJI_PALETTE = [
+  '🏠', '🛒', '🚗', '📱', '🛍️', '🏥', '🍽️', '🏦',
+  '✈️', '🎮', '🎁', '⚡', '🎓', '🐾', '💼', '🧾'
+];
+
+function isMobileImmoIncluded() {
+  return Boolean(state && state.meta && state.meta.mobileIncludeImmo === true);
+}
+
+function isMobileCheckingIncluded() {
+  return Boolean(state && state.meta && state.meta.mobileIncludeChecking === true);
+}
+
+function toggleMobileIncludeImmo() {
+  if (!state || !state.meta) return;
+  state.meta.mobileIncludeImmo = !isMobileImmoIncluded();
+  saveState();
+  if (typeof playFX === 'function') playFX('tab');
+  renderCurrentView();
+}
+
+function toggleMobileIncludeChecking() {
+  if (!state || !state.meta) return;
+  state.meta.mobileIncludeChecking = !isMobileCheckingIncluded();
+  saveState();
+  if (typeof playFX === 'function') playFX('tab');
+  renderCurrentView();
+}
+
+function getDefaultCategoryIcon(catName) {
+  const s = String(catName || '').toLowerCase();
+  if (s.includes('loyer') || s.includes('logement') || s.includes('maison') || s.includes('charge')) return '🏠';
+  if (s.includes('course') || s.includes('alim') || s.includes('super')) return '🛒';
+  if (s.includes('transport') || s.includes('voiture') || s.includes('essence') || s.includes('train')) return '🚗';
+  if (s.includes('abonnement') || s.includes('tel') || s.includes('mobile') || s.includes('internet')) return '📱';
+  if (s.includes('shopping') || s.includes('vêtement') || s.includes('achat')) return '🛍️';
+  if (s.includes('santé') || s.includes('sante') || s.includes('mutuelle') || s.includes('médecin')) return '🏥';
+  if (s.includes('loisir') || s.includes('sortie') || s.includes('resto') || s.includes('vacance')) return '🍽️';
+  if (s.includes('banque') || s.includes('impôt') || s.includes('impot') || s.includes('taxe')) return '🏦';
+  if (s.includes('cadeau') || s.includes('noël') || s.includes('noel')) return '🎁';
+  return '🧾';
+}
+
+function getCategoryStyle(catName, fallbackIdx = 0) {
+  const map = (state && state.budget && state.budget.categoryStyles) ? state.budget.categoryStyles : {};
+  const saved = map[catName] || {};
+  return {
+    color: saved.color || V109_COLOR_PALETTE[fallbackIdx % V109_COLOR_PALETTE.length],
+    icon: saved.icon !== undefined ? saved.icon : getDefaultCategoryIcon(catName)
+  };
+}
+
+let catStyleModalTarget = '';
+
+function openCategoryStyleModal(ev, encodedCat) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  const cat = decodeURIComponent(encodedCat);
+  catStyleModalTarget = cat;
+  const idx = Math.max(0, (state.budget.categoriesDepenses || []).indexOf(cat));
+  const cur = getCategoryStyle(cat, idx);
+
+  const titleEl = document.getElementById('cat-style-modal-title');
+  const colorInp = document.getElementById('cat-style-color-input');
+  const iconInp = document.getElementById('cat-style-icon-input');
+  const swatchesEl = document.getElementById('cat-style-swatches');
+  const emojisEl = document.getElementById('cat-style-emojis');
+
+  if (titleEl) titleEl.textContent = `Style — ${cat}`;
+  if (colorInp) colorInp.value = cur.color;
+  if (iconInp) iconInp.value = cur.icon;
+
+  renderNuancierFavorites('cat');
+  syncNuancierFromHex('cat', cur.color);
+  if (emojisEl) {
+    emojisEl.innerHTML = V109_EMOJI_PALETTE.map(em => `
+      <button type="button" onclick="setCatIconValue('${em}')"
+        class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">${em}</button>
+    `).join('') + `<button type="button" onclick="setCatIconValue('')" class="px-2 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500">Aucun</button>`;
+  }
+
+  const modal = document.getElementById('cat-style-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+}
+
+function closeCategoryStyleModal() {
+  const modal = document.getElementById('cat-style-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
+function saveCategoryStyleModal() {
+  if (!catStyleModalTarget) return;
+  const color = (document.getElementById('cat-style-color-input')?.value || '#3B82F6').trim();
+  const icon = (document.getElementById('cat-style-icon-input')?.value || '').trim();
+  if (!state.budget.categoryStyles) state.budget.categoryStyles = {};
+  state.budget.categoryStyles[catStyleModalTarget] = { color, icon };
+  saveState();
+  closeCategoryStyleModal();
+  if (typeof renderCategoriesModalLists === 'function') renderCategoriesModalLists();
+  renderCurrentView();
+  showToast(`Style mis à jour pour "${catStyleModalTarget}"`, 'success');
+}
+
+function fillSubchargesFromPastExpenses() {
+  if (!subchargesContext || subchargesContext.type !== 'depense') return;
+  const { monthStr, cat } = subchargesContext;
+  const pastTxs = (state.budget.transactions || []).filter(t =>
+    !t.isNeutral && t.type === 'depense' && !isSavingsTx(t) &&
+    t.categorie === cat && getTxBudgetMonth(t) === monthStr
+  );
+  if (!pastTxs.length) {
+    showToast('Aucune dépense passée trouvée sur ce mois pour cette catégorie.', 'info');
+    return;
+  }
+  subchargesDraft.items = (subchargesDraft.items || []).filter(it => String(it.label || '').trim() !== '' || Number(it.montant) > 0);
+
+  let added = 0;
+  pastTxs.forEach(t => {
+    const lbl = (t.note && t.note.trim()) ? t.note.trim() : `${cat} (${t.date.slice(8, 10)}/${t.date.slice(5, 7)})`;
+    const amt = Number(t.montant) || 0;
+    const exists = subchargesDraft.items.some(it =>
+      String(it.label || '').trim().toLowerCase() === lbl.toLowerCase() &&
+      Math.abs((Number(it.montant) || 0) - amt) < 0.01
+    );
+    if (!exists && amt > 0) {
+      subchargesDraft.items.push({ label: lbl, montant: amt });
+      added++;
+    }
+  });
+  if (subchargesDraft.items.length === 0) subchargesDraft.items.push({ label: '', montant: '' });
+  renderSubchargesRows();
+  updateSubchargesTotalPreview();
+  showToast(added > 0 ? `${added} dépense${added > 1 ? 's' : ''} déjà passée${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''} au prévisionnel !` : 'Toutes les dépenses passées sont déjà dans la liste.', 'success');
+}
+
 function openSubchargesModal(type, encodedCat) {
   const cat = decodeURIComponent(encodedCat);
   subchargesContext = { monthStr: selectedMonth, type, cat };
@@ -7101,6 +7667,19 @@ function openSubchargesModal(type, encodedCat) {
   document.getElementById('subcharges-modal-title').textContent = `Détail attendu — ${cat}`;
   document.getElementById('subcharges-modal-subtitle').textContent = `Sous-postes à venir pour ${formatMonthLabel(selectedMonth)}`;
   document.getElementById('subcharges-marge').value = subchargesDraft.marge || '';
+
+  const fillBtn = document.getElementById('btn-subcharges-fill-past');
+  const fillLbl = document.getElementById('subcharges-fill-past-label');
+  if (fillBtn) {
+    const pastTxs = type === 'depense'
+      ? (state.budget.transactions || []).filter(t => !t.isNeutral && t.type === 'depense' && !isSavingsTx(t) && t.categorie === cat && getTxBudgetMonth(t) === selectedMonth)
+      : [];
+    fillBtn.classList.toggle('hidden', pastTxs.length === 0);
+    if (fillLbl && pastTxs.length > 0) {
+      const pastSum = pastTxs.reduce((s, t) => s + (Number(t.montant) || 0), 0);
+      fillLbl.textContent = `Alimenter avec les ${pastTxs.length} dépense${pastTxs.length > 1 ? 's' : ''} passée${pastTxs.length > 1 ? 's' : ''} (${formatEuroRound(pastSum)})`;
+    }
+  }
 
   renderSubchargesRows();
   updateSubchargesTotalPreview();
@@ -7434,7 +8013,9 @@ function renderCategoriesModalLists() {
           onchange="updateCategoryExpected('depense', '${enc}', this.value)"
           title="Dépense mensuelle attendue en € (${formatMonthLabel(selectedMonth)})"
           class="pf-input w-20 px-2 py-1 text-[11px] rounded-lg text-right" />
-        <button type="button" onclick="openSubchargesModal('depense', '${enc}')" title="Calculer les sous-charges + marge"
+        <button type="button" onclick="openCategoryStyleModal(event, '${enc}')" title="Couleur & icône filigrane"
+        class="px-1.5 py-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-700/70 text-[11px] hover:opacity-80 shrink-0">${getCategoryStyle(cat, idx).icon || '🎨'}</button>
+      <button type="button" onclick="openSubchargesModal('depense', '${enc}')" title="Calculer les sous-charges + marge"
           class="pf-non-minimal p-1 rounded-lg transition ${hasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-500'}">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
         </button>
@@ -7649,7 +8230,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.7.0',
+      version: '10.10.5',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -8956,7 +9537,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.7.0). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.10.5). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9035,7 +9616,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=10.7.0', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=10.10.5', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -9230,6 +9811,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const categorieRisque = document.getElementById('poche-risque').value;
     const typeMarche = document.getElementById('poche-type').value;
     const couleur = document.getElementById('poche-couleur').value || '#3B82F6';
+    const icon = (document.getElementById('poche-icon')?.value || '').trim();
     const isInvestment = document.getElementById('poche-is-investment').value !== 'false';
     const rateRaw = parseFloat(document.getElementById('poche-expected-rate')?.value);
     const tauxAttendu = !isNaN(rateRaw) && rateRaw >= 0 ? rateRaw : getDefaultExpectedRate(editKey || '', categorieRisque, isInvestment);
@@ -9241,6 +9823,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.patrimoine[editKey].categorieRisque = categorieRisque;
       state.patrimoine[editKey].typeMarche = typeMarche;
       state.patrimoine[editKey].couleur = couleur;
+      state.patrimoine[editKey].icon = icon;
       state.patrimoine[editKey].isInvestment = isInvestment;
       state.patrimoine[editKey].tauxAttendu = tauxAttendu;
       state.patrimoine[editKey].dateOuverture = dateOuverture;
@@ -9257,7 +9840,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.patrimoine[key] = {
       nom,
       categorieRisque,
-      couleur,
+      couleur, icon,
       typeMarche,
       isInvestment,
       tauxAttendu,

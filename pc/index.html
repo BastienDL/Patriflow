@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <title>PatriFlow v10.7.0 — Gestion de Patrimoine & Quartier 3D</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g1%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2338BDF8%27/%3E%3Cstop offset=%2750%25%27 stop-color=%27%23A855F7%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23EC4899%27/%3E%3C/linearGradient%3E%3ClinearGradient id=%27g2%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2310B981%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23F59E0B%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230F172A%27/%3E%3Cpath d=%27M18 48V24c0-7 5-12 13-12h4l-4-5 11 7-11 7 4-5h-4c-4 0-6 2-6 8v24h-7z%27 fill=%27url(%23g1)%27/%3E%3Cpath d=%27M32 48V33c0-5 4-9 10-9h4l-3-4 10 6-10 6 3-4h-4c-2 0-3 1-3 5v15h-7z%27 fill=%27url(%23g2)%27/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=10.10.5" />
+  <title>PatriFlow v10.10.5 — Gestion de Patrimoine & Quartier 3D</title>
+  <link rel="icon" type="image/png" href="./icons/icon-192.png?v=10.10.5" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -33,7 +33,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 
   <!-- Styles personnalisés PatriFlow -->
-  <link rel="stylesheet" href="style.css?v=10.7.0" />
+  <link rel="stylesheet" href="style.css?v=10.10.5" />
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
@@ -42,35 +42,12 @@
     <div>
       <div class="px-6 py-5 flex items-center justify-between border-b border-slate-200/70 dark:border-slate-700/60">
         <div class="flex items-center gap-3">
-<div class="w-11 h-11 rounded-2xl bg-slate-900 dark:bg-slate-800/90 border border-slate-200/20 flex items-center justify-center shadow-md pf-logo-svg shrink-0">
-            <svg viewBox="0 0 64 64" class="w-9 h-9" xmlns="http://www.w3.org/2000/svg" aria-label="Logo PatriFlow">
-              <defs>
-                <linearGradient id="pfGradP" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#38BDF8"/>
-                  <stop offset="52%" stop-color="#8B5CF6"/>
-                  <stop offset="100%" stop-color="#EC4899"/>
-                </linearGradient>
-                <linearGradient id="pfGradF" x1="0%" y1="100%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="#10B981"/>
-                  <stop offset="55%" stop-color="#34D399"/>
-                  <stop offset="100%" stop-color="#F59E0B"/>
-                </linearGradient>
-              </defs>
-              <!-- Flèche P (Flux principal & épargne) -->
-              <path d="M15 51 C15 39 15 26 22 20 C27 16 34 16 36 22 C38 28 33 34 25 34 L20 34 C17 34 15 36 15 40" fill="none" stroke="url(#pfGradP)" stroke-width="5.5" stroke-linecap="round"/>
-              <path d="M22 18 L12 18 M17 12 L10 18 L17 24" fill="none" stroke="#38BDF8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-              <!-- Flèche F (Croissance & équilibre) -->
-              <path d="M36 51 C36 37 40 24 51 17" fill="none" stroke="url(#pfGradF)" stroke-width="5.5" stroke-linecap="round"/>
-              <path d="M44 14 L53 16 L50 25" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M38 35 C43 32 48 32 53 32" fill="none" stroke="#10B981" stroke-width="4.5" stroke-linecap="round"/>
-              <path d="M48 27 L55 32 L48 37" fill="none" stroke="#34D399" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
+<img src="./icons/icon-192.png?v=10.10.5" alt="Logo PatriFlow" class="w-11 h-11 rounded-2xl border border-slate-200/20 shadow-md object-cover shrink-0" />
           <div>
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v10.7.0 · Mobile & PC</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v10.10.5 · Mobile & PC</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -1077,7 +1054,7 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div id="an3d-cards-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
             <!-- 1. L'Arbre de l'Épargne 3D -->
             <div id="an3d-card-tree" class="pf-card p-4 sm:p-5 space-y-3">
@@ -1934,7 +1911,7 @@
           <!-- Aide commandes PC & Mobile -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
             <span id="q-controls-help-text"><strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un panneau « À vendre » · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.</span>
-            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V10.7.0 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
+            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V10.10.5 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
           </div>
         </div>
       </section>
@@ -2151,6 +2128,15 @@
             </label>
             <input type="checkbox" id="tx-is-passive" class="accent-emerald-500 w-4 h-4 rounded cursor-pointer" />
           </div>
+          <div id="tx-savings-target-wrap" class="hidden space-y-2 pb-1 border-b border-slate-200/60 dark:border-slate-700/60">
+            <label for="tx-savings-link-chk" class="flex items-center justify-between gap-2 cursor-pointer">
+              <span class="text-xs font-bold text-violet-600 dark:text-violet-300 flex items-center gap-1.5">
+                <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i> Alimenter un compte épargne (débite C. Courant)
+              </span>
+              <input type="checkbox" id="tx-savings-link-chk" onchange="toggleTxSavingsSelect('pc')" class="accent-violet-600 w-4 h-4 rounded cursor-pointer" />
+            </label>
+            <select id="tx-savings-target-select" class="hidden pf-input w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg"></select>
+          </div>
           <div id="tx-depense-tag-wrap" class="hidden flex items-center justify-between gap-2">
             <label for="tx-depense-tag" class="text-xs font-semibold text-slate-500 dark:text-slate-400">Nature de la dépense</label>
             <select id="tx-depense-tag" class="pf-input px-2.5 py-1 text-xs font-semibold rounded-lg">
@@ -2216,7 +2202,7 @@
 
   <!-- MODALE 4 : CRÉER UNE ENVELOPPE PERSONNALISÉE (Assurance-vie, PER, Immo...) -->
   <div id="poche-modal" class="pf-mobile-sheet-modal fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center z-50 p-4">
-    <div class="pf-card w-full max-w-md p-6">
+    <div class="pf-card w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between mb-4">
         <div>
           <h3 id="poche-modal-title" class="text-lg font-display font-bold">Nouvelle enveloppe</h3>
@@ -2230,7 +2216,7 @@
         <input type="hidden" id="poche-edit-key" />
         <div>
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Nom de l'enveloppe</label>
-          <input type="text" id="poche-nom" required placeholder="Ex: Assurance-vie, PER, Immobilier..." class="pf-input w-full px-3.5 py-2 text-sm rounded-xl" />
+          <input type="text" id="poche-nom" oninput="refreshNuancierPreview('poche')" required placeholder="Ex: Assurance-vie, PER, Immobilier..." class="pf-input w-full px-3.5 py-2 text-sm rounded-xl" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -2283,17 +2269,61 @@
           </div>
           <div id="poche-open-preview" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">Utile notamment pour suivre le cap fiscal des 5 ans du PEA.</div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Couleur d'accent</label>
-          <div class="flex items-center gap-3">
-            <input type="color" id="poche-couleur" value="#EC4899" class="w-11 h-9 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent" />
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="setPocheColor('#EC4899')" class="w-6 h-6 rounded-full bg-pink-500 ring-2 ring-offset-1 ring-transparent hover:ring-pink-400"></button>
-              <button type="button" onclick="setPocheColor('#14B8A6')" class="w-6 h-6 rounded-full bg-teal-500 ring-2 ring-offset-1 ring-transparent hover:ring-teal-400"></button>
-              <button type="button" onclick="setPocheColor('#F97316')" class="w-6 h-6 rounded-full bg-orange-500 ring-2 ring-offset-1 ring-transparent hover:ring-orange-400"></button>
-              <button type="button" onclick="setPocheColor('#EF4444')" class="w-6 h-6 rounded-full bg-red-500 ring-2 ring-offset-1 ring-transparent hover:ring-red-400"></button>
-              <button type="button" onclick="setPocheColor('#84CC16')" class="w-6 h-6 rounded-full bg-lime-500 ring-2 ring-offset-1 ring-transparent hover:ring-lime-400"></button>
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400">Nuancier de couleur</label>
+            <div class="flex items-center gap-1.5">
+              <span id="poche-color-hex-badge" class="text-[10px] font-mono font-bold text-slate-400">#3B82F6</span>
+              <input type="color" id="poche-couleur" value="#3B82F6" oninput="syncNuancierFromHex('poche', this.value)" title="Sélecteur libre" class="w-6 h-6 rounded-md border border-slate-300 dark:border-slate-600 cursor-pointer bg-transparent" />
             </div>
+          </div>
+
+          <!-- Mini-aperçu carte en direct -->
+          <div id="poche-color-preview" class="pf-nuancier-preview">
+            <span id="poche-preview-watermark" class="pf-nuancier-preview-wm" aria-hidden="true">📊</span>
+            <div class="relative z-10 flex items-center justify-between">
+              <span id="poche-preview-name" class="text-xs font-display font-extrabold text-white truncate">Mon enveloppe</span>
+              <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-white/20 text-white">Aperçu</span>
+            </div>
+            <div class="relative z-10 text-base font-display font-extrabold text-white/95">12 450,00 €</div>
+          </div>
+
+          <!-- Curseur Teinte continu -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
+              <span>Teinte</span>
+              <span id="poche-hue-val">217°</span>
+            </div>
+            <input type="range" id="poche-hue-slider" min="0" max="360" value="217" oninput="updateNuancierFromSliders('poche')" class="pf-nuancier-slider pf-nuancier-hue" />
+          </div>
+
+          <!-- Curseur Intensité / Profondeur (contraste garanti) -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
+              <span>Douceur · Profondeur</span>
+              <span id="poche-depth-val">50 %</span>
+            </div>
+            <input type="range" id="poche-depth-slider" min="0" max="100" value="50" oninput="updateNuancierFromSliders('poche')" class="pf-nuancier-slider pf-nuancier-depth" />
+          </div>
+
+          <!-- Favoris rapides (inclut les couleurs de vos autres enveloppes) -->
+          <div id="poche-color-favorites" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="poche-icon" class="block text-xs font-semibold text-slate-500 dark:text-slate-400">Icône filigrane</label>
+            <input type="text" id="poche-icon" maxlength="4" oninput="refreshNuancierPreview('poche')" placeholder="Ex: 📊" class="pf-input w-16 px-2 py-1 text-center text-sm rounded-lg" />
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setPocheIconValue('🔒')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">🔒</button>
+            <button type="button" onclick="setPocheIconValue('💵')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">💵</button>
+            <button type="button" onclick="setPocheIconValue('📊')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">📊</button>
+            <button type="button" onclick="setPocheIconValue('🏦')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">🏦</button>
+            <button type="button" onclick="setPocheIconValue('📈')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">📈</button>
+            <button type="button" onclick="setPocheIconValue('🪙')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">🪙</button>
+            <button type="button" onclick="setPocheIconValue('💎')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">💎</button>
+            <button type="button" onclick="setPocheIconValue('🛡️')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">🛡️</button>
+            <button type="button" onclick="setPocheIconValue('🚀')" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">🚀</button>
           </div>
         </div>
         <div class="pt-3 flex items-center justify-between gap-2">
@@ -3039,6 +3069,11 @@
         </button>
       </div>
 
+      <button type="button" id="btn-subcharges-fill-past" onclick="fillSubchargesFromPastExpenses()" class="hidden w-full py-2 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30 hover:opacity-90 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span id="subcharges-fill-past-label">Alimenter le prévisionnel avec les dépenses déjà passées</span>
+      </button>
+
       <div id="subcharges-rows" class="space-y-2"></div>
 
       <button type="button" id="btn-add-subcharge-row" class="w-full py-2.5 px-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-400 text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-indigo-500 transition">
@@ -3189,7 +3224,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p id="demo-end-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v10.7.0. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v10.10.5. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -3248,7 +3283,7 @@
     <div class="pf-card w-full max-w-md p-6 space-y-4">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <img src="./icons/icon-192.png" alt="Icône PatriFlow" class="w-10 h-10 rounded-xl shadow-md" />
+          <img src="./icons/icon-192.png?v=10.10.5" alt="Icône PatriFlow" class="w-10 h-10 rounded-xl shadow-md object-cover" />
           <div>
             <h3 class="text-base font-display font-extrabold">Installer PatriFlow</h3>
             <p class="text-[11px] text-slate-500 dark:text-slate-400">Accès plein écran & hors-ligne</p>
@@ -3361,9 +3396,9 @@
       <div class="min-sheet-handle"></div>
       <div class="flex items-center justify-between pb-3 border-b min-border">
         <div class="flex items-center gap-2">
-          <span class="min-brand-dot"></span>
+          <img src="./icons/icon-192.png?v=10.10.5" alt="Logo PatriFlow" class="w-7 h-7 rounded-lg shadow-xs object-cover shrink-0" />
           <span class="font-display font-extrabold text-sm min-text-main">PatriFlow</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v10.7.0</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v10.10.5</span>
         </div>
         <button type="button" onclick="closeMinimalDrawer()" class="min-icon-btn" aria-label="Fermer le menu">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -3521,6 +3556,26 @@
           </div>
         </div>
 
+        <!-- Nature de la dépense (Fixe / Variable / Exceptionnelle · v10.10.5) -->
+        <div id="min-sheet-sav-target-wrap" class="hidden p-2.5 rounded-xl min-soft-box space-y-2">
+          <label for="min-sheet-sav-link-chk" class="flex items-center justify-between gap-2 cursor-pointer">
+            <span class="text-[11px] font-extrabold text-violet-500 flex items-center gap-1.5">
+              <i data-lucide="arrow-right-left" class="w-3.5 h-3.5"></i> Alimenter un compte (débite C. Courant)
+            </span>
+            <input type="checkbox" id="min-sheet-sav-link-chk" onchange="toggleTxSavingsSelect('mobile')" class="accent-violet-600 w-4 h-4 rounded cursor-pointer" />
+          </label>
+          <select id="min-sheet-sav-target-select" class="hidden pf-input w-full px-2.5 py-2 text-xs font-semibold rounded-xl"></select>
+        </div>
+
+        <div id="min-sheet-dep-tag-wrap" class="space-y-1.5">
+          <span class="block text-[10px] font-bold uppercase tracking-wider min-text-muted px-0.5">Nature de la dépense</span>
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl min-soft-box">
+            <button type="button" data-deptag="variable" onclick="setMinimalSheetDepTag('variable')" class="min-deptag-btn active">Variable</button>
+            <button type="button" data-deptag="fixe" onclick="setMinimalSheetDepTag('fixe')" class="min-deptag-btn">Fixe</button>
+            <button type="button" data-deptag="exceptionnelle" onclick="setMinimalSheetDepTag('exceptionnelle')" class="min-deptag-btn">Except.</button>
+          </div>
+        </div>
+
         <!-- Attribution au budget du mois adjacent (précédent / mois de la date / suivant) -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between px-0.5">
@@ -3551,13 +3606,104 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="app.js?v=10.7.0"></script>
-  <script src="minimal_v10.js?v=10.7.0"></script>
-  <script src="assets_loader_v8.js?v=10.7.0"></script>
-  <script src="visuals_v8.js?v=10.7.0"></script>
-  <script src="quartier3d.js?v=10.7.0"></script>
-  <script src="quartier_life.js?v=10.7.0"></script>
-  <script src="gamification.js?v=10.7.0"></script>
-  <script src="analyses3d.js?v=10.7.0"></script>
+  <script src="app.js?v=10.10.5"></script>
+  <script src="minimal_v10.js?v=10.10.5"></script>
+  <script src="assets_loader_v8.js?v=10.10.5"></script>
+  <script src="visuals_v8.js?v=10.10.5"></script>
+  <script src="quartier3d.js?v=10.10.5"></script>
+  <script src="quartier_life.js?v=10.10.5"></script>
+  <script src="gamification.js?v=10.10.5"></script>
+  <script src="analyses3d.js?v=10.10.5"></script>
+
+  <!-- MODALE STYLE CATÉGORIE DE DÉPENSE (Couleur + Emoji filigrane · V10.10.5) -->
+  <div id="cat-style-modal" class="pf-mobile-sheet-modal fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
+    <div class="pf-card w-full max-w-md p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="cat-style-modal-title" class="text-base font-display font-extrabold truncate">Style de la catégorie</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Couleur d'enveloppe & icône filigrane en fond</p>
+        </div>
+        <button type="button" onclick="closeCategoryStyleModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-bold text-slate-500 dark:text-slate-400">Nuancier de couleur</label>
+          <div class="flex items-center gap-1.5">
+            <span id="cat-color-hex-badge" class="text-[10px] font-mono font-bold text-slate-400">#3B82F6</span>
+            <input type="color" id="cat-style-color-input" oninput="syncNuancierFromHex('cat', this.value)" title="Sélecteur libre" class="w-6 h-6 rounded-md border border-slate-300 dark:border-slate-600 cursor-pointer bg-transparent shrink-0" />
+          </div>
+        </div>
+
+        <!-- Mini-aperçu enveloppe budget en direct -->
+        <div id="cat-color-preview" class="pf-nuancier-preview">
+          <span id="cat-preview-watermark" class="pf-nuancier-preview-wm" aria-hidden="true">🛒</span>
+          <div class="relative z-10 flex items-center justify-between">
+            <span id="cat-preview-name" class="text-xs font-display font-extrabold text-white truncate">Catégorie</span>
+            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-black/25 text-white">Aperçu</span>
+          </div>
+          <div class="relative z-10 text-base font-display font-extrabold text-white/95">180,00 €</div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
+            <span>Teinte</span>
+            <span id="cat-hue-val">217°</span>
+          </div>
+          <input type="range" id="cat-hue-slider" min="0" max="360" value="217" oninput="updateNuancierFromSliders('cat')" class="pf-nuancier-slider pf-nuancier-hue" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
+            <span>Douceur · Profondeur</span>
+            <span id="cat-depth-val">50 %</span>
+          </div>
+          <input type="range" id="cat-depth-slider" min="0" max="100" value="50" oninput="updateNuancierFromSliders('cat')" class="pf-nuancier-slider pf-nuancier-depth" />
+        </div>
+
+        <div id="cat-style-swatches" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+      </div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-bold text-slate-500 dark:text-slate-400">Icône en filigrane</label>
+          <input type="text" id="cat-style-icon-input" maxlength="4" oninput="refreshNuancierPreview('cat')" placeholder="Ex: 🛒" class="pf-input w-16 px-2 py-1 text-center text-sm rounded-lg" />
+        </div>
+        <div id="cat-style-emojis" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeCategoryStyleModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">Annuler</button>
+        <button type="button" onclick="saveCategoryStyleModal()" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 shadow-sm">Appliquer</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- POPIN DÉTAIL KPI (Revenus / Dépenses / Épargne du mois · V10.10.5) -->
+  <div id="kpi-detail-modal" class="pf-mobile-sheet-modal fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
+    <div class="pf-card w-full max-w-md p-5 max-h-[82vh] flex flex-col gap-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="kpi-detail-title" class="text-base font-display font-extrabold truncate">Détail du mois</h3>
+          <p id="kpi-detail-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Opérations réalisées</p>
+        </div>
+        <button type="button" onclick="closeKpiDetailModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="kpi-detail-list" class="overflow-y-auto divide-y min-divide flex-1 min-h-0 pr-0.5"></div>
+      <div class="pt-2 border-t min-border flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total réalisé</div>
+          <div id="kpi-detail-total" class="text-base font-display font-extrabold pf-secret">0,00 €</div>
+        </div>
+        <button type="button" id="kpi-detail-add-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-blue-600 to-indigo-600 shadow-sm active:scale-95 transition">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span>Ajouter</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

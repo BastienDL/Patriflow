@@ -1,4 +1,145 @@
 ================================================================================
+PatriFlow v10.10.5 (Mobile & PC) — Nouvelle Identité Visuelle (Logo PF 3D)
+================================================================================
+Nouveautés de cette version v10.10.5 (Mobile & PC alignés) :
+- Intégration du nouveau logo officiel PatriFlow (monogramme « PF » en ruban
+  fluide bleu/turquoise/émeraude posé sur l'empilement de 3 cartes 3D).
+- Mise à jour complète des icônes PWA (192x192, 512x512, 512x512 maskable
+  avec zone de sécurité Android, Apple Touch Icon 180x180), du favicon
+  navigateur, du logo de la barre latérale PC et du tiroir de menu mobile.
+
+================================================================================
+PatriFlow v10.10.4 (Correctif · Mobile & PC) — Défilement des modales
+================================================================================
+- Correctif de défilement vertical (overflow-y: auto + max-height: 90vh) sur
+  la modale « Modifier / Nouvelle enveloppe » (#poche-modal), la modale de
+  style catégorie (#cat-style-modal) et l'ensemble des feuilles mobiles
+  (.pf-mobile-sheet-modal > .pf-card) pour garantir l'accès aux boutons
+  Supprimer / Annuler / Enregistrer sur tous les écrans.
+
+================================================================================
+PatriFlow v10.10.3 (Correctif urgent · Mobile & PC)
+================================================================================
+- Correctif d'affichage de la fenêtre « Modifier / Nouvelle enveloppe »
+  (#poche-modal) : suppression d'une balise </div> en trop qui coupait la
+  modale en deux sur la gauche et décalait les boutons Supprimer / Annuler /
+  Enregistrer en dehors de la carte.
+
+================================================================================
+PatriFlow v10.10.2 (Mobile & PC) — Nuancier Tactile Continu avec Aperçu Direct
+================================================================================
+Nouveautés de cette version v10.10.2 (Mobile & PC alignés) :
+- Nouveau nuancier tactile continu intégré dans les fenêtres de personnalisation
+  des enveloppes d'actifs et des catégories de dépenses Budget :
+  * Mini-aperçu de la carte / enveloppe mis à jour en temps réel (dégradé,
+    intitulé et icône filigrane centrée).
+  * Curseur de teinte continu (spectre arc-en-ciel 0-360°) + curseur
+    « Douceur · Profondeur » borné pour garantir un contraste toujours lisible.
+  * Rangée de favoris rapides reprenant automatiquement les couleurs déjà
+    utilisées sur vos autres cartes pour les assortir en 1 tap.
+
+================================================================================
+PatriFlow v10.10.1 (Patch · Mobile & PC) — Filtre Épargne & Finitions Visuelles
+================================================================================
+Correctifs & finitions de ce patch v10.10.1 (Mobile & PC alignés) :
+- Filtre Épargne → Compte cible : ne propose désormais que les comptes
+  d'épargne / précaution / liquidités (exclut les enveloppes d'investissement).
+- Compteur de taux d'épargne : chiffre et objectif replacés proprement sous le
+  pivot central pour ne plus jamais être recouverts par l'aiguille.
+- Badge « → Compte cible » affiché sur les lignes d'épargne liées (Journal
+  Mobile, Popin KPI & Journal PC).
+- Accès direct au choix de couleur et d'icône filigrane depuis la vue Pile 3D
+  des enveloppes Budget.
+
+================================================================================
+PatriFlow v10.10.0 (Mobile & PC) — Épargne Liée, Compteur, Popins KPI & Icônes
+================================================================================
+Nouveautés de cette version v10.10.0 (Mobile & PC alignés) :
+1. Filigranes emoji centrés & plus visibles sur la Pile 3D (Budget & Actifs) :
+   - Les icônes filigranes des enveloppes Budget et des cartes bancaires Actifs
+     sont désormais centrées et plus présentes (opacité 24 %).
+   - Même mécanique d'icônes sur les enveloppes d'actifs (par défaut : 🔒 Livrets,
+     💵 Compte courant / Liquidités, 📊 Investissements, personnalisables).
+2. Popin de détail au clic sur les carrés KPI (Revenus · Dépenses · Épargne) :
+   - Un clic sur l'un des carrés KPI ouvre la liste des opérations réalisées du
+     mois, avec édition directe et bouton « + Ajouter ».
+3. Taux d'épargne pliable + 3e vue Graphiques dans Budget (Gestion & Consultation) :
+   - La carte Taux d'épargne (repliée par défaut) se déplie pour afficher le
+     graphique « compteur de voiture » de l'épargne.
+   - Nouveau switch 3 vues « Liste | Pile | Graph. » intégrant le graphique
+     Attendu / Réalisé par catégorie directement dans Budget.
+4. Virement automatique Épargne → Compte cible (Modes Gestion & Expertise) :
+   - Dans la modale d'opération « Épargne », cochez « Alimenter un compte » et
+     sélectionnez le compte cible : il est crédité automatiquement tandis que
+     le compte courant est débité d'autant (avec protection anti-double comptage
+     en édition et annulation automatique en cas de suppression).
+
+================================================================================
+PatriFlow v10.9.1 (Correctif urgent · Mobile & PC)
+================================================================================
+- Correctif critique de syntaxe dans minimal_v10.js (saveMinimalTxFromSheet)
+  qui empêchait le chargement des 3 onglets mobiles (Accueil, Budget, Actifs)
+  en v10.9.0.
+
+================================================================================
+PatriFlow v10.9.0 (Mobile & PC) — Switchs Accueil, Note > Catégorie & Filigranes
+================================================================================
+Nouveautés & correctifs de cette version v10.9.0 (Mobile & PC alignés) :
+1. Onglet Accueil (Modes Gestion & Consultation) :
+   - Switchs on/off « 🏠 Immo » et « 💳 C. Courant » directement sur la carte
+     Patrimoine (tous deux désactivés par défaut pour lire le patrimoine investi).
+   - En mode Gestion, les calculs d'Analyses & 3D suivent automatiquement ce
+     switch Immo (sans immo par défaut).
+2. Mode Consultation :
+   - Activation par défaut de la vue « Pile 3D » sur les onglets Budget et Actifs
+     (avec bascule Liste / Carrousel toujours disponible).
+3. Correctifs & ajouts Mode Gestion :
+   - Correctif bug carte Petite Maison Immo (« Ma part ⇄ 100 % » reste bien
+     verrouillé sur la carte Maison sans revenir au Portefeuille global).
+   - Sélecteur de nature de dépense (« Variable · Fixe · Except. ») intégré dans
+     la Bottom Sheet d'ajout et d'édition d'une opération.
+4. Ergonomie Gestion & Expertise :
+   - Hiérarchie Note > Catégorie dans les postes dépliés : la note de la dépense
+     apparaît désormais en titre principal gras (et la date en discret dessous).
+   - Calculatrice de sous-charges (🧮) : bouton « Alimenter avec les dépenses
+     déjà passées » pour pré-remplir le prévisionnel en 1 clic sans doublon.
+   - Palette élargie à 18 couleurs pour les enveloppes d'actifs et les catégories
+     de dépenses + icône emoji en filigrane très transparent (🏠, 🛒, 📱, 🛍️…).
+
+================================================================================
+PatriFlow v10.8.0 (Mobile & PC) — Pile 3D Inversée, Enveloppes Budget & Deck 3D
+================================================================================
+Nouveautés de cette version v10.8.0 (Mobile & PC alignés) :
+1. Onglet Actifs — Pile 3D inversée façon intercalaires Apple Wallet :
+   - Les cartes à venir dépassent désormais PAR LE HAUT (en-tête, couleur et
+     solde lisibles en escalier) au-dessus de la carte active au premier plan.
+   - Touchez directement n'importe quel onglet supérieur pour amener la carte
+     devant, ou glissez vers le bas ↓.
+2. Onglet Budget — Option « Liste | Pile 3D » d'enveloppes budgétaires :
+   - Nouveau switch en haut de « Poste par poste » (Mode Gestion) pour empiler
+     vos catégories de dépenses sous forme d'enveloppes 3D colorées à rabat,
+     avec voyant d'état (vert / ambre / rouge), édition 1-clic et sous-charges.
+3. Onglet 3D — Défilement latéral « Cartes à jouer 3D » (Coverflow) :
+   - Les 6 expériences 3D ludiques s'affichent sous forme de deck de cartes à
+     jouer en perspective 3D (carte active de face + cartes voisines inclinées
+     sur les côtés, glissement latéral ou tap sur une carte latérale).
+
+================================================================================
+PatriFlow v10.7.1 (Mobile & PC) — Vue Pile 3D (Wallet) & Mini-Lecteur Démo
+================================================================================
+Nouveautés de cette version v10.7.1 (Mobile & PC alignés) :
+1. Onglet Actifs — Nouvelle vue « Pile 3D » façon Apple Wallet (Mode Gestion) :
+   - Switch « Carrousel | Pile 3D » en haut de l'onglet Actifs (choix mémorisé
+     dans votre profil).
+   - Empilement vertical des cartes avec perspective 3D (Portefeuille global,
+     cartes bancaires par enveloppe, Petite Maison Immobilier).
+   - Navigation par glissement vertical (↑↓), boutons fléchés ou tap direct sur
+     la tranche d'une carte en arrière-plan, filtrant instantanément vos actifs.
+2. Mini-lecteur de visite guidée compact sur mobile :
+   - Hauteur divisée par deux sur smartphone, calé proprement au-dessus de la
+     barre de navigation basse pour laisser toute la carte centrale respirer.
+
+================================================================================
 PatriFlow v10.7.0 (Mobile & PC) — Modes Consultation · Gestion · Expertise
 ================================================================================
 Nouveautés de cette version v10.7.0 (Mobile & PC alignés) :
