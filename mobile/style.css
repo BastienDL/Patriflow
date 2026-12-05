@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.9.1 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.10.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2691,7 +2691,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.9.1 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V10.10.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2701,7 +2701,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.9.1 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V10.10.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2728,7 +2728,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.9.1 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   V10.10.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
    ========================================================================== */
 
 /* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
@@ -2826,7 +2826,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.9.1 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   V10.10.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
    ========================================================================== */
 
 /* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
@@ -2911,7 +2911,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.9.1 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
+   V10.10.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
    ========================================================================== */
 .min-hero-switch {
   display: inline-flex;
@@ -2969,14 +2969,17 @@ html, body {
   z-index: 0;
 }
 
-.min-benv-watermark {
+.min-benv-watermark,
+.min-poche-watermark {
   position: absolute;
-  right: 12px;
-  bottom: 4px;
-  font-size: 64px;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  font-size: 82px;
   line-height: 1;
-  opacity: 0.13;
+  opacity: 0.24;
   pointer-events: none;
   user-select: none;
   z-index: 1;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.18));
 }

@@ -1,4 +1,27 @@
 ================================================================================
+PatriFlow v10.10.0 (Mobile & PC) — Épargne Liée, Compteur, Popins KPI & Icônes
+================================================================================
+Nouveautés de cette version v10.10.0 (Mobile & PC alignés) :
+1. Filigranes emoji centrés & plus visibles sur la Pile 3D (Budget & Actifs) :
+   - Les icônes filigranes des enveloppes Budget et des cartes bancaires Actifs
+     sont désormais centrées et plus présentes (opacité 24 %).
+   - Même mécanique d'icônes sur les enveloppes d'actifs (par défaut : 🔒 Livrets,
+     💵 Compte courant / Liquidités, 📊 Investissements, personnalisables).
+2. Popin de détail au clic sur les carrés KPI (Revenus · Dépenses · Épargne) :
+   - Un clic sur l'un des carrés KPI ouvre la liste des opérations réalisées du
+     mois, avec édition directe et bouton « + Ajouter ».
+3. Taux d'épargne pliable + 3e vue Graphiques dans Budget (Gestion & Consultation) :
+   - La carte Taux d'épargne (repliée par défaut) se déplie pour afficher le
+     graphique « compteur de voiture » de l'épargne.
+   - Nouveau switch 3 vues « Liste | Pile | Graph. » intégrant le graphique
+     Attendu / Réalisé par catégorie directement dans Budget.
+4. Virement automatique Épargne → Compte cible (Modes Gestion & Expertise) :
+   - Dans la modale d'opération « Épargne », cochez « Alimenter un compte » et
+     sélectionnez le compte cible : il est crédité automatiquement tandis que
+     le compte courant est débité d'autant (avec protection anti-double comptage
+     en édition et annulation automatique en cas de suppression).
+
+================================================================================
 PatriFlow v10.9.1 (Correctif urgent · Mobile & PC)
 ================================================================================
 - Correctif critique de syntaxe dans minimal_v10.js (saveMinimalTxFromSheet)

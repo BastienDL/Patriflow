@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.9.1 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.10.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.9.1",
+    "version": "10.10.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -454,7 +454,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '10.9.1';
+  parsed.meta.version = '10.10.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -4597,7 +4597,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.9.1</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.10.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6385,6 +6385,207 @@ function populateAssetPocheSelect() {
     .join('');
 }
 
+
+// ============================================================================
+// V10.10.0 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// ============================================================================
+function getPocheIcon(p) {
+  if (!p) return '📊';
+  if (typeof p.icon === 'string' && p.icon.trim() !== '') return p.icon.trim();
+  const key = String(p.key || '').toLowerCase();
+  const nom = String(p.nom || '').toLowerCase();
+  const risk = String(p.categorieRisque || '').toLowerCase();
+  if (key === 'compte_courant' || nom.includes('courant') || nom.includes('liquidit') || risk.includes('liquidit')) return '💵';
+  if (key === 'livrets' || nom.includes('livret') || nom.includes('précaution') || nom.includes('precaution') || risk.includes('précaution')) return '🔒';
+  return '📊';
+}
+
+function getSavingsTargetOptions() {
+  const opts = [];
+  const keys = getOrderedPocheKeys(state.patrimoine || {});
+  keys.forEach(k => {
+    if (k === 'compte_courant') return;
+    const p = state.patrimoine[k];
+    if (!p || !Array.isArray(p.actifs)) return;
+    p.actifs.forEach(a => {
+      opts.push({
+        value: `${k}::${a.id}`,
+        label: `${getPocheIcon({ ...p, key: k })} ${p.nom} — ${a.nom}`
+      });
+    });
+  });
+  return opts;
+}
+
+function populateSavingsTargetSelect(selectId, selectedVal = '') {
+  const sel = document.getElementById(selectId);
+  if (!sel) return;
+  const opts = getSavingsTargetOptions();
+  if (!opts.length) {
+    sel.innerHTML = '<option value="">Aucun compte cible disponible</option>';
+    return;
+  }
+  sel.innerHTML = opts.map(o => `<option value="${o.value}" ${o.value === selectedVal ? 'selected' : ''}>${o.label}</option>`).join('');
+  if (selectedVal && opts.some(o => o.value === selectedVal)) {
+    sel.value = selectedVal;
+  }
+}
+
+function toggleTxSavingsSelect(surface) {
+  const chkId = surface === 'mobile' ? 'min-sheet-sav-link-chk' : 'tx-savings-link-chk';
+  const selId = surface === 'mobile' ? 'min-sheet-sav-target-select' : 'tx-savings-target-select';
+  const chk = document.getElementById(chkId);
+  const sel = document.getElementById(selId);
+  if (sel && chk) {
+    sel.classList.toggle('hidden', !chk.checked);
+    if (chk.checked && sel.options.length === 0) {
+      populateSavingsTargetSelect(selId);
+    }
+  }
+}
+
+function adjustAssetBalanceForSavings(pocheKey, assetId, delta) {
+  if (!delta || Math.abs(delta) < 0.001) return;
+  const p = state.patrimoine && state.patrimoine[pocheKey];
+  if (p && Array.isArray(p.actifs)) {
+    const a = p.actifs.find(x => String(x.id) === String(assetId));
+    if (a) {
+      a.actuel = Math.max(0, Math.round((Number(a.actuel || 0) + delta) * 100) / 100);
+      a.investi = Math.max(0, Math.round((Number(a.investi || 0) + delta) * 100) / 100);
+    }
+  }
+  const cc = state.patrimoine && state.patrimoine.compte_courant;
+  if (cc && Array.isArray(cc.actifs) && cc.actifs.length > 0) {
+    const cAsset = cc.actifs[0];
+    cAsset.actuel = Math.round((Number(cAsset.actuel || 0) - delta) * 100) / 100;
+    cAsset.investi = Math.round((Number(cAsset.investi || 0) - delta) * 100) / 100;
+  }
+}
+
+function syncSavingsLinkOnTxSave(oldTx, newTx, enabled, targetValue) {
+  const prevLink = oldTx && oldTx.linkedSavings ? oldTx.linkedSavings : null;
+  if (prevLink) {
+    adjustAssetBalanceForSavings(prevLink.pocheKey, prevLink.assetId, -Number(prevLink.amount || 0));
+  }
+  if (enabled && targetValue && targetValue.includes('::') && Number(newTx.montant) > 0) {
+    const [pocheKey, assetId] = targetValue.split('::');
+    const amount = Number(newTx.montant);
+    adjustAssetBalanceForSavings(pocheKey, assetId, amount);
+    newTx.linkedSavings = { pocheKey, assetId, amount };
+  } else {
+    delete newTx.linkedSavings;
+  }
+}
+
+function renderMobileSavingsGauge(bStats) {
+  const gauge = getOrInitEChart('min_savingsGauge', 'min-chart-savings-gauge');
+  if (!gauge) return;
+  const dark = isDarkMode();
+  const rate = Math.max(0, Math.min(60, Number(bStats.tauxEpargneEnCours || 0)));
+  const target = Number(bStats.tauxEpargneAttendu || 0);
+  const reached = rate >= target && target > 0;
+  gauge.setOption({
+    backgroundColor: 'transparent',
+    series: [{
+      type: 'gauge',
+      startAngle: 195,
+      endAngle: -15,
+      min: 0,
+      max: Math.max(50, Math.ceil((Math.max(rate, target) + 10) / 10) * 10),
+      splitNumber: 5,
+      radius: '95%',
+      center: ['50%', '66%'],
+      progress: {
+        show: true,
+        width: 16,
+        roundCap: true,
+        itemStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 1, 0, reached
+            ? [{ offset: 0, color: '#10B981' }, { offset: 1, color: '#14B8A6' }]
+            : [{ offset: 0, color: '#6366F1' }, { offset: 1, color: '#EC4899' }])
+        }
+      },
+      axisLine: { roundCap: true, lineStyle: { width: 16, color: [[1, dark ? 'rgba(148,163,184,0.18)' : 'rgba(148,163,184,0.22)']] } },
+      pointer: { show: true, length: '55%', width: 4, itemStyle: { color: reached ? '#10B981' : '#8B5CF6' } },
+      axisTick: { show: false },
+      splitLine: { length: 7, lineStyle: { width: 1.5, color: dark ? '#64748B' : '#94A3B8' } },
+      axisLabel: { distance: 20, color: dark ? '#94A3B8' : '#64748B', fontSize: 10, formatter: '{value}%' },
+      title: { show: true, offsetCenter: [0, '24%'], fontSize: 11, color: dark ? '#94A3B8' : '#64748B' },
+      detail: {
+        valueAnimation: true,
+        fontSize: 22,
+        fontWeight: 800,
+        offsetCenter: [0, '-4%'],
+        color: reached ? '#10B981' : (dark ? '#F8FAFC' : '#0F172A'),
+        formatter: v => `${Number(v).toFixed(1).replace('.', ',')} %`
+      },
+      data: [{ value: Number(rate.toFixed(1)), name: target > 0 ? `Objectif ${target.toFixed(0)} %` : "Taux d'épargne" }]
+    }]
+  });
+}
+
+function renderMobileBudgetBreakdownChart(bStats) {
+  const chart = getOrInitEChart('min_budgetExpReal', 'min-chart-budget-exp-real');
+  if (!chart) return;
+  const dark = isDarkMode();
+  const cats = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne');
+  const rows = cats.map(c => ({
+    cat: c,
+    exp: Number((bStats.expected && bStats.expected.depenses && bStats.expected.depenses[c]) || 0),
+    real: Number((bStats.parCatDepense && bStats.parCatDepense[c]) || 0)
+  })).filter(r => r.exp > 0 || r.real > 0);
+
+  const isPriv = Boolean(state && state.meta && state.meta.privacyMode);
+  chart.setOption({
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: '#0F172A',
+      borderWidth: 0,
+      textStyle: { color: '#F8FAFC', fontSize: 11 },
+      valueFormatter: v => isPriv ? '••• €' : formatEuroRound(v)
+    },
+    legend: {
+      top: 0,
+      textStyle: { color: dark ? '#CBD5E1' : '#475569', fontSize: 11 }
+    },
+    grid: { left: 4, right: 12, top: 30, bottom: 4, containLabel: true },
+    xAxis: {
+      type: 'value',
+      axisLabel: { color: dark ? '#94A3B8' : '#64748B', fontSize: 10, formatter: v => isPriv ? '•' : `${v}€` },
+      splitLine: { lineStyle: { color: dark ? 'rgba(148,163,184,0.12)' : 'rgba(148,163,184,0.18)' } }
+    },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: rows.map(r => r.cat.length > 14 ? r.cat.slice(0, 13) + '…' : r.cat),
+      axisLabel: { color: dark ? '#E2E8F0' : '#334155', fontSize: 10.5, fontWeight: 600 }
+    },
+    series: [
+      {
+        name: 'Attendu',
+        type: 'bar',
+        barMaxWidth: 10,
+        data: rows.map(r => Math.round(r.exp)),
+        itemStyle: { color: dark ? '#475569' : '#CBD5E1', borderRadius: [0, 4, 4, 0] }
+      },
+      {
+        name: 'Réalisé',
+        type: 'bar',
+        barMaxWidth: 10,
+        data: rows.map(r => ({
+          value: Math.round(r.real),
+          itemStyle: {
+            color: (r.exp > 0 && r.real > r.exp) ? '#F43F5E' : '#3B82F6',
+            borderRadius: [0, 4, 4, 0]
+          }
+        }))
+      }
+    ]
+  });
+}
+
 function openPocheModal(editKey = null) {
   const existing = editKey ? state.patrimoine[editKey] : null;
   document.getElementById('poche-edit-key').value = existing ? editKey : '';
@@ -6393,6 +6594,8 @@ function openPocheModal(editKey = null) {
   document.getElementById('poche-modal-title').textContent = existing ? "Modifier l'enveloppe" : 'Nouvelle enveloppe';
   document.getElementById('btn-submit-poche').textContent = existing ? 'Enregistrer' : "Créer l'enveloppe";
   document.getElementById('poche-nom').value = existing ? existing.nom : '';
+  const pIconEl = document.getElementById('poche-icon');
+  if (pIconEl) pIconEl.value = existing ? getPocheIcon({ ...existing, key: editKey }) : '📊';
   document.getElementById('poche-risque').value = existing ? (existing.categorieRisque || 'Autre') : 'Sécurisé';
   document.getElementById('poche-type').value = existing ? (existing.typeMarche || 'manuel') : 'manuel';
   document.getElementById('poche-couleur').value = existing ? (existing.couleur || '#3B82F6') : '#EC4899';
@@ -6698,6 +6901,8 @@ function setTxModalType(type) {
   if (btnEp) {
     btnEp.className = type === 'epargne' ? 'py-2 rounded-lg text-xs font-bold transition bg-violet-600 text-white shadow-sm' : inactiveCls;
   }
+  const savWrapT = document.getElementById('tx-savings-target-wrap');
+  if (savWrapT) savWrapT.classList.toggle('hidden', type !== 'epargne');
   updateTxCategoryOptions();
   const passWrap = document.getElementById('tx-passive-wrap');
   const depWrap = document.getElementById('tx-depense-tag-wrap');
@@ -6788,6 +6993,17 @@ function openTxModal(defaultType = 'depense', tx = null) {
       passChk.checked = (state.budget.passiveCategories || []).includes(cat);
     }
   }
+  const savWrap = document.getElementById('tx-savings-target-wrap');
+  const savChk = document.getElementById('tx-savings-link-chk');
+  const savSel = document.getElementById('tx-savings-target-select');
+  const isSavMode = (tx ? tx.type : defaultType) === 'epargne';
+  if (savWrap) savWrap.classList.toggle('hidden', !isSavMode);
+  if (savChk && savSel) {
+    const linked = tx && tx.linkedSavings ? `${tx.linkedSavings.pocheKey}::${tx.linkedSavings.assetId}` : '';
+    savChk.checked = Boolean(linked);
+    populateSavingsTargetSelect('tx-savings-target-select', linked);
+    savSel.classList.toggle('hidden', !savChk.checked);
+  }
   const depTagSel = document.getElementById('tx-depense-tag');
   if (depTagSel) depTagSel.value = (tx && tx.depenseTag) ? tx.depenseTag : 'variable';
   const neuChk = document.getElementById('tx-is-neutral');
@@ -6826,12 +7042,19 @@ function saveTxFromModal(keepOpen = false) {
   if (depenseTag) txObj.depenseTag = depenseTag;
   if (off !== 0) txObj.budgetMonth = effectiveBudgetMonth;
 
+  const savChkEl = document.getElementById('tx-savings-link-chk');
+  const savSelEl = document.getElementById('tx-savings-target-select');
+  const savEnabled = currentTxType === 'epargne' && Boolean(savChkEl && savChkEl.checked);
+  const savTargetVal = savSelEl ? savSelEl.value : '';
+
   if (editId) {
     const idx = state.budget.transactions.findIndex(t => String(t.id) === String(editId));
     if (idx >= 0) {
+      syncSavingsLinkOnTxSave(state.budget.transactions[idx], txObj, savEnabled, savTargetVal);
       state.budget.transactions[idx] = txObj;
     }
   } else {
+    syncSavingsLinkOnTxSave(null, txObj, savEnabled, savTargetVal);
     state.budget.transactions.push(txObj);
   }
 
@@ -6870,7 +7093,11 @@ function editTransaction(id) {
 
 function deleteTransaction(id) {
   if (!confirm('Supprimer cette opération ?')) return;
-  state.budget.transactions = state.budget.transactions.filter(t => t.id !== id);
+  const targetTx = state.budget.transactions.find(t => String(t.id) === String(id));
+  if (targetTx && targetTx.linkedSavings) {
+    adjustAssetBalanceForSavings(targetTx.linkedSavings.pocheKey, targetTx.linkedSavings.assetId, -Number(targetTx.linkedSavings.amount || 0));
+  }
+  state.budget.transactions = state.budget.transactions.filter(t => String(t.id) !== String(id));
   saveState();
   renderCurrentView();
   showToast('Opération supprimée');
@@ -7082,7 +7309,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V10.9.1 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V10.10.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -7818,7 +8045,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.9.1',
+      version: '10.10.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9125,7 +9352,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.9.1). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.10.0). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9204,7 +9431,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=10.9.1', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=10.10.0', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -9399,6 +9626,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const categorieRisque = document.getElementById('poche-risque').value;
     const typeMarche = document.getElementById('poche-type').value;
     const couleur = document.getElementById('poche-couleur').value || '#3B82F6';
+    const icon = (document.getElementById('poche-icon')?.value || '').trim();
     const isInvestment = document.getElementById('poche-is-investment').value !== 'false';
     const rateRaw = parseFloat(document.getElementById('poche-expected-rate')?.value);
     const tauxAttendu = !isNaN(rateRaw) && rateRaw >= 0 ? rateRaw : getDefaultExpectedRate(editKey || '', categorieRisque, isInvestment);
@@ -9410,6 +9638,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.patrimoine[editKey].categorieRisque = categorieRisque;
       state.patrimoine[editKey].typeMarche = typeMarche;
       state.patrimoine[editKey].couleur = couleur;
+      state.patrimoine[editKey].icon = icon;
       state.patrimoine[editKey].isInvestment = isInvestment;
       state.patrimoine[editKey].tauxAttendu = tauxAttendu;
       state.patrimoine[editKey].dateOuverture = dateOuverture;
@@ -9426,7 +9655,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.patrimoine[key] = {
       nom,
       categorieRisque,
-      couleur,
+      couleur, icon,
       typeMarche,
       isInvestment,
       tauxAttendu,
