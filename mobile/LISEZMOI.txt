@@ -1,4 +1,14 @@
 ================================================================================
+PatriFlow v10.10.5 (Mobile & PC) — Nouvelle Identité Visuelle (Logo PF 3D)
+================================================================================
+Nouveautés de cette version v10.10.5 (Mobile & PC alignés) :
+- Intégration du nouveau logo officiel PatriFlow (monogramme « PF » en ruban
+  fluide bleu/turquoise/émeraude posé sur l'empilement de 3 cartes 3D).
+- Mise à jour complète des icônes PWA (192x192, 512x512, 512x512 maskable
+  avec zone de sécurité Android, Apple Touch Icon 180x180), du favicon
+  navigateur, du logo de la barre latérale PC et du tiroir de menu mobile.
+
+================================================================================
 PatriFlow v10.10.4 (Correctif · Mobile & PC) — Défilement des modales
 ================================================================================
 - Correctif de défilement vertical (overflow-y: auto + max-height: 90vh) sur
