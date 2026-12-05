@@ -1,4 +1,12 @@
 ================================================================================
+PatriFlow v10.10.3 (Correctif urgent · Mobile & PC)
+================================================================================
+- Correctif d'affichage de la fenêtre « Modifier / Nouvelle enveloppe »
+  (#poche-modal) : suppression d'une balise </div> en trop qui coupait la
+  modale en deux sur la gauche et décalait les boutons Supprimer / Annuler /
+  Enregistrer en dehors de la carte.
+
+================================================================================
 PatriFlow v10.10.2 (Mobile & PC) — Nuancier Tactile Continu avec Aperçu Direct
 ================================================================================
 Nouveautés de cette version v10.10.2 (Mobile & PC alignés) :
