@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.8.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.9.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2691,7 +2691,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.8.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V10.9.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2701,7 +2701,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.8.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V10.9.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2728,7 +2728,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.8.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   V10.9.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
    ========================================================================== */
 
 /* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
@@ -2826,7 +2826,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.8.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   V10.9.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
    ========================================================================== */
 
 /* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
@@ -2907,4 +2907,76 @@ html, body {
 #an3d-cards-grid.an3d-deck-stage > .an3d-deck-card.is-side {
   cursor: pointer;
   filter: brightness(0.92);
+}
+
+
+/* ==========================================================================
+   V10.9.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
+   ========================================================================== */
+.min-hero-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: all 0.16s ease;
+}
+.min-hero-switch .min-switch-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: all 0.16s ease;
+}
+.min-hero-switch.active {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.min-hero-switch.active .min-switch-dot {
+  background: #34D399;
+  box-shadow: 0 0 8px #34D399;
+}
+
+.min-deptag-btn {
+  padding: 0.42rem 0.35rem;
+  border-radius: 0.65rem;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+.min-deptag-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.min-cat-watermark {
+  position: absolute;
+  right: 14px;
+  bottom: -6px;
+  font-size: 46px;
+  line-height: 1;
+  opacity: 0.10;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.min-benv-watermark {
+  position: absolute;
+  right: 12px;
+  bottom: 4px;
+  font-size: 64px;
+  line-height: 1;
+  opacity: 0.13;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
 }

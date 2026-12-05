@@ -1,4 +1,29 @@
 ================================================================================
+PatriFlow v10.9.0 (Mobile & PC) — Switchs Accueil, Note > Catégorie & Filigranes
+================================================================================
+Nouveautés & correctifs de cette version v10.9.0 (Mobile & PC alignés) :
+1. Onglet Accueil (Modes Gestion & Consultation) :
+   - Switchs on/off « 🏠 Immo » et « 💳 C. Courant » directement sur la carte
+     Patrimoine (tous deux désactivés par défaut pour lire le patrimoine investi).
+   - En mode Gestion, les calculs d'Analyses & 3D suivent automatiquement ce
+     switch Immo (sans immo par défaut).
+2. Mode Consultation :
+   - Activation par défaut de la vue « Pile 3D » sur les onglets Budget et Actifs
+     (avec bascule Liste / Carrousel toujours disponible).
+3. Correctifs & ajouts Mode Gestion :
+   - Correctif bug carte Petite Maison Immo (« Ma part ⇄ 100 % » reste bien
+     verrouillé sur la carte Maison sans revenir au Portefeuille global).
+   - Sélecteur de nature de dépense (« Variable · Fixe · Except. ») intégré dans
+     la Bottom Sheet d'ajout et d'édition d'une opération.
+4. Ergonomie Gestion & Expertise :
+   - Hiérarchie Note > Catégorie dans les postes dépliés : la note de la dépense
+     apparaît désormais en titre principal gras (et la date en discret dessous).
+   - Calculatrice de sous-charges (🧮) : bouton « Alimenter avec les dépenses
+     déjà passées » pour pré-remplir le prévisionnel en 1 clic sans doublon.
+   - Palette élargie à 18 couleurs pour les enveloppes d'actifs et les catégories
+     de dépenses + icône emoji en filigrane très transparent (🏠, 🛒, 📱, 🛍️…).
+
+================================================================================
 PatriFlow v10.8.0 (Mobile & PC) — Pile 3D Inversée, Enveloppes Budget & Deck 3D
 ================================================================================
 Nouveautés de cette version v10.8.0 (Mobile & PC alignés) :

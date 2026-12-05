@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.8.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v10.9.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.8.0",
+    "version": "10.9.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -454,7 +454,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '10.8.0';
+  parsed.meta.version = '10.9.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -4597,7 +4597,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.8.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.9.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -7080,6 +7080,160 @@ function hasSubchargesFor(monthStr, type, cat) {
   return Boolean(entry && ((entry.items && entry.items.length > 0) || Number(entry.marge) > 0));
 }
 
+
+// ============================================================================
+// V10.9.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// ============================================================================
+const V109_COLOR_PALETTE = [
+  '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
+  '#22C55E', '#84CC16', '#EAB308', '#F59E0B', '#F97316', '#EF4444',
+  '#F43F5E', '#EC4899', '#D946EF', '#A855F7', '#8B5CF6', '#6366F1'
+];
+
+const V109_EMOJI_PALETTE = [
+  '🏠', '🛒', '🚗', '📱', '🛍️', '🏥', '🍽️', '🏦',
+  '✈️', '🎮', '🎁', '⚡', '🎓', '🐾', '💼', '🧾'
+];
+
+function isMobileImmoIncluded() {
+  return Boolean(state && state.meta && state.meta.mobileIncludeImmo === true);
+}
+
+function isMobileCheckingIncluded() {
+  return Boolean(state && state.meta && state.meta.mobileIncludeChecking === true);
+}
+
+function toggleMobileIncludeImmo() {
+  if (!state || !state.meta) return;
+  state.meta.mobileIncludeImmo = !isMobileImmoIncluded();
+  saveState();
+  if (typeof playFX === 'function') playFX('tab');
+  renderCurrentView();
+}
+
+function toggleMobileIncludeChecking() {
+  if (!state || !state.meta) return;
+  state.meta.mobileIncludeChecking = !isMobileCheckingIncluded();
+  saveState();
+  if (typeof playFX === 'function') playFX('tab');
+  renderCurrentView();
+}
+
+function getDefaultCategoryIcon(catName) {
+  const s = String(catName || '').toLowerCase();
+  if (s.includes('loyer') || s.includes('logement') || s.includes('maison') || s.includes('charge')) return '🏠';
+  if (s.includes('course') || s.includes('alim') || s.includes('super')) return '🛒';
+  if (s.includes('transport') || s.includes('voiture') || s.includes('essence') || s.includes('train')) return '🚗';
+  if (s.includes('abonnement') || s.includes('tel') || s.includes('mobile') || s.includes('internet')) return '📱';
+  if (s.includes('shopping') || s.includes('vêtement') || s.includes('achat')) return '🛍️';
+  if (s.includes('santé') || s.includes('sante') || s.includes('mutuelle') || s.includes('médecin')) return '🏥';
+  if (s.includes('loisir') || s.includes('sortie') || s.includes('resto') || s.includes('vacance')) return '🍽️';
+  if (s.includes('banque') || s.includes('impôt') || s.includes('impot') || s.includes('taxe')) return '🏦';
+  if (s.includes('cadeau') || s.includes('noël') || s.includes('noel')) return '🎁';
+  return '🧾';
+}
+
+function getCategoryStyle(catName, fallbackIdx = 0) {
+  const map = (state && state.budget && state.budget.categoryStyles) ? state.budget.categoryStyles : {};
+  const saved = map[catName] || {};
+  return {
+    color: saved.color || V109_COLOR_PALETTE[fallbackIdx % V109_COLOR_PALETTE.length],
+    icon: saved.icon !== undefined ? saved.icon : getDefaultCategoryIcon(catName)
+  };
+}
+
+let catStyleModalTarget = '';
+
+function openCategoryStyleModal(ev, encodedCat) {
+  if (ev) { ev.stopPropagation(); ev.preventDefault(); }
+  const cat = decodeURIComponent(encodedCat);
+  catStyleModalTarget = cat;
+  const idx = Math.max(0, (state.budget.categoriesDepenses || []).indexOf(cat));
+  const cur = getCategoryStyle(cat, idx);
+
+  const titleEl = document.getElementById('cat-style-modal-title');
+  const colorInp = document.getElementById('cat-style-color-input');
+  const iconInp = document.getElementById('cat-style-icon-input');
+  const swatchesEl = document.getElementById('cat-style-swatches');
+  const emojisEl = document.getElementById('cat-style-emojis');
+
+  if (titleEl) titleEl.textContent = `Style — ${cat}`;
+  if (colorInp) colorInp.value = cur.color;
+  if (iconInp) iconInp.value = cur.icon;
+
+  if (swatchesEl) {
+    swatchesEl.innerHTML = V109_COLOR_PALETTE.map(c => `
+      <button type="button" onclick="document.getElementById('cat-style-color-input').value='${c}'"
+        class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:${c}"></button>
+    `).join('');
+  }
+  if (emojisEl) {
+    emojisEl.innerHTML = V109_EMOJI_PALETTE.map(em => `
+      <button type="button" onclick="document.getElementById('cat-style-icon-input').value='${em}'"
+        class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-blue-500/20 text-base flex items-center justify-center transition">${em}</button>
+    `).join('') + `<button type="button" onclick="document.getElementById('cat-style-icon-input').value=''" class="px-2 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 text-[10px] font-bold text-slate-500">Aucun</button>`;
+  }
+
+  const modal = document.getElementById('cat-style-modal');
+  if (modal) {
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+}
+
+function closeCategoryStyleModal() {
+  const modal = document.getElementById('cat-style-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+}
+
+function saveCategoryStyleModal() {
+  if (!catStyleModalTarget) return;
+  const color = (document.getElementById('cat-style-color-input')?.value || '#3B82F6').trim();
+  const icon = (document.getElementById('cat-style-icon-input')?.value || '').trim();
+  if (!state.budget.categoryStyles) state.budget.categoryStyles = {};
+  state.budget.categoryStyles[catStyleModalTarget] = { color, icon };
+  saveState();
+  closeCategoryStyleModal();
+  if (typeof renderCategoriesModalLists === 'function') renderCategoriesModalLists();
+  renderCurrentView();
+  showToast(`Style mis à jour pour "${catStyleModalTarget}"`, 'success');
+}
+
+function fillSubchargesFromPastExpenses() {
+  if (!subchargesContext || subchargesContext.type !== 'depense') return;
+  const { monthStr, cat } = subchargesContext;
+  const pastTxs = (state.budget.transactions || []).filter(t =>
+    !t.isNeutral && t.type === 'depense' && !isSavingsTx(t) &&
+    t.categorie === cat && getTxBudgetMonth(t) === monthStr
+  );
+  if (!pastTxs.length) {
+    showToast('Aucune dépense passée trouvée sur ce mois pour cette catégorie.', 'info');
+    return;
+  }
+  subchargesDraft.items = (subchargesDraft.items || []).filter(it => String(it.label || '').trim() !== '' || Number(it.montant) > 0);
+
+  let added = 0;
+  pastTxs.forEach(t => {
+    const lbl = (t.note && t.note.trim()) ? t.note.trim() : `${cat} (${t.date.slice(8, 10)}/${t.date.slice(5, 7)})`;
+    const amt = Number(t.montant) || 0;
+    const exists = subchargesDraft.items.some(it =>
+      String(it.label || '').trim().toLowerCase() === lbl.toLowerCase() &&
+      Math.abs((Number(it.montant) || 0) - amt) < 0.01
+    );
+    if (!exists && amt > 0) {
+      subchargesDraft.items.push({ label: lbl, montant: amt });
+      added++;
+    }
+  });
+  if (subchargesDraft.items.length === 0) subchargesDraft.items.push({ label: '', montant: '' });
+  renderSubchargesRows();
+  updateSubchargesTotalPreview();
+  showToast(added > 0 ? `${added} dépense${added > 1 ? 's' : ''} déjà passée${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''} au prévisionnel !` : 'Toutes les dépenses passées sont déjà dans la liste.', 'success');
+}
+
 function openSubchargesModal(type, encodedCat) {
   const cat = decodeURIComponent(encodedCat);
   subchargesContext = { monthStr: selectedMonth, type, cat };
@@ -7101,6 +7255,19 @@ function openSubchargesModal(type, encodedCat) {
   document.getElementById('subcharges-modal-title').textContent = `Détail attendu — ${cat}`;
   document.getElementById('subcharges-modal-subtitle').textContent = `Sous-postes à venir pour ${formatMonthLabel(selectedMonth)}`;
   document.getElementById('subcharges-marge').value = subchargesDraft.marge || '';
+
+  const fillBtn = document.getElementById('btn-subcharges-fill-past');
+  const fillLbl = document.getElementById('subcharges-fill-past-label');
+  if (fillBtn) {
+    const pastTxs = type === 'depense'
+      ? (state.budget.transactions || []).filter(t => !t.isNeutral && t.type === 'depense' && !isSavingsTx(t) && t.categorie === cat && getTxBudgetMonth(t) === selectedMonth)
+      : [];
+    fillBtn.classList.toggle('hidden', pastTxs.length === 0);
+    if (fillLbl && pastTxs.length > 0) {
+      const pastSum = pastTxs.reduce((s, t) => s + (Number(t.montant) || 0), 0);
+      fillLbl.textContent = `Alimenter avec les ${pastTxs.length} dépense${pastTxs.length > 1 ? 's' : ''} passée${pastTxs.length > 1 ? 's' : ''} (${formatEuroRound(pastSum)})`;
+    }
+  }
 
   renderSubchargesRows();
   updateSubchargesTotalPreview();
@@ -7434,7 +7601,9 @@ function renderCategoriesModalLists() {
           onchange="updateCategoryExpected('depense', '${enc}', this.value)"
           title="Dépense mensuelle attendue en € (${formatMonthLabel(selectedMonth)})"
           class="pf-input w-20 px-2 py-1 text-[11px] rounded-lg text-right" />
-        <button type="button" onclick="openSubchargesModal('depense', '${enc}')" title="Calculer les sous-charges + marge"
+        <button type="button" onclick="openCategoryStyleModal(event, '${enc}')" title="Couleur & icône filigrane"
+        class="px-1.5 py-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-700/70 text-[11px] hover:opacity-80 shrink-0">${getCategoryStyle(cat, idx).icon || '🎨'}</button>
+      <button type="button" onclick="openSubchargesModal('depense', '${enc}')" title="Calculer les sous-charges + marge"
           class="pf-non-minimal p-1 rounded-lg transition ${hasSub ? 'text-indigo-500 bg-indigo-50 dark:bg-indigo-500/20' : 'text-slate-400 hover:text-indigo-500'}">
           <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
         </button>
@@ -7649,7 +7818,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.8.0',
+      version: '10.9.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -8956,7 +9125,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.8.0). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.9.0). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9035,7 +9204,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=10.8.0', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=10.9.0', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);

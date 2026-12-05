@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.8.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v10.9.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -29,6 +29,7 @@ let minimalOpenCats = new Set();
 let minimalExpandedEnvelopes = new Set(); // Vide au démarrage => toutes les enveloppes repliées par défaut
 let mobileActiveWalletCard = 'all'; // 'all' | <pocheKey> | 'immo'
 let mobileWalletScrollTimer = null;
+let mobileWalletScrollLockUntil = 0;
 let mobileWalletDisplayStyle = 'carousel'; // 'carousel' | 'stack3d'
 let mobileStackTouchStartY = null;
 let mobileBudgetPosteStyle = 'list'; // 'list' | 'stack3d'
@@ -40,6 +41,7 @@ let minimalSheetState = {
   editId: null,
   type: 'depense',
   categorie: '',
+  depenseTag: 'variable',
   budgetOffset: 0,
   confirmDelete: false,
   confirmTimer: null
@@ -491,7 +493,13 @@ function toggleMobilePatrimoineMode() {
   if (typeof playFX === 'function') playFX('tab');
 }
 
-function toggleMobileImmoScope() {
+function toggleMobileImmoScope(ev) {
+  if (ev) {
+    ev.stopPropagation();
+    ev.preventDefault();
+  }
+  mobileActiveWalletCard = 'immo';
+  mobileWalletScrollLockUntil = Date.now() + 650;
   if (typeof immoScope !== 'undefined') {
     immoScope = immoScope === 'total' ? 'part' : 'total';
   }
@@ -851,7 +859,8 @@ function buildMinimalKpiGridHtml(bStats) {
   `;
 }
 
-function buildMinimalTxRowHtml(tx) {
+function buildMinimalTxRowHtml(tx, opts = null) {
+  const insideCat = Boolean(opts && opts.insideCategory);
   const isSav = isSavingsTx(tx);
   const isRev = tx.type === 'revenu';
   const sign = isRev ? '+' : '-';
@@ -862,7 +871,17 @@ function buildMinimalTxRowHtml(tx) {
     : (isSav ? 'bg-violet-500/12 text-violet-500' : 'bg-rose-500/12 text-rose-500');
   const isShiftedMonth = tx.budgetMonth && tx.date && tx.budgetMonth !== tx.date.slice(0, 7);
   const shiftedBadge = isShiftedMonth ? ` · 📅 décalé` : '';
-  const noteText = (tx.note ? ` · ${escMinHtml(tx.note)}` : '') + shiftedBadge;
+  const depTagBadge = (tx.type === 'depense' && tx.depenseTag === 'fixe')
+    ? ` · Fixe`
+    : (tx.type === 'depense' && tx.depenseTag === 'exceptionnelle' ? ` · Except.` : '');
+  const cleanNote = tx.note ? String(tx.note).trim() : '';
+
+  const primaryTitle = (insideCat && cleanNote)
+    ? escMinHtml(cleanNote)
+    : escMinHtml(tx.categorie || 'Opération');
+  const secondaryLine = (insideCat && cleanNote)
+    ? `${formatShortDateFr(tx.date)}${depTagBadge}${shiftedBadge}`
+    : `${formatShortDateFr(tx.date)}${cleanNote ? ` · ${escMinHtml(cleanNote)}` : ''}${depTagBadge}${shiftedBadge}`;
 
   return `
     <button type="button" onclick="openMinimalTxSheetById('${escMinHtml(tx.id)}')" class="min-tx-row">
@@ -870,8 +889,8 @@ function buildMinimalTxRowHtml(tx) {
         <i data-lucide="${iconName}" class="w-4 h-4"></i>
       </span>
       <span class="min-w-0 flex-1 text-left">
-        <span class="block text-xs font-bold truncate min-text-main">${escMinHtml(tx.categorie || 'Opération')}</span>
-        <span class="block text-[11px] truncate min-text-muted">${formatShortDateFr(tx.date)}${noteText}</span>
+        <span class="block text-xs font-bold truncate min-text-main">${primaryTitle}</span>
+        <span class="block text-[11px] truncate min-text-muted">${secondaryLine}</span>
       </span>
       <span class="text-xs font-extrabold whitespace-nowrap pf-secret ${amtCls}">${sign}${formatEuro(tx.montant)}</span>
     </button>
@@ -959,14 +978,18 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
   if (!shell) return;
 
   const isSim = isSimplifiedMobileMode();
+  const incImmo = typeof isMobileImmoIncluded === 'function' ? isMobileImmoIncluded() : false;
+  const incCheck = typeof isMobileCheckingIncluded === 'function' ? isMobileCheckingIncluded() : false;
+  const effPStats = getPatrimoineStats({ includeChecking: incCheck });
   const isNet = typeof dashboardPatrimoineMode !== 'undefined' && dashboardPatrimoineMode === 'net';
-  const hasImmo = immoStats && immoStats.count > 0 && immoStats.valeur > 0;
-  const patTotal = (typeof displayedTotal === 'number') ? displayedTotal : (pStats ? pStats.totalActuel : 0);
-  const pv = pStats ? pStats.totalPlusValue : 0;
-  const pvPct = pStats ? pStats.totalPerfPct : 0;
+  const hasImmo = incImmo && immoStats && immoStats.count > 0 && immoStats.valeur > 0;
+  const immoPartVal = hasImmo ? (isNet ? (immoStats.net || 0) : (immoStats.valeur || 0)) : 0;
+  const patTotal = (effPStats ? effPStats.totalActuel : 0) + immoPartVal;
+  const pv = effPStats ? effPStats.totalPlusValue : 0;
+  const pvPct = effPStats ? effPStats.totalPerfPct : 0;
   const isPos = pv >= 0;
-  const activePochesCount = pStats ? Object.values(pStats.poches).filter(p => p.actuel > 0).length : 0;
-  const totalAssetsCount = pStats ? Object.values(pStats.poches).reduce((s, p) => s + (p.actifs || []).length, 0) : 0;
+  const activePochesCount = effPStats ? Object.values(effPStats.poches).filter(p => p.actuel > 0).length : 0;
+  const totalAssetsCount = effPStats ? Object.values(effPStats.poches).reduce((s, p) => s + (p.actifs || []).length, 0) : 0;
 
   const recentTxs = [...(bStats.txs || [])]
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || Number(b.id) - Number(a.id))
@@ -983,9 +1006,22 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
        </button>`
     : '';
 
-  const subMetaRight = hasImmo && isSim
-    ? `<span class="text-[10.5px] font-semibold text-white/80 pf-secret">${formatEuroRound(pStats.totalActuel)} fin. · ${formatEuroRound(isNet ? immoStats.net : immoStats.valeur)} immo</span>`
+  const subMetaRight = hasImmo
+    ? `<span class="text-[10.5px] font-semibold text-white/80 pf-secret">${formatEuroRound(effPStats.totalActuel)} fin. · ${formatEuroRound(immoPartVal)} immo</span>`
     : `<span class="text-[11px] font-semibold text-white/75">${activePochesCount} env. · ${totalAssetsCount} actifs</span>`;
+
+  const dashFilterSwitchesHtml = `
+    <div class="flex items-center gap-1.5 pt-2 mt-1 border-t border-white/15">
+      <button type="button" onclick="toggleMobileIncludeImmo()" class="min-hero-switch ${incImmo ? 'active' : ''}">
+        <span>🏠 Immo</span>
+        <span class="min-switch-dot"></span>
+      </button>
+      <button type="button" onclick="toggleMobileIncludeChecking()" class="min-hero-switch ${incCheck ? 'active' : ''}">
+        <span>💳 C. Courant</span>
+        <span class="min-switch-dot"></span>
+      </button>
+    </div>
+  `;
 
   const actionsHtml = isSim
     ? `
@@ -1047,6 +1083,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
         </span>
         ${subMetaRight}
       </div>
+      ${dashFilterSwitchesHtml}
     </div>
 
     ${buildMinimalReconnectDiskBannerHtml()}
@@ -1468,7 +1505,7 @@ function renderMinimalBudget() {
         const detailHtml = isOpen
           ? `<div class="min-poste-detail">
                ${p.txs.length > 0
-                 ? `<div class="divide-y min-divide">${p.txs.map(buildMinimalTxRowHtml).join('')}</div>`
+                 ? `<div class="divide-y min-divide">${p.txs.map(t => buildMinimalTxRowHtml(t, { insideCategory: true })).join('')}</div>`
                  : `<p class="py-2.5 text-center text-[11px] min-text-muted">Aucune dépense enregistrée sur ce poste.</p>`
                }
                <div class="flex items-center gap-2 mt-1.5">
@@ -1487,12 +1524,20 @@ function renderMinimalBudget() {
              </div>`
           : '';
 
+        const catStyle = typeof getCategoryStyle === 'function' ? getCategoryStyle(p.cat, activePostes.indexOf(p)) : { color: '#3B82F6', icon: '' };
+        const styleBtnHtml = isSim
+          ? `<button type="button" onclick="openCategoryStyleModal(event, '${encCat}')" title="Couleur & icône" class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] hover:bg-black/5 dark:hover:bg-white/10 shrink-0">${catStyle.icon || '🎨'}</button>`
+          : '';
+        const watermarkHtml = catStyle.icon ? `<span class="min-cat-watermark" aria-hidden="true">${catStyle.icon}</span>` : '';
+
         return `
-          <div data-drag-row="budget_cat" data-drag-key="${encCat}" class="min-poste-card ${isOpen ? 'open' : ''}">
-            <div onclick="toggleMinimalCategory('${encCat}')" class="min-poste-header" role="button" aria-expanded="${isOpen ? 'true' : 'false'}">
+          <div data-drag-row="budget_cat" data-drag-key="${encCat}" class="min-poste-card relative ${isOpen ? 'open' : ''}" style="border-left: 3.5px solid ${catStyle.color};">
+            ${watermarkHtml}
+            <div onclick="toggleMinimalCategory('${encCat}')" class="min-poste-header relative z-10" role="button" aria-expanded="${isOpen ? 'true' : 'false'}">
               <div class="flex items-center justify-between gap-2 w-full">
                 <div class="flex items-center gap-1.5 min-w-0 flex-1">
                   ${dragHandle}
+                  ${styleBtnHtml}
                   ${catTitleHtml}
                   ${p.txs.length > 0 ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft shrink-0">${p.txs.length}</span>` : ''}
                   ${hasSub ? `<i data-lucide="calculator" class="w-3 h-3 text-indigo-400 shrink-0" title="Sous-charges détaillées"></i>` : ''}
@@ -1631,11 +1676,13 @@ function renderMinimalBudget() {
 
     <!-- Poste par poste : Vue Liste épurée OU Vue Pile 3D Enveloppes Budgétaires -->
     ${(() => {
-      if (isSim && state && state.meta && (state.meta.budgetPosteStyle === 'stack3d' || state.meta.budgetPosteStyle === 'list')) {
+      if (state && state.meta && (state.meta.budgetPosteStyle === 'stack3d' || state.meta.budgetPosteStyle === 'list')) {
         mobileBudgetPosteStyle = state.meta.budgetPosteStyle;
+      } else if (!isSim) {
+        mobileBudgetPosteStyle = 'stack3d';
       }
-      const isBStack = isSim && mobileBudgetPosteStyle === 'stack3d' && activePostes.length > 0;
-      const modeSwitchHtml = isSim && activePostes.length > 0
+      const isBStack = mobileBudgetPosteStyle === 'stack3d' && activePostes.length > 0;
+      const modeSwitchHtml = activePostes.length > 0
         ? `<div class="inline-flex items-center gap-0.5 p-0.5 rounded-xl min-soft-box text-[10.5px] font-extrabold shrink-0">
              <button type="button" onclick="setMobileBudgetPosteStyle('list')" class="min-seg-btn !py-1 !px-2 flex items-center gap-1 ${!isBStack ? 'active' : ''}">
                <i data-lucide="list" class="w-3 h-3"></i>
@@ -1673,7 +1720,10 @@ function renderMinimalBudget() {
 
       const envCardsHtml = activePostes.map((p, idx) => {
         const encCat = encodeURIComponent(p.cat);
-        const pal = BUDGET_ENV_PALETTE[idx % BUDGET_ENV_PALETTE.length];
+        const catStyle = typeof getCategoryStyle === 'function' ? getCategoryStyle(p.cat, idx) : { color: BUDGET_ENV_PALETTE[idx % BUDGET_ENV_PALETTE.length].bg2, icon: '' };
+        const baseColor = catStyle.color;
+        const darkColor = shadeHexColor(baseColor, 0.54);
+        const envWatermark = catStyle.icon ? `<span class="min-benv-watermark" aria-hidden="true">${catStyle.icon}</span>` : '';
         const pct = p.expected > 0 ? Math.min(100, (p.spent / p.expected) * 100) : (p.spent > 0 ? 100 : 0);
         const isOver = p.expected > 0 && p.spent > p.expected;
         const statusDot = isOver ? '#FB7185' : (pct >= 85 ? '#FBBF24' : '#34D399');
@@ -1684,9 +1734,10 @@ function renderMinimalBudget() {
 
         return `
           <div data-bcat="${escMinHtml(p.cat)}" data-bcat-enc="${encCat}" class="min-benv-card"
-            style="background: linear-gradient(145deg, ${pal.bg1} 0%, ${pal.bg2} 100%); box-shadow: 0 14px 28px -8px ${pal.bg2}66;">
-            <!-- Rabat d'enveloppe budgétaire -->
+            style="background: linear-gradient(145deg, ${darkColor} 0%, ${baseColor} 100%); box-shadow: 0 14px 28px -8px ${baseColor}66;">
+            <!-- Rabat d'enveloppe budgétaire + Icône filigrane -->
             <div class="min-benv-flap" aria-hidden="true"></div>
+            ${envWatermark}
 
             <!-- Onglet supérieur (toujours visible quand empilé par-dessus !) -->
             <div class="relative z-10 flex items-center justify-between gap-2">
@@ -1761,7 +1812,7 @@ function renderMinimalBudget() {
               ${activeHasSub ? `<span class="text-indigo-400">🧮 Sous-charges actives</span>` : ''}
             </div>
             ${activePosteObj.txs.length > 0
-              ? `<div class="divide-y min-divide">${activePosteObj.txs.map(buildMinimalTxRowHtml).join('')}</div>`
+              ? `<div class="divide-y min-divide">${activePosteObj.txs.map(t => buildMinimalTxRowHtml(t, { insideCategory: true })).join('')}</div>`
               : `<p class="py-3 text-center text-[11px] min-text-muted">Aucune dépense enregistrée dans ${escMinHtml(activePosteObj.cat)}.</p>`
             }
           </div>
@@ -2136,6 +2187,7 @@ function selectMobileWalletCard(key, smooth = true) {
 }
 
 function syncMobileWalletActiveFromViewport(track) {
+  if (Date.now() < mobileWalletScrollLockUntil) return;
   if (!track) return;
   const cards = Array.from(track.querySelectorAll('.min-wallet-card[data-wallet-key]'));
   if (!cards.length) return;
@@ -2306,8 +2358,15 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE MINIMALISTE : Consultation pure + enveloppes repliées par défaut ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v10.9.0) ---
   if (!isSim) {
+    if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
+      mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
+    } else {
+      mobileWalletDisplayStyle = 'stack3d';
+    }
+  }
+  if (false && !isSim) {
     const orderedPoches = getOrderedPocheKeys(pStats.poches)
       .map(k => pStats.poches[k])
       .filter(p => p && ((p.actifs && p.actifs.length > 0) || p.actuel > 0));
@@ -2533,7 +2592,7 @@ function renderMinimalPatrimoine() {
           </div>
         </div>
         ${immoCardStats.count > 0
-          ? `<button type="button" onclick="toggleMobileImmoScope()" title="Basculer Ma part / 100 %"
+          ? `<button type="button" onclick="toggleMobileImmoScope(event)" title="Basculer Ma part / 100 %"
                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-black/20 hover:bg-black/30 text-white border border-white/25 transition active:scale-95">
                <span>${scope === 'part' ? 'Ma part' : '100 %'}</span>
                <i data-lucide="repeat" class="w-3 h-3"></i>
@@ -2773,6 +2832,14 @@ function renderMinimalSheetCategories() {
   }).join('');
 }
 
+function setMinimalSheetDepTag(tag) {
+  const valid = ['variable', 'fixe', 'exceptionnelle'].includes(tag) ? tag : 'variable';
+  minimalSheetState.depenseTag = valid;
+  document.querySelectorAll('.min-deptag-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.deptag === valid);
+  });
+}
+
 function setMinimalSheetType(type) {
   minimalSheetState.type = type;
   document.querySelectorAll('.min-sheet-type-btn').forEach(btn => {
@@ -2781,6 +2848,8 @@ function setMinimalSheetType(type) {
   if (type === 'epargne') {
     minimalSheetState.categorie = 'Épargne';
   }
+  const depTagWrap = document.getElementById('min-sheet-dep-tag-wrap');
+  if (depTagWrap) depTagWrap.classList.toggle('hidden', minimalSheetState.type !== 'depense');
   renderMinimalSheetCategories();
 }
 
@@ -2859,6 +2928,7 @@ function openMinimalTxSheet(defaultType = 'depense', preselectedEncodedCat = nul
     if (diff === -1 || diff === 1) initOffset = diff;
   }
   minimalSheetState.budgetOffset = initOffset;
+  setMinimalSheetDepTag((tx && tx.depenseTag) ? tx.depenseTag : 'variable');
   refreshMinimalSheetBudgetPills();
 
   setMinimalSheetType(resolvedType);
@@ -2923,7 +2993,7 @@ function saveMinimalTxFromSheet(keepOpen = false) {
         ? existing.isPassive
         : (state.budget.passiveCategories || []).includes(categorie))
     : false;
-  const depenseTag = type === 'depense'
+  const depenseTag = type === 'depense' ? (minimalSheetState.depenseTag || 'variable') : undefined;
     ? ((existing && existing.depenseTag) ? existing.depenseTag : 'variable')
     : undefined;
   const isNeutral = existing ? Boolean(existing.isNeutral) : false;

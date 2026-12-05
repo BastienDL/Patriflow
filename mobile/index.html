@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
-  <title>PatriFlow v10.8.0 — Gestion de Patrimoine & Quartier 3D</title>
+  <title>PatriFlow v10.9.0 — Gestion de Patrimoine & Quartier 3D</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g1%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2338BDF8%27/%3E%3Cstop offset=%2750%25%27 stop-color=%27%23A855F7%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23EC4899%27/%3E%3C/linearGradient%3E%3ClinearGradient id=%27g2%27 x1=%270%27 y1=%271%27 x2=%271%27 y2=%270%27%3E%3Cstop offset=%270%25%27 stop-color=%27%2310B981%27/%3E%3Cstop offset=%27100%25%27 stop-color=%27%23F59E0B%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%230F172A%27/%3E%3Cpath d=%27M18 48V24c0-7 5-12 13-12h4l-4-5 11 7-11 7 4-5h-4c-4 0-6 2-6 8v24h-7z%27 fill=%27url(%23g1)%27/%3E%3Cpath d=%27M32 48V33c0-5 4-9 10-9h4l-3-4 10 6-10 6 3-4h-4c-2 0-3 1-3 5v15h-7z%27 fill=%27url(%23g2)%27/%3E%3C/svg%3E" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
@@ -33,7 +33,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 
   <!-- Styles personnalisés PatriFlow -->
-  <link rel="stylesheet" href="style.css?v=10.8.0" />
+  <link rel="stylesheet" href="style.css?v=10.9.0" />
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
@@ -70,7 +70,7 @@
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v10.8.0 · Mobile & PC</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v10.9.0 · Mobile & PC</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -1934,7 +1934,7 @@
           <!-- Aide commandes PC & Mobile -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
             <span id="q-controls-help-text"><strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un panneau « À vendre » · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.</span>
-            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V10.8.0 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
+            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V10.9.0 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
           </div>
         </div>
       </section>
@@ -2287,12 +2287,25 @@
           <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Couleur d'accent</label>
           <div class="flex items-center gap-3">
             <input type="color" id="poche-couleur" value="#EC4899" class="w-11 h-9 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent" />
-            <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="setPocheColor('#EC4899')" class="w-6 h-6 rounded-full bg-pink-500 ring-2 ring-offset-1 ring-transparent hover:ring-pink-400"></button>
-              <button type="button" onclick="setPocheColor('#14B8A6')" class="w-6 h-6 rounded-full bg-teal-500 ring-2 ring-offset-1 ring-transparent hover:ring-teal-400"></button>
-              <button type="button" onclick="setPocheColor('#F97316')" class="w-6 h-6 rounded-full bg-orange-500 ring-2 ring-offset-1 ring-transparent hover:ring-orange-400"></button>
-              <button type="button" onclick="setPocheColor('#EF4444')" class="w-6 h-6 rounded-full bg-red-500 ring-2 ring-offset-1 ring-transparent hover:ring-red-400"></button>
-              <button type="button" onclick="setPocheColor('#84CC16')" class="w-6 h-6 rounded-full bg-lime-500 ring-2 ring-offset-1 ring-transparent hover:ring-lime-400"></button>
+                        <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setPocheColor('#3B82F6')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#3B82F6"></button>
+              <button type="button" onclick="setPocheColor('#2563EB')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#2563EB"></button>
+              <button type="button" onclick="setPocheColor('#0EA5E9')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#0EA5E9"></button>
+              <button type="button" onclick="setPocheColor('#06B6D4')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#06B6D4"></button>
+              <button type="button" onclick="setPocheColor('#14B8A6')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#14B8A6"></button>
+              <button type="button" onclick="setPocheColor('#10B981')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#10B981"></button>
+              <button type="button" onclick="setPocheColor('#22C55E')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#22C55E"></button>
+              <button type="button" onclick="setPocheColor('#84CC16')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#84CC16"></button>
+              <button type="button" onclick="setPocheColor('#EAB308')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#EAB308"></button>
+              <button type="button" onclick="setPocheColor('#F59E0B')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#F59E0B"></button>
+              <button type="button" onclick="setPocheColor('#F97316')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#F97316"></button>
+              <button type="button" onclick="setPocheColor('#EF4444')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#EF4444"></button>
+              <button type="button" onclick="setPocheColor('#F43F5E')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#F43F5E"></button>
+              <button type="button" onclick="setPocheColor('#EC4899')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#EC4899"></button>
+              <button type="button" onclick="setPocheColor('#D946EF')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#D946EF"></button>
+              <button type="button" onclick="setPocheColor('#A855F7')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#A855F7"></button>
+              <button type="button" onclick="setPocheColor('#8B5CF6')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#8B5CF6"></button>
+              <button type="button" onclick="setPocheColor('#6366F1')" class="w-6 h-6 rounded-full border border-white/40 shadow-xs hover:scale-110 transition" style="background:#6366F1"></button>
             </div>
           </div>
         </div>
@@ -3039,6 +3052,11 @@
         </button>
       </div>
 
+      <button type="button" id="btn-subcharges-fill-past" onclick="fillSubchargesFromPastExpenses()" class="hidden w-full py-2 px-3 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/30 hover:opacity-90 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span id="subcharges-fill-past-label">Alimenter le prévisionnel avec les dépenses déjà passées</span>
+      </button>
+
       <div id="subcharges-rows" class="space-y-2"></div>
 
       <button type="button" id="btn-add-subcharge-row" class="w-full py-2.5 px-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-400 text-xs font-bold text-slate-500 dark:text-slate-300 hover:text-indigo-500 transition">
@@ -3189,7 +3207,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p id="demo-end-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v10.8.0. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v10.9.0. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -3363,7 +3381,7 @@
         <div class="flex items-center gap-2">
           <span class="min-brand-dot"></span>
           <span class="font-display font-extrabold text-sm min-text-main">PatriFlow</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v10.8.0</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v10.9.0</span>
         </div>
         <button type="button" onclick="closeMinimalDrawer()" class="min-icon-btn" aria-label="Fermer le menu">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -3521,6 +3539,16 @@
           </div>
         </div>
 
+        <!-- Nature de la dépense (Fixe / Variable / Exceptionnelle · v10.9.0) -->
+        <div id="min-sheet-dep-tag-wrap" class="space-y-1.5">
+          <span class="block text-[10px] font-bold uppercase tracking-wider min-text-muted px-0.5">Nature de la dépense</span>
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl min-soft-box">
+            <button type="button" data-deptag="variable" onclick="setMinimalSheetDepTag('variable')" class="min-deptag-btn active">Variable</button>
+            <button type="button" data-deptag="fixe" onclick="setMinimalSheetDepTag('fixe')" class="min-deptag-btn">Fixe</button>
+            <button type="button" data-deptag="exceptionnelle" onclick="setMinimalSheetDepTag('exceptionnelle')" class="min-deptag-btn">Except.</button>
+          </div>
+        </div>
+
         <!-- Attribution au budget du mois adjacent (précédent / mois de la date / suivant) -->
         <div class="space-y-1.5">
           <div class="flex items-center justify-between px-0.5">
@@ -3551,13 +3579,47 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="app.js?v=10.8.0"></script>
-  <script src="minimal_v10.js?v=10.8.0"></script>
-  <script src="assets_loader_v8.js?v=10.8.0"></script>
-  <script src="visuals_v8.js?v=10.8.0"></script>
-  <script src="quartier3d.js?v=10.8.0"></script>
-  <script src="quartier_life.js?v=10.8.0"></script>
-  <script src="gamification.js?v=10.8.0"></script>
-  <script src="analyses3d.js?v=10.8.0"></script>
+  <script src="app.js?v=10.9.0"></script>
+  <script src="minimal_v10.js?v=10.9.0"></script>
+  <script src="assets_loader_v8.js?v=10.9.0"></script>
+  <script src="visuals_v8.js?v=10.9.0"></script>
+  <script src="quartier3d.js?v=10.9.0"></script>
+  <script src="quartier_life.js?v=10.9.0"></script>
+  <script src="gamification.js?v=10.9.0"></script>
+  <script src="analyses3d.js?v=10.9.0"></script>
+
+  <!-- MODALE STYLE CATÉGORIE DE DÉPENSE (Couleur + Emoji filigrane · V10.9.0) -->
+  <div id="cat-style-modal" class="pf-mobile-sheet-modal fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
+    <div class="pf-card w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="cat-style-modal-title" class="text-base font-display font-extrabold truncate">Style de la catégorie</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Couleur d'enveloppe & icône filigrane en fond</p>
+        </div>
+        <button type="button" onclick="closeCategoryStyleModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-500 dark:text-slate-400">Couleur</label>
+        <div class="flex items-center gap-2.5">
+          <input type="color" id="cat-style-color-input" class="w-10 h-9 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer bg-transparent shrink-0" />
+          <div id="cat-style-swatches" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label class="block text-xs font-bold text-slate-500 dark:text-slate-400">Icône en filigrane</label>
+          <input type="text" id="cat-style-icon-input" maxlength="4" placeholder="Ex: 🛒" class="pf-input w-16 px-2 py-1 text-center text-sm rounded-lg" />
+        </div>
+        <div id="cat-style-emojis" class="flex flex-wrap gap-1.5"></div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" onclick="closeCategoryStyleModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800">Annuler</button>
+        <button type="button" onclick="saveCategoryStyleModal()" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 shadow-sm">Appliquer</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

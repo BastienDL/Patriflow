@@ -767,7 +767,7 @@
   function buildSolarView() {
     const pStats = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: true }) : { totalActuel: 0, poches: {} };
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : '2026-12';
-    const immo = typeof getImmoTotals === 'function' ? getImmoTotals(mStr, 'part') : { valeur: 0, dette: 0, net: 0 };
+    const immo = getAnalysesImmoTotals(mStr);
     const immoNet = Math.max(0, (immo.valeur || 0) - (immo.dette || 0));
     const totalBrut = Number(pStats.totalActuel || 0) + Number(immo.valeur || 0);
     const totalDette = Number(immo.dette || 0);
@@ -2047,6 +2047,14 @@
     'an3d-card-balance',
     'an3d-card-snowball'
   ];
+
+  function getAnalysesImmoTotals(mStr) {
+    const isSim = typeof getUiMode === 'function' && getUiMode() === 'simplified';
+    if (isSim && typeof isMobileImmoIncluded === 'function' && !isMobileImmoIncluded()) {
+      return { count: 0, valeur: 0, dette: 0, net: 0, loyers: 0, cashflow: 0 };
+    }
+    return typeof getImmoTotals === 'function' ? getImmoTotals(mStr, 'part') : { count: 0, valeur: 0, dette: 0, net: 0 };
+  }
 
   function isSimplifiedLudicSpotlightEnabled() {
     return typeof getUiMode === 'function' && getUiMode() === 'simplified' && a3d.spotlightActive;
