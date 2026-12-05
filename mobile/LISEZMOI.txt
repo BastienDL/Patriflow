@@ -1,4 +1,19 @@
 ================================================================================
+PatriFlow v10.7.1 (Mobile & PC) — Vue Pile 3D (Wallet) & Mini-Lecteur Démo
+================================================================================
+Nouveautés de cette version v10.7.1 (Mobile & PC alignés) :
+1. Onglet Actifs — Nouvelle vue « Pile 3D » façon Apple Wallet (Mode Gestion) :
+   - Switch « Carrousel | Pile 3D » en haut de l'onglet Actifs (choix mémorisé
+     dans votre profil).
+   - Empilement vertical des cartes avec perspective 3D (Portefeuille global,
+     cartes bancaires par enveloppe, Petite Maison Immobilier).
+   - Navigation par glissement vertical (↑↓), boutons fléchés ou tap direct sur
+     la tranche d'une carte en arrière-plan, filtrant instantanément vos actifs.
+2. Mini-lecteur de visite guidée compact sur mobile :
+   - Hauteur divisée par deux sur smartphone, calé proprement au-dessus de la
+     barre de navigation basse pour laisser toute la carte centrale respirer.
+
+================================================================================
 PatriFlow v10.7.0 (Mobile & PC) — Modes Consultation · Gestion · Expertise
 ================================================================================
 Nouveautés de cette version v10.7.0 (Mobile & PC alignés) :

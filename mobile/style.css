@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v10.7.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v10.7.1 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2691,7 +2691,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.7.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V10.7.1 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2701,7 +2701,7 @@ html, body {
 
 
 /* ==========================================================================
-   V10.7.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V10.7.1 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2723,5 +2723,103 @@ html, body {
   html.simplified-mode #view-simulateurs .sim-kpi-grid .text-xl,
   html.simplified-mode #view-simulateurs .sim-kpi-grid .text-lg {
     font-size: 1rem !important;
+  }
+}
+
+
+/* ==========================================================================
+   V10.7.1 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   ========================================================================== */
+
+/* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
+.min-wallet-stack-stage {
+  position: relative;
+  width: 100%;
+  min-height: 210px;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+  transition: height 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.min-stack-card {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100% !important;
+  flex: none !important;
+  transform-origin: top center;
+  will-change: transform, opacity;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.30s ease,
+              box-shadow 0.35s ease;
+  cursor: pointer;
+}
+
+/* 2. Mini-lecteur Visite Guidée ultra-compact sur mobile (< 768 px) */
+@media (max-width: 767px) {
+  #demo-autopilot-hud {
+    width: calc(100% - 20px) !important;
+    max-width: 516px !important;
+    padding: 0.6rem 0.75rem !important;
+    border-radius: 1.15rem !important;
+    bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px)) !important;
+    background: rgba(15, 23, 42, 0.90) !important;
+  }
+  #demo-autopilot-hud.demo-hud-top {
+    bottom: auto !important;
+    top: 0.65rem !important;
+  }
+  #demo-autopilot-hud > div:first-child {
+    flex-direction: column !important;
+    gap: 0.3rem !important;
+  }
+  #demo-autopilot-hud .space-y-1 {
+    width: 100% !important;
+    padding-right: 118px;
+  }
+  #demo-hud-mode-tag,
+  #demo-hud-action {
+    display: none !important;
+  }
+  #demo-hud-badge {
+    max-width: 135px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #demo-hud-title {
+    font-size: 0.8rem !important;
+    line-height: 1.2 !important;
+    margin-top: 2px !important;
+  }
+  #demo-hud-sub {
+    font-size: 11px !important;
+    line-height: 1.32 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  #demo-autopilot-hud > div:first-child > div:last-child {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.65rem;
+    gap: 3px !important;
+  }
+  #demo-autopilot-hud > div:first-child > div:last-child button {
+    padding: 0.35rem 0.45rem !important;
+    border-radius: 0.65rem !important;
+    font-size: 10px !important;
+  }
+  #demo-autopilot-hud > div:first-child > div:last-child svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
+  #demo-autopilot-hud > div:last-child {
+    margin-top: 0.45rem !important;
+    height: 3px !important;
   }
 }

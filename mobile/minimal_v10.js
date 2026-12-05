@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.7.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v10.7.1 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -29,6 +29,8 @@ let minimalOpenCats = new Set();
 let minimalExpandedEnvelopes = new Set(); // Vide au démarrage => toutes les enveloppes repliées par défaut
 let mobileActiveWalletCard = 'all'; // 'all' | <pocheKey> | 'immo'
 let mobileWalletScrollTimer = null;
+let mobileWalletDisplayStyle = 'carousel'; // 'carousel' | 'stack3d'
+let mobileStackTouchStartY = null;
 let mobileQuartierDetailsOpen = false;
 
 let minimalSheetState = {
@@ -1885,6 +1887,127 @@ function onMobileWalletScroll(track) {
   }, 60);
 }
 
+
+function getWalletStackKeysOrdered() {
+  const pStats = getPatrimoineStats();
+  const orderedAllPoches = getOrderedPocheKeys(pStats.poches).map(k => pStats.poches[k]).filter(Boolean);
+  return ['all', ...orderedAllPoches.map(p => p.key), 'immo'];
+}
+
+function setMobileWalletDisplayStyle(style) {
+  const valid = style === 'stack3d' ? 'stack3d' : 'carousel';
+  mobileWalletDisplayStyle = valid;
+  if (state && state.meta) {
+    state.meta.walletDisplayStyle = valid;
+    saveState();
+  }
+  if (typeof playFX === 'function') playFX('tab');
+  renderMinimalPatrimoine();
+  lucide.createIcons();
+}
+
+function applyMobileStack3DTransforms() {
+  const stage = document.getElementById('min-wallet-stack-stage');
+  if (!stage) return;
+  const keys = getWalletStackKeysOrdered();
+  let activeIdx = keys.indexOf(mobileActiveWalletCard);
+  if (activeIdx < 0) {
+    activeIdx = 0;
+    mobileActiveWalletCard = 'all';
+  }
+  const peekPx = 30;
+  const maxBehind = 4;
+  const visibleBehind = Math.min(maxBehind, Math.max(0, keys.length - 1 - activeIdx));
+  stage.style.height = `${210 + visibleBehind * peekPx}px`;
+
+  const cards = Array.from(stage.querySelectorAll('.min-stack-card[data-wallet-key]'));
+  cards.forEach((card, idx) => {
+    const rel = idx - activeIdx;
+    if (rel < 0) {
+      card.style.zIndex = String(10 + idx);
+      card.style.opacity = '0';
+      card.style.pointerEvents = 'none';
+      card.style.transform = 'translate3d(0, -44px, 0) scale(1.03) rotateX(6deg)';
+    } else if (rel === 0) {
+      card.style.zIndex = '40';
+      card.style.opacity = '1';
+      card.style.pointerEvents = 'auto';
+      card.style.transform = 'translate3d(0, 0px, 0px) scale(1) rotateX(0deg)';
+    } else if (rel <= maxBehind) {
+      const yOff = rel * peekPx;
+      const scaleVal = Math.max(0.84, 1 - rel * 0.042);
+      const zOff = -rel * 28;
+      card.style.zIndex = String(39 - rel);
+      card.style.opacity = String(Math.max(0.58, 1 - rel * 0.09));
+      card.style.pointerEvents = 'auto';
+      card.style.transform = `translate3d(0, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(-2deg)`;
+    } else {
+      card.style.zIndex = '5';
+      card.style.opacity = '0';
+      card.style.pointerEvents = 'none';
+      card.style.transform = `translate3d(0, ${maxBehind * peekPx}px, -120px) scale(0.82)`;
+    }
+  });
+
+  const counterEl = document.getElementById('min-stack-counter-label');
+  if (counterEl) {
+    counterEl.textContent = `${activeIdx + 1} / ${keys.length}`;
+  }
+  document.querySelectorAll('.min-wallet-dot').forEach(dot => {
+    dot.classList.toggle('active', dot.dataset.walletKey === mobileActiveWalletCard);
+  });
+}
+
+function selectMobileStackCard(key) {
+  if (!key || key === '__add__') return;
+  if (mobileActiveWalletCard === key) return;
+  mobileActiveWalletCard = key;
+  if (typeof playFX === 'function') playFX('tab');
+  applyMobileStack3DTransforms();
+  renderWalletFilteredBody();
+  lucide.createIcons();
+}
+
+function stepMobileStackCard(delta) {
+  const keys = getWalletStackKeysOrdered();
+  if (!keys.length) return;
+  const curIdx = Math.max(0, keys.indexOf(mobileActiveWalletCard));
+  const nextIdx = (curIdx + delta + keys.length) % keys.length;
+  selectMobileStackCard(keys[nextIdx]);
+}
+
+function bindMobileStack3DTouch() {
+  const stage = document.getElementById('min-wallet-stack-stage');
+  if (!stage) return;
+  stage.addEventListener('touchstart', e => {
+    if (e.touches && e.touches.length === 1) {
+      mobileStackTouchStartY = e.touches[0].clientY;
+    } else {
+      mobileStackTouchStartY = null;
+    }
+  }, { passive: true });
+
+  stage.addEventListener('touchmove', e => {
+    if (mobileStackTouchStartY === null || !e.touches || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - mobileStackTouchStartY;
+    if (Math.abs(dy) > 10 && e.cancelable) {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  stage.addEventListener('touchend', e => {
+    if (mobileStackTouchStartY === null) return;
+    const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : mobileStackTouchStartY;
+    const dy = endY - mobileStackTouchStartY;
+    mobileStackTouchStartY = null;
+    if (dy < -36) {
+      stepMobileStackCard(1);
+    } else if (dy > 36) {
+      stepMobileStackCard(-1);
+    }
+  }, { passive: true });
+}
+
 function renderMinimalPatrimoine() {
   const shell = document.getElementById('minimal-patrimoine-shell');
   if (!shell) return;
@@ -2178,24 +2301,81 @@ function renderMinimalPatrimoine() {
     </button>
   `;
 
+  if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
+    mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
+  }
+  const isStack3D = mobileWalletDisplayStyle === 'stack3d';
+
   const dotsHtml = validKeys.map(k => {
     const lbl = k === 'all' ? 'Portefeuille' : (k === 'immo' ? 'Immobilier' : (pStats.poches[k]?.nom || k));
-    return `<button type="button" data-wallet-key="${escMinHtml(k)}" onclick="selectMobileWalletCard('${escMinHtml(k)}')" title="${escMinHtml(lbl)}" class="min-wallet-dot ${mobileActiveWalletCard === k ? 'active' : ''}"></button>`;
+    const clickHandler = isStack3D ? `selectMobileStackCard('${escMinHtml(k)}')` : `selectMobileWalletCard('${escMinHtml(k)}')`;
+    return `<button type="button" data-wallet-key="${escMinHtml(k)}" onclick="${clickHandler}" title="${escMinHtml(lbl)}" class="min-wallet-dot ${mobileActiveWalletCard === k ? 'active' : ''}"></button>`;
   }).join('');
 
-  shell.innerHTML = `
-    <!-- Carrousel : Portefeuille Global · Cartes Bancaires · Petite Maison Immo · + Enveloppe -->
-    <div class="space-y-2">
-      <div id="min-wallet-carousel" class="min-wallet-carousel" onscroll="onMobileWalletScroll(this)">
-        ${portfolioCardHtml}
-        ${pocheCardsHtml}
-        ${houseCardHtml}
-        ${addEnvelopeCardHtml}
+  const topSwitchBarHtml = `
+    <div class="flex items-center justify-between gap-2 px-0.5">
+      <div class="inline-flex items-center gap-1 p-1 rounded-xl min-soft-box text-[11px] font-extrabold">
+        <button type="button" onclick="setMobileWalletDisplayStyle('carousel')" class="min-seg-btn !py-1 !px-2.5 flex items-center gap-1 ${!isStack3D ? 'active' : ''}">
+          <i data-lucide="gallery-horizontal" class="w-3.5 h-3.5"></i>
+          <span>Carrousel</span>
+        </button>
+        <button type="button" onclick="setMobileWalletDisplayStyle('stack3d')" class="min-seg-btn !py-1 !px-2.5 flex items-center gap-1 ${isStack3D ? 'active' : ''}">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+          <span>Pile 3D</span>
+        </button>
       </div>
-      <div class="flex items-center justify-center gap-1.5 pt-0.5">
-        ${dotsHtml}
-      </div>
+      ${isStack3D
+        ? `<div class="inline-flex items-center gap-1">
+             <button type="button" onclick="stepMobileStackCard(-1)" title="Carte précédente" class="w-7 h-7 rounded-lg min-soft-box min-text-main flex items-center justify-center active:scale-90 transition">
+               <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+             </button>
+             <span id="min-stack-counter-label" class="text-[10.5px] font-extrabold min-text-muted px-1">1 / ${validKeys.length}</span>
+             <button type="button" onclick="stepMobileStackCard(1)" title="Carte suivante" class="w-7 h-7 rounded-lg min-soft-box min-text-main flex items-center justify-center active:scale-90 transition">
+               <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+             </button>
+           </div>`
+        : `<button type="button" onclick="openPocheModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl min-soft-box text-[11px] font-extrabold text-blue-500 active:scale-95 transition">
+             <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
+             <span>+ Enveloppe</span>
+           </button>`
+      }
     </div>
+  `;
+
+  let cardsAreaHtml = '';
+  if (isStack3D) {
+    const stackRaw = `${portfolioCardHtml}${pocheCardsHtml}${houseCardHtml}`
+      .replace(/class="min-wallet-card/g, 'class="min-wallet-card min-stack-card');
+    cardsAreaHtml = `
+      <div class="space-y-2">
+        <div id="min-wallet-stack-stage" class="min-wallet-stack-stage">
+          ${stackRaw}
+        </div>
+        <div class="flex items-center justify-between gap-2 px-1 pt-0.5">
+          <span class="text-[10px] min-text-muted">Glissez ↑↓ ou touchez une carte</span>
+          <div class="flex items-center gap-1.5">${dotsHtml}</div>
+        </div>
+      </div>
+    `;
+  } else {
+    cardsAreaHtml = `
+      <div class="space-y-2">
+        <div id="min-wallet-carousel" class="min-wallet-carousel" onscroll="onMobileWalletScroll(this)">
+          ${portfolioCardHtml}
+          ${pocheCardsHtml}
+          ${houseCardHtml}
+          ${addEnvelopeCardHtml}
+        </div>
+        <div class="flex items-center justify-center gap-1.5 pt-0.5">
+          ${dotsHtml}
+        </div>
+      </div>
+    `;
+  }
+
+  shell.innerHTML = `
+    ${topSwitchBarHtml}
+    ${cardsAreaHtml}
 
     <!-- Contenu filtré selon la carte active -->
     <div id="min-wallet-list-slot" class="space-y-2.5"></div>
@@ -2203,23 +2383,40 @@ function renderMinimalPatrimoine() {
 
   renderWalletFilteredBody();
 
-  const carouselEl = document.getElementById('min-wallet-carousel');
-  if (carouselEl) {
-    carouselEl.addEventListener('scrollend', () => syncMobileWalletActiveFromViewport(carouselEl), { passive: true });
-    carouselEl.addEventListener('touchend', () => {
-      setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 180);
-      setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 420);
-    }, { passive: true });
-  }
-
-  if (mobileActiveWalletCard !== 'all') {
-    requestAnimationFrame(() => {
-      const track = document.getElementById('min-wallet-carousel');
-      const card = track ? track.querySelector(`[data-wallet-key="${mobileActiveWalletCard}"]`) : null;
-      if (card && card.scrollIntoView) {
-        try { card.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch (e) {}
-      }
-    });
+  if (isStack3D) {
+    const stageEl = document.getElementById('min-wallet-stack-stage');
+    if (stageEl) {
+      stageEl.querySelectorAll('.min-stack-card[data-wallet-key]').forEach(cardEl => {
+        cardEl.addEventListener('click', ev => {
+          const k = cardEl.dataset.walletKey;
+          if (k && k !== mobileActiveWalletCard) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            selectMobileStackCard(k);
+          }
+        }, true);
+      });
+    }
+    applyMobileStack3DTransforms();
+    bindMobileStack3DTouch();
+  } else {
+    const carouselEl = document.getElementById('min-wallet-carousel');
+    if (carouselEl) {
+      carouselEl.addEventListener('scrollend', () => syncMobileWalletActiveFromViewport(carouselEl), { passive: true });
+      carouselEl.addEventListener('touchend', () => {
+        setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 180);
+        setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 420);
+      }, { passive: true });
+    }
+    if (mobileActiveWalletCard !== 'all') {
+      requestAnimationFrame(() => {
+        const track = document.getElementById('min-wallet-carousel');
+        const card = track ? track.querySelector(`[data-wallet-key="${mobileActiveWalletCard}"]`) : null;
+        if (card && card.scrollIntoView) {
+          try { card.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch (e) {}
+        }
+      });
+    }
   }
 }
 
