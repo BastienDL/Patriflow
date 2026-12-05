@@ -1,4 +1,13 @@
 ================================================================================
+PatriFlow v10.10.4 (Correctif · Mobile & PC) — Défilement des modales
+================================================================================
+- Correctif de défilement vertical (overflow-y: auto + max-height: 90vh) sur
+  la modale « Modifier / Nouvelle enveloppe » (#poche-modal), la modale de
+  style catégorie (#cat-style-modal) et l'ensemble des feuilles mobiles
+  (.pf-mobile-sheet-modal > .pf-card) pour garantir l'accès aux boutons
+  Supprimer / Annuler / Enregistrer sur tous les écrans.
+
+================================================================================
 PatriFlow v10.10.3 (Correctif urgent · Mobile & PC)
 ================================================================================
 - Correctif d'affichage de la fenêtre « Modifier / Nouvelle enveloppe »
