@@ -1,5 +1,5 @@
 /* ============================================================================
-   PatriFlow v10.10.8 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v11.0.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
    - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
    - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
@@ -1235,4 +1235,299 @@
       startEngine();
     }
   });
+})();
+
+
+/* ============================================================================
+   PatriFlow v11.0.0 — Pack Tactile & Ultra-Immersif
+   1. Retour haptique (micro-vibrations mobile)
+   2. Ouverture 3D du Portefeuille Global (glisser droite -> gauche ou clic fermoir)
+   3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
+   4. Compteur Odomètre mécanique sur le montant principal Accueil
+   5. Billet / Pièce qui s'envole à la validation d'une opération
+   6. Effet Coffre-Fort sur le Mode Confidentialité
+   7. Secousse téléphone (Shake) pour basculer la Confidentialité
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  // 1. Retour haptique doux
+  window.pfHaptic = function (pattern) {
+    try {
+      if (navigator && typeof navigator.vibrate === 'function') {
+        navigator.vibrate(pattern || 12);
+      }
+    } catch (_) {}
+  };
+
+  // 2. Ouverture 3D du Portefeuille Global (Accueil -> Actifs)
+  let walletOpenInProgress = false;
+
+  window.pfOpenHomeWallet3D = function () {
+    if (walletOpenInProgress) return;
+    const stage = document.getElementById('pf-home-wallet-stage');
+    const cover = document.getElementById('min-home-portfolio-card');
+    if (!stage || !cover) {
+      if (typeof switchView === 'function') switchView('patrimoine');
+      return;
+    }
+    walletOpenInProgress = true;
+    window.pfHaptic([14, 24, 22]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    stage.classList.add('pf-wallet-opening');
+    cover.style.transition = 'transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease';
+    cover.style.transform = 'rotateY(-116deg) scale(0.98)';
+    cover.style.opacity = '0.25';
+
+    setTimeout(() => {
+      if (typeof switchView === 'function') {
+        switchView('patrimoine');
+      }
+      setTimeout(() => {
+        walletOpenInProgress = false;
+        if (stage) stage.classList.remove('pf-wallet-opening');
+        if (cover) {
+          cover.style.transition = '';
+          cover.style.transform = '';
+          cover.style.opacity = '';
+        }
+      }, 260);
+    }, 420);
+  };
+
+  window.pfBindHomeWallet3D = function () {
+    const stage = document.getElementById('pf-home-wallet-stage');
+    const cover = document.getElementById('min-home-portfolio-card');
+    if (!stage || !cover || cover.dataset.pfWallet3dBound === '1') return;
+    cover.dataset.pfWallet3dBound = '1';
+
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let lockedHorizontal = false;
+    let lastRatio = 0;
+
+    function isInteractiveTarget(el) {
+      return Boolean(el && el.closest && el.closest('button, a, input, select'));
+    }
+
+    function onStart(clientX, clientY, target) {
+      if (walletOpenInProgress || isInteractiveTarget(target)) return;
+      dragging = true;
+      lockedHorizontal = false;
+      startX = clientX;
+      startY = clientY;
+      lastRatio = 0;
+    }
+
+    function onMove(clientX, clientY, ev) {
+      if (!dragging || walletOpenInProgress) return;
+      const dx = clientX - startX;
+      const dy = clientY - startY;
+
+      if (!lockedHorizontal) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+          dragging = false;
+          return;
+        }
+        if (dx < -12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          lockedHorizontal = true;
+          cover.style.transition = 'none';
+          stage.classList.add('pf-wallet-peeking');
+          window.pfHaptic(8);
+        } else {
+          return;
+        }
+      }
+
+      if (ev && ev.cancelable) ev.preventDefault();
+      const width = Math.max(220, cover.getBoundingClientRect().width || 320);
+      const ratio = Math.max(0, Math.min(1, (-dx) / (width * 0.72)));
+      lastRatio = ratio;
+      const deg = -(ratio * 108);
+      cover.style.transform = `rotateY(${deg.toFixed(1)}deg)`;
+      const interior = stage.querySelector('.pf-wallet-interior');
+      if (interior) {
+        interior.style.transform = `scale(${(0.95 + ratio * 0.05).toFixed(3)})`;
+      }
+    }
+
+    function onEnd() {
+      if (!dragging) return;
+      dragging = false;
+      if (!lockedHorizontal) return;
+      lockedHorizontal = false;
+
+      if (lastRatio >= 0.32) {
+        window.pfOpenHomeWallet3D();
+      } else {
+        cover.style.transition = 'transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1)';
+        cover.style.transform = 'rotateY(0deg)';
+        stage.classList.remove('pf-wallet-peeking');
+        window.pfHaptic(6);
+        setTimeout(() => {
+          cover.style.transition = '';
+          cover.style.transform = '';
+        }, 380);
+      }
+    }
+
+    cover.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length === 1) {
+        onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      }
+    }, { passive: true });
+    cover.addEventListener('touchmove', (e) => {
+      if (e.touches && e.touches.length === 1) {
+        onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+      }
+    }, { passive: false });
+    cover.addEventListener('touchend', onEnd, { passive: true });
+    cover.addEventListener('touchcancel', onEnd, { passive: true });
+
+    // Mouse drag support on PC
+    cover.addEventListener('mousedown', (e) => {
+      if (e.button === 0) onStart(e.clientX, e.clientY, e.target);
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (dragging) onMove(e.clientX, e.clientY, e);
+    });
+    window.addEventListener('mouseup', () => {
+      if (dragging) onEnd();
+    });
+  };
+
+  // 3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
+  window.pfToggleCardFlip = function (btnOrCard, ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    const card = btnOrCard && btnOrCard.classList && btnOrCard.classList.contains('min-wallet-card')
+      ? btnOrCard
+      : (btnOrCard && btnOrCard.closest ? btnOrCard.closest('.min-wallet-card') : null);
+    if (!card) return;
+    card.classList.toggle('pf-card-flipped');
+    window.pfHaptic(14);
+    if (typeof playFX === 'function') playFX('tab');
+  };
+
+  // Double-tap on asset cards to flip
+  let lastCardTapTime = 0;
+  let lastCardTapEl = null;
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.closest && e.target.closest('button, a, input, select')) return;
+    const card = e.target && e.target.closest ? e.target.closest('.min-wallet-card[data-flippable="1"]') : null;
+    if (!card) return;
+    const now = Date.now();
+    if (lastCardTapEl === card && (now - lastCardTapTime) < 340) {
+      lastCardTapTime = 0;
+      lastCardTapEl = null;
+      window.pfToggleCardFlip(card);
+    } else {
+      lastCardTapTime = now;
+      lastCardTapEl = card;
+    }
+  });
+
+  // 4. Compteur Odomètre mécanique sur les gros montants
+  window._pfOdometerValues = window._pfOdometerValues || {};
+  window.pfAnimateOdometer = function (elId, targetVal) {
+    const el = document.getElementById(elId);
+    if (!el || typeof targetVal !== 'number' || !isFinite(targetVal)) return;
+    const prev = window._pfOdometerValues[elId];
+    window._pfOdometerValues[elId] = targetVal;
+    if (typeof prev !== 'number' || Math.abs(prev - targetVal) < 0.01) return;
+
+    const fmt = typeof formatEuro === 'function'
+      ? formatEuro
+      : (v) => v.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+
+    const dur = 520;
+    const t0 = performance.now();
+    el.classList.remove('pf-odo-tick');
+    void el.offsetWidth;
+    el.classList.add('pf-odo-tick');
+
+    function step(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      const ease = 1 - Math.pow(1 - p, 3);
+      const cur = prev + (targetVal - prev) * ease;
+      el.textContent = fmt(cur);
+      if (p < 1) {
+        requestAnimationFrame(step);
+      } else {
+        el.textContent = fmt(targetVal);
+      }
+    }
+    requestAnimationFrame(step);
+  };
+
+  // 5. Billet / Pièce qui s'envole à la validation d'une opération
+  window.pfLaunchTxFlyAnimation = function (type) {
+    window.pfHaptic(type === 'depense' ? 14 : [12, 28, 18]);
+
+    if (type === 'epargne' || type === 'revenu') {
+      const count = 5;
+      const glyph = type === 'epargne' ? '🪙' : '💶';
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('div');
+        el.className = 'pf-flying-token';
+        el.textContent = glyph;
+        const startX = window.innerWidth * (0.35 + Math.random() * 0.30);
+        const startY = window.innerHeight * 0.78;
+        const driftX = (Math.random() - 0.5) * 120;
+        el.style.left = startX + 'px';
+        el.style.top = startY + 'px';
+        el.style.setProperty('--fly-dx', driftX.toFixed(0) + 'px');
+        el.style.animationDelay = (i * 65) + 'ms';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 1100);
+      }
+      if (typeof window.pfTriggerRewardBurst === 'function') {
+        window.pfTriggerRewardBurst(window.innerWidth / 2, window.innerHeight * 0.32);
+      }
+    } else if (type === 'depense') {
+      const wave = document.createElement('div');
+      wave.className = 'pf-expense-wave';
+      document.body.appendChild(wave);
+      setTimeout(() => wave.remove(), 620);
+    }
+  };
+
+  // 6. Effet Coffre-Fort sur le Mode Confidentialité
+  window.pfTriggerVaultScan = function (isLocked) {
+    window.pfHaptic(isLocked ? [18, 30, 18] : 12);
+    if (typeof playFX === 'function') playFX('tab');
+
+    const old = document.getElementById('pf-vault-overlay');
+    if (old) old.remove();
+
+    const overlay = document.createElement('div');
+    overlay.id = 'pf-vault-overlay';
+    overlay.className = 'pf-vault-overlay ' + (isLocked ? 'is-locked' : 'is-unlocked');
+    overlay.innerHTML = `
+      <div class="pf-vault-beam"></div>
+      <div class="pf-vault-badge">${isLocked ? '🔒 Coffre-fort verrouillé' : '🔓 Montants visibles'}</div>
+    `;
+    document.body.appendChild(overlay);
+    setTimeout(() => overlay.remove(), 680);
+  };
+
+  // 7. Secousse téléphone (Shake) pour basculer le Mode Confidentialité
+  let lastShakeTime = 0;
+  let lastAcc = { x: null, y: null, z: null };
+  window.addEventListener('devicemotion', (e) => {
+    const acc = e.accelerationIncludingGravity || e.acceleration;
+    if (!acc || acc.x === null) return;
+    if (lastAcc.x !== null) {
+      const delta = Math.abs(acc.x - lastAcc.x) + Math.abs(acc.y - lastAcc.y) + Math.abs(acc.z - lastAcc.z);
+      const now = Date.now();
+      if (delta > 30 && (now - lastShakeTime) > 2400) {
+        lastShakeTime = now;
+        if (typeof togglePrivacyMode === 'function') {
+          togglePrivacyMode();
+        }
+      }
+    }
+    lastAcc = { x: acc.x, y: acc.y, z: acc.z };
+  }, { passive: true });
 })();

@@ -1,4 +1,31 @@
 ================================================================================
+PatriFlow v11.0.0 (Mobile & PC) — Expérience Tactile & Ultra-Immersive
+================================================================================
+Nouveautés majeures de cette version v11.0.0 :
+1. Ouverture 3D du Portefeuille Global (Accueil -> Actifs) :
+   - Glissez le doigt de droite à gauche sur le portefeuille de l'Accueil (ou
+     cliquez sur son fermoir) pour ouvrir physiquement le rabat en 3D, dévoiler
+     les tranches colorées de vos vraies enveloppes à l'intérieur et basculer
+     directement vers l'onglet Actifs.
+2. Retournement 3D 180° des cartes d'actifs (Recto / Verso) :
+   - Bouton « ↻ » ou double-tap sur une carte d'enveloppe (Carrousel & Pile 3D)
+     pour la retourner comme une vraie CB : piste magnétique, date d'ouverture,
+     ancienneté & cap fiscal des 5 ans (PEA), rendement visé, poids et plus-value.
+3. Compteur Odomètre mécanique :
+   - Défilement numérique fluide du montant total sur le Portefeuille Accueil
+     lors des bascules Brut/Net, Immo, C. Courant ou actualisation des cours.
+4. Billet / Pièce qui s'envole (+ Opération) :
+   - Envolée de pièces 🪙 / billets 💶 à l'ajout d'une épargne ou d'un revenu,
+     et onde lumineuse fluide à l'ajout d'une dépense.
+5. Effet « Coffre-fort » sur le Mode Confidentialité (👁️) :
+   - Balayage laser de verrouillage + pastille furtive à chaque bascule.
+6. Retour haptique (micro-vibrations sur mobile) :
+   - Impulsions tactiles sur l'ouverture du portefeuille, chaque cran de Pile 3D
+     (Actifs & Budget), le retournement 180° et la validation d'opération.
+7. Secousse téléphone (« Shake ») :
+   - Secouez votre smartphone pour basculer instantanément le Mode Confidentialité.
+
+================================================================================
 PatriFlow v10.10.8 (Mobile & PC) — 10 Animations d'Actifs, Pile Budget Diagonale
 & Portefeuille Accueil Ultra-Holographique
 ================================================================================

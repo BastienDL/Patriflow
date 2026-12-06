@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.10.8 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v11.0.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1141,10 +1141,26 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     `;
 
   shell.innerHTML = `
-    <!-- Carte Patrimoine Total format Portefeuille Ultra-Holographique -->
+    <!-- Portefeuille Global 3D ouvrable (glisser droite -> gauche ou clic fermoir) -->
+    <div id="pf-home-wallet-stage" class="pf-wallet-3d-stage">
+      <div class="pf-wallet-interior" aria-hidden="true">
+        <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-slate-300/90">
+          <span>✨ Intérieur du portefeuille</span>
+          <span>Actifs →</span>
+        </div>
+        <div class="pf-wallet-slot-stack">
+          ${Object.values(effPStats.poches || {}).slice(0, 4).map(sp => `
+            <div class="pf-wallet-slot-strip" style="background: linear-gradient(90deg, ${sp.couleur || '#3B82F6'}E6, ${sp.couleur || '#3B82F6'}99);">
+              <span class="truncate">${escMinHtml(sp.nom || 'Enveloppe')}</span>
+              <span class="pf-secret shrink-0">${formatEuroRound(sp.actuel || 0)}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
     <div id="min-home-portfolio-card" class="pf-hero-card min-hero-card min-wallet-card-portfolio pf-home-holo-wallet p-5 pr-8 space-y-2.5">
       <div class="min-wallet-stitch" aria-hidden="true"></div>
-      <div class="min-wallet-clasp" aria-hidden="true"><span></span></div>
+      <button type="button" onclick="window.pfOpenHomeWallet3D && window.pfOpenHomeWallet3D()" title="Ouvrir le portefeuille vers vos Actifs" class="min-wallet-clasp pf-wallet-clasp-btn"><span></span></button>
+      <span class="pf-wallet-swipe-hint" aria-hidden="true">‹</span>
       <div class="pf-holo-foil" aria-hidden="true"></div>
       <div class="pf-holo-glare" aria-hidden="true"></div>
       <div class="flex items-center justify-between gap-2">
@@ -1168,7 +1184,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
           </button>
         </div>
       </div>
-      <div class="text-3xl font-display font-extrabold tracking-tight text-white pf-secret">${formatEuro(patTotal)}</div>
+      <div id="min-home-patrimoine-val" class="text-3xl font-display font-extrabold tracking-tight text-white pf-secret">${formatEuro(patTotal)}</div>
       <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white pf-secret">
           ${isPos ? '+' : ''}${formatEuro(pv)} (${formatPct(pvPct)})
@@ -1176,6 +1192,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
         ${subMetaRight}
       </div>
       ${dashFilterSwitchesHtml}
+    </div>
     </div>
 
     ${buildMinimalReconnectDiskBannerHtml()}
@@ -1212,6 +1229,8 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       }
     </div>
   `;
+  if (typeof window.pfBindHomeWallet3D === 'function') window.pfBindHomeWallet3D();
+  if (typeof window.pfAnimateOdometer === 'function') window.pfAnimateOdometer('min-home-patrimoine-val', patTotal);
   if (isSim && (mobileDashExpertOpen.treemap || mobileDashExpertOpen.evo)) {
     requestAnimationFrame(() => renderMobileDashOpenExpertCharts());
   }
@@ -1458,6 +1477,7 @@ function selectMobileBudgetStackCat(encodedCat) {
   const cat = decodeURIComponent(encodedCat);
   if (!cat || mobileActiveBudgetCat === cat) return;
   mobileActiveBudgetCat = cat;
+  if (typeof window.pfHaptic === 'function') window.pfHaptic(10);
   if (typeof playFX === 'function') playFX('tab');
   renderMinimalBudget();
   lucide.createIcons();
@@ -1469,6 +1489,7 @@ function stepMobileBudgetStackCat(delta) {
   const curIdx = Math.max(0, cats.indexOf(mobileActiveBudgetCat));
   const nextIdx = (curIdx + delta + cats.length) % cats.length;
   mobileActiveBudgetCat = cats[nextIdx];
+  if (typeof window.pfHaptic === 'function') window.pfHaptic(10);
   if (typeof playFX === 'function') playFX('tab');
   renderMinimalBudget();
   lucide.createIcons();
@@ -1748,7 +1769,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v10.10.8) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.0.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2434,6 +2455,7 @@ function selectMobileStackCard(key) {
   if (!key || key === '__add__') return;
   if (mobileActiveWalletCard === key) return;
   mobileActiveWalletCard = key;
+  if (typeof window.pfHaptic === 'function') window.pfHaptic(10);
   if (typeof playFX === 'function') playFX('tab');
   applyMobileStack3DTransforms();
   renderWalletFilteredBody();
@@ -2491,7 +2513,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v10.10.8) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v11.0.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -2665,38 +2687,90 @@ function renderMinimalPatrimoine() {
 
     const pIcon = typeof getPocheIcon === 'function' ? getPocheIcon(p) : '📊';
     const pWatermark = pIcon ? `<span class="min-poche-watermark" aria-hidden="true">${pIcon}</span>` : '';
+    const openDateStr = p.dateOuverture ? p.dateOuverture : 'Non renseignée';
+    let fiscalHint = 'Renseignez une date d’ouverture';
+    if (p.dateOuverture && /^\d{4}-\d{2}/.test(p.dateOuverture)) {
+      const [oy, om] = p.dateOuverture.split('-').map(Number);
+      const nowD = new Date();
+      const monthsAge = Math.max(0, (nowD.getFullYear() - oy) * 12 + (nowD.getMonth() + 1 - om));
+      const yrs = Math.floor(monthsAge / 12);
+      const remM = monthsAge % 12;
+      fiscalHint = `Ancienneté : ${yrs} an${yrs > 1 ? 's' : ''}${remM > 0 ? ' ' + remM + ' m' : ''}`;
+      if (safeKey.toLowerCase().includes('pea')) {
+        fiscalHint += monthsAge >= 60 ? ' · Cap 5 ans atteint ✓' : ` · Cap 5 ans dans ${60 - monthsAge} m`;
+      }
+    }
     return `
-      <div data-wallet-key="${safeKey}" data-card-anim="${escMinHtml(p.cardAnim || 'auto')}" class="min-wallet-card relative overflow-hidden" style="background: linear-gradient(135deg, ${darkHex} 0%, ${midHex} 52%, ${baseHex} 100%); box-shadow: 0 14px 30px -8px ${baseHex}66;">
+      <div data-wallet-key="${safeKey}" data-card-anim="${escMinHtml(p.cardAnim || 'auto')}" data-flippable="1" class="min-wallet-card relative overflow-hidden" style="background: linear-gradient(135deg, ${darkHex} 0%, ${midHex} 52%, ${baseHex} 100%); box-shadow: 0 14px 30px -8px ${baseHex}66;">
         ${pWatermark}
-        <div class="relative z-10 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="min-wallet-chip"></span>
-            <span class="text-xs font-display font-extrabold text-white truncate">${escMinHtml(p.nom)}</span>
+        <div class="pf-card-flip-inner">
+          <div class="pf-card-face-front">
+            <div class="relative z-10 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="min-wallet-chip"></span>
+                <span class="text-xs font-display font-extrabold text-white truncate">${escMinHtml(p.nom)}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="window.pfToggleCardFlip(this, event)" title="Retourner la carte (Verso détails)"
+                  class="w-7 h-7 rounded-xl bg-white/18 hover:bg-white/30 text-white flex items-center justify-center transition active:scale-95 text-xs font-bold">↻</button>
+                <button type="button" onclick="openPocheModal('${safeKey}')" title="Modifier ou supprimer l'enveloppe"
+                  class="w-7 h-7 rounded-xl bg-white/18 hover:bg-white/30 text-white flex items-center justify-center transition active:scale-95">
+                  <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <div class="py-1">
+              <div class="text-[1.75rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">${formatEuro(p.actuel)}</div>
+              <div class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white pf-secret">
+                ${perfLine}
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" onclick="openAssetModal('${safeKey}')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white text-slate-900 hover:opacity-95 text-xs font-extrabold shadow-xs transition active:scale-95">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>Actif</span>
+              </button>
+              <button type="button" onclick="openPocheModal('${safeKey}')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold backdrop-blur-xs transition active:scale-95">
+                <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                <span>Enveloppe</span>
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-white/80 font-semibold pt-0.5">
+              <span>${escMinHtml(p.categorieRisque || 'Enveloppe')} · ${weight.toFixed(0)} %</span>
+              <span>Visé ${(p.effectiveExpectedRate || 0).toFixed(1).replace('.', ',')} %/an</span>
+            </div>
           </div>
-          <button type="button" onclick="openPocheModal('${safeKey}')" title="Modifier ou supprimer l'enveloppe"
-            class="w-7 h-7 rounded-xl bg-white/18 hover:bg-white/30 text-white flex items-center justify-center shrink-0 transition active:scale-95">
-            <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
-          </button>
-        </div>
-        <div class="py-1">
-          <div class="text-[1.75rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">${formatEuro(p.actuel)}</div>
-          <div class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white pf-secret">
-            ${perfLine}
+
+          <!-- VERSO 3D DE LA CARTE -->
+          <div class="pf-card-face-back">
+            <div>
+              <div class="pf-card-magstripe" aria-hidden="true"></div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-white/80">Verso · ${escMinHtml(p.nom)}</span>
+                <button type="button" onclick="window.pfToggleCardFlip(this, event)"
+                  class="px-2 py-0.5 rounded-lg bg-white/20 hover:bg-white/30 text-[10px] font-extrabold text-white transition">↻ Recto</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[10.5px] py-1">
+              <div class="p-2 rounded-xl bg-black/20 border border-white/15">
+                <div class="text-white/65 font-semibold">Ouverture</div>
+                <div class="font-extrabold text-white truncate">${escMinHtml(openDateStr)}</div>
+              </div>
+              <div class="p-2 rounded-xl bg-black/20 border border-white/15">
+                <div class="text-white/65 font-semibold">Rendement visé</div>
+                <div class="font-extrabold text-white">${(p.effectiveExpectedRate || 0).toFixed(1).replace('.', ',')} % / an</div>
+              </div>
+              <div class="p-2 rounded-xl bg-black/20 border border-white/15">
+                <div class="text-white/65 font-semibold">Poids financier</div>
+                <div class="font-extrabold text-white">${weight.toFixed(1).replace('.', ',')} % · ${(p.actifs || []).length} ligne${(p.actifs || []).length > 1 ? 's' : ''}</div>
+              </div>
+              <div class="p-2 rounded-xl bg-black/20 border border-white/15">
+                <div class="text-white/65 font-semibold">Plus-value</div>
+                <div class="font-extrabold text-white pf-secret">${p.plusValue >= 0 ? '+' : ''}${formatEuroRound(p.plusValue || 0)}</div>
+              </div>
+            </div>
+            <div class="text-[10px] font-semibold text-white/85 truncate">${escMinHtml(fiscalHint)}</div>
           </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button type="button" onclick="openAssetModal('${safeKey}')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white text-slate-900 hover:opacity-95 text-xs font-extrabold shadow-xs transition active:scale-95">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>Actif</span>
-          </button>
-          <button type="button" onclick="openPocheModal('${safeKey}')" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold backdrop-blur-xs transition active:scale-95">
-            <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
-            <span>Enveloppe</span>
-          </button>
-        </div>
-        <div class="flex items-center justify-between text-[10px] text-white/80 font-semibold pt-0.5">
-          <span>${escMinHtml(p.categorieRisque || 'Enveloppe')} · ${weight.toFixed(0)} %</span>
-          <span>Visé ${(p.effectiveExpectedRate || 0).toFixed(1).replace('.', ',')} %/an</span>
         </div>
       </div>
     `;
@@ -3185,6 +3259,7 @@ function saveMinimalTxFromSheet(keepOpen = false) {
   }
 
   if (typeof playFX === 'function') playFX(type);
+  if (typeof window.pfLaunchTxFlyAnimation === 'function') window.pfLaunchTxFlyAnimation(type);
   renderCurrentView();
 
   if (keepOpen && !editId) {
