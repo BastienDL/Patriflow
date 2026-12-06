@@ -1,4 +1,28 @@
 ================================================================================
+PatriFlow v10.10.6 (Mobile & PC) — Animations Ambiantes Canvas & Cartes Vivantes
+================================================================================
+Nouveautés de cette version v10.10.6 :
+- Bouton ON/OFF « ✨ OFF / ON » intégré dans l'en-tête (OFF par défaut, mémorisé
+  en localStorage) pour activer/couper les animations en 1 tap.
+- Canvas d'arrière-plan plein écran adapté aux 5 thèmes :
+  * Obscur : poussière d'étoiles scintillante.
+  * Lagoon & Océan : vagues translucides animées + bulles ascendantes.
+  * Jungle : feuilles tropicales qui tombent et oscillent en transparence.
+  * Fête Foraine : lumières bokeh, étoiles et confettis néon.
+  * Girly : pétales de cerisier (sakura) et petites feuilles en diagonale.
+- Canvas intérieur sur la carte d'enveloppe active (Pile 3D & Carrousel) :
+  * CryptoMonnaies : pièces ₿ / Ξ / ◎ qui tombent en transparence.
+  * Bourse (PEA/CTO) : courbe boursière lumineuse animée.
+  * Immobilier : fenêtres qui s'allument doucement.
+  * Livrets / Épargne : gouttes et ondes liquides.
+  * Assurance-Vie : vague d'aurore sereine.
+  * Obligations / Crowdlending : anneaux mécaniques en rotation.
+  * Compte Courant : flux horizontal de points lumineux.
+- Reflet holographique au changement de carte, météo de performance et burst de
+  confettis/pièces à l'activation.
+- Pause automatique sur les onglets WebGL (3D / Quartier) et en arrière-plan.
+
+================================================================================
 PatriFlow v10.10.5 (Mobile & PC) — Nouvelle Identité Visuelle (Logo PF 3D)
 ================================================================================
 Nouveautés de cette version v10.10.5 (Mobile & PC alignés) :
