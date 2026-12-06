@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v11.4.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v11.4.1 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1428,6 +1428,25 @@ function getMobileBudgetActiveCatsOrdered() {
   });
 }
 
+
+function findTappedBehindStackCard(stage, selector, activeCheckFn, clientX, clientY) {
+  if (!stage) return null;
+  const visibleCards = Array.from(stage.querySelectorAll(selector))
+    .filter(c => c.style.opacity !== '0' && c.style.pointerEvents !== 'none')
+    .sort((a, b) => (parseInt(b.style.zIndex, 10) || 0) - (parseInt(a.style.zIndex, 10) || 0));
+
+  for (const card of visibleCards) {
+    const r = card.getBoundingClientRect();
+    if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+      // Highest z-index card under the finger/cursor:
+      // If it's the active front card, return null so normal buttons work.
+      if (activeCheckFn(card)) return null;
+      return card;
+    }
+  }
+  return null;
+}
+
 function applyMobileBudgetStack3DTransforms() {
   const stage = document.getElementById('min-budget-stack-stage');
   if (!stage) return;
@@ -1457,17 +1476,17 @@ function applyMobileBudgetStack3DTransforms() {
       card.style.zIndex = '40';
       card.style.opacity = '1';
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(-6px, ${frontTopY}px, 0px) scale(0.98) rotateX(0deg) rotateZ(0deg)`;
+      card.style.transform = `translate3d(-6px, ${frontTopY}px, 40px) scale(0.98) rotateX(0deg) rotateZ(0deg)`;
     } else if (rel <= maxBehind) {
       const yOff = (visibleBehind - rel) * peekPx;
       const xOff = -6 + rel * 11;
       const rotZ = (rel * 1.35).toFixed(2);
       const scaleVal = Math.max(0.84, 0.98 - rel * 0.036);
-      const zOff = -rel * 26;
+      const zOff = Math.max(2, (maxBehind - rel) * 8);
       card.style.zIndex = String(39 - rel);
       card.style.opacity = String(Math.max(0.74, 1 - rel * 0.055));
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(${xOff}px, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg) rotateZ(${rotZ}deg)`;
+      card.style.transform = `translate3d(${xOff}px, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(1.5deg) rotateZ(${rotZ}deg)`;
     } else {
       card.style.zIndex = '5';
       card.style.opacity = '0';
@@ -1528,8 +1547,23 @@ function bindMobileBudgetStack3DTouch() {
     const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : mobileBudgetStackTouchStartY;
     const dy = endY - mobileBudgetStackTouchStartY;
     mobileBudgetStackTouchStartY = null;
-    if (dy > 32) stepMobileBudgetStackCat(1);
-    else if (dy < -32) stepMobileBudgetStackCat(-1);
+    if (dy > 32) {
+      stepMobileBudgetStackCat(1);
+    } else if (dy < -32) {
+      stepMobileBudgetStackCat(-1);
+    } else if (Math.abs(dy) < 12 && e.changedTouches && e.changedTouches[0]) {
+      const t = e.changedTouches[0];
+      const hitCard = findTappedBehindStackCard(
+        stage,
+        '.min-benv-card[data-bcat-enc]',
+        c => c.dataset.bcat === mobileActiveBudgetCat,
+        t.clientX,
+        t.clientY
+      );
+      if (hitCard && hitCard.dataset.bcatEnc) {
+        selectMobileBudgetStackCat(hitCard.dataset.bcatEnc);
+      }
+    }
   }, { passive: true });
 }
 
@@ -1559,25 +1593,31 @@ function renderMobileBudgetDonut3D(b) {
   if (!el) return;
   const dark = document.documentElement.classList.contains('dark') || document.documentElement.classList.contains('fairground');
   const isExp = mobileBudgetDonutSubMode === 'expected';
-  const expected = typeof getMonthExpected === 'function' ? getMonthExpected(selectedMonth) : { depenses: {}, epargne: 0 };
+  const expDepMap = (b && b.expected && b.expected.depenses) ? b.expected.depenses : {};
+  const actualDepMap = (b && b.parCatDepense) ? b.parCatDepense : {};
   const cats = (state && state.budget && Array.isArray(state.budget.categoriesDepenses)) ? state.budget.categoriesDepenses : [];
+  const fallbackPalette = typeof getBudgetDepPalette === 'function'
+    ? getBudgetDepPalette()
+    : ['#10B981', '#F43F5E', '#F59E0B', '#0EA5E9', '#EC4899', '#14B8A6', '#6366F1', '#84CC16'];
+
+  const rawMap = isExp ? expDepMap : actualDepMap;
+  const allCatKeys = [...new Set([...cats, ...Object.keys(rawMap)])].filter(c => c && c !== 'Épargne');
 
   const entries = [];
-  cats.forEach((cat) => {
-    if (cat === 'Épargne') return;
-    const val = isExp
-      ? Number((expected.depenses && expected.depenses[cat]) || 0)
-      : Number((b.depensesParCategorie && b.depensesParCategorie[cat]) || 0);
+  allCatKeys.forEach((cat) => {
+    const val = Number(rawMap[cat]) || 0;
     if (val > 0) {
-      const col = typeof getBudgetCatColor === 'function' ? getBudgetCatColor(cat) : '#3B82F6';
+      const catIdx = Math.max(0, cats.indexOf(cat));
+      const st = typeof getCategoryStyle === 'function' ? getCategoryStyle(cat, catIdx) : null;
+      const col = (st && st.color) ? st.color : fallbackPalette[catIdx % fallbackPalette.length];
       entries.push({ name: cat, y: Number(val.toFixed(2)), color: col });
     }
   });
-  const savVal = isExp ? Number(expected.epargne || 0) : Number(b.epargne || 0);
-  if (savVal > 0) {
-    entries.push({ name: 'Épargne', y: Number(savVal.toFixed(2)), color: '#8B5CF6' });
-  }
   entries.sort((a, c) => c.y - a.y);
+  const savVal = isExp ? Number(b.epargneAttendue || 0) : Number(b.epargne || 0);
+  if (savVal > 0) {
+    entries.unshift({ name: 'Épargne', y: Number(savVal.toFixed(2)), color: '#8B5CF6' });
+  }
 
   const emptyLbl = isExp ? 'Aucun attendu défini' : 'Aucune dépense';
   const textCol = dark ? '#CBD5E1' : '#334155';
@@ -1912,7 +1952,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.4.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.4.1) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2021,6 +2061,13 @@ function renderMinimalBudget() {
       const catNames = activePostes.map(p => p.cat);
       if (!catNames.includes(mobileActiveBudgetCat)) mobileActiveBudgetCat = catNames[0];
       const activePosteObj = activePostes.find(p => p.cat === mobileActiveBudgetCat) || activePostes[0];
+      const activePosteIdx = Math.max(0, activePostes.findIndex(p => p.cat === activePosteObj.cat));
+      const activeCatStyle = typeof getCategoryStyle === 'function'
+        ? getCategoryStyle(activePosteObj.cat, activePosteIdx)
+        : { color: BUDGET_ENV_PALETTE[activePosteIdx % BUDGET_ENV_PALETTE.length].bg2 };
+      const activeEnvBase = activeCatStyle.color || '#3B82F6';
+      const activeEnvMid = shadeHexColor(activeEnvBase, 0.78);
+      const activeEnvDark = shadeHexColor(activeEnvBase, 0.52);
       const activeEncCat = encodeURIComponent(activePosteObj.cat);
       const activeHasSub = typeof hasSubchargesFor === 'function' && hasSubchargesFor(selectedMonth, 'depense', activePosteObj.cat);
 
@@ -2112,11 +2159,11 @@ function renderMinimalBudget() {
             </div>
           </div>
 
-          <!-- Opérations de l'enveloppe budgétaire active -->
-          <div class="pt-2 border-t min-border space-y-1.5">
-            <div class="flex items-center justify-between text-[10.5px] font-bold min-text-muted">
+          <!-- Opérations de l'enveloppe budgétaire active (fond assorti à la couleur de l'enveloppe) -->
+          <div class="pf-colored-detail-panel p-3 mt-1 space-y-1.5" style="background: linear-gradient(155deg, ${activeEnvDark} 0%, ${activeEnvMid} 55%, ${activeEnvBase} 100%);">
+            <div class="flex items-center justify-between text-[10.5px] font-bold">
               <span>Opérations · ${escMinHtml(activePosteObj.cat)} (${activePosteObj.txs.length})</span>
-              ${activeHasSub ? `<span class="text-indigo-400">🧮 Sous-charges actives</span>` : ''}
+              ${activeHasSub ? `<span class="px-1.5 py-0.5 rounded-full bg-white/20 text-white text-[9.5px]">🧮 Sous-charges</span>` : ''}
             </div>
             ${activePosteObj.txs.length > 0
               ? `<div class="divide-y min-divide">${activePosteObj.txs.map(t => buildMinimalTxRowHtml(t, { insideCategory: true })).join('')}</div>`
@@ -2158,17 +2205,20 @@ function renderMinimalBudget() {
   }
   const bStage = document.getElementById('min-budget-stack-stage');
   if (bStage) {
-    bStage.querySelectorAll('.min-benv-card[data-bcat-enc]').forEach(cardEl => {
-      cardEl.addEventListener('click', ev => {
-        const enc = cardEl.dataset.bcatEnc;
-        const cat = cardEl.dataset.bcat;
-        if (cat && cat !== mobileActiveBudgetCat && enc) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          selectMobileBudgetStackCat(enc);
-        }
-      }, true);
-    });
+    bStage.addEventListener('click', ev => {
+      const hitCard = findTappedBehindStackCard(
+        bStage,
+        '.min-benv-card[data-bcat-enc]',
+        c => c.dataset.bcat === mobileActiveBudgetCat,
+        ev.clientX,
+        ev.clientY
+      );
+      if (hitCard && hitCard.dataset.bcatEnc) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        selectMobileBudgetStackCat(hitCard.dataset.bcatEnc);
+      }
+    }, true);
     applyMobileBudgetStack3DTransforms();
     bindMobileBudgetStack3DTouch();
   }
@@ -2378,6 +2428,9 @@ function renderWalletFilteredBody() {
     const p = pStats.poches[mobileActiveWalletCard];
     const assets = p.customAssetOrder ? [...(p.actifs || [])] : [...(p.actifs || [])].sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
     const safeKey = escMinHtml(p.key);
+    const pBaseHex = p.couleur || '#3B82F6';
+    const pDarkHex = shadeHexColor(pBaseHex, 0.56);
+    const pMidHex = shadeHexColor(pBaseHex, 0.80);
     bodyEl.innerHTML = `
       <div class="flex items-center justify-between px-1">
         <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">${escMinHtml(p.nom)} · ${assets.length} actif${assets.length > 1 ? 's' : ''}</span>
@@ -2386,7 +2439,7 @@ function renderWalletFilteredBody() {
           <span>Gérer</span>
         </button>
       </div>
-      <div class="pf-card min-card px-4 py-2" style="background: linear-gradient(180deg, ${p.couleur || '#3B82F6'}24 0%, ${p.couleur || '#3B82F6'}0A 100%); border-color: ${p.couleur || '#3B82F6'}44;">
+      <div class="pf-card min-card pf-colored-detail-panel px-4 py-2.5" style="background: linear-gradient(155deg, ${pDarkHex} 0%, ${pMidHex} 55%, ${pBaseHex} 100%);">
         ${assets.length > 0
           ? `<div class="divide-y min-divide">${assets.map(a => buildMobileAssetRowHtml(p, a, true)).join('')}</div>`
           : `<p class="py-5 text-center text-xs min-text-muted">Aucun actif dans cette enveloppe pour l'instant.</p>`
@@ -2609,7 +2662,7 @@ function applyMobileStack3DTransforms() {
       card.style.zIndex = '40';
       card.style.opacity = '1';
       card.style.pointerEvents = 'auto';
-      const t0 = `translate3d(-6px, ${frontTopY}px, 0px) scale(0.98) rotateX(0deg) rotateZ(0deg)`;
+      const t0 = `translate3d(-6px, ${frontTopY}px, 40px) scale(0.98) rotateX(0deg) rotateZ(0deg)`;
       card.dataset.baseStackTransform = t0;
       card.style.transform = t0;
     } else if (rel <= maxBehind) {
@@ -2617,11 +2670,11 @@ function applyMobileStack3DTransforms() {
       const xOff = -6 + rel * 11;
       const rotZ = (rel * 1.35).toFixed(2);
       const scaleVal = Math.max(0.84, 0.98 - rel * 0.036);
-      const zOff = -rel * 26;
+      const zOff = Math.max(2, (maxBehind - rel) * 8);
       card.style.zIndex = String(39 - rel);
       card.style.opacity = String(Math.max(0.74, 1 - rel * 0.055));
       card.style.pointerEvents = 'auto';
-      const tb = `translate3d(${xOff}px, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg) rotateZ(${rotZ}deg)`;
+      const tb = `translate3d(${xOff}px, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(1.5deg) rotateZ(${rotZ}deg)`;
       card.dataset.baseStackTransform = tb;
       card.style.transform = tb;
     } else {
@@ -2692,6 +2745,18 @@ function bindMobileStack3DTouch() {
       stepMobileStackCard(1);
     } else if (dy < -34) {
       stepMobileStackCard(-1);
+    } else if (Math.abs(dy) < 12 && e.changedTouches && e.changedTouches[0]) {
+      const t = e.changedTouches[0];
+      const hitCard = findTappedBehindStackCard(
+        stage,
+        '.min-stack-card[data-wallet-key]',
+        c => c.dataset.walletKey === mobileActiveWalletCard,
+        t.clientX,
+        t.clientY
+      );
+      if (hitCard && hitCard.dataset.walletKey) {
+        selectMobileStackCard(hitCard.dataset.walletKey);
+      }
     }
   }, { passive: true });
 }
@@ -2707,7 +2772,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v11.4.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v11.4.1) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3238,16 +3303,20 @@ function renderMinimalPatrimoine() {
     if (isStack3D) {
       const stageEl = document.getElementById('min-wallet-stack-stage');
       if (stageEl) {
-        stageEl.querySelectorAll('.min-stack-card[data-wallet-key]').forEach(cardEl => {
-          cardEl.addEventListener('click', ev => {
-            const k = cardEl.dataset.walletKey;
-            if (k && k !== mobileActiveWalletCard) {
-              ev.preventDefault();
-              ev.stopPropagation();
-              selectMobileStackCard(k);
-            }
-          }, true);
-        });
+        stageEl.addEventListener('click', ev => {
+          const hitCard = findTappedBehindStackCard(
+            stageEl,
+            '.min-stack-card[data-wallet-key]',
+            c => c.dataset.walletKey === mobileActiveWalletCard,
+            ev.clientX,
+            ev.clientY
+          );
+          if (hitCard && hitCard.dataset.walletKey) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            selectMobileStackCard(hitCard.dataset.walletKey);
+          }
+        }, true);
       }
       applyMobileStack3DTransforms();
       bindMobileStack3DTouch();

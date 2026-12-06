@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v11.4.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v11.4.1 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2694,7 +2694,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V11.4.1 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2704,7 +2704,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V11.4.1 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2731,7 +2731,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   V11.4.1 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
    ========================================================================== */
 
 /* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
@@ -2829,7 +2829,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   V11.4.1 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
    ========================================================================== */
 
 /* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
@@ -2914,7 +2914,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
+   V11.4.1 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
    ========================================================================== */
 .min-hero-switch {
   display: inline-flex;
@@ -2989,7 +2989,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.0 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
+   V11.4.1 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
    ========================================================================== */
 .pf-nuancier-preview {
   position: relative;
@@ -3051,7 +3051,7 @@ html, body {
 }
 
 
-/* === PatriFlow v11.4.0 — Animations Ambiantes & Bouton ON/OFF === */
+/* === PatriFlow v11.4.1 — Animations Ambiantes & Bouton ON/OFF === */
 #pf-ambient-bg-canvas {
   position: fixed;
   inset: 0;
@@ -3121,7 +3121,7 @@ html.jungle.pf-ambient-active body::before {
 }
 
 
-/* === PatriFlow v11.4.0 — Portefeuille Accueil Ultra-Holographique === */
+/* === PatriFlow v11.4.1 — Portefeuille Accueil Ultra-Holographique === */
 .pf-home-holo-wallet {
   position: relative;
   overflow: hidden;
@@ -3189,7 +3189,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.4.0 — Pack Tactile & Ultra-Immersif === */
+/* === PatriFlow v11.4.1 — Pack Tactile & Ultra-Immersif === */
 
 /* 1. Ouverture 3D du Portefeuille Global (Accueil -> Actifs) */
 .pf-wallet-3d-stage {
@@ -3390,7 +3390,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.4.0 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
+/* === PatriFlow v11.4.1 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
 .pf-pat-wallet-stage {
   position: relative;
   perspective: 1300px;
@@ -3521,7 +3521,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.4.0 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
+/* === PatriFlow v11.4.1 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
 
 /* #4 Rayons X Patrimoine Net sur la carte Immobilier */
 .pf-immo-xray-hud {
@@ -3775,7 +3775,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.4.0 — Coup d'oeil furtif, Roue Radiale + Opération & Cartes Folles === */
+/* === PatriFlow v11.4.1 — Coup d'oeil furtif, Roue Radiale + Opération & Cartes Folles === */
 .pf-peek-banner {
   position: fixed;
   top: 62px;
@@ -3922,7 +3922,7 @@ html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-ke
 }
 
 
-/* === PatriFlow v11.4.0 — Correctifs Lisibilité, Canvas Arrière-Plan & Swipe Graph Budget === */
+/* === PatriFlow v11.4.1 — Correctifs Lisibilité, Canvas Arrière-Plan & Swipe Graph Budget === */
 #pf-ambient-bg-canvas {
   z-index: 0 !important;
 }
@@ -3948,4 +3948,69 @@ html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-ke
   background: linear-gradient(135deg, #2563EB, #4F46E5);
   color: #FFFFFF;
   box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+}
+
+
+/* === PatriFlow v11.4.1 — Canvas strict arrière-plan, Panneaux couleur CB/Budget & Carte Ultra-Folle === */
+body::before {
+  z-index: -2 !important;
+}
+#pf-ambient-bg-canvas {
+  z-index: -1 !important;
+}
+
+/* Panneaux de détails (Actifs sous CB & Opérations sous Enveloppe Budget Pile 3D) de la vraie couleur de la carte */
+.pf-colored-detail-panel {
+  border-radius: 1.25rem !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.30) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 12px 26px -8px rgba(15, 23, 42, 0.32) !important;
+}
+.pf-colored-detail-panel .min-text-main,
+.pf-colored-detail-panel .font-bold,
+.pf-colored-detail-panel .font-extrabold {
+  color: #FFFFFF !important;
+}
+.pf-colored-detail-panel .min-text-muted {
+  color: rgba(255, 255, 255, 0.80) !important;
+}
+.pf-colored-detail-panel .min-divide > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+.pf-colored-detail-panel .min-poste-add-btn {
+  background: rgba(255, 255, 255, 0.20) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+}
+.pf-colored-detail-panel .min-tx-row {
+  color: #FFFFFF !important;
+}
+.pf-colored-detail-panel .min-tx-icon {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #FFFFFF !important;
+}
+.pf-colored-detail-panel .text-rose-500 {
+  color: #FFE4E6 !important;
+}
+.pf-colored-detail-panel .text-emerald-500 {
+  color: #D1FAE5 !important;
+}
+.pf-colored-detail-panel .text-violet-500 {
+  color: #EDE9FE !important;
+}
+
+/* En Pile 3D, le halo Ultra-Holographique ne s'applique qu'à la carte active .pf-crazy-target */
+html.pf-crazy-cards-active .min-stack-card:not(.pf-crazy-target)::before {
+  opacity: 0 !important;
+}
+html.pf-crazy-cards-active .min-stack-card.pf-crazy-target {
+  border: 2px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    0 28px 52px -10px rgba(56, 189, 248, 0.52),
+    0 0 34px rgba(236, 72, 153, 0.50),
+    0 0 22px rgba(250, 204, 21, 0.40),
+    inset 0 0 22px rgba(255, 255, 255, 0.32) !important;
+}
+html.pf-crazy-cards-active .min-stack-card.pf-crazy-target::before {
+  opacity: 0.85 !important;
 }

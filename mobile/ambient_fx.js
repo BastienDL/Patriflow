@@ -1,5 +1,5 @@
 /* ============================================================================
-   PatriFlow v11.4.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v11.4.1 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
    - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
    - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
@@ -1239,7 +1239,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.4.0 — Pack Tactile & Ultra-Immersif
+   PatriFlow v11.4.1 — Pack Tactile & Ultra-Immersif
    1. Retour haptique (micro-vibrations mobile)
    2. Ouverture 3D du Portefeuille Global (glisser droite -> gauche ou clic fermoir)
    3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
@@ -1534,7 +1534,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.4.0 — Aménagements Portefeuille 3D & Inspection Holographique
+   PatriFlow v11.4.1 — Aménagements Portefeuille 3D & Inspection Holographique
    1. Ouverture depuis l'Accueil -> directement sur la 1re CB (portefeuille ouvert)
    2. Portefeuille Global en couverture large sur l'onglet Actifs (ouvrir / refermer 3D)
    3. Appui long (~340 ms) au centre d'une CB -> Inspection 3D Ultra-Holographique
@@ -1970,7 +1970,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.4.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
+   PatriFlow v11.4.1 — Pack « Hold & Peek » (Appui Prolongé Tactile)
    - #3 Appui long sur les 4 blocs « Mois en cours » -> Effet Miroir M-1 (+ projections Épargne)
    - #4 Appui long sur la carte Petite Maison Immobilier -> Rayons X du patrimoine net
    - #5 Appui long sur une opération du Journal -> Ligne magnétique (Dupliquer / Mois +1 / Supprimer)
@@ -2440,7 +2440,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.4.0 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
+   PatriFlow v11.4.1 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
    ============================================================================ */
 (function () {
   'use strict';
@@ -2528,12 +2528,15 @@
       ? state.budget.categoriesDepenses
       : ['Courses', 'Transport', 'Loisirs & Sorties'];
     const sorted = [...new Set([...Object.keys(freq).sort((a, b) => freq[b] - freq[a]), ...allDep])];
-    const top3 = sorted.slice(0, 3).map((cat) => ({
-      type: 'depense',
-      categorie: cat,
-      icon: typeof getBudgetCatIcon === 'function' ? getBudgetCatIcon(cat) : '💸',
-      color: typeof getBudgetCatColor === 'function' ? getBudgetCatColor(cat) : '#3B82F6'
-    }));
+    const top3 = sorted.slice(0, 3).map((cat, idx) => {
+      const st = typeof getCategoryStyle === 'function' ? getCategoryStyle(cat, idx) : { color: '#3B82F6', icon: '💸' };
+      return {
+        type: 'depense',
+        categorie: cat,
+        icon: st.icon || '💸',
+        color: st.color || '#3B82F6'
+      };
+    });
     top3.push({
       type: 'epargne',
       categorie: 'Épargne',
@@ -2720,29 +2723,52 @@
     crazyRaf = requestAnimationFrame(stepCrazyCards);
     if (document.hidden || window._pfInspectingCard) return;
 
-    crazyPhase += 0.036;
+    crazyPhase += 0.048;
     const cards = document.querySelectorAll('.min-wallet-card[data-wallet-key]');
     cards.forEach((card, idx) => {
       if (card.dataset.walletKey === '__add__' || card.offsetParent === null) return;
-      const p = crazyPhase + idx * 0.9;
-      const rx = Math.sin(p * 1.15) * 10;
-      const ry = Math.cos(p * 0.92) * 13;
-      const hx = 50 + Math.cos(p * 0.92) * 38;
-      const hy = 50 + Math.sin(p * 1.15) * 34;
-      const hang = 120 + Math.cos(p * 0.92) * 58;
 
-      card.style.setProperty('--holo-x', hx.toFixed(1) + '%');
-      card.style.setProperty('--holo-y', hy.toFixed(1) + '%');
-      card.style.setProperty('--holo-angle', hang.toFixed(1) + 'deg');
-
-      // Option A : toute la carte (cadre + dégradé + holo + texte) pivote d'un seul bloc
       if (card.classList.contains('min-stack-card')) {
-        if (card.style.opacity === '0') return;
+        // En Pile 3D : UNIQUEMENT la 1re carte au premier plan (zIndex 40) en mode ULTRA FOLLE
+        // Avancée en Z (+64px) pour zéro chevauchement avec les cartes derrière
+        if (card.style.zIndex !== '40' || card.style.opacity === '0') {
+          if (card.classList.contains('pf-crazy-target')) {
+            card.classList.remove('pf-crazy-target');
+            card.style.transition = '';
+            if (card.dataset.baseStackTransform) card.style.transform = card.dataset.baseStackTransform;
+          }
+          return;
+        }
+        const p = crazyPhase;
+        const rx = Math.sin(p * 1.35) * 16 + Math.cos(p * 2.1) * 4;
+        const ry = Math.cos(p * 1.05) * 21 + Math.sin(p * 1.8) * 5;
+        const rz = Math.sin(p * 0.85) * 3.2;
+        const liftY = Math.sin(p * 1.7) * 4;
+        const sc = 1.02 + Math.sin(p * 1.4) * 0.025;
+        const hx = 50 + Math.cos(p * 1.15) * 44;
+        const hy = 50 + Math.sin(p * 1.45) * 40;
+        const hang = 115 + Math.cos(p * 1.1) * 75;
+
+        card.style.setProperty('--holo-x', hx.toFixed(1) + '%');
+        card.style.setProperty('--holo-y', hy.toFixed(1) + '%');
+        card.style.setProperty('--holo-angle', hang.toFixed(1) + 'deg');
+
         const baseT = card.dataset.baseStackTransform || '';
         card.classList.add('pf-crazy-target');
         card.style.transition = 'none';
-        card.style.transform = `${baseT} rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+        card.style.transform = `${baseT} translate3d(0, ${liftY.toFixed(1)}px, 68px) scale(${sc.toFixed(3)}) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg) rotateZ(${rz.toFixed(1)}deg)`;
       } else {
+        // En Carrousel : mouvement 3D ultra-fluide
+        const p = crazyPhase + idx * 0.9;
+        const rx = Math.sin(p * 1.25) * 14;
+        const ry = Math.cos(p * 0.98) * 18;
+        const hx = 50 + Math.cos(p * 0.98) * 42;
+        const hy = 50 + Math.sin(p * 1.25) * 38;
+        const hang = 120 + Math.cos(p * 0.98) * 68;
+
+        card.style.setProperty('--holo-x', hx.toFixed(1) + '%');
+        card.style.setProperty('--holo-y', hy.toFixed(1) + '%');
+        card.style.setProperty('--holo-angle', hang.toFixed(1) + 'deg');
         card.classList.add('pf-crazy-target');
         card.style.transform = `perspective(900px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
       }

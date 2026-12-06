@@ -1,4 +1,29 @@
 ================================================================================
+PatriFlow v11.4.1 (Mobile & PC) — Correctifs Qualité (Donut 3D, Cartes Folles,
+Panneaux Couleur CB/Budget & Canvas Arrière-Plan)
+================================================================================
+Correctifs de cette version v11.4.1 :
+- Camembert 3D Budget (Consultation & Gestion) : correction de la source de
+  données (b.parCatDepense au lieu d'une propriété inexistante) et des couleurs
+  par catégorie (getCategoryStyle), identique au rendu Expert en modes En cours
+  et Attendues.
+- Cartes folles en Pile 3D : suppression totale des chevauchements 3D — seule
+  la 1re carte au premier plan passe en mode ULTRA-FOLLE (avancée en Z +68 px,
+  pivotement 3D ample, lévitation et reflet prismatique intense).
+- Panneaux de détails sous la CB (Actifs) et sous l'enveloppe active Budget
+  (Pile 3D uniquement) : habillés du vrai dégradé de couleur de la carte active
+  avec typographie blanche haute lisibilité.
+- Canvas d'ambiance (vagues, bulles, feuilles, pétales) strictement verrouillé
+  en z-index: -1 (et fond statique en -2) pour ne plus jamais passer devant les
+  cartes et graphiques.
+- Bypass direct en Pile 3D (Actifs & Budget) : suppression des translateZ
+  négatifs qui faisaient échouer le hit-test 3D mobile, + détection géométrique
+  au tap/clic par z-index décroissant pour sélectionner instantanément n'importe
+  quelle carte ou enveloppe qui dépasse derrière.
+- Roue radiale « + Opération » : utilise désormais les vraies icônes et couleurs
+  personnalisées de vos catégories (getCategoryStyle).
+
+================================================================================
 PatriFlow v11.4.0 (Mobile & PC) — Cartes Folles Option A, Camembert 3D Budget
 (Swipe), Fonds Assortis CB & Bypass Direct Pile 3D
 ================================================================================
