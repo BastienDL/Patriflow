@@ -1,4 +1,14 @@
 ================================================================================
+PatriFlow v11.4.2 (Mobile & PC) — Patch Correctif .2 (Bypass Budget & Anim ON)
+================================================================================
+Correctifs & évolutions de cette version v11.4.2 :
+- Bypass Pile 3D Budget (et Actifs) : correction du double-déclenchement
+  (touchend + clic synthétique 50 ms plus tard sur la nouvelle pile re-rendue)
+  qui faisait sauter vers une autre enveloppe que celle touchée.
+- Mode Animations d'ambiance activé sur ON par défaut dès le premier lancement
+  (toujours désactivable en 1 tap et mémorisé en localStorage).
+
+================================================================================
 PatriFlow v11.4.1 (Mobile & PC) — Correctifs Qualité (Donut 3D, Cartes Folles,
 Panneaux Couleur CB/Budget & Canvas Arrière-Plan)
 ================================================================================

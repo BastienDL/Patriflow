@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v11.4.1 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v11.4.2 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1561,6 +1561,7 @@ function bindMobileBudgetStack3DTouch() {
         t.clientY
       );
       if (hitCard && hitCard.dataset.bcatEnc) {
+        window._pfStackTapHandledUntil = Date.now() + 450;
         selectMobileBudgetStackCat(hitCard.dataset.bcatEnc);
       }
     }
@@ -1952,7 +1953,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.4.1) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.4.2) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2206,6 +2207,7 @@ function renderMinimalBudget() {
   const bStage = document.getElementById('min-budget-stack-stage');
   if (bStage) {
     bStage.addEventListener('click', ev => {
+      if (window._pfStackTapHandledUntil && Date.now() < window._pfStackTapHandledUntil) return;
       const hitCard = findTappedBehindStackCard(
         bStage,
         '.min-benv-card[data-bcat-enc]',
@@ -2755,6 +2757,7 @@ function bindMobileStack3DTouch() {
         t.clientY
       );
       if (hitCard && hitCard.dataset.walletKey) {
+        window._pfStackTapHandledUntil = Date.now() + 450;
         selectMobileStackCard(hitCard.dataset.walletKey);
       }
     }
@@ -2772,7 +2775,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v11.4.1) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v11.4.2) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3304,6 +3307,7 @@ function renderMinimalPatrimoine() {
       const stageEl = document.getElementById('min-wallet-stack-stage');
       if (stageEl) {
         stageEl.addEventListener('click', ev => {
+          if (window._pfStackTapHandledUntil && Date.now() < window._pfStackTapHandledUntil) return;
           const hitCard = findTappedBehindStackCard(
             stageEl,
             '.min-stack-card[data-wallet-key]',
