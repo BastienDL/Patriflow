@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.0.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v12.1.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1907,50 +1907,50 @@ function renderMinimalBudget() {
     ? `<input type="search" id="min-journal-search" value="${escMinHtml(minimalJournalSearch)}" oninput="onMinimalJournalSearch(this.value)" placeholder="Rechercher une opération..." class="pf-input w-full px-3 py-1.5 text-xs rounded-xl" />`
     : '';
 
-  const topRightBtns = isSim
+  const secondRowToolsHtml = isSim
     ? `
-      <div class="flex items-center gap-1.5">
-        <button type="button" onclick="openGeminiImportModal()" title="Import Gemini (Scan bancaire & Pont IA)" class="min-icon-btn pf-gi-mobile-btn">
-          <i data-lucide="sparkles" class="w-4 h-4"></i>
+      <div class="grid grid-cols-3 gap-1.5">
+        <button type="button" onclick="openGeminiImportModal('budget')" title="Import Gemini (Scan bancaire & Pont IA)" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-extrabold active:scale-[0.98] transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">Import IA</span>
         </button>
-        <button type="button" onclick="openDuplicateMonthModal()" title="Dupliquer les attendus / fixes du mois précédent" class="min-icon-btn">
-          <i data-lucide="copy" class="w-4 h-4"></i>
+        <button type="button" onclick="openDuplicateMonthModal()" title="Dupliquer les attendus / fixes du mois précédent" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold active:scale-[0.98] transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
+          <span class="truncate">Dupliquer</span>
         </button>
-        <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-icon-btn">
-          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-        </button>
-        <button type="button" data-pf-op-radial="1" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Opération</span>
+        <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold active:scale-[0.98] transition">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
+          <span class="truncate">Catégories</span>
         </button>
       </div>
     `
     : `
-      <div class="flex items-center gap-1.5">
-        <button type="button" onclick="openGeminiImportModal()" title="Import Gemini (Scan bancaire & Pont IA)" class="min-icon-btn pf-gi-mobile-btn">
-          <i data-lucide="sparkles" class="w-4 h-4"></i>
-        </button>
-        <button type="button" data-pf-op-radial="1" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>Opération</span>
-        </button>
-      </div>
+      <button type="button" onclick="openGeminiImportModal('budget')" title="Import Gemini (Scan bancaire & Pont IA)" class="pf-gi-mobile-pill w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>Import Gemini (Captures bancaires)</span>
+      </button>
     `;
 
   shell.innerHTML = `
-    <!-- Barre Mois + Outils rapides + Bouton Opération -->
+    <!-- Ligne 1 : Sélecteur de mois + Bouton + Opération (sans débordement) -->
     <div class="flex items-center justify-between gap-2">
       <div class="min-month-pill">
         <button type="button" onclick="shiftSelectedMonth(-1)" aria-label="Mois précédent" class="min-month-nav-btn">
           <i data-lucide="chevron-left" class="w-4 h-4"></i>
         </button>
-        <span class="text-xs font-display font-extrabold px-1 min-text-main whitespace-nowrap">${escMinHtml(formatMonthLabel(selectedMonth))}</span>
+        <span class="text-xs font-display font-extrabold px-1.5 min-text-main whitespace-nowrap">${escMinHtml(formatMonthLabel(selectedMonth))}</span>
         <button type="button" onclick="shiftSelectedMonth(1)" aria-label="Mois suivant" class="min-month-nav-btn">
           <i data-lucide="chevron-right" class="w-4 h-4"></i>
         </button>
       </div>
-      ${topRightBtns}
+      <button type="button" data-pf-op-radial="1" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn shrink-0">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>Opération</span>
+      </button>
     </div>
+
+    <!-- Ligne 2 : Outils rapides (Import IA · Dupliquer · Catégories) -->
+    ${secondRowToolsHtml}
 
     ${simToolsHtml}
     ${startBalHtml}
@@ -1961,7 +1961,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.0.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.1.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2783,7 +2783,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v12.0.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v12.1.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3292,7 +3292,21 @@ function renderMinimalPatrimoine() {
     `;
   }
 
+  const patGeminiBarHtml = `
+    <div class="flex items-center justify-between gap-2 px-0.5">
+      <button type="button" onclick="openGeminiImportModal('patrimoine')" title="Scanner vos captures Trade Republic, Maclear, Crypto, Livrets via Gemini" class="pf-gi-mobile-pill flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
+        <span>Import Gemini · Actifs</span>
+      </button>
+      <button type="button" onclick="syncMarketPrices()" title="Actualiser les cours bourse & crypto" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-[11px] font-bold active:scale-[0.98] transition shrink-0">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 sync-spin-target"></i>
+        <span>Cours</span>
+      </button>
+    </div>
+  `;
+
   shell.innerHTML = `
+    ${patGeminiBarHtml}
     ${mobilePatrimoineWalletOpen ? topSwitchBarHtml : ''}
     ${closeWalletBarHtml}
     ${cardsAreaHtml}

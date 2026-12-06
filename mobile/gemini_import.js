@@ -1,10 +1,14 @@
 /* ============================================================================
- * PatriFlow v12.0.0 — Module Import Gemini (Scan direct API + Pont Gemini)
+ * PatriFlow v12.1.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
  * - Clé API stockée dans le profil utilisateur (state.meta.geminiApiKey -> JSON)
  * - Détection automatique des modèles Flash actifs sur la clé (zéro obsolescence)
- * - Onglet 1 : Scan direct de captures bancaires via Google AI Studio (Gemini)
- * - Onglet 2 : Pont Gemini sans clé API (Copier prompt -> Gemini -> Coller JSON)
- * - Écran commun de validation, édition, anti-doublons & fusion chirurgicale
+ * - Mode Asynchrone : la modale se ferme pendant l'analyse, un bandeau flottant
+ *   s'affiche en haut, puis la modale se rouvre automatiquement sur la validation
+ *   quel que soit l'onglet actif !
+ * - Support complet :
+ *     1. BUDGET : captures bancaires -> Opérations + Solde Compte courant
+ *     2. PATRIMOINE : captures Trade Republic, Maclear, Crypto, Livrets...
+ *        -> Mise à jour intelligente des actifs existants ou création
  * ============================================================================ */
 (function () {
   'use strict';
@@ -20,15 +24,25 @@
     'gemini-3.0-flash-preview'
   ];
 
-  let giActiveTab = 'direct';
-  let giSelectedImages = [];
-  let giPendingRows = [];
-  let giDetectedBalance = null;
+  let giMode = 'budget';        // 'budget' | 'patrimoine'
+  let giActiveTab = 'direct';   // 'direct' | 'bridge'
+  let giTargetPoche = 'auto';   // 'auto' | pocheKey (for patrimoine mode)
+  let giSelectedImages = [];    // [{ id, name, mimeType, base64, previewUrl }]
+  let giPendingRows = [];       // Budget rows
+  let giPendingAssets = [];     // Patrimoine rows
+  let giDetectedBalance = null; // number | null (Budget)
   let giDetectedBalanceNote = '';
   let giApplyBalance = false;
-  let giStep = 'input';
+  let giStep = 'input';         // 'input' | 'review'
   let giBusy = false;
-  let giDiscoveredModels = null; // Array<string> | null
+  let giDiscoveredModels = null;
+
+  // Async background state
+  let giAbortController = null;
+  let giBannerTimer = null;
+  let giStartedAt = 0;
+  let giJobMode = 'budget';
+  let giJobImgCount = 0;
 
   function escHtml(str) {
     return String(str == null ? '' : str)
@@ -39,6 +53,15 @@
       .replace(/'/g, '&#39;');
   }
 
+  function normStr(s) {
+    return String(s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
   // --- Clé API : stockée dans le JSON profil (state.meta.geminiApiKey) + repli localStorage ---
   function getApiKey() {
     const fromState = (typeof state !== 'undefined' && state && state.meta && typeof state.meta.geminiApiKey === 'string')
@@ -47,7 +70,6 @@
     if (fromState) return fromState;
     try {
       const legacy = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
-      // Migration automatique dans le JSON utilisateur si trouvée en localStorage
       if (legacy && typeof state !== 'undefined' && state && state.meta) {
         state.meta.geminiApiKey = legacy;
         if (typeof saveState === 'function') saveState();
@@ -93,14 +115,74 @@
     try { localStorage.setItem(GEMINI_MODEL_STORAGE, clean); } catch (_) {}
   }
 
+  // --- Bandeau flottant asynchrone en haut de l'écran ---
+  function ensureAsyncBanner() {
+    let el = document.getElementById('pf-gi-async-banner');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'pf-gi-async-banner';
+    el.className = 'pf-gi-async-banner hidden';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = `
+      <div class="pf-gi-async-inner">
+        <span class="pf-gi-spinner"></span>
+        <div class="min-w-0 flex-1">
+          <div id="pf-gi-async-title" class="text-xs font-extrabold truncate">✨ Analyse IA en cours...</div>
+          <div id="pf-gi-async-sub" class="text-[10.5px] opacity-80 truncate">Vous pouvez continuer à naviguer librement</div>
+        </div>
+        <span id="pf-gi-async-timer" class="text-[11px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-white/15 shrink-0">0:00</span>
+        <button type="button" onclick="window._pfGiCancelAsync()" class="pf-gi-async-cancel" title="Annuler l'analyse">✕</button>
+      </div>
+    `;
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function showAsyncBanner(modeLabel, imgCount) {
+    const el = ensureAsyncBanner();
+    giStartedAt = Date.now();
+    const titleEl = document.getElementById('pf-gi-async-title');
+    const subEl = document.getElementById('pf-gi-async-sub');
+    const timerEl = document.getElementById('pf-gi-async-timer');
+    if (titleEl) titleEl.textContent = `✨ Analyse IA en cours (${modeLabel} · ${imgCount} capture${imgCount > 1 ? 's' : ''})`;
+    if (subEl) subEl.textContent = 'La fenêtre se rouvrira automatiquement dès que c’est prêt';
+    if (timerEl) timerEl.textContent = '0:00';
+
+    el.classList.remove('hidden');
+    requestAnimationFrame(() => el.classList.add('is-visible'));
+
+    if (giBannerTimer) clearInterval(giBannerTimer);
+    giBannerTimer = setInterval(() => {
+      const secs = Math.floor((Date.now() - giStartedAt) / 1000);
+      const m = Math.floor(secs / 60);
+      const s = String(secs % 60).padStart(2, '0');
+      const tEl = document.getElementById('pf-gi-async-timer');
+      if (tEl) tEl.textContent = `${m}:${s}`;
+    }, 500);
+  }
+
+  function hideAsyncBanner() {
+    if (giBannerTimer) {
+      clearInterval(giBannerTimer);
+      giBannerTimer = null;
+    }
+    const el = document.getElementById('pf-gi-async-banner');
+    if (!el) return;
+    el.classList.remove('is-visible');
+    setTimeout(() => {
+      if (!giBusy) el.classList.add('hidden');
+    }, 220);
+  }
+
   // --- Découverte dynamique des modèles disponibles pour cette clé API ---
-  async function discoverAvailableModels(apiKey) {
+  async function discoverAvailableModels(apiKey, signal) {
     if (Array.isArray(giDiscoveredModels) && giDiscoveredModels.length > 0) {
       return giDiscoveredModels;
     }
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url);
+      const res = await fetch(url, { signal });
       if (!res.ok) return [];
       const data = await res.json().catch(() => ({}));
       const list = Array.isArray(data.models) ? data.models : [];
@@ -111,19 +193,17 @@
           const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
           if (!methods.includes('generateContent')) return false;
           const id = m.name.replace(/^models\//, '').toLowerCase();
-          // Exclure modèles audio/image-gen/embedding/tts/robotics non adaptés au JSON
           if (!id.includes('gemini')) return false;
           if (/embedding|imagen|veo|tts|audio|live|aqa|bisociat|robotics|computer-use/i.test(id)) return false;
           return true;
         })
         .map(m => m.name.replace(/^models\//, ''));
 
-      // Trier : modèles "flash" les plus récents d'abord (ex: 3.x > 2.5 > flash-latest > pro)
       function scoreModel(id) {
         const low = id.toLowerCase();
         let score = 0;
         if (low.includes('flash')) score += 1000;
-        if (low.includes('lite')) score -= 40;
+        if (low.includes('lite')) score += 15; // Flash-Lite est très rapide pour l'OCR bancaire
         if (low.includes('exp') || low.includes('preview')) score -= 15;
         if (low.includes('latest')) score += 20;
         const ver = low.match(/gemini-(\d+)(?:\.(\d+))?/);
@@ -141,6 +221,7 @@
     }
   }
 
+  // --- Contexte Budget ---
   function getBudgetContext() {
     const b = (typeof state !== 'undefined' && state && state.budget) ? state.budget : {};
     const revCats = Array.isArray(b.categoriesRevenus) && b.categoriesRevenus.length
@@ -163,7 +244,26 @@
     return { revCats, depCats, passiveCats, txs, curMonth, recent };
   }
 
-  function buildGeminiPrompt(forBridge) {
+  // --- Contexte Patrimoine ---
+  function getPatrimoineContext() {
+    const pat = (typeof state !== 'undefined' && state && state.patrimoine) ? state.patrimoine : {};
+    const keys = (typeof getOrderedPocheKeys === 'function')
+      ? getOrderedPocheKeys(pat)
+      : Object.keys(pat);
+
+    const poches = keys
+      .filter(k => pat[k])
+      .map(k => ({
+        key: k,
+        nom: pat[k].nom || k,
+        typeMarche: pat[k].typeMarche || 'manuel',
+        actifs: Array.isArray(pat[k].actifs) ? pat[k].actifs : []
+      }));
+
+    return { poches };
+  }
+
+  function buildBudgetPrompt(forBridge) {
     const ctx = getBudgetContext();
     const year = ctx.curMonth.slice(0, 4);
     const recentBlock = ctx.recent.length
@@ -211,6 +311,67 @@ FORMAT JSON ATTENDU :
 }`;
   }
 
+  function buildPatrimoinePrompt(forBridge) {
+    const pCtx = getPatrimoineContext();
+    const pochesSummary = pCtx.poches.map(p => {
+      const assetsStr = p.actifs.length
+        ? p.actifs.map(a => `${a.nom} (actuel: ${Number(a.actuel || 0).toFixed(2)}€, investi: ${Number(a.investi || 0).toFixed(2)}€)`).join(' ; ')
+        : '(vide)';
+      return `- "${p.key}" (${p.nom}) : ${assetsStr}`;
+    }).join('\n');
+
+    const targetHint = (giTargetPoche && giTargetPoche !== 'auto')
+      ? `ENVELOPPE CIBLE IMPOSÉE PAR L'UTILISATEUR : "${giTargetPoche}". Place tous les actifs extraits dans "pocheKey": "${giTargetPoche}".`
+      : `Choisis automatiquement la bonne "pocheKey" parmi celles existantes ci-dessous (ex: Trade Republic PEA -> "pea", CTO -> "cto", Maclear / Loanch / PeerBerry / Mintos -> "crowdlending", Bitcoin / Solana -> "crypto", Livret A / LDDS -> "livrets").`;
+
+    const intro = forBridge
+      ? `Tu es mon assistant PatriFlow. Je vais t'envoyer une ou plusieurs captures d'écran de mes courtiers ou plateformes d'investissement (Trade Republic, Maclear, Boursorama, Crypto, Livrets...).\nExtrais la valeur actuelle de chaque position ou plateforme et réponds UNIQUEMENT par un bloc JSON valide au format exact ci-dessous.`
+      : `Tu es un extracteur de portefeuille patrimonial pour PatriFlow.\nAnalyse les captures d'écran de courtier / plateforme d'investissement (ex: Trade Republic, Maclear, crypto, livrets) et renvoie UNIQUEMENT un objet JSON valide.`;
+
+    return `${intro}
+
+ENVELOPPES & ACTIFS EXISTANTS DANS MON PATRIMOINE :
+${pochesSummary}
+
+${targetHint}
+
+RÈGLES STRICTES :
+1. Renvoie un objet JSON contenant un tableau "actifs".
+2. Pour chaque ligne / plateforme visible :
+   - "pocheKey" : clé exacte d'une enveloppe existante ci-dessus (ex: "pea", "cto", "crowdlending", "crypto", "livrets", "obligations").
+   - "nom" : nom clair de l'actif ou plateforme. S'il correspond à un actif déjà présent ci-dessus (ex: "S&P 500 EUR (Acc)" correspond à "S&P 500", "Maclear" correspond à "MacLear"), reprends si possible le nom exact existant dans "matchNom" pour faciliter la mise à jour !
+   - "actuel" : valeur actuelle en euros (nombre positif, ex: 3340.72). Pour une plateforme P2P/Crowdlending comme Maclear, prends "Total funds" (ex: 7073.92). Ignore les lignes de liquidités à 0,00 €.
+   - "investi" : montant investi en euros si visible OU calculable :
+     * Si la capture affiche la valeur actuelle ET le % de performance depuis l'achat (ex: 3340.72 € et +9.57 %), calcule investi = round(actuel / (1 + perfPct/100), 2).
+     * Si la capture P2P affiche "Total funds" et "Lifetime earnings" (ex: 7073.92 € et 909.40 €), calcule investi = round(totalFunds - lifetimeEarnings, 2).
+     * Sinon mets null (PatriFlow conservera l'ancien montant investi).
+   - "positions" : nombre de parts / unités si affiché, sinon null.
+   - "ticker" / "isin" : si visible, sinon "".
+   - "tauxAttendu" : taux de rendement annuel en % si affiché (ex: "Average rate 16.57%" -> 16.57), sinon null.
+
+FORMAT JSON ATTENDU :
+{
+  "actifs": [
+    {
+      "pocheKey": "pea",
+      "nom": "S&P 500 EUR (Acc)",
+      "matchNom": "S&P 500",
+      "actuel": 3340.72,
+      "investi": 3048.94,
+      "positions": null,
+      "ticker": "",
+      "isin": "",
+      "tauxAttendu": null
+    }
+  ]
+}`;
+  }
+
+  function buildActivePrompt(forBridge) {
+    return giMode === 'patrimoine' ? buildPatrimoinePrompt(forBridge) : buildBudgetPrompt(forBridge);
+  }
+
+  // --- Compression optimisée (1280px, JPEG 0.82 -> rapide et net pour OCR) ---
   function compressImageFile(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -219,7 +380,7 @@ FORMAT JSON ATTENDU :
         const img = new Image();
         img.onerror = () => reject(new Error('Format image non reconnu.'));
         img.onload = () => {
-          const maxDim = 1600;
+          const maxDim = 1280;
           let w = img.naturalWidth || img.width;
           let h = img.naturalHeight || img.height;
           if (w > maxDim || h > maxDim) {
@@ -234,7 +395,7 @@ FORMAT JSON ATTENDU :
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(0, 0, w, h);
           ctx.drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
           const base64 = dataUrl.split(',')[1] || '';
           resolve({
             id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
@@ -275,10 +436,10 @@ FORMAT JSON ATTENDU :
         if (parsed && typeof parsed === 'object') return parsed;
       } catch (_) {}
     }
-    throw new Error('Aucun bloc JSON valide détecté. Assurez-vous d’avoir copié la réponse JSON de Gemini.');
+    throw new Error('Aucun bloc JSON valide détecté.');
   }
 
-  function normalizeExtractedPayload(parsed) {
+  function normalizeBudgetPayload(parsed) {
     const ctx = getBudgetContext();
     let rawList = [];
     let balance = null;
@@ -381,7 +542,142 @@ FORMAT JSON ATTENDU :
     return { rows, balance, balanceNote };
   }
 
-  // --- Appel API Gemini Direct avec découverte dynamique des modèles actifs ---
+  // --- Matching intelligent d'un actif extrait avec le patrimoine existant ---
+  function findBestAssetMatch(pocheKey, nom, matchNom, ticker, isin) {
+    const pat = (typeof state !== 'undefined' && state && state.patrimoine) ? state.patrimoine : {};
+    const searchPoches = pocheKey && pat[pocheKey] ? [pocheKey] : Object.keys(pat);
+
+    const targets = [matchNom, nom].map(normStr).filter(Boolean);
+    const tNorm = normStr(ticker);
+    const iNorm = normStr(isin);
+
+    let best = null;
+    let bestScore = 0;
+
+    searchPoches.forEach(pk => {
+      const list = (pat[pk] && Array.isArray(pat[pk].actifs)) ? pat[pk].actifs : [];
+      list.forEach(a => {
+        if (!a) return;
+        let score = 0;
+        const aNom = normStr(a.nom);
+        const aTick = normStr(a.ticker);
+        const aIsin = normStr(a.isin);
+
+        if (iNorm && aIsin && iNorm === aIsin) score = 100;
+        else if (tNorm && aTick && tNorm === aTick) score = 95;
+        else {
+          for (const cand of targets) {
+            if (!cand || !aNom) continue;
+            if (cand === aNom) { score = Math.max(score, 98); continue; }
+            if (cand.includes(aNom) || aNom.includes(cand)) {
+              // Bonus si les mots-clés discriminants (2x, tech, emerging, nasdaq, world, sp500) concordent
+              const cand2x = /\b2x\b|\bleveraged\b/.test(cand);
+              const a2x = /\b2x\b|\bleveraged\b/.test(aNom);
+              if (cand2x !== a2x) { score = Math.max(score, 30); continue; }
+              score = Math.max(score, 82);
+              continue;
+            }
+            const t1 = new Set(cand.split(' ').filter(w => w.length >= 2));
+            const t2 = new Set(aNom.split(' ').filter(w => w.length >= 2));
+            if (t1.size && t2.size) {
+              let common = 0;
+              t1.forEach(w => { if (t2.has(w)) common++; });
+              const ratio = common / Math.max(t1.size, t2.size);
+              const cand2x = /\b2x\b|\bleveraged\b/.test(cand);
+              const a2x = /\b2x\b|\bleveraged\b/.test(aNom);
+              if (cand2x !== a2x) continue;
+              if (ratio >= 0.5) score = Math.max(score, Math.round(ratio * 80));
+            }
+          }
+        }
+        if (score > bestScore && score >= 55) {
+          bestScore = score;
+          best = { pocheKey: pk, asset: a };
+        }
+      });
+    });
+
+    return best;
+  }
+
+  function normalizePatrimoinePayload(parsed) {
+    const pCtx = getPatrimoineContext();
+    const validKeys = pCtx.poches.map(p => p.key);
+    const defaultPoche = (giTargetPoche && giTargetPoche !== 'auto' && validKeys.includes(giTargetPoche))
+      ? giTargetPoche
+      : (validKeys.includes('pea') ? 'pea' : (validKeys[0] || 'pea'));
+
+    let rawList = [];
+    if (Array.isArray(parsed)) rawList = parsed;
+    else if (parsed && typeof parsed === 'object') {
+      if (Array.isArray(parsed.actifs)) rawList = parsed.actifs;
+      else if (Array.isArray(parsed.positions)) rawList = parsed.positions;
+      else if (Array.isArray(parsed.assets)) rawList = parsed.assets;
+    }
+
+    const rows = [];
+    rawList.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') return;
+      const parseNum = (v) => {
+        if (v === null || v === undefined || v === '') return null;
+        const n = Number(String(v).replace(/\s/g, '').replace(',', '.').replace(/[^\d.-]/g, ''));
+        return isFinite(n) ? Number(n.toFixed(4)) : null;
+      };
+
+      const actuel = parseNum(item.actuel ?? item.valeur ?? item.value ?? item.montant);
+      if (actuel === null || actuel <= 0) return;
+
+      let pocheKey = (giTargetPoche && giTargetPoche !== 'auto')
+        ? giTargetPoche
+        : String(item.pocheKey || item.enveloppe || '').trim();
+      if (!validKeys.includes(pocheKey)) {
+        const byName = pCtx.poches.find(p => normStr(p.nom) === normStr(pocheKey) || normStr(p.key) === normStr(pocheKey));
+        pocheKey = byName ? byName.key : defaultPoche;
+      }
+
+      const nom = String(item.nom || item.name || item.actif || 'Actif').trim();
+      const matchNom = String(item.matchNom || '').trim();
+      const ticker = String(item.ticker || '').trim();
+      const isin = String(item.isin || '').trim();
+      const positions = parseNum(item.positions ?? item.quantite ?? item.qty);
+      let investi = parseNum(item.investi ?? item.verse ?? item.cost);
+      const tauxAttendu = parseNum(item.tauxAttendu ?? item.rate);
+
+      // Chercher correspondance dans la poche cible, sinon dans tout le patrimoine
+      let match = findBestAssetMatch(pocheKey, nom, matchNom, ticker, isin);
+      if (!match && giTargetPoche === 'auto') {
+        match = findBestAssetMatch(null, nom, matchNom, ticker, isin);
+        if (match) pocheKey = match.pocheKey;
+      }
+
+      const existing = match ? match.asset : null;
+      if (investi === null && existing && existing.investi !== undefined) {
+        investi = Number(existing.investi);
+      }
+      if (investi === null) investi = Number(actuel.toFixed(2));
+
+      rows.push({
+        _uid: 'gia_' + Date.now() + '_' + idx,
+        checked: true,
+        pocheKey,
+        matchId: existing ? existing.id : '',
+        oldActuel: existing ? Number(existing.actuel || 0) : null,
+        oldNom: existing ? existing.nom : '',
+        nom: existing ? existing.nom : nom,
+        extractedNom: nom,
+        actuel: Number(actuel.toFixed(2)),
+        investi: Number(investi.toFixed(2)),
+        positions: positions !== null && positions > 0 ? positions : (existing && existing.positions ? Number(existing.positions) : 1),
+        ticker: ticker || (existing ? (existing.ticker || '') : ''),
+        isin: isin || (existing ? (existing.isin || '') : ''),
+        tauxAttendu: tauxAttendu !== null ? Number(tauxAttendu.toFixed(2)) : null
+      });
+    });
+
+    return rows;
+  }
+
+  // --- Appel API Gemini Direct en ASYNCHRONE (ferme la modale + bandeau haut) ---
   async function callGeminiDirectApi() {
     const apiKey = getApiKey();
     if (!apiKey) {
@@ -389,16 +685,31 @@ FORMAT JSON ATTENDU :
       return;
     }
     if (!giSelectedImages.length) {
-      if (typeof showToast === 'function') showToast('Sélectionnez au moins une capture d’écran bancaire.', 'warning');
+      if (typeof showToast === 'function') showToast('Sélectionnez au moins une capture d’écran.', 'warning');
+      return;
+    }
+    if (giBusy) {
+      if (typeof showToast === 'function') showToast('Une analyse Gemini est déjà en cours en arrière-plan.', 'info');
       return;
     }
 
-    giBusy = true;
-    renderModalBody();
+    const jobMode = giMode;
+    const jobTargetPoche = giTargetPoche;
+    const jobImages = [...giSelectedImages];
+    giJobMode = jobMode;
+    giJobImgCount = jobImages.length;
 
-    const promptText = buildGeminiPrompt(false);
+    giBusy = true;
+    giAbortController = new AbortController();
+    const signal = giAbortController.signal;
+
+    // 1. Fermer immédiatement la modale + afficher le bandeau asynchrone en haut
+    closeGeminiImportModal();
+    showAsyncBanner(jobMode === 'patrimoine' ? 'Patrimoine' : 'Budget', jobImages.length);
+
+    const promptText = buildActivePrompt(false);
     const parts = [{ text: promptText }];
-    giSelectedImages.forEach(im => {
+    jobImages.forEach(im => {
       parts.push({
         inline_data: {
           mime_type: im.mimeType,
@@ -413,21 +724,21 @@ FORMAT JSON ATTENDU :
 
     try {
       const preferred = getSelectedModel();
-      // 1. Découvrir les modèles réellement actifs sur cette clé API
-      const discovered = await discoverAvailableModels(apiKey);
+      const discovered = await discoverAvailableModels(apiKey, signal);
       const candidates = [];
       if (preferred && preferred !== 'auto') candidates.push(preferred);
       discovered.forEach(m => { if (!candidates.includes(m)) candidates.push(m); });
       STATIC_FALLBACK_MODELS.forEach(m => { if (!candidates.includes(m)) candidates.push(m); });
 
-      // Limiter à 6 tentatives max pour rester rapide
       const modelsToTry = candidates.slice(0, 6);
 
       for (const modelName of modelsToTry) {
+        if (signal.aborted) throw new Error('ABORTED');
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal,
           body: JSON.stringify({
             contents: [{ role: 'user', parts }],
             generationConfig: {
@@ -450,37 +761,70 @@ FORMAT JSON ATTENDU :
         } else {
           const msg = (data && data.error && data.error.message) ? data.error.message : `Erreur HTTP ${res.status}`;
           lastError = new Error(msg);
-          // Arrêter immédiatement uniquement si la clé API est invalide / non autorisée
           if (res.status === 401 || res.status === 403 || /API key not valid/i.test(msg)) break;
         }
       }
 
+      if (signal.aborted) return;
       if (!responseText) throw (lastError || new Error('Aucun modèle Gemini disponible pour cette clé API.'));
 
       const parsed = extractJsonPayload(responseText);
-      const norm = normalizeExtractedPayload(parsed);
-      giPendingRows = norm.rows;
-      giDetectedBalance = norm.balance;
-      giDetectedBalanceNote = norm.balanceNote;
-      giApplyBalance = norm.balance !== null;
-      giStep = 'review';
 
-      if (typeof playFX === 'function') playFX('tab');
-      if (typeof showToast === 'function') {
-        showToast(`✨ ${norm.rows.length} opération(s) détectée(s) via ${usedModel} !`, 'success');
+      giMode = jobMode;
+      giTargetPoche = jobTargetPoche;
+
+      if (jobMode === 'patrimoine') {
+        const assetRows = normalizePatrimoinePayload(parsed);
+        if (!assetRows.length) throw new Error('Aucun actif ou montant reconnu sur ces captures.');
+        giPendingAssets = assetRows;
+        giStep = 'review';
+        if (typeof playFX === 'function') playFX('revenu');
+        if (typeof showToast === 'function') {
+          showToast(`✨ ${assetRows.length} actif(s) détecté(s) via ${usedModel} !`, 'success');
+        }
+      } else {
+        const norm = normalizeBudgetPayload(parsed);
+        giPendingRows = norm.rows;
+        giDetectedBalance = norm.balance;
+        giDetectedBalanceNote = norm.balanceNote;
+        giApplyBalance = norm.balance !== null;
+        giStep = 'review';
+        if (typeof playFX === 'function') playFX('revenu');
+        if (typeof showToast === 'function') {
+          showToast(`✨ ${norm.rows.length} opération(s) détectée(s) via ${usedModel} !`, 'success');
+        }
       }
-    } catch (err) {
-      if (typeof showToast === 'function') {
-        showToast('Erreur Gemini : ' + (err && err.message ? err.message : String(err)), 'error');
-      }
-    } finally {
+
+      // 2. Rouvrir automatiquement la modale sur l'écran de validation, quel que soit l'onglet actif !
       giBusy = false;
-      renderModalBody();
+      giAbortController = null;
+      hideAsyncBanner();
+      reopenModalOnReview();
+    } catch (err) {
+      const wasAborted = (err && (err.name === 'AbortError' || err.message === 'ABORTED')) || (signal && signal.aborted);
+      giBusy = false;
+      giAbortController = null;
+      hideAsyncBanner();
+      if (wasAborted) {
+        if (typeof showToast === 'function') showToast('Analyse Gemini annulée.', 'info');
+      } else {
+        if (typeof showToast === 'function') {
+          showToast('Erreur Gemini : ' + (err && err.message ? err.message : String(err)), 'error');
+        }
+      }
     }
   }
 
+  function reopenModalOnReview() {
+    const modal = ensureModalDom();
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+    updateModalHeaderText();
+    renderModalBody();
+  }
+
   async function copyBridgePrompt(openWindow) {
-    const promptText = buildGeminiPrompt(true);
+    const promptText = buildActivePrompt(true);
     let copied = false;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -521,18 +865,25 @@ FORMAT JSON ATTENDU :
     const raw = ta ? ta.value : '';
     try {
       const parsed = extractJsonPayload(raw);
-      const norm = normalizeExtractedPayload(parsed);
-      if (!norm.rows.length && norm.balance === null) {
-        throw new Error('Aucune opération trouvée dans le JSON collé.');
-      }
-      giPendingRows = norm.rows;
-      giDetectedBalance = norm.balance;
-      giDetectedBalanceNote = norm.balanceNote;
-      giApplyBalance = norm.balance !== null;
-      giStep = 'review';
-      if (typeof playFX === 'function') playFX('tab');
-      if (typeof showToast === 'function') {
-        showToast(`✨ ${norm.rows.length} opération(s) prête(s) à vérifier !`, 'success');
+      if (giMode === 'patrimoine') {
+        const assetRows = normalizePatrimoinePayload(parsed);
+        if (!assetRows.length) throw new Error('Aucun actif trouvé dans le JSON collé.');
+        giPendingAssets = assetRows;
+        giStep = 'review';
+        if (typeof playFX === 'function') playFX('tab');
+        if (typeof showToast === 'function') showToast(`✨ ${assetRows.length} actif(s) prêt(s) à vérifier !`, 'success');
+      } else {
+        const norm = normalizeBudgetPayload(parsed);
+        if (!norm.rows.length && norm.balance === null) {
+          throw new Error('Aucune opération trouvée dans le JSON collé.');
+        }
+        giPendingRows = norm.rows;
+        giDetectedBalance = norm.balance;
+        giDetectedBalanceNote = norm.balanceNote;
+        giApplyBalance = norm.balance !== null;
+        giStep = 'review';
+        if (typeof playFX === 'function') playFX('tab');
+        if (typeof showToast === 'function') showToast(`✨ ${norm.rows.length} opération(s) prête(s) à vérifier !`, 'success');
       }
       renderModalBody();
     } catch (err) {
@@ -559,7 +910,8 @@ FORMAT JSON ATTENDU :
     if (typeof showToast === 'function') showToast('Collez la réponse de Gemini dans la zone (Ctrl+V / appui long).', 'info');
   }
 
-  function commitGeminiMerge() {
+  // --- Fusion Budget ---
+  function commitBudgetMerge() {
     if (typeof state === 'undefined' || !state || !state.budget) return;
     const toAdd = giPendingRows.filter(r => r.checked);
     const balInput = document.getElementById('pf-gi-balance-input');
@@ -645,6 +997,7 @@ FORMAT JSON ATTENDU :
       }
     }
 
+    giSelectedImages = [];
     if (typeof saveState === 'function') saveState();
     if (typeof playFX === 'function') playFX('revenu');
     if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -652,13 +1005,89 @@ FORMAT JSON ATTENDU :
     const partsMsg = [];
     if (toAdd.length) partsMsg.push(`${toAdd.length} opération(s) ajoutée(s)`);
     if (targetBalance !== null) partsMsg.push(`Compte courant mis à jour (${targetBalance.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €)`);
-    if (typeof showToast === 'function') {
-      showToast('✨ ' + partsMsg.join(' · '), 'success');
-    }
+    if (typeof showToast === 'function') showToast('✨ ' + partsMsg.join(' · '), 'success');
 
     closeGeminiImportModal();
   }
 
+  // --- Fusion Patrimoine ---
+  function commitPatrimoineMerge() {
+    if (typeof state === 'undefined' || !state || !state.patrimoine) return;
+    const toApply = giPendingAssets.filter(a => a.checked);
+    if (!toApply.length) {
+      if (typeof showToast === 'function') showToast('Cochez au moins un actif à appliquer.', 'warning');
+      return;
+    }
+
+    let updatedCount = 0;
+    let addedCount = 0;
+    const stamp = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+    toApply.forEach((row, idx) => {
+      const poche = state.patrimoine[row.pocheKey];
+      if (!poche) return;
+      if (!Array.isArray(poche.actifs)) poche.actifs = [];
+
+      const existing = row.matchId ? poche.actifs.find(a => a && a.id === row.matchId) : null;
+      const pos = Number(row.positions) > 0 ? Number(row.positions) : 1;
+      const act = Number(Number(row.actuel || 0).toFixed(2));
+      const inv = Number(Number(row.investi || 0).toFixed(2));
+      const unitP = pos > 0 ? Number((act / pos).toFixed(4)) : act;
+
+      if (existing) {
+        existing.nom = String(row.nom || existing.nom).trim();
+        existing.actuel = act;
+        existing.investi = inv;
+        if (pos > 0) existing.positions = pos;
+        existing.prixActuel = unitP;
+        existing.unitPrice = unitP;
+        if (row.ticker) existing.ticker = row.ticker;
+        if (row.isin) existing.isin = row.isin;
+        if (row.tauxAttendu !== null && row.tauxAttendu !== undefined && isFinite(Number(row.tauxAttendu))) {
+          existing.tauxAttendu = Number(row.tauxAttendu);
+        }
+        existing.lastSyncStatus = 'ok';
+        existing.lastSyncAt = `Gemini ${stamp}`;
+        updatedCount++;
+      } else {
+        const newAsset = {
+          id: `${row.pocheKey}_gi_${Date.now()}_${idx}`,
+          nom: String(row.nom || 'Nouvel actif').trim(),
+          ticker: row.ticker || '',
+          isin: row.isin || '',
+          positions: pos,
+          prixActuel: unitP,
+          unitPrice: unitP,
+          investi: inv,
+          actuel: act,
+          lastSyncStatus: 'ok',
+          lastSyncAt: `Gemini ${stamp}`
+        };
+        if (row.tauxAttendu !== null && row.tauxAttendu !== undefined && isFinite(Number(row.tauxAttendu))) {
+          newAsset.tauxAttendu = Number(row.tauxAttendu);
+        }
+        poche.actifs.push(newAsset);
+        addedCount++;
+      }
+    });
+
+    if (typeof autoRecordPatrimoineSnapshot === 'function') {
+      try { autoRecordPatrimoineSnapshot(); } catch (_) {}
+    }
+    giSelectedImages = [];
+    if (typeof saveState === 'function') saveState();
+    if (typeof playFX === 'function') playFX('revenu');
+    if (typeof renderCurrentView === 'function') renderCurrentView();
+
+    const parts = [];
+    if (updatedCount) parts.push(`${updatedCount} actif(s) mis à jour`);
+    if (addedCount) parts.push(`${addedCount} nouvel(aux) actif(s) ajouté(s)`);
+    if (typeof showToast === 'function') showToast('✨ Patrimoine actualisé : ' + parts.join(' · '), 'success');
+
+    closeGeminiImportModal();
+  }
+
+  // --- Modal Shell & Rendering ---
   function ensureModalDom() {
     let modal = document.getElementById('pf-gemini-modal');
     if (modal) return modal;
@@ -675,8 +1104,8 @@ FORMAT JSON ATTENDU :
           <div class="flex items-center gap-2.5 min-w-0">
             <span class="pf-gi-logo-badge">✨</span>
             <div class="min-w-0">
-              <h3 class="font-display font-extrabold text-sm sm:text-base leading-tight truncate">Import Gemini</h3>
-              <p class="text-[11px] opacity-75 truncate">Captures bancaires → Opérations & Solde</p>
+              <h3 id="pf-gi-modal-title" class="font-display font-extrabold text-sm sm:text-base leading-tight truncate">Import Gemini</h3>
+              <p id="pf-gi-modal-sub" class="text-[11px] opacity-75 truncate">Captures bancaires → Opérations & Solde</p>
             </div>
           </div>
           <button type="button" onclick="closeGeminiImportModal()" class="pf-gi-close-btn" aria-label="Fermer">✕</button>
@@ -685,24 +1114,49 @@ FORMAT JSON ATTENDU :
       </div>
     `;
     modal.addEventListener('click', (e) => {
-      if (e.target === modal && !giBusy) closeGeminiImportModal();
+      if (e.target === modal) closeGeminiImportModal();
     });
     document.body.appendChild(modal);
     return modal;
   }
 
+  function updateModalHeaderText() {
+    const t = document.getElementById('pf-gi-modal-title');
+    const s = document.getElementById('pf-gi-modal-sub');
+    if (giMode === 'patrimoine') {
+      if (t) t.textContent = 'Import Gemini · Patrimoine';
+      if (s) s.textContent = 'Trade Republic, Maclear, Crypto, Livrets → Actifs';
+    } else {
+      if (t) t.textContent = 'Import Gemini · Budget';
+      if (s) s.textContent = 'Captures bancaires → Opérations & Solde';
+    }
+  }
+
   function renderModalBody() {
     const body = document.getElementById('pf-gi-body');
     if (!body) return;
+    updateModalHeaderText();
 
     if (giStep === 'review') {
-      renderReviewStep(body);
+      if (giMode === 'patrimoine') renderPatrimoineReviewStep(body);
+      else renderBudgetReviewStep(body);
       return;
     }
 
     const hasKey = Boolean(getApiKey());
     const curModel = getSelectedModel();
     const modelOptions = ['auto', ...(Array.isArray(giDiscoveredModels) && giDiscoveredModels.length ? giDiscoveredModels.slice(0, 6) : STATIC_FALLBACK_MODELS)];
+
+    const modeSwitchHtml = `
+      <div class="pf-gi-mode-row">
+        <button type="button" onclick="window._pfGiSetMode('budget')" class="pf-gi-mode-pill ${giMode === 'budget' ? 'is-on' : ''}">
+          💳 Budget (Dépenses)
+        </button>
+        <button type="button" onclick="window._pfGiSetMode('patrimoine')" class="pf-gi-mode-pill ${giMode === 'patrimoine' ? 'is-on' : ''}">
+          📈 Patrimoine (Actifs)
+        </button>
+      </div>
+    `;
 
     const tabsHtml = `
       <div class="pf-gi-tabs">
@@ -714,6 +1168,19 @@ FORMAT JSON ATTENDU :
         </button>
       </div>
     `;
+
+    const pCtx = giMode === 'patrimoine' ? getPatrimoineContext() : null;
+    const pochePickerHtml = (giMode === 'patrimoine' && pCtx)
+      ? `
+        <div class="pf-gi-card flex items-center justify-between gap-2">
+          <label for="pf-gi-poche-select" class="text-xs font-extrabold whitespace-nowrap">📂 Enveloppe cible :</label>
+          <select id="pf-gi-poche-select" onchange="window._pfGiSetTargetPoche(this.value)" class="pf-gi-input text-xs font-bold flex-1 max-w-[230px]">
+            <option value="auto" ${giTargetPoche === 'auto' ? 'selected' : ''}>✨ Auto (détection IA)</option>
+            ${pCtx.poches.map(p => `<option value="${escHtml(p.key)}" ${giTargetPoche === p.key ? 'selected' : ''}>${escHtml(p.nom)}</option>`).join('')}
+          </select>
+        </div>
+      `
+      : '';
 
     if (giActiveTab === 'direct') {
       const keySectionHtml = `
@@ -747,7 +1214,7 @@ FORMAT JSON ATTENDU :
               </div>
             </div>
             <p class="text-[10.5px] opacity-70 leading-snug">
-              💾 Sauvegardée dans votre profil (fichier <code>data-*.json</code>) pour ne plus jamais avoir à la ressaisir.
+              💾 Sauvegardée dans votre profil (<code>data-*.json</code>).
               <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="underline font-bold text-sky-400">Obtenir une clé gratuite ↗</a>
             </p>
           </div>
@@ -767,10 +1234,19 @@ FORMAT JSON ATTENDU :
         `
         : '';
 
+      const dropLabel = giMode === 'patrimoine'
+        ? 'Sélectionner vos captures courtier / plateforme'
+        : 'Sélectionner vos captures bancaires';
+      const dropHint = giMode === 'patrimoine'
+        ? 'Ex: Trade Republic (PEA/CTO), Maclear, Loanch, Crypto, Livrets…'
+        : 'Plusieurs captures possibles (galerie mobile, glisser-déposer ou Ctrl+V)';
+
       body.innerHTML = `
+        ${modeSwitchHtml}
         ${tabsHtml}
         <div class="space-y-3">
           ${keySectionHtml}
+          ${pochePickerHtml}
 
           <div class="pf-gi-dropzone" id="pf-gi-dropzone"
             ondragover="event.preventDefault(); this.classList.add('is-drag');"
@@ -778,9 +1254,9 @@ FORMAT JSON ATTENDU :
             ondrop="window._pfGiHandleDrop(event)">
             <input type="file" id="pf-gi-file-input" accept="image/*" multiple class="hidden" onchange="window._pfGiHandleFiles(this.files)" />
             <label for="pf-gi-file-input" class="cursor-pointer block py-4 px-3 text-center">
-              <div class="text-2xl mb-1">📱</div>
-              <div class="text-xs sm:text-sm font-extrabold">Sélectionner vos captures bancaires</div>
-              <div class="text-[11px] opacity-75 mt-0.5">Plusieurs captures possibles (galerie mobile, glisser-déposer ou Ctrl+V)</div>
+              <div class="text-2xl mb-1">${giMode === 'patrimoine' ? '📊' : '📱'}</div>
+              <div class="text-xs sm:text-sm font-extrabold">${dropLabel}</div>
+              <div class="text-[11px] opacity-75 mt-0.5">${dropHint}</div>
             </label>
           </div>
 
@@ -789,19 +1265,28 @@ FORMAT JSON ATTENDU :
           <button type="button" onclick="window._pfGiRunDirect()" ${giBusy || !giSelectedImages.length ? 'disabled' : ''}
             class="pf-gi-btn-cta w-full">
             ${giBusy
-              ? '<span class="pf-gi-spinner"></span> Analyse Gemini en cours...'
-              : `✨ Analyser ${giSelectedImages.length ? `(${giSelectedImages.length} capture${giSelectedImages.length > 1 ? 's' : ''})` : 'mes captures'}`}
+              ? '<span class="pf-gi-spinner"></span> Analyse en cours en arrière-plan...'
+              : `✨ Lancer l’analyse en arrière-plan ${giSelectedImages.length ? `(${giSelectedImages.length})` : ''}`}
           </button>
+          <p class="text-[10.5px] text-center opacity-70">
+            ⚡ La fenêtre se ferme pendant l’analyse et se rouvre automatiquement dès que c’est prêt.
+          </p>
         </div>
       `;
     } else {
+      const bridgePlaceholder = giMode === 'patrimoine'
+        ? 'Collez ici le bloc JSON renvoyé par Gemini (ex: { "actifs": [{ "pocheKey": "pea", "nom": "S&P 500", "actuel": 3340.72 }] })'
+        : 'Collez ici le bloc JSON renvoyé par Gemini (ex: { "soldeCompteCourant": 1528.58, "transactions": [...] })';
+
       body.innerHTML = `
+        ${modeSwitchHtml}
         ${tabsHtml}
         <div class="space-y-3">
+          ${pochePickerHtml}
           <div class="pf-gi-card space-y-2">
             <div class="text-xs font-extrabold">Étape 1 · Envoyer vos captures à Gemini</div>
             <p class="text-[11px] opacity-80 leading-relaxed">
-              PatriFlow prépare un prompt sur-mesure avec vos catégories exactes et vos dernières opérations (anti-doublons), puis ouvre Gemini. Il vous suffira de <strong>coller le prompt</strong> et de joindre vos captures bancaires.
+              PatriFlow prépare un prompt sur-mesure (${giMode === 'patrimoine' ? 'avec vos enveloppes et actifs existants' : 'avec vos catégories et dernières opérations'}), puis ouvre Gemini. Collez le prompt et joignez vos captures.
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               <button type="button" onclick="window._pfGiCopyBridge(true)" class="pf-gi-btn-cta text-xs py-2.5">
@@ -820,8 +1305,7 @@ FORMAT JSON ATTENDU :
                 📥 Coller
               </button>
             </div>
-            <textarea id="pf-gi-bridge-json" rows="6"
-              placeholder='Collez ici le bloc JSON renvoyé par Gemini (ex: { "soldeCompteCourant": 1528.58, "transactions": [...] })'
+            <textarea id="pf-gi-bridge-json" rows="6" placeholder='${bridgePlaceholder}'
               class="pf-gi-input w-full text-xs font-mono"></textarea>
             <button type="button" onclick="window._pfGiParseBridge()" class="pf-gi-btn-primary w-full py-2.5 text-xs font-extrabold">
               🔍 Vérifier et préparer la fusion
@@ -832,7 +1316,7 @@ FORMAT JSON ATTENDU :
     }
   }
 
-  function renderReviewStep(body) {
+  function renderBudgetReviewStep(body) {
     const ctx = getBudgetContext();
     const checkedCount = giPendingRows.filter(r => r.checked).length;
     const dupCount = giPendingRows.filter(r => r.isDup).length;
@@ -924,9 +1408,99 @@ FORMAT JSON ATTENDU :
     `;
   }
 
-  window.openGeminiImportModal = function (defaultTab) {
-    if (defaultTab === 'direct' || defaultTab === 'bridge') giActiveTab = defaultTab;
-    else giActiveTab = 'direct';
+  function renderPatrimoineReviewStep(body) {
+    const pCtx = getPatrimoineContext();
+    const checkedCount = giPendingAssets.filter(a => a.checked).length;
+    const updCount = giPendingAssets.filter(a => a.checked && a.matchId).length;
+    const newCount = checkedCount - updCount;
+
+    const rowsHtml = giPendingAssets.length
+      ? giPendingAssets.map((a, i) => {
+          const isUpdate = Boolean(a.matchId);
+          const diffStr = (isUpdate && a.oldActuel !== null)
+            ? `${a.oldActuel.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} € → ${a.actuel.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`
+            : '';
+          return `
+            <div class="pf-gi-row ${a.checked ? '' : 'is-unchecked'}">
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 cursor-pointer min-w-0 flex-1">
+                  <input type="checkbox" ${a.checked ? 'checked' : ''} onchange="window._pfGiUpdateAsset(${i}, 'checked', this.checked)" class="w-4 h-4 accent-indigo-500 rounded shrink-0" />
+                  <select onchange="window._pfGiUpdateAsset(${i}, 'pocheKey', this.value)" class="pf-gi-mini-input text-[11px] font-bold max-w-[140px]">
+                    ${pCtx.poches.map(p => `<option value="${escHtml(p.key)}" ${p.key === a.pocheKey ? 'selected' : ''}>${escHtml(p.nom)}</option>`).join('')}
+                  </select>
+                </label>
+                ${isUpdate
+                  ? `<span class="pf-gi-badge-ok" title="${escHtml(diffStr)}">🔄 Mise à jour</span>`
+                  : `<span class="pf-gi-badge-new">🆕 Nouvel actif</span>`}
+              </div>
+
+              <input type="text" value="${escHtml(a.nom)}" placeholder="Nom de l'actif..."
+                onchange="window._pfGiUpdateAsset(${i}, 'nom', this.value)"
+                class="pf-gi-mini-input w-full mt-2 text-xs font-extrabold" />
+
+              ${diffStr ? `<div class="text-[10.5px] text-emerald-300/90 mt-1 font-semibold">Avant → Après : ${escHtml(diffStr)}</div>` : ''}
+
+              <div class="grid grid-cols-3 gap-1.5 mt-2">
+                <div>
+                  <label class="block text-[9.5px] opacity-70 mb-0.5">Investi (€)</label>
+                  <input type="number" step="0.01" min="0" value="${Number(a.investi || 0).toFixed(2)}"
+                    onchange="window._pfGiUpdateAsset(${i}, 'investi', this.value)"
+                    class="pf-gi-mini-input w-full text-right text-[11px] font-bold" />
+                </div>
+                <div>
+                  <label class="block text-[9.5px] opacity-70 mb-0.5">Actuel (€)</label>
+                  <input type="number" step="0.01" min="0" value="${Number(a.actuel || 0).toFixed(2)}"
+                    onchange="window._pfGiUpdateAsset(${i}, 'actuel', this.value)"
+                    class="pf-gi-mini-input w-full text-right text-[11px] font-extrabold text-sky-300" />
+                </div>
+                <div>
+                  <label class="block text-[9.5px] opacity-70 mb-0.5">Parts / Qté</label>
+                  <input type="number" step="0.0001" min="0" value="${Number(a.positions || 1)}"
+                    onchange="window._pfGiUpdateAsset(${i}, 'positions', this.value)"
+                    class="pf-gi-mini-input w-full text-right text-[11px] font-mono" />
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<p class="text-center text-xs opacity-70 py-6">Aucun actif détecté.</p>';
+
+    body.innerHTML = `
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="window._pfGiBackToInput()" class="pf-gi-btn-soft text-xs px-2.5 py-1.5 font-bold">
+            ← Retour
+          </button>
+          <div class="flex items-center gap-1.5 text-[11px]">
+            <span class="font-bold">${updCount} MAJ · ${newCount} nouveau(x)</span>
+            <button type="button" onclick="window._pfGiSelectAll(true)" class="pf-gi-btn-soft px-2 py-1 text-[10.5px]">Tout</button>
+            <button type="button" onclick="window._pfGiSelectAll(false)" class="pf-gi-btn-soft px-2 py-1 text-[10.5px]">Aucun</button>
+          </div>
+        </div>
+
+        <div class="pf-gi-review-list">
+          ${rowsHtml}
+        </div>
+
+        <button type="button" onclick="window._pfGiCommit()" class="pf-gi-btn-cta w-full py-3 text-xs sm:text-sm">
+          ✅ Appliquer ${checkedCount} actif${checkedCount > 1 ? 's' : ''} au Patrimoine
+        </button>
+      </div>
+    `;
+  }
+
+  // --- Global Public API ---
+  window.openGeminiImportModal = function (modeOrTab, optPocheKey) {
+    if (modeOrTab === 'patrimoine' || modeOrTab === 'budget') {
+      giMode = modeOrTab;
+    } else if (modeOrTab === 'direct' || modeOrTab === 'bridge') {
+      giActiveTab = modeOrTab;
+    } else {
+      giMode = (typeof currentView === 'string' && currentView === 'patrimoine') ? 'patrimoine' : 'budget';
+    }
+    if (optPocheKey) giTargetPoche = optPocheKey;
+    else if (giMode === 'patrimoine') giTargetPoche = 'auto';
+
     giStep = 'input';
     const modal = ensureModalDom();
     modal.classList.remove('hidden');
@@ -942,10 +1516,29 @@ FORMAT JSON ATTENDU :
     setTimeout(() => modal.classList.add('hidden'), 180);
   };
 
+  window._pfGiSetMode = function (m) {
+    if (m !== 'budget' && m !== 'patrimoine') return;
+    giMode = m;
+    giStep = 'input';
+    renderModalBody();
+  };
+
   window._pfGiSetTab = function (tab) {
     giActiveTab = tab;
     giStep = 'input';
     renderModalBody();
+  };
+
+  window._pfGiSetTargetPoche = function (pk) {
+    giTargetPoche = pk || 'auto';
+  };
+
+  window._pfGiCancelAsync = function () {
+    if (giAbortController) {
+      try { giAbortController.abort(); } catch (_) {}
+    }
+    giBusy = false;
+    hideAsyncBanner();
   };
 
   window._pfGiSaveKey = function () {
@@ -1008,7 +1601,10 @@ FORMAT JSON ATTENDU :
   window._pfGiCopyBridge = copyBridgePrompt;
   window._pfGiPasteBridge = pasteBridgeFromClipboard;
   window._pfGiParseBridge = parseBridgeResponse;
-  window._pfGiCommit = commitGeminiMerge;
+  window._pfGiCommit = function () {
+    if (giMode === 'patrimoine') commitPatrimoineMerge();
+    else commitBudgetMerge();
+  };
 
   window._pfGiBackToInput = function () {
     giStep = 'input';
@@ -1021,7 +1617,8 @@ FORMAT JSON ATTENDU :
   };
 
   window._pfGiSelectAll = function (val) {
-    giPendingRows.forEach(r => { r.checked = Boolean(val); });
+    if (giMode === 'patrimoine') giPendingAssets.forEach(a => { a.checked = Boolean(val); });
+    else giPendingRows.forEach(r => { r.checked = Boolean(val); });
     renderModalBody();
   };
 
@@ -1046,6 +1643,26 @@ FORMAT JSON ATTENDU :
       if (isFinite(n) && n >= 0) r.montant = Number(n.toFixed(2));
     } else {
       r[field] = val;
+    }
+  };
+
+  window._pfGiUpdateAsset = function (idx, field, val) {
+    const a = giPendingAssets[idx];
+    if (!a) return;
+    if (field === 'checked') {
+      a.checked = Boolean(val);
+      renderModalBody();
+    } else if (field === 'pocheKey') {
+      a.pocheKey = val;
+      const m = findBestAssetMatch(val, a.extractedNom || a.nom, '', a.ticker, a.isin);
+      a.matchId = m ? m.asset.id : '';
+      a.oldActuel = m ? Number(m.asset.actuel || 0) : null;
+      renderModalBody();
+    } else if (field === 'actuel' || field === 'investi' || field === 'positions') {
+      const n = Number(String(val).replace(',', '.'));
+      if (isFinite(n) && n >= 0) a[field] = field === 'positions' ? n : Number(n.toFixed(2));
+    } else {
+      a[field] = val;
     }
   };
 

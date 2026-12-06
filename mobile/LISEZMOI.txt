@@ -1,4 +1,25 @@
 ================================================================================
+PatriFlow v12.1.0 (Mobile & PC) — Analyse IA Asynchrone + Import Gemini Actifs
+================================================================================
+Nouveautés de cette version v12.1.0 :
+1. Analyse Gemini 100 % Asynchrone (en arrière-plan) :
+   - Dès que vous lancez l'analyse, la modale se ferme automatiquement et un
+     bandeau flottant s'affiche en haut de l'écran avec minuteur en direct.
+   - Vous pouvez naviguer librement sur n'importe quel onglet pendant le calcul.
+   - Dès que l'analyse se termine, la fenêtre de validation se rouvre
+     automatiquement, quel que soit l'onglet actif !
+   - Compression optimisée (1280px) pour accélérer l'envoi et le traitement.
+2. Barre haute Budget Mobile sur 2 lignes :
+   - Ligne 1 : Sélecteur de mois + bouton « + Opération » (zéro débordement).
+   - Ligne 2 : Barre dédiée « ✨ Import IA · Dupliquer · Catégories ».
+3. Nouveau module « ✨ Import Gemini · Actifs » dans l'onglet Patrimoine (PC & Mobile) :
+   - Scannez vos captures Trade Republic (PEA/CTO), Maclear / Loanch (Crowdlending),
+     Crypto ou Livrets (Scan direct API ou Pont Gemini sans clé).
+   - Détection automatique de l'enveloppe + correspondance intelligente avec vos
+     actifs existants (badge « 🔄 Mise à jour » avec Avant -> Après, ou « 🆕 Nouvel actif »).
+   - Calcul automatique du montant investi à partir du % de performance ou des gains cumulés.
+
+================================================================================
 PatriFlow v12.0.0 (Mobile & PC) — Double Module Import Gemini (Scan + Pont IA)
 ================================================================================
 Nouveautés de cette version v12.0.0 :
