@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v11.4.2 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v12.3.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "11.4.2",
+    "version": "12.3.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -44,7 +44,9 @@ const DEFAULT_DATA = {
     "simplifiedMode": false,
     "uiMode": "expert",
     "minimalTheme": "dark",
-    "includePrecautionInterestInPassive": false
+    "includePrecautionInterestInPassive": false,
+    "geminiApiKey": "",
+    "geminiModel": "auto"
   },
   "patrimoine": {
     "compte_courant": {
@@ -453,8 +455,10 @@ function normalizeProfileData(parsed, isPrimary = false) {
   parsed.meta.profilNom = formatDisplayFullName(parsed.meta);
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
+  if (typeof parsed.meta.geminiApiKey !== 'string') parsed.meta.geminiApiKey = '';
+  if (typeof parsed.meta.geminiModel !== 'string' || !parsed.meta.geminiModel) parsed.meta.geminiModel = 'auto';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '11.4.2';
+  parsed.meta.version = '12.3.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -1792,7 +1796,7 @@ function isSavingsTx(t) {
 }
 
 function isTxPassive(t) {
-  if (!t || t.type !== 'revenu' || t.isNeutral) return false;
+  if (!t || t.type !== 'revenu' || t.isNeutral || t.isHidden) return false;
   if (typeof t.isPassive === 'boolean') return t.isPassive;
   const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : ['Cash-flow immo', 'Crowdlending'];
   return passiveCats.includes(t.categorie);
@@ -1801,7 +1805,7 @@ function isTxPassive(t) {
 function getAverageMonthlyRegularExpenses() {
   const byMonth = {};
   (state.budget.transactions || []).forEach(t => {
-    if (t.isNeutral || t.type !== 'depense' || isSavingsTx(t)) return;
+    if (t.isNeutral || t.isHidden || t.type !== 'depense' || isSavingsTx(t)) return;
     if (t.depenseTag === 'exceptionnelle') return;
     const m = String(t.date || '').slice(0, 7);
     if (!m) return;
@@ -1882,7 +1886,7 @@ function getTxBudgetMonth(t) {
 
 function getBudgetStats(monthStr) {
   const txs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === monthStr);
-  const activeTxs = txs.filter(t => !t.isNeutral);
+  const activeTxs = txs.filter(t => !t.isNeutral && !t.isHidden);
   const soldeDebut = Number((state.budget.soldesDebutMois && state.budget.soldesDebutMois[monthStr]) || 0);
 
   const revenus = activeTxs.filter(t => t.type === 'revenu').reduce((s, t) => s + Number(t.montant), 0);
@@ -3794,7 +3798,7 @@ function renderBudget() {
     const shouldShowBalance = (nbDepCats - nbRevCats) >= 2;
     balCard.classList.toggle('hidden', !shouldShowBalance);
     if (shouldShowBalance) {
-      const activeMonthTxs = b.txs.filter(t => !t.isNeutral);
+      const activeMonthTxs = b.txs.filter(t => !t.isNeutral && !t.isHidden);
       const depFixes = activeMonthTxs.filter(t => t.type === 'depense' && !isSavingsTx(t) && t.depenseTag === 'fixe').reduce((s, t) => s + Number(t.montant || 0), 0);
       const depVars = Math.max(0, b.depenses - depFixes);
       const epVal = b.epargneAttendue > 0 ? b.epargneAttendue : b.epargne;
@@ -4165,19 +4169,24 @@ function renderBudget() {
           <span>${t.categorie}</span>
         </button>
       </td>
-      <td class="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400">
-        <span>${t.note || '—'}</span>
+      <td class="py-3.5 px-4 text-xs ${t.isHidden ? 'opacity-50' : ''}">
+        <span class="font-bold text-slate-800 dark:text-slate-100 ${t.isHidden ? 'line-through' : ''}">${t.note || t.categorie || '—'}</span>
+        ${t.isHidden ? '<span class="ml-1.5 pf-tag-pill bg-slate-300/80 dark:bg-slate-700 text-slate-700 dark:text-slate-300">👁️ Masquée</span>' : ''}
         ${t.isNeutral ? '<span class="ml-1.5 pf-tag-pill bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Neutre</span>' : ''}
         ${isTxPassive(t) ? '<span class="ml-1.5 pf-tag-pill bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-300">Passif</span>' : ''}
         ${t.type === 'depense' && t.depenseTag === 'fixe' ? '<span class="ml-1.5 pf-tag-pill bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300">Fixe</span>' : ''}
         ${t.type === 'depense' && t.depenseTag === 'exceptionnelle' ? '<span class="ml-1.5 pf-tag-pill bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">Exceptionnelle</span>' : ''}
         ${t.budgetMonth && t.date && t.budgetMonth !== t.date.slice(0, 7) ? '<span class="ml-1.5 pf-tag-pill bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-300" title="Attribuée au budget d\'un mois adjacent">📅 décalé</span>' : ''}
         ${t.linkedSavings ? `<span class="ml-1.5 pf-tag-pill bg-violet-50 dark:bg-violet-500/15 text-violet-600 dark:text-violet-300" title="Virement synchronisé avec vos actifs">→ ${getLinkedSavingsBadgeLabel(t)}</span>` : ''}
+        ${t.noteAdditionnelle ? `<div class="text-[11px] italic text-slate-400 dark:text-slate-400 mt-0.5">📝 ${t.noteAdditionnelle}</div>` : ''}
       </td>
-      <td class="py-3.5 px-4 text-right font-extrabold pf-secret ${amtCls}">
+      <td class="py-3.5 px-4 text-right font-extrabold pf-secret ${amtCls} ${t.isHidden ? 'opacity-45 line-through' : ''}">
         ${amtPrefix}${formatEuro(t.montant)}
       </td>
       <td class="py-3.5 px-5 text-right whitespace-nowrap">
+        <button onclick="toggleTransactionHidden(${t.id})" class="p-1.5 ${t.isHidden ? 'text-amber-500' : 'text-slate-400'} hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition" title="${t.isHidden ? 'Réafficher dans les calculs' : 'Masquer des calculs (façon Bankin)'}">
+          <i data-lucide="${t.isHidden ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+        </button>
         <button onclick="editTransaction(${t.id})" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/15 rounded-lg transition" title="Modifier">
           <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
         </button>
@@ -4602,7 +4611,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v11.4.2</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v12.3.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6392,7 +6401,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V11.4.2 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V12.3.0 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6675,7 +6684,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V11.4.2 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V12.3.0 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7180,6 +7189,8 @@ function openTxModal(defaultType = 'depense', tx = null) {
   }
   refreshTxModalBudgetPills();
   document.getElementById('tx-note').value = tx ? (tx.note || '') : '';
+  const noteAddEl = document.getElementById('tx-note-add');
+  if (noteAddEl) noteAddEl.value = tx ? (tx.noteAdditionnelle || '') : '';
   const passChk = document.getElementById('tx-is-passive');
   if (passChk) {
     if (tx && typeof tx.isPassive === 'boolean') passChk.checked = tx.isPassive;
@@ -7203,6 +7214,8 @@ function openTxModal(defaultType = 'depense', tx = null) {
   if (depTagSel) depTagSel.value = (tx && tx.depenseTag) ? tx.depenseTag : 'variable';
   const neuChk = document.getElementById('tx-is-neutral');
   if (neuChk) neuChk.checked = Boolean(tx && tx.isNeutral);
+  const hidChk = document.getElementById('tx-is-hidden');
+  if (hidChk) hidChk.checked = Boolean(tx && tx.isHidden);
   const saveNextBtn = document.getElementById('btn-tx-save-next');
   if (saveNextBtn) saveNextBtn.classList.toggle('hidden', Boolean(tx));
   modal.classList.remove('hidden');
@@ -7219,6 +7232,8 @@ function saveTxFromModal(keepOpen = false) {
   const date = document.getElementById('tx-date').value;
   const categorie = document.getElementById('tx-categorie').value;
   const note = document.getElementById('tx-note').value.trim();
+  const noteAddEl = document.getElementById('tx-note-add');
+  const noteAdditionnelle = noteAddEl ? noteAddEl.value.trim() : '';
 
   if (!montant || montant <= 0 || !date) {
     showToast('Veuillez renseigner un montant valide.', 'error');
@@ -7229,11 +7244,13 @@ function saveTxFromModal(keepOpen = false) {
   const isPassive = currentTxType === 'revenu' ? Boolean(document.getElementById('tx-is-passive')?.checked) : false;
   const depenseTag = currentTxType === 'depense' ? (document.getElementById('tx-depense-tag')?.value || 'variable') : undefined;
   const isNeutral = Boolean(document.getElementById('tx-is-neutral')?.checked);
+  const isHidden = Boolean(document.getElementById('tx-is-hidden')?.checked);
   const baseDateYm = date.slice(0, 7);
   const off = Number(txModalBudgetOffset) || 0;
   const effectiveBudgetMonth = off !== 0 ? shiftYmStr(baseDateYm, off) : baseDateYm;
 
-  const txObj = { id: editId ? Number(editId) : Date.now(), date, type: currentTxType, categorie, montant, note, isPassive, isNeutral };
+  const txObj = { id: editId ? Number(editId) : Date.now(), date, type: currentTxType, categorie, montant, note, isPassive, isNeutral, isHidden };
+  if (noteAdditionnelle) txObj.noteAdditionnelle = noteAdditionnelle;
   if (depenseTag) txObj.depenseTag = depenseTag;
   if (off !== 0) txObj.budgetMonth = effectiveBudgetMonth;
 
@@ -7284,6 +7301,18 @@ function closeTxModal() {
 function editTransaction(id) {
   const tx = state.budget.transactions.find(t => t.id === id);
   if (tx) openTxModal(tx.type, tx);
+}
+
+function toggleTransactionHidden(id) {
+  const tx = (state.budget.transactions || []).find(t => String(t.id) === String(id));
+  if (!tx) return;
+  tx.isHidden = !tx.isHidden;
+  saveState();
+  if (typeof playFX === 'function') playFX('tab');
+  renderCurrentView();
+  if (typeof showToast === 'function') {
+    showToast(tx.isHidden ? '👁️ Opération masquée (exclue des calculs)' : '👁️ Opération réaffichée dans les calculs', 'info');
+  }
 }
 
 function deleteTransaction(id) {
@@ -7504,7 +7533,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V11.4.2 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V12.3.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -7624,7 +7653,7 @@ function fillSubchargesFromPastExpenses() {
   if (!subchargesContext || subchargesContext.type !== 'depense') return;
   const { monthStr, cat } = subchargesContext;
   const pastTxs = (state.budget.transactions || []).filter(t =>
-    !t.isNeutral && t.type === 'depense' && !isSavingsTx(t) &&
+    !t.isNeutral && !t.isHidden && t.type === 'depense' && !isSavingsTx(t) &&
     t.categorie === cat && getTxBudgetMonth(t) === monthStr
   );
   if (!pastTxs.length) {
@@ -7678,7 +7707,7 @@ function openSubchargesModal(type, encodedCat) {
   const fillLbl = document.getElementById('subcharges-fill-past-label');
   if (fillBtn) {
     const pastTxs = type === 'depense'
-      ? (state.budget.transactions || []).filter(t => !t.isNeutral && t.type === 'depense' && !isSavingsTx(t) && t.categorie === cat && getTxBudgetMonth(t) === selectedMonth)
+      ? (state.budget.transactions || []).filter(t => !t.isNeutral && !t.isHidden && t.type === 'depense' && !isSavingsTx(t) && t.categorie === cat && getTxBudgetMonth(t) === selectedMonth)
       : [];
     fillBtn.classList.toggle('hidden', pastTxs.length === 0);
     if (fillLbl && pastTxs.length > 0) {
@@ -7834,7 +7863,7 @@ function getPreviousMonthStr(monthStr) {
 function openDuplicateMonthModal() {
   const prevMonthStr = getPreviousMonthStr(selectedMonth);
   const prevTxs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === prevMonthStr);
-  const fixedTxs = prevTxs.filter(t => !t.isNeutral && (t.type === 'revenu' || isSavingsTx(t) || (t.type === 'depense' && t.depenseTag === 'fixe')));
+  const fixedTxs = prevTxs.filter(t => !t.isNeutral && !t.isHidden && (t.type === 'revenu' || isSavingsTx(t) || (t.type === 'depense' && t.depenseTag === 'fixe')));
 
   document.getElementById('dup-month-subtitle').textContent = `${formatMonthLabel(prevMonthStr)} → ${formatMonthLabel(selectedMonth)}`;
   document.getElementById('dup-fixed-count').textContent = `Copie les attendus + ${fixedTxs.length} revenu(s), épargne et charge(s) fixe(s) de ${formatMonthLabel(prevMonthStr)}.`;
@@ -7887,7 +7916,7 @@ function executeDuplicatePreviousMonth(mode = 'caps_only') {
   if (mode === 'caps_and_fixed' || mode === 'caps_and_all') {
     const prevTxs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === prevMonthStr);
     const toCopy = mode === 'caps_and_fixed'
-      ? prevTxs.filter(t => !t.isNeutral && (t.type === 'revenu' || isSavingsTx(t) || (t.type === 'depense' && t.depenseTag === 'fixe')))
+      ? prevTxs.filter(t => !t.isNeutral && !t.isHidden && (t.type === 'revenu' || isSavingsTx(t) || (t.type === 'depense' && t.depenseTag === 'fixe')))
       : prevTxs;
 
     const baseId = Date.now();
@@ -8236,7 +8265,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '11.4.2',
+      version: '12.3.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9543,7 +9572,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v11.4.2). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v12.3.0). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9622,7 +9651,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=11.4.2', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=12.3.0', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);

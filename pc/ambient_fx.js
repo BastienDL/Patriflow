@@ -1,5 +1,5 @@
 /* ============================================================================
-   PatriFlow v11.4.2 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v12.3.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
    - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
    - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
@@ -1240,7 +1240,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.4.2 — Pack Tactile & Ultra-Immersif
+   PatriFlow v12.3.0 — Pack Tactile & Ultra-Immersif
    1. Retour haptique (micro-vibrations mobile)
    2. Ouverture 3D du Portefeuille Global (glisser droite -> gauche ou clic fermoir)
    3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
@@ -1535,7 +1535,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.4.2 — Aménagements Portefeuille 3D & Inspection Holographique
+   PatriFlow v12.3.0 — Aménagements Portefeuille 3D & Inspection Holographique
    1. Ouverture depuis l'Accueil -> directement sur la 1re CB (portefeuille ouvert)
    2. Portefeuille Global en couverture large sur l'onglet Actifs (ouvrir / refermer 3D)
    3. Appui long (~340 ms) au centre d'une CB -> Inspection 3D Ultra-Holographique
@@ -1971,7 +1971,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.4.2 — Pack « Hold & Peek » (Appui Prolongé Tactile)
+   PatriFlow v12.3.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
    - #3 Appui long sur les 4 blocs « Mois en cours » -> Effet Miroir M-1 (+ projections Épargne)
    - #4 Appui long sur la carte Petite Maison Immobilier -> Rayons X du patrimoine net
    - #5 Appui long sur une opération du Journal -> Ligne magnétique (Dupliquer / Mois +1 / Supprimer)
@@ -2214,15 +2214,26 @@
       if (typeof playFX === 'function') playFX(copy.type || 'tab');
       if (typeof renderCurrentView === 'function') renderCurrentView();
       if (typeof showToast === 'function') showToast('📋 Opération dupliquée !', 'success');
-    } else if (action === 'shift') {
+    } else if (action === 'shift' || action === 'shift_prev') {
+      const delta = action === 'shift_prev' ? -1 : 1;
       const baseYm = tx.budgetMonth || (tx.date ? tx.date.slice(0, 7) : selectedMonth);
-      const nextYm = typeof shiftIsoMonthStr === 'function' ? shiftIsoMonthStr(baseYm, 1) : baseYm;
-      tx.budgetMonth = nextYm;
+      const nextYm = typeof shiftIsoMonthStr === 'function' ? shiftIsoMonthStr(baseYm, delta) : baseYm;
+      const origYm = tx.date ? tx.date.slice(0, 7) : '';
+      if (origYm && nextYm === origYm) delete tx.budgetMonth;
+      else tx.budgetMonth = nextYm;
       saveState();
       if (typeof playFX === 'function') playFX('tab');
       if (typeof renderCurrentView === 'function') renderCurrentView();
       const lbl = typeof formatMonthLabel === 'function' ? formatMonthLabel(nextYm) : nextYm;
       if (typeof showToast === 'function') showToast(`📅 Décalée sur ${lbl}`, 'info');
+    } else if (action === 'toggle_hide') {
+      tx.isHidden = !tx.isHidden;
+      saveState();
+      if (typeof playFX === 'function') playFX('tab');
+      if (typeof renderCurrentView === 'function') renderCurrentView();
+      if (typeof showToast === 'function') {
+        showToast(tx.isHidden ? '👁️ Opération masquée (exclue des calculs)' : '👁️ Opération réaffichée dans les calculs', 'info');
+      }
     } else if (action === 'delete') {
       if (typeof syncSavingsLinkOnTxSave === 'function') {
         try { syncSavingsLinkOnTxSave(tx, null, false, ''); } catch (_) {}
@@ -2267,11 +2278,18 @@
     clonedRow.classList.add('pf-tx-mag-lifted');
     clonedRow.addEventListener('click', closeTxMagneticMenu);
 
+    const curTxObj = (typeof state !== 'undefined' && state && state.budget && Array.isArray(state.budget.transactions))
+      ? state.budget.transactions.find((t) => String(t.id) === String(txId))
+      : null;
+    const isCurrentlyHidden = Boolean(curTxObj && curTxObj.isHidden);
+
     const actions = document.createElement('div');
     actions.className = 'pf-tx-mag-actions';
     actions.innerHTML = `
-      <button type="button" data-act="duplicate" class="pf-tx-mag-pill is-dup">📋 Dupliquer</button>
+      <button type="button" data-act="shift_prev" class="pf-tx-mag-pill is-shift-prev">📅 Mois -1</button>
       <button type="button" data-act="shift" class="pf-tx-mag-pill is-shift">📅 Mois +1</button>
+      <button type="button" data-act="toggle_hide" class="pf-tx-mag-pill is-hide">${isCurrentlyHidden ? '👁️ Afficher' : '👁️ Masquer'}</button>
+      <button type="button" data-act="duplicate" class="pf-tx-mag-pill is-dup">📋 Dupliquer</button>
       <button type="button" data-act="delete" class="pf-tx-mag-pill is-del">🗑️ Supprimer</button>
     `;
     actions.querySelectorAll('button[data-act]').forEach((btn) => {
@@ -2441,7 +2459,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.4.2 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
+   PatriFlow v12.3.0 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
    ============================================================================ */
 (function () {
   'use strict';
@@ -2808,4 +2826,230 @@
     bindPrivacyPeekBtn(document.getElementById('minimal-privacy-btn'));
     bindPrivacyPeekBtn(document.getElementById('btn-privacy-toggle'));
   });
+})();
+
+
+/* ============================================================================
+   PatriFlow v12.3.0 — Switch de mode express + Zoom Performance Portefeuille
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  // --- 1. Appui long sur la pilule Gestion/Consultation -> Switch 3 modes ---
+  let modeHoldTimer = null;
+  let modeWheelEl = null;
+
+  function closeModeWheel() {
+    if (!modeWheelEl) return;
+    const el = modeWheelEl;
+    modeWheelEl = null;
+    el.classList.remove('is-active');
+    setTimeout(() => el.remove(), 180);
+  }
+
+  function applyModeFromWheel(modeKey) {
+    closeModeWheel();
+    if (typeof window.pfHaptic === 'function') window.pfHaptic(14);
+    if (typeof setUiMode === 'function') {
+      setUiMode(modeKey);
+    } else if (typeof applyComplexityMode === 'function') {
+      if (modeKey === 'minimal') applyComplexityMode('minimal');
+      else if (modeKey === 'simplified') applyComplexityMode('simplified');
+      else applyComplexityMode('expert');
+      if (typeof saveState === 'function') saveState();
+      if (typeof renderCurrentView === 'function') renderCurrentView();
+    }
+    if (typeof syncMinimalDrawerUI === 'function') syncMinimalDrawerUI();
+  }
+
+  function openModeWheel(anchorBtn) {
+    if (!anchorBtn || modeWheelEl) return;
+    window._pfLongPressBlockClickUntil = Date.now() + 480;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([14, 22]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    const rect = anchorBtn.getBoundingClientRect();
+    const vw = window.innerWidth || 360;
+    const barW = Math.min(vw - 20, 296);
+    const left = Math.max(10, Math.min(vw - barW - 10, rect.left + rect.width / 2 - barW / 2));
+    const top = Math.min(window.innerHeight - 96, rect.bottom + 10);
+
+    const cl = document.documentElement.classList;
+    const curMode = cl.contains('minimal-mode') ? 'minimal' : (cl.contains('simplified-mode') ? 'simplified' : 'expert');
+
+    const items = [
+      { id: 'minimal', label: 'Consultation', emoji: '👁️', sub: 'Zen' },
+      { id: 'simplified', label: 'Gestion', emoji: '⚡', sub: 'Quotidien' },
+      { id: 'expert', label: 'Expertise', emoji: '🧭', sub: 'Complet' }
+    ];
+
+    modeWheelEl = document.createElement('div');
+    modeWheelEl.className = 'pf-theme-wheel-overlay';
+    modeWheelEl.addEventListener('click', (e) => {
+      if (e.target === modeWheelEl) closeModeWheel();
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'pf-mode-wheel-bar';
+    bar.style.left = left.toFixed(0) + 'px';
+    bar.style.top = top.toFixed(0) + 'px';
+    bar.style.width = barW.toFixed(0) + 'px';
+
+    bar.innerHTML = items.map(it => `
+      <button type="button" data-mode-id="${it.id}" class="pf-mode-wheel-item ${it.id === curMode ? 'is-current' : ''}">
+        <span class="text-lg leading-none">${it.emoji}</span>
+        <span class="text-[11px] font-extrabold">${it.label}</span>
+        <span class="text-[9px] opacity-70">${it.sub}</span>
+      </button>
+    `).join('');
+
+    bar.querySelectorAll('button[data-mode-id]').forEach(btn => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        applyModeFromWheel(btn.dataset.modeId);
+      });
+    });
+
+    modeWheelEl.appendChild(bar);
+    document.body.appendChild(modeWheelEl);
+    requestAnimationFrame(() => modeWheelEl && modeWheelEl.classList.add('is-active'));
+  }
+
+  function bindModePillLongPress() {
+    const btn = document.querySelector('.min-top-mode-pill');
+    if (!btn || btn.dataset.pfModeWheelBound === '1') return;
+    btn.dataset.pfModeWheelBound = '1';
+
+    const startHold = () => {
+      if (modeHoldTimer) clearTimeout(modeHoldTimer);
+      modeHoldTimer = setTimeout(() => {
+        modeHoldTimer = null;
+        openModeWheel(btn);
+      }, 340);
+    };
+    const cancelHold = () => {
+      if (modeHoldTimer) { clearTimeout(modeHoldTimer); modeHoldTimer = null; }
+    };
+
+    btn.addEventListener('touchstart', startHold, { passive: true });
+    btn.addEventListener('touchend', cancelHold, { passive: true });
+    btn.addEventListener('touchcancel', cancelHold, { passive: true });
+    btn.addEventListener('mousedown', (e) => { if (e.button === 0) startHold(); });
+    btn.addEventListener('mouseup', cancelHold);
+    btn.addEventListener('mouseleave', cancelHold);
+  }
+
+  // --- 2. Appui long sur la carte Portefeuille Global -> Zoom Performance ---
+  let pfZoomTimer = null;
+  let pfZoomStartX = 0;
+  let pfZoomStartY = 0;
+  let pfZoomOverlay = null;
+
+  function closePortfolioZoom() {
+    if (pfZoomTimer) { clearTimeout(pfZoomTimer); pfZoomTimer = null; }
+    if (!pfZoomOverlay) return;
+    const ov = pfZoomOverlay;
+    pfZoomOverlay = null;
+    window._pfLongPressBlockClickUntil = Date.now() + 340;
+    ov.classList.remove('is-active');
+    setTimeout(() => ov.remove(), 200);
+  }
+
+  function openPortfolioZoom() {
+    if (pfZoomOverlay || typeof getPatrimoineStats !== 'function') return;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([14, 22]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    const incCheck = typeof isMobileCheckingIncluded === 'function' ? isMobileCheckingIncluded() : false;
+    const stats = getPatrimoineStats({ includeChecking: incCheck });
+    const poches = Object.values(stats.poches || {})
+      .filter(p => p && Number(p.actuel || 0) > 0)
+      .sort((a, b) => Number(b.actuel || 0) - Number(a.actuel || 0));
+    const total = Math.max(1, Number(stats.totalActuel || 0));
+
+    let weightedYieldSum = 0;
+    poches.forEach(p => {
+      const rate = Number(p.tauxAttendu || 0);
+      weightedYieldSum += Number(p.actuel || 0) * (rate / 100);
+    });
+    const avgYieldPct = (weightedYieldSum / total) * 100;
+    const fmtR = (v) => (typeof formatEuroRound === 'function'
+      ? formatEuroRound(v)
+      : Math.round(Number(v) || 0).toLocaleString('fr-FR') + ' €');
+
+    const barsHtml = poches.slice(0, 6).map(p => {
+      const pct = (Number(p.actuel || 0) / total) * 100;
+      const col = p.couleur || '#3B82F6';
+      return `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-bold truncate pr-2">${p.nom}</span>
+            <span class="font-extrabold shrink-0">${pct.toFixed(1).replace('.', ',')} % · ${fmtR(p.actuel)}</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+            <div class="h-full rounded-full" style="width:${Math.min(100, pct).toFixed(1)}%;background:${col}"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    pfZoomOverlay = document.createElement('div');
+    pfZoomOverlay.className = 'pf-hold-overlay';
+    pfZoomOverlay.innerHTML = `
+      <div class="pf-kpi-mirror-card" style="left:50%;top:50%;transform:translate(-50%,-50%) scale(0.96);width:min(calc(100vw - 28px), 340px);">
+        <div class="pf-kpi-mirror-head">✨ ZOOM PERFORMANCE · PORTEFEUILLE</div>
+        <div class="flex items-baseline justify-between gap-2">
+          <div class="text-xl font-black text-emerald-300">+${avgYieldPct.toFixed(2).replace('.', ',')} % / an</div>
+          <div class="text-xs font-extrabold text-sky-300">+${fmtR(weightedYieldSum)} / an</div>
+        </div>
+        <div class="text-[10.5px] opacity-75 mb-1">Rendement annuel visé pondéré par enveloppe</div>
+        <div class="space-y-2 pt-1 border-t border-white/15">
+          ${barsHtml || '<div class="text-xs opacity-70">Aucun actif valorisé.</div>'}
+        </div>
+        <div class="pf-kpi-mirror-foot pt-1">Relâchez pour refermer</div>
+      </div>
+    `;
+    document.body.appendChild(pfZoomOverlay);
+    requestAnimationFrame(() => {
+      if (pfZoomOverlay) {
+        pfZoomOverlay.classList.add('is-active');
+        const c = pfZoomOverlay.querySelector('.pf-kpi-mirror-card');
+        if (c) c.style.transform = 'translate(-50%,-50%) scale(1)';
+      }
+    });
+  }
+
+  function onPfZoomStart(cx, cy, target) {
+    if (!target || !target.closest) return;
+    if (target.closest('button')) return;
+    const card = target.closest('#min-home-portfolio-card');
+    if (!card) return;
+    if (pfZoomTimer) clearTimeout(pfZoomTimer);
+    pfZoomStartX = cx;
+    pfZoomStartY = cy;
+    pfZoomTimer = setTimeout(() => {
+      pfZoomTimer = null;
+      openPortfolioZoom();
+    }, 380);
+  }
+  function onPfZoomMove(cx, cy) {
+    if (pfZoomTimer && Math.hypot(cx - pfZoomStartX, cy - pfZoomStartY) > 12) {
+      clearTimeout(pfZoomTimer);
+      pfZoomTimer = null;
+    }
+  }
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length === 1) onPfZoomStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length === 1) onPfZoomMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  document.addEventListener('touchend', closePortfolioZoom, { passive: true });
+  document.addEventListener('touchcancel', closePortfolioZoom, { passive: true });
+  document.addEventListener('mousedown', (e) => { if (e.button === 0) onPfZoomStart(e.clientX, e.clientY, e.target); });
+  window.addEventListener('mousemove', (e) => onPfZoomMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', closePortfolioZoom);
+
+  document.addEventListener('DOMContentLoaded', bindModePillLongPress);
 })();

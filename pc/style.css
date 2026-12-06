@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v11.4.2 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v12.3.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2694,7 +2694,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.2 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V12.3.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2704,7 +2704,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.2 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V12.3.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2731,7 +2731,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.2 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   V12.3.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
    ========================================================================== */
 
 /* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
@@ -2829,7 +2829,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.2 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   V12.3.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
    ========================================================================== */
 
 /* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
@@ -2914,7 +2914,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.2 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
+   V12.3.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
    ========================================================================== */
 .min-hero-switch {
   display: inline-flex;
@@ -2989,7 +2989,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.4.2 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
+   V12.3.0 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
    ========================================================================== */
 .pf-nuancier-preview {
   position: relative;
@@ -3051,7 +3051,7 @@ html, body {
 }
 
 
-/* === PatriFlow v11.4.2 — Animations Ambiantes & Bouton ON/OFF === */
+/* === PatriFlow v12.3.0 — Animations Ambiantes & Bouton ON/OFF === */
 #pf-ambient-bg-canvas {
   position: fixed;
   inset: 0;
@@ -3121,7 +3121,7 @@ html.jungle.pf-ambient-active body::before {
 }
 
 
-/* === PatriFlow v11.4.2 — Portefeuille Accueil Ultra-Holographique === */
+/* === PatriFlow v12.3.0 — Portefeuille Accueil Ultra-Holographique === */
 .pf-home-holo-wallet {
   position: relative;
   overflow: hidden;
@@ -3189,7 +3189,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.4.2 — Pack Tactile & Ultra-Immersif === */
+/* === PatriFlow v12.3.0 — Pack Tactile & Ultra-Immersif === */
 
 /* 1. Ouverture 3D du Portefeuille Global (Accueil -> Actifs) */
 .pf-wallet-3d-stage {
@@ -3390,7 +3390,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.4.2 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
+/* === PatriFlow v12.3.0 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
 .pf-pat-wallet-stage {
   position: relative;
   perspective: 1300px;
@@ -3521,7 +3521,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.4.2 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
+/* === PatriFlow v12.3.0 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
 
 /* #4 Rayons X Patrimoine Net sur la carte Immobilier */
 .pf-immo-xray-hud {
@@ -3775,7 +3775,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.4.2 — Coup d'oeil furtif, Roue Radiale + Opération & Cartes Folles === */
+/* === PatriFlow v12.3.0 — Coup d'oeil furtif, Roue Radiale + Opération & Cartes Folles === */
 .pf-peek-banner {
   position: fixed;
   top: 62px;
@@ -3922,7 +3922,7 @@ html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-ke
 }
 
 
-/* === PatriFlow v11.4.2 — Correctifs Lisibilité, Canvas Arrière-Plan & Swipe Graph Budget === */
+/* === PatriFlow v12.3.0 — Correctifs Lisibilité, Canvas Arrière-Plan & Swipe Graph Budget === */
 #pf-ambient-bg-canvas {
   z-index: 0 !important;
 }
@@ -3951,7 +3951,7 @@ html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-ke
 }
 
 
-/* === PatriFlow v11.4.2 — Canvas strict arrière-plan, Panneaux couleur CB/Budget & Carte Ultra-Folle === */
+/* === PatriFlow v12.3.0 — Canvas strict arrière-plan, Panneaux couleur CB/Budget & Carte Ultra-Folle === */
 body::before {
   z-index: -2 !important;
 }
@@ -4013,4 +4013,458 @@ html.pf-crazy-cards-active .min-stack-card.pf-crazy-target {
 }
 html.pf-crazy-cards-active .min-stack-card.pf-crazy-target::before {
   opacity: 0.85 !important;
+}
+
+
+/* === PatriFlow v12.3.0 — Module Import Gemini (Scan direct + Pont Gemini) === */
+.pf-gi-trigger-btn {
+  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 52%, #0EA5E9 100%);
+  color: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.28);
+}
+.pf-gi-trigger-btn:hover {
+  filter: brightness(1.07);
+}
+.pf-gi-mobile-btn {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(14, 165, 233, 0.22)) !important;
+  border: 1px solid rgba(129, 140, 248, 0.45) !important;
+  color: #818CF8 !important;
+}
+.pf-gi-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9996;
+  background: rgba(9, 13, 24, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.pf-gi-overlay.is-open { opacity: 1; }
+.pf-gi-dialog {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.5rem;
+  background: #0F172A;
+  color: #F8FAFC;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  transform: translateY(10px) scale(0.97);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-gi-overlay.is-open .pf-gi-dialog { transform: translateY(0) scale(1); }
+html.lagoon .pf-gi-dialog { background: #0C2340; border-color: rgba(56, 189, 248, 0.3); }
+html.jungle .pf-gi-dialog { background: #0B261C; border-color: rgba(52, 211, 153, 0.3); }
+html.girly .pf-gi-dialog { background: #2D1225; border-color: rgba(244, 114, 182, 0.35); }
+.pf-gi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.18), rgba(14, 165, 233, 0.12));
+}
+.pf-gi-logo-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  background: linear-gradient(135deg, #4F46E5, #0EA5E9);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+  flex-shrink: 0;
+}
+.pf-gi-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #E2E8F0;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-gi-close-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.pf-gi-body {
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+.pf-gi-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 12px;
+}
+.pf-gi-tab {
+  padding: 8px 10px;
+  border-radius: 0.75rem;
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(226, 232, 240, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.16s ease, color 0.16s ease;
+  cursor: pointer;
+}
+.pf-gi-tab.is-active {
+  background: linear-gradient(135deg, #4F46E5, #0EA5E9);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.32);
+}
+.pf-gi-pill-mini {
+  font-size: 9.5px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.pf-gi-card {
+  padding: 12px;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.pf-gi-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.pf-gi-summary::-webkit-details-marker { display: none; }
+.pf-gi-badge-ok {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.2);
+  color: #6EE7B7;
+}
+.pf-gi-badge-warn {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(245, 158, 11, 0.22);
+  color: #FCD34D;
+}
+.pf-gi-input,
+.pf-gi-mini-input {
+  background: rgba(15, 23, 42, 0.72);
+  color: #F8FAFC;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 0.7rem;
+  padding: 7px 10px;
+  outline: none;
+}
+.pf-gi-mini-input { padding: 5px 7px; border-radius: 0.55rem; }
+.pf-gi-input:focus, .pf-gi-mini-input:focus { border-color: #38BDF8; }
+.pf-gi-dropzone {
+  border: 1.5px dashed rgba(129, 140, 248, 0.5);
+  border-radius: 1rem;
+  background: rgba(79, 70, 229, 0.08);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.pf-gi-dropzone.is-drag {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: #38BDF8;
+}
+.pf-gi-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 8px;
+}
+.pf-gi-thumb {
+  position: relative;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  aspect-ratio: 3/4;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #020617;
+}
+.pf-gi-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.pf-gi-thumb-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-gi-btn-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 0.95rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #0EA5E9 100%);
+  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.35);
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.12s ease;
+}
+.pf-gi-btn-cta:disabled { opacity: 0.48; cursor: not-allowed; }
+.pf-gi-btn-cta:active:not(:disabled) { transform: scale(0.98); }
+.pf-gi-btn-primary {
+  border-radius: 0.75rem;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-gi-btn-soft {
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.1);
+  color: #E2E8F0;
+  cursor: pointer;
+}
+.pf-gi-btn-danger {
+  border-radius: 0.75rem;
+  background: rgba(244, 63, 94, 0.22);
+  color: #FDA4AF;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-gi-balance-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 1rem;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+.pf-gi-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 44vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.pf-gi-row {
+  padding: 9px 10px;
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+.pf-gi-row.is-dup {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.08);
+}
+.pf-gi-row.is-unchecked { opacity: 0.55; }
+.pf-gi-neutral-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(226, 232, 240, 0.75);
+  cursor: pointer;
+}
+.pf-gi-neutral-pill.is-on {
+  background: rgba(168, 85, 247, 0.32);
+  color: #E9D5FF;
+  border: 1px solid rgba(192, 132, 252, 0.5);
+}
+@keyframes pfGiSpin { to { transform: rotate(360deg); } }
+.pf-gi-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  animation: pfGiSpin 0.7s linear infinite;
+}
+
+
+/* === PatriFlow v12.3.0 — Bandeau IA Asynchrone + Switch Mode + Barre Mobile 2 lignes === */
+.pf-gi-async-banner {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -18px);
+  z-index: 9998;
+  width: calc(100% - 20px);
+  max-width: 440px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-gi-async-banner.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+.pf-gi-async-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 1rem;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.96) 0%, rgba(124, 58, 237, 0.96) 52%, rgba(14, 165, 233, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.55), 0 0 24px rgba(99, 102, 241, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.pf-gi-async-cancel {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.22);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.pf-gi-async-cancel:hover { background: rgba(0, 0, 0, 0.38); }
+.pf-gi-mode-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.pf-gi-mode-pill {
+  padding: 7px 10px;
+  border-radius: 0.85rem;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(226, 232, 240, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.pf-gi-mode-pill.is-on {
+  background: rgba(56, 189, 248, 0.16);
+  color: #E0F2FE;
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.pf-gi-badge-new {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(99, 102, 241, 0.24);
+  color: #C7D2FE;
+}
+.pf-gi-mobile-pill {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.2), rgba(14, 165, 233, 0.22));
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  color: #A5B4FC;
+}
+
+
+/* === PatriFlow v12.3.0 — Switch Mode Express & Outils Accueil === */
+.pf-mode-wheel-bar {
+  position: fixed;
+  padding: 8px;
+  border-radius: 1.25rem;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  transform: translateY(-6px) scale(0.95);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-theme-wheel-overlay.is-active .pf-mode-wheel-bar { transform: translateY(0) scale(1); }
+.pf-mode-wheel-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border-radius: 0.9rem;
+  color: rgba(226, 232, 240, 0.9);
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.15s ease;
+}
+.pf-mode-wheel-item:active { transform: scale(0.93); }
+.pf-mode-wheel-item.is-current {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.35), rgba(14, 165, 233, 0.35));
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #FFFFFF;
+}
+.pf-card-gi-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #FFFFFF;
+  font-size: 12px;
+  backdrop-filter: blur(4px);
+  transition: transform 0.14s ease, background 0.15s ease;
+  cursor: pointer;
+}
+.pf-card-gi-mini-btn:active { transform: scale(0.9); }
+
+
+/* === PatriFlow v12.3.0 — Contraste Clair/Lagon Import IA + Masquer Opération + Menu Appui Long 2 lignes === */
+html:not(.dark) .pf-gi-mobile-pill,
+html.lagoon .pf-gi-mobile-pill,
+html.girly .pf-gi-mobile-pill {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.14), rgba(14, 165, 233, 0.18));
+  border: 1px solid rgba(79, 70, 229, 0.42);
+  color: #312E81 !important;
+}
+html.dark .pf-gi-mobile-pill {
+  color: #C7D2FE !important;
+}
+.min-tx-row.is-hidden-tx {
+  opacity: 0.48;
+  filter: grayscale(0.7);
+}
+.min-tx-row.is-hidden-tx .min-tx-title,
+.min-tx-row.is-hidden-tx .min-tx-amt {
+  text-decoration: line-through;
+}
+.pf-tx-mag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px !important;
+}
+.pf-tx-mag-pill.is-hide {
+  background: rgba(100, 116, 139, 0.92);
+  color: #FFFFFF;
+}
+.pf-tx-mag-pill.is-shift-prev {
+  background: rgba(59, 130, 246, 0.92);
+  color: #FFFFFF;
 }
