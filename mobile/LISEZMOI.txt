@@ -1,7 +1,7 @@
 ================================================================================
-PatriFlow v11.5.0 (Mobile & PC) — Double Module Import Gemini (Scan + Pont IA)
+PatriFlow v12.0.0 (Mobile & PC) — Double Module Import Gemini (Scan + Pont IA)
 ================================================================================
-Nouveautés de cette version v11.5.0 :
+Nouveautés de cette version v12.0.0 :
 1. Bouton « ✨ Import Gemini » dans l'onglet Budget (PC, Mobile Simplifié & Minimaliste) :
    - Onglet 1 — Scan direct (API Gemini gratuite Google AI Studio) :
      Sélectionnez ou déposez vos captures bancaires (plusieurs captures possibles,

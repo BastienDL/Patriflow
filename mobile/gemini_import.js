@@ -1,6 +1,7 @@
 /* ============================================================================
- * PatriFlow v11.5.0 — Module Import Gemini (Scan direct API + Pont Gemini)
- * - Clé API stockée uniquement en local (localStorage isolé, jamais exportée)
+ * PatriFlow v12.0.0 — Module Import Gemini (Scan direct API + Pont Gemini)
+ * - Clé API stockée dans le profil utilisateur (state.meta.geminiApiKey -> JSON)
+ * - Détection automatique des modèles Flash actifs sur la clé (zéro obsolescence)
  * - Onglet 1 : Scan direct de captures bancaires via Google AI Studio (Gemini)
  * - Onglet 2 : Pont Gemini sans clé API (Copier prompt -> Gemini -> Coller JSON)
  * - Écran commun de validation, édition, anti-doublons & fusion chirurgicale
@@ -10,17 +11,24 @@
 
   const GEMINI_KEY_STORAGE = 'patriflow_gemini_api_key_v1';
   const GEMINI_MODEL_STORAGE = 'patriflow_gemini_model_v1';
-  const DEFAULT_MODEL = 'gemini-2.5-flash';
-  const FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+  const DEFAULT_MODEL = 'auto';
+  const STATIC_FALLBACK_MODELS = [
+    'gemini-flash-latest',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite',
+    'gemini-3.0-flash',
+    'gemini-3.0-flash-preview'
+  ];
 
-  let giActiveTab = 'direct'; // 'direct' | 'bridge'
-  let giSelectedImages = [];  // [{ id, name, mimeType, base64, previewUrl }]
-  let giPendingRows = [];     // [{ _uid, checked, isDup, dupReason, date, type, categorie, montant, note, isNeutral, depenseTag }]
-  let giDetectedBalance = null; // number | null
+  let giActiveTab = 'direct';
+  let giSelectedImages = [];
+  let giPendingRows = [];
+  let giDetectedBalance = null;
   let giDetectedBalanceNote = '';
   let giApplyBalance = false;
-  let giStep = 'input';       // 'input' | 'review'
+  let giStep = 'input';
   let giBusy = false;
+  let giDiscoveredModels = null; // Array<string> | null
 
   function escHtml(str) {
     return String(str == null ? '' : str)
@@ -31,21 +39,106 @@
       .replace(/'/g, '&#39;');
   }
 
+  // --- Clé API : stockée dans le JSON profil (state.meta.geminiApiKey) + repli localStorage ---
   function getApiKey() {
-    try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
-  }
-  function saveApiKey(key) {
+    const fromState = (typeof state !== 'undefined' && state && state.meta && typeof state.meta.geminiApiKey === 'string')
+      ? state.meta.geminiApiKey.trim()
+      : '';
+    if (fromState) return fromState;
     try {
-      const clean = String(key || '').trim();
+      const legacy = (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim();
+      // Migration automatique dans le JSON utilisateur si trouvée en localStorage
+      if (legacy && typeof state !== 'undefined' && state && state.meta) {
+        state.meta.geminiApiKey = legacy;
+        if (typeof saveState === 'function') saveState();
+      }
+      return legacy;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function saveApiKey(key) {
+    const clean = String(key || '').trim();
+    if (typeof state !== 'undefined' && state && state.meta) {
+      state.meta.geminiApiKey = clean;
+      if (typeof saveState === 'function') saveState();
+    }
+    try {
       if (clean) localStorage.setItem(GEMINI_KEY_STORAGE, clean);
       else localStorage.removeItem(GEMINI_KEY_STORAGE);
     } catch (_) {}
+    giDiscoveredModels = null;
   }
+
   function getSelectedModel() {
-    try { return localStorage.getItem(GEMINI_MODEL_STORAGE) || DEFAULT_MODEL; } catch (_) { return DEFAULT_MODEL; }
+    const fromState = (typeof state !== 'undefined' && state && state.meta && typeof state.meta.geminiModel === 'string')
+      ? state.meta.geminiModel.trim()
+      : '';
+    if (fromState) return fromState;
+    try {
+      const m = (localStorage.getItem(GEMINI_MODEL_STORAGE) || '').trim();
+      return m || DEFAULT_MODEL;
+    } catch (_) {
+      return DEFAULT_MODEL;
+    }
   }
+
   function saveSelectedModel(m) {
-    try { if (m) localStorage.setItem(GEMINI_MODEL_STORAGE, m); } catch (_) {}
+    const clean = String(m || DEFAULT_MODEL).trim();
+    if (typeof state !== 'undefined' && state && state.meta) {
+      state.meta.geminiModel = clean;
+      if (typeof saveState === 'function') saveState();
+    }
+    try { localStorage.setItem(GEMINI_MODEL_STORAGE, clean); } catch (_) {}
+  }
+
+  // --- Découverte dynamique des modèles disponibles pour cette clé API ---
+  async function discoverAvailableModels(apiKey) {
+    if (Array.isArray(giDiscoveredModels) && giDiscoveredModels.length > 0) {
+      return giDiscoveredModels;
+    }
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const data = await res.json().catch(() => ({}));
+      const list = Array.isArray(data.models) ? data.models : [];
+
+      const usable = list
+        .filter(m => {
+          if (!m || !m.name) return false;
+          const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+          if (!methods.includes('generateContent')) return false;
+          const id = m.name.replace(/^models\//, '').toLowerCase();
+          // Exclure modèles audio/image-gen/embedding/tts/robotics non adaptés au JSON
+          if (!id.includes('gemini')) return false;
+          if (/embedding|imagen|veo|tts|audio|live|aqa|bisociat|robotics|computer-use/i.test(id)) return false;
+          return true;
+        })
+        .map(m => m.name.replace(/^models\//, ''));
+
+      // Trier : modèles "flash" les plus récents d'abord (ex: 3.x > 2.5 > flash-latest > pro)
+      function scoreModel(id) {
+        const low = id.toLowerCase();
+        let score = 0;
+        if (low.includes('flash')) score += 1000;
+        if (low.includes('lite')) score -= 40;
+        if (low.includes('exp') || low.includes('preview')) score -= 15;
+        if (low.includes('latest')) score += 20;
+        const ver = low.match(/gemini-(\d+)(?:\.(\d+))?/);
+        if (ver) {
+          score += Number(ver[1] || 0) * 100 + Number(ver[2] || 0) * 10;
+        }
+        return score;
+      }
+
+      usable.sort((a, b) => scoreModel(b) - scoreModel(a));
+      giDiscoveredModels = usable;
+      return usable;
+    } catch (_) {
+      return [];
+    }
   }
 
   function getBudgetContext() {
@@ -118,7 +211,6 @@ FORMAT JSON ATTENDU :
 }`;
   }
 
-  // --- Image compression via Canvas (fast upload, mobile-safe) ---
   function compressImageFile(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -158,7 +250,6 @@ FORMAT JSON ATTENDU :
     });
   }
 
-  // --- Tolerant JSON parser (handles markdown fences & surrounding prose) ---
   function extractJsonPayload(rawText) {
     const txt = String(rawText || '').trim();
     if (!txt) throw new Error('Le texte à analyser est vide.');
@@ -242,7 +333,6 @@ FORMAT JSON ATTENDU :
       const depenseTag = ['fixe', 'variable', 'exceptionnelle'].includes(item.depenseTag) ? item.depenseTag : 'variable';
       const isNeutral = Boolean(item.isNeutral);
 
-      // Anti-doublons : vérifie dans l'historique existant + dans le lot courant
       let isDup = false;
       let dupReason = '';
       const batchKey = `${dateStr}|${type}|${montant.toFixed(2)}|${note.toLowerCase().slice(0, 18)}`;
@@ -258,7 +348,6 @@ FORMAT JSON ATTENDU :
           const exType = ex.type === 'epargne' || ex.categorie === 'Épargne' ? 'epargne' : ex.type;
           if (exType !== type && !(exType === 'depense' && type === 'epargne')) return false;
           if (String(ex.date || '') === dateStr) return true;
-          // Même montant à ±1 jour + libellé similaire
           const d1 = new Date(dateStr + 'T12:00:00Z').getTime();
           const d2 = new Date(String(ex.date || '') + 'T12:00:00Z').getTime();
           if (isFinite(d1) && isFinite(d2) && Math.abs(d1 - d2) <= 86400000) {
@@ -292,7 +381,7 @@ FORMAT JSON ATTENDU :
     return { rows, balance, balanceNote };
   }
 
-  // --- Direct Gemini API call with automatic fallback ---
+  // --- Appel API Gemini Direct avec découverte dynamique des modèles actifs ---
   async function callGeminiDirectApi() {
     const apiKey = getApiKey();
     if (!apiKey) {
@@ -318,12 +407,22 @@ FORMAT JSON ATTENDU :
       });
     });
 
-    const preferred = getSelectedModel();
-    const modelsToTry = [preferred, ...FALLBACK_MODELS.filter(m => m !== preferred)];
     let lastError = null;
     let responseText = '';
+    let usedModel = '';
 
     try {
+      const preferred = getSelectedModel();
+      // 1. Découvrir les modèles réellement actifs sur cette clé API
+      const discovered = await discoverAvailableModels(apiKey);
+      const candidates = [];
+      if (preferred && preferred !== 'auto') candidates.push(preferred);
+      discovered.forEach(m => { if (!candidates.includes(m)) candidates.push(m); });
+      STATIC_FALLBACK_MODELS.forEach(m => { if (!candidates.includes(m)) candidates.push(m); });
+
+      // Limiter à 6 tentatives max pour rester rapide
+      const modelsToTry = candidates.slice(0, 6);
+
       for (const modelName of modelsToTry) {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
         const res = await fetch(url, {
@@ -344,19 +443,19 @@ FORMAT JSON ATTENDU :
           const cParts = cand && cand.content && cand.content.parts;
           responseText = Array.isArray(cParts) ? cParts.map(p => p.text || '').join('\n') : '';
           if (responseText) {
-            if (modelName !== preferred) saveSelectedModel(modelName);
+            usedModel = modelName;
             break;
           }
           lastError = new Error('Réponse vide de Gemini.');
         } else {
           const msg = (data && data.error && data.error.message) ? data.error.message : `Erreur HTTP ${res.status}`;
           lastError = new Error(msg);
-          // Si clé invalide ou quota, inutile d'essayer d'autres modèles
-          if (res.status === 400 || res.status === 401 || res.status === 403) break;
+          // Arrêter immédiatement uniquement si la clé API est invalide / non autorisée
+          if (res.status === 401 || res.status === 403 || /API key not valid/i.test(msg)) break;
         }
       }
 
-      if (!responseText) throw (lastError || new Error('Échec de la connexion à l’API Gemini.'));
+      if (!responseText) throw (lastError || new Error('Aucun modèle Gemini disponible pour cette clé API.'));
 
       const parsed = extractJsonPayload(responseText);
       const norm = normalizeExtractedPayload(parsed);
@@ -368,7 +467,7 @@ FORMAT JSON ATTENDU :
 
       if (typeof playFX === 'function') playFX('tab');
       if (typeof showToast === 'function') {
-        showToast(`✨ ${norm.rows.length} opération(s) détectée(s) par Gemini !`, 'success');
+        showToast(`✨ ${norm.rows.length} opération(s) détectée(s) via ${usedModel} !`, 'success');
       }
     } catch (err) {
       if (typeof showToast === 'function') {
@@ -380,7 +479,6 @@ FORMAT JSON ATTENDU :
     }
   }
 
-  // --- Bridge mode: Copy prompt + Open Gemini ---
   async function copyBridgePrompt(openWindow) {
     const promptText = buildGeminiPrompt(true);
     let copied = false;
@@ -409,7 +507,7 @@ FORMAT JSON ATTENDU :
       showToast(
         copied
           ? (openWindow ? '📋 Prompt copié ! Collez-le dans Gemini avec vos captures.' : '📋 Prompt PatriFlow copié dans le presse-papiers !')
-          : 'Impossible de copier automatiquement, utilisez le bouton aperçu.',
+          : 'Impossible de copier automatiquement.',
         copied ? 'success' : 'warning'
       );
     }
@@ -452,7 +550,7 @@ FORMAT JSON ATTENDU :
         const txt = await navigator.clipboard.readText();
         if (txt) {
           ta.value = txt;
-          if (typeof showToast === 'function') showToast('📥 Réponse collée ! Cliquez sur Analyser.', 'info');
+          if (typeof showToast === 'function') showToast('📥 Réponse collée ! Cliquez sur Vérifier.', 'info');
           return;
         }
       }
@@ -461,7 +559,6 @@ FORMAT JSON ATTENDU :
     if (typeof showToast === 'function') showToast('Collez la réponse de Gemini dans la zone (Ctrl+V / appui long).', 'info');
   }
 
-  // --- Merge validated transactions & balance into PatriFlow state ---
   function commitGeminiMerge() {
     if (typeof state === 'undefined' || !state || !state.budget) return;
     const toAdd = giPendingRows.filter(r => r.checked);
@@ -479,8 +576,6 @@ FORMAT JSON ATTENDU :
     if (!Array.isArray(state.budget.transactions)) state.budget.transactions = [];
 
     const baseId = Date.now();
-    const touchedMonths = new Set();
-
     toAdd.forEach((r, idx) => {
       const tx = {
         id: baseId + idx,
@@ -496,10 +591,8 @@ FORMAT JSON ATTENDU :
         tx.depenseTag = r.depenseTag || 'variable';
       }
       state.budget.transactions.push(tx);
-      if (r.date && /^\d{4}-\d{2}/.test(r.date)) touchedMonths.add(r.date.slice(0, 7));
     });
 
-    // Mise à jour du solde Compte courant + recalcul cohérent du solde début de mois
     if (targetBalance !== null) {
       if (!state.patrimoine) state.patrimoine = {};
       if (!state.patrimoine.compte_courant) {
@@ -540,7 +633,6 @@ FORMAT JSON ATTENDU :
         ccActif.investi = targetBalance;
       }
 
-      // Aligner le solde de début du mois courant pour que le solde réel du Budget = targetBalance
       const curYm = (typeof getCurrentMonthStr === 'function')
         ? getCurrentMonthStr()
         : ((typeof selectedMonth === 'string' && selectedMonth) ? selectedMonth : new Date().toISOString().slice(0, 7));
@@ -567,7 +659,6 @@ FORMAT JSON ATTENDU :
     closeGeminiImportModal();
   }
 
-  // --- Modal Shell & Rendering ---
   function ensureModalDom() {
     let modal = document.getElementById('pf-gemini-modal');
     if (modal) return modal;
@@ -611,6 +702,7 @@ FORMAT JSON ATTENDU :
 
     const hasKey = Boolean(getApiKey());
     const curModel = getSelectedModel();
+    const modelOptions = ['auto', ...(Array.isArray(giDiscoveredModels) && giDiscoveredModels.length ? giDiscoveredModels.slice(0, 6) : STATIC_FALLBACK_MODELS)];
 
     const tabsHtml = `
       <div class="pf-gi-tabs">
@@ -630,7 +722,7 @@ FORMAT JSON ATTENDU :
             <span class="flex items-center gap-2 text-xs font-extrabold">
               <span>🔑 Clé API Google AI Studio</span>
               ${hasKey
-                ? '<span class="pf-gi-badge-ok">Configurée (locale)</span>'
+                ? '<span class="pf-gi-badge-ok">Enregistrée dans le profil</span>'
                 : '<span class="pf-gi-badge-warn">À renseigner</span>'}
             </span>
             <span class="text-[11px] opacity-70">Modifier</span>
@@ -646,7 +738,7 @@ FORMAT JSON ATTENDU :
               <div class="flex items-center gap-1.5">
                 <label for="pf-gi-model-select" class="text-[11px] opacity-75 font-semibold">Modèle :</label>
                 <select id="pf-gi-model-select" onchange="window._pfGiSaveModel(this.value)" class="pf-gi-input text-[11px] py-1 px-2">
-                  ${FALLBACK_MODELS.map(m => `<option value="${m}" ${m === curModel ? 'selected' : ''}>${m}</option>`).join('')}
+                  ${modelOptions.map(m => `<option value="${escHtml(m)}" ${m === curModel ? 'selected' : ''}>${m === 'auto' ? 'Auto (meilleur Flash actif)' : escHtml(m)}</option>`).join('')}
                 </select>
               </div>
               <div class="flex items-center gap-1.5">
@@ -655,7 +747,7 @@ FORMAT JSON ATTENDU :
               </div>
             </div>
             <p class="text-[10.5px] opacity-70 leading-snug">
-              🔒 Stockée uniquement dans ce navigateur (jamais incluse dans vos exports JSON ni sur GitHub).
+              💾 Sauvegardée dans votre profil (fichier <code>data-*.json</code>) pour ne plus jamais avoir à la ressaisir.
               <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="underline font-bold text-sky-400">Obtenir une clé gratuite ↗</a>
             </p>
           </div>
@@ -832,10 +924,9 @@ FORMAT JSON ATTENDU :
     `;
   }
 
-  // --- Global Public API ---
   window.openGeminiImportModal = function (defaultTab) {
     if (defaultTab === 'direct' || defaultTab === 'bridge') giActiveTab = defaultTab;
-    else giActiveTab = getApiKey() ? 'direct' : 'direct';
+    else giActiveTab = 'direct';
     giStep = 'input';
     const modal = ensureModalDom();
     modal.classList.remove('hidden');
@@ -866,13 +957,13 @@ FORMAT JSON ATTENDU :
       return;
     }
     saveApiKey(val);
-    if (typeof showToast === 'function') showToast('🔑 Clé API Gemini enregistrée en local !', 'success');
+    if (typeof showToast === 'function') showToast('🔑 Clé API Gemini enregistrée dans votre profil JSON !', 'success');
     renderModalBody();
   };
 
   window._pfGiClearKey = function () {
     saveApiKey('');
-    if (typeof showToast === 'function') showToast('Clé API supprimée de ce navigateur.', 'info');
+    if (typeof showToast === 'function') showToast('Clé API supprimée du profil.', 'info');
     renderModalBody();
   };
 
@@ -958,7 +1049,6 @@ FORMAT JSON ATTENDU :
     }
   };
 
-  // Support Ctrl+V image paste when modal is open in Direct Scan mode
   document.addEventListener('paste', (ev) => {
     const modal = document.getElementById('pf-gemini-modal');
     if (!modal || modal.classList.contains('hidden') || giStep !== 'input' || giActiveTab !== 'direct') return;
