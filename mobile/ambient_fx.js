@@ -1,5 +1,5 @@
 /* ============================================================================
-   PatriFlow v12.2.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v12.3.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
    - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
    - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
@@ -1240,7 +1240,7 @@
 
 
 /* ============================================================================
-   PatriFlow v12.2.0 — Pack Tactile & Ultra-Immersif
+   PatriFlow v12.3.0 — Pack Tactile & Ultra-Immersif
    1. Retour haptique (micro-vibrations mobile)
    2. Ouverture 3D du Portefeuille Global (glisser droite -> gauche ou clic fermoir)
    3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
@@ -1535,7 +1535,7 @@
 
 
 /* ============================================================================
-   PatriFlow v12.2.0 — Aménagements Portefeuille 3D & Inspection Holographique
+   PatriFlow v12.3.0 — Aménagements Portefeuille 3D & Inspection Holographique
    1. Ouverture depuis l'Accueil -> directement sur la 1re CB (portefeuille ouvert)
    2. Portefeuille Global en couverture large sur l'onglet Actifs (ouvrir / refermer 3D)
    3. Appui long (~340 ms) au centre d'une CB -> Inspection 3D Ultra-Holographique
@@ -1971,7 +1971,7 @@
 
 
 /* ============================================================================
-   PatriFlow v12.2.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
+   PatriFlow v12.3.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
    - #3 Appui long sur les 4 blocs « Mois en cours » -> Effet Miroir M-1 (+ projections Épargne)
    - #4 Appui long sur la carte Petite Maison Immobilier -> Rayons X du patrimoine net
    - #5 Appui long sur une opération du Journal -> Ligne magnétique (Dupliquer / Mois +1 / Supprimer)
@@ -2214,15 +2214,26 @@
       if (typeof playFX === 'function') playFX(copy.type || 'tab');
       if (typeof renderCurrentView === 'function') renderCurrentView();
       if (typeof showToast === 'function') showToast('📋 Opération dupliquée !', 'success');
-    } else if (action === 'shift') {
+    } else if (action === 'shift' || action === 'shift_prev') {
+      const delta = action === 'shift_prev' ? -1 : 1;
       const baseYm = tx.budgetMonth || (tx.date ? tx.date.slice(0, 7) : selectedMonth);
-      const nextYm = typeof shiftIsoMonthStr === 'function' ? shiftIsoMonthStr(baseYm, 1) : baseYm;
-      tx.budgetMonth = nextYm;
+      const nextYm = typeof shiftIsoMonthStr === 'function' ? shiftIsoMonthStr(baseYm, delta) : baseYm;
+      const origYm = tx.date ? tx.date.slice(0, 7) : '';
+      if (origYm && nextYm === origYm) delete tx.budgetMonth;
+      else tx.budgetMonth = nextYm;
       saveState();
       if (typeof playFX === 'function') playFX('tab');
       if (typeof renderCurrentView === 'function') renderCurrentView();
       const lbl = typeof formatMonthLabel === 'function' ? formatMonthLabel(nextYm) : nextYm;
       if (typeof showToast === 'function') showToast(`📅 Décalée sur ${lbl}`, 'info');
+    } else if (action === 'toggle_hide') {
+      tx.isHidden = !tx.isHidden;
+      saveState();
+      if (typeof playFX === 'function') playFX('tab');
+      if (typeof renderCurrentView === 'function') renderCurrentView();
+      if (typeof showToast === 'function') {
+        showToast(tx.isHidden ? '👁️ Opération masquée (exclue des calculs)' : '👁️ Opération réaffichée dans les calculs', 'info');
+      }
     } else if (action === 'delete') {
       if (typeof syncSavingsLinkOnTxSave === 'function') {
         try { syncSavingsLinkOnTxSave(tx, null, false, ''); } catch (_) {}
@@ -2267,11 +2278,18 @@
     clonedRow.classList.add('pf-tx-mag-lifted');
     clonedRow.addEventListener('click', closeTxMagneticMenu);
 
+    const curTxObj = (typeof state !== 'undefined' && state && state.budget && Array.isArray(state.budget.transactions))
+      ? state.budget.transactions.find((t) => String(t.id) === String(txId))
+      : null;
+    const isCurrentlyHidden = Boolean(curTxObj && curTxObj.isHidden);
+
     const actions = document.createElement('div');
     actions.className = 'pf-tx-mag-actions';
     actions.innerHTML = `
-      <button type="button" data-act="duplicate" class="pf-tx-mag-pill is-dup">📋 Dupliquer</button>
+      <button type="button" data-act="shift_prev" class="pf-tx-mag-pill is-shift-prev">📅 Mois -1</button>
       <button type="button" data-act="shift" class="pf-tx-mag-pill is-shift">📅 Mois +1</button>
+      <button type="button" data-act="toggle_hide" class="pf-tx-mag-pill is-hide">${isCurrentlyHidden ? '👁️ Afficher' : '👁️ Masquer'}</button>
+      <button type="button" data-act="duplicate" class="pf-tx-mag-pill is-dup">📋 Dupliquer</button>
       <button type="button" data-act="delete" class="pf-tx-mag-pill is-del">🗑️ Supprimer</button>
     `;
     actions.querySelectorAll('button[data-act]').forEach((btn) => {
@@ -2441,7 +2459,7 @@
 
 
 /* ============================================================================
-   PatriFlow v12.2.0 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
+   PatriFlow v12.3.0 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
    ============================================================================ */
 (function () {
   'use strict';
@@ -2812,7 +2830,7 @@
 
 
 /* ============================================================================
-   PatriFlow v12.2.0 — Switch de mode express + Zoom Performance Portefeuille
+   PatriFlow v12.3.0 — Switch de mode express + Zoom Performance Portefeuille
    ============================================================================ */
 (function () {
   'use strict';

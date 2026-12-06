@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.2.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
+ * PatriFlow v12.3.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
  * - Clé API stockée dans le profil utilisateur (state.meta.geminiApiKey -> JSON)
  * - Détection automatique des modèles Flash actifs sur la clé (zéro obsolescence)
  * - Mode Asynchrone : la modale se ferme pendant l'analyse, un bandeau flottant
@@ -1374,7 +1374,7 @@ FORMAT JSON ATTENDU :
                   onchange="window._pfGiUpdateRow(${i}, 'montant', this.value)"
                   class="pf-gi-mini-input col-span-3 text-right text-[11px] font-extrabold" />
               </div>
-              <input type="text" value="${escHtml(r.note)}" placeholder="Libellé / note..."
+              <input type="text" value="${escHtml(r.note)}" placeholder="Intitulé de l'opération..."
                 onchange="window._pfGiUpdateRow(${i}, 'note', this.value)"
                 class="pf-gi-mini-input w-full mt-1.5 text-[11px]" />
             </div>
@@ -1688,7 +1688,7 @@ FORMAT JSON ATTENDU :
 
 
 /* ============================================================================
-   PatriFlow v12.2.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
+   PatriFlow v12.3.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
    ============================================================================ */
 (function () {
   'use strict';

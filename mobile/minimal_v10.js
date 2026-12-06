@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.2.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v12.3.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -461,7 +461,8 @@ function startMobilePosteExpectedEdit(ev, btnEl, encodedCat, currentExpected) {
     done = true;
     const val = parseFloat(input.value);
     if (!isNaN(val) && val >= 0 && typeof updateCategoryExpected === 'function') {
-      updateCategoryExpected('depense', encodedCat, val);
+      const targetType = decodeURIComponent(encodedCat) === 'Épargne' ? 'epargne' : 'depense';
+      updateCategoryExpected(targetType, encodedCat, val);
     }
     renderMinimalBudget();
     lucide.createIcons();
@@ -824,7 +825,7 @@ function openKpiDetailModal(kind) {
   if (!modal || !listEl) return;
 
   const b = getBudgetStats(selectedMonth);
-  const allTxs = (b.txs || []).filter(t => !t.isNeutral);
+  const allTxs = (b.txs || []).filter(t => !t.isNeutral && !t.isHidden);
   let filtered = [];
   let label = '';
   let total = 0;
@@ -954,25 +955,31 @@ function buildMinimalTxRowHtml(tx, opts = null) {
   const depTagBadge = (tx.type === 'depense' && tx.depenseTag === 'fixe')
     ? ` · Fixe`
     : (tx.type === 'depense' && tx.depenseTag === 'exceptionnelle' ? ` · Except.` : '');
-  const cleanNote = tx.note ? String(tx.note).trim() : '';
+  const cleanTitle = tx.note ? String(tx.note).trim() : '';
+  const cleanNoteAdd = tx.noteAdditionnelle ? String(tx.noteAdditionnelle).trim() : '';
+  const isHidden = Boolean(tx.isHidden);
+  const hiddenBadge = isHidden ? ` · 👁️ Masquée` : '';
 
-  const primaryTitle = (insideCat && cleanNote)
-    ? escMinHtml(cleanNote)
+  const primaryTitle = cleanTitle
+    ? escMinHtml(cleanTitle)
     : escMinHtml(tx.categorie || 'Opération');
-  const secondaryLine = (insideCat && cleanNote)
-    ? `${formatShortDateFr(tx.date)}${depTagBadge}${linkedSavBadge}${shiftedBadge}`
-    : `${formatShortDateFr(tx.date)}${cleanNote ? ` · ${escMinHtml(cleanNote)}` : ''}${depTagBadge}${linkedSavBadge}${shiftedBadge}`;
+  const catPart = (!insideCat && cleanTitle && tx.categorie) ? ` · ${escMinHtml(tx.categorie)}` : '';
+  const secondaryLine = `${formatShortDateFr(tx.date)}${catPart}${depTagBadge}${linkedSavBadge}${shiftedBadge}${hiddenBadge}`;
+  const extraNoteHtml = cleanNoteAdd
+    ? `<span class="block text-[10.5px] italic truncate min-text-muted opacity-80 mt-0.5">📝 ${escMinHtml(cleanNoteAdd)}</span>`
+    : '';
 
   return `
-    <button type="button" data-tx-id="${escMinHtml(tx.id)}" onclick="openMinimalTxSheetById('${escMinHtml(tx.id)}')" class="min-tx-row">
+    <button type="button" data-tx-id="${escMinHtml(tx.id)}" onclick="openMinimalTxSheetById('${escMinHtml(tx.id)}')" class="min-tx-row ${isHidden ? 'is-hidden-tx' : ''}">
       <span class="min-tx-icon ${iconWrapCls}">
-        <i data-lucide="${iconName}" class="w-4 h-4"></i>
+        <i data-lucide="${isHidden ? 'eye-off' : iconName}" class="w-4 h-4"></i>
       </span>
       <span class="min-w-0 flex-1 text-left">
-        <span class="block text-xs font-bold truncate min-text-main">${primaryTitle}</span>
+        <span class="min-tx-title block text-xs font-bold truncate min-text-main">${primaryTitle}</span>
         <span class="block text-[11px] truncate min-text-muted">${secondaryLine}</span>
+        ${extraNoteHtml}
       </span>
-      <span class="text-xs font-extrabold whitespace-nowrap pf-secret ${amtCls}">${sign}${formatEuro(tx.montant)}</span>
+      <span class="min-tx-amt text-xs font-extrabold whitespace-nowrap pf-secret ${amtCls}">${sign}${formatEuro(tx.montant)}</span>
     </button>
   `;
 }
@@ -1227,7 +1234,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v12.2.0 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v12.3.0 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1239,7 +1246,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       </button>
     </div>
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v12.2.0) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v12.3.0) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1346,7 +1353,7 @@ function renderMinimalBudgetJournalOnly() {
       if (minimalJournalFilter === 'epargne' && !isSavingsTx(t)) return false;
       if (minimalJournalFilter === 'depense' && !(t.type === 'depense' && !isSavingsTx(t))) return false;
       if (q) {
-        const hay = `${t.categorie || ''} ${t.note || ''} ${t.montant || ''}`.toLowerCase();
+        const hay = `${t.categorie || ''} ${t.note || ''} ${t.noteAdditionnelle || ''} ${t.montant || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1812,11 +1819,73 @@ function renderMinimalBudget() {
       const spent = Number((b.parCatDepense && b.parCatDepense[cat]) || 0);
       const expected = Number((b.expected && b.expected.depenses && b.expected.depenses[cat]) || 0);
       const txs = (b.txs || [])
-        .filter(t => !t.isNeutral && t.type === 'depense' && !isSavingsTx(t) && t.categorie === cat)
+        .filter(t => !t.isNeutral && !t.isHidden && t.type === 'depense' && !isSavingsTx(t) && t.categorie === cat)
         .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
       return { cat, spent, expected, txs };
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
+
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v12.3.0)
+  const savTxs = (b.txs || [])
+    .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
+    .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
+  const savSpent = Number(b.epargne || 0);
+  const savExp = Number(b.epargneAttendue || 0);
+  const savIsOpen = minimalOpenCats.has('Épargne');
+  const savEnc = encodeURIComponent('Épargne');
+  const savPctBar = savExp > 0 ? Math.min(100, (savSpent / savExp) * 100) : (savSpent > 0 ? 100 : 0);
+  const savDone = savExp > 0 && savSpent >= savExp;
+  const savBarCls = savDone ? 'bg-gradient-to-r from-emerald-400 to-teal-500' : 'bg-gradient-to-r from-violet-500 to-fuchsia-500';
+  const savExpEditBtn = isSim
+    ? `<button type="button" onclick="startMobilePosteExpectedEdit(event, this, '${savEnc}', ${savExp})" title="Cliquer pour modifier l'objectif d'épargne"
+         class="min-inline-exp-btn pf-secret">/ ${formatEuroRound(savExp)}</button>`
+    : (savExp > 0 ? `<span class="text-[11px] font-semibold min-text-muted pf-secret">/ ${formatEuroRound(savExp)}</span>` : '');
+
+  const savingsPosteHtml = (isSim || savSpent > 0 || savExp > 0)
+    ? `
+      <div class="min-poste-card overflow-hidden border border-violet-500/35 bg-violet-500/[0.06]">
+        <div onclick="toggleMinimalCategory('${savEnc}')" role="button" tabindex="0" class="w-full px-3 py-2.5 space-y-1.5 text-left cursor-pointer">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full bg-violet-500 shrink-0"></span>
+              <span class="text-xs font-extrabold truncate text-violet-600 dark:text-violet-300">Épargne</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-300 shrink-0">${savTxs.length}</span>
+              ${savDone ? `<span class="text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 shrink-0">✓ Atteint</span>` : ''}
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-xs font-extrabold pf-secret ${savDone ? 'text-emerald-500' : 'text-violet-600 dark:text-violet-300'}">${formatEuroRound(savSpent)}</span>
+              ${savExpEditBtn}
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5 min-text-muted transition-transform ${savIsOpen ? 'rotate-180' : ''}"></i>
+            </div>
+          </div>
+          <div class="min-poste-track">
+            <div class="min-poste-fill ${savBarCls}" style="width:${savPctBar.toFixed(0)}%"></div>
+          </div>
+        </div>
+        ${savIsOpen
+          ? `<div class="px-3 pb-3 pt-1.5 border-t min-border space-y-2">
+               ${savTxs.length > 0
+                 ? `<div class="divide-y min-divide">${savTxs.map(t => buildMinimalTxRowHtml(t, { insideCategory: true })).join('')}</div>`
+                 : `<p class="py-2 text-center text-[11px] min-text-muted">Aucun virement d'épargne ce mois-ci.</p>`
+               }
+               ${isSim
+                 ? `<div class="flex items-center gap-2 pt-1">
+                      <button type="button" onclick="openMinimalTxSheet('epargne')" class="min-poste-add-btn flex-1">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Ajouter une épargne</span>
+                      </button>
+                      <button type="button" onclick="openSubchargesModal('epargne', '${savEnc}')" title="Calculer / détailler l'objectif d'épargne" class="min-poste-add-btn !w-auto px-3">
+                        <span>🧮</span>
+                      </button>
+                    </div>`
+                 : ''
+               }
+             </div>`
+          : ''
+        }
+      </div>
+    `
+    : '';
 
   const postesHtml = activePostes.length > 0
     ? activePostes.map(p => {
@@ -1906,7 +1975,7 @@ function renderMinimalBudget() {
       if (minimalJournalFilter === 'epargne' && !isSavingsTx(t)) return false;
       if (minimalJournalFilter === 'depense' && !(t.type === 'depense' && !isSavingsTx(t))) return false;
       if (q) {
-        const hay = `${t.categorie || ''} ${t.note || ''} ${t.montant || ''}`.toLowerCase();
+        const hay = `${t.categorie || ''} ${t.note || ''} ${t.noteAdditionnelle || ''} ${t.montant || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -2003,7 +2072,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.2.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.3.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2103,12 +2172,13 @@ function renderMinimalBudget() {
               ${modeSwitchHtml}
             </div>
             ${isSim ? `<div class="text-[10px] min-text-muted -mt-1">1 clic pour renommer ou modifier · ⠿ pour réordonner</div>` : ''}
-            <div class="space-y-2">${postesHtml}</div>
+            <div class="space-y-2">${savingsPosteHtml}${postesHtml}</div>
           </div>
         `;
       }
 
       // Mode Pile 3D d'Enveloppes Budgétaires
+      const stackHeaderSavHtml = savingsPosteHtml ? `<div class="mb-2">${savingsPosteHtml}</div>` : '';
       const catNames = activePostes.map(p => p.cat);
       if (!catNames.includes(mobileActiveBudgetCat)) mobileActiveBudgetCat = catNames[0];
       const activePosteObj = activePostes.find(p => p.cat === mobileActiveBudgetCat) || activePostes[0];
@@ -2193,7 +2263,8 @@ function renderMinimalBudget() {
             ${modeSwitchHtml}
           </div>
 
-          <div id="min-budget-stack-stage" class="min-budget-stack-stage">
+          ${stackHeaderSavHtml}
+            <div id="min-budget-stack-stage" class="min-budget-stack-stage">
             ${envCardsHtml}
           </div>
 
@@ -2829,7 +2900,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v12.2.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v12.3.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3571,6 +3642,10 @@ function openMinimalTxSheet(defaultType = 'depense', preselectedEncodedCat = nul
   const resolvedDate = tx ? tx.date : getDefaultTxDate(selectedMonth);
   if (dateEl) dateEl.value = resolvedDate;
   if (noteEl) noteEl.value = tx ? (tx.note || '') : '';
+  const noteAddEl = document.getElementById('min-sheet-note-add');
+  if (noteAddEl) noteAddEl.value = tx ? (tx.noteAdditionnelle || '') : '';
+  const hidChk = document.getElementById('min-sheet-hidden-chk');
+  if (hidChk) hidChk.checked = Boolean(tx && tx.isHidden);
 
   let initOffset = 0;
   if (tx && tx.budgetMonth && tx.date) {
@@ -3632,6 +3707,10 @@ function saveMinimalTxFromSheet(keepOpen = false) {
   const montant = parseFloat(rawAmt);
   const date = dateEl ? dateEl.value : getDefaultTxDate(selectedMonth);
   const note = noteEl ? noteEl.value.trim() : '';
+  const noteAddEl = document.getElementById('min-sheet-note-add');
+  const noteAdditionnelle = noteAddEl ? noteAddEl.value.trim() : '';
+  const hidChk = document.getElementById('min-sheet-hidden-chk');
+  const isHidden = Boolean(hidChk && hidChk.checked);
   const type = minimalSheetState.type;
   const categorie = type === 'epargne' ? 'Épargne' : (minimalSheetState.categorie || getMinimalCategoriesForType(type)[0]);
 
@@ -3666,8 +3745,10 @@ function saveMinimalTxFromSheet(keepOpen = false) {
     montant,
     note,
     isPassive,
-    isNeutral
+    isNeutral,
+    isHidden
   };
+  if (noteAdditionnelle) txObj.noteAdditionnelle = noteAdditionnelle;
   if (depenseTag) txObj.depenseTag = depenseTag;
   if (off !== 0) txObj.budgetMonth = effectiveBudgetMonth;
 
@@ -3861,7 +3942,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v12.2.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v12.3.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();

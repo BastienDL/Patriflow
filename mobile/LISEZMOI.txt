@@ -1,4 +1,29 @@
 ================================================================================
+PatriFlow v12.3.0 (Mobile & PC) — Épargne Poste par Poste, Masquage & Journal
+================================================================================
+Nouveautés & correctifs de cette version v12.3.0 :
+1. Catégorie « Épargne » dans Poste par poste (Consultation & Gestion) :
+   - Affichée en tête de Poste par poste (vues Liste & Pile 3D) avec barre de
+     progression inversée (violet -> vert Atteint), objectif mensuel éditable
+     en 1 clic en mode Gestion, liste des virements au dépliage, bouton
+     « + Ajouter une épargne » et accès à la calculatrice 🧮.
+2. Masquer une opération (façon Bankin') :
+   - Nouvelle option « 👁️ Masquer / Afficher » (menu d'appui long, fiche
+     d'édition Mobile/PC et bouton œil rapide sur PC).
+   - L'opération reste visible dans le Journal en grisé/barré avec badge
+     « 👁️ Masquée », mais est exclue de tous les calculs, postes, sous-charges
+     et totaux (Consultation, Gestion & Expertise).
+3. Menu d'appui long enrichi sur les opérations du Journal :
+   - Ajout de « 📅 Mois -1 » et « 👁️ Masquer / Afficher » aux côtés de
+     « 📅 Mois +1 », « 📋 Dupliquer » et « 🗑️ Supprimer ».
+4. Journal inversé (Intitulé en titre) + vrai champ « Note additionnelle » :
+   - Le champ actuel devient « Intitulé » et s'affiche en titre principal en gras,
+     avec la Date et la Catégorie en sous-titre discret.
+   - Nouveau champ optionnel « Note additionnelle » affiché discrètement en
+     italique sous l'opération lorsqu'il est renseigné.
+5. Contraste amélioré du bouton « ✨ Import IA » sur les thèmes clair, Lagon & Girly.
+
+================================================================================
 PatriFlow v12.2.0 (Mobile & PC) — Accueil Multi-Enveloppes, Coach IA & Passifs
 ================================================================================
 Nouveautés de cette version v12.2.0 :
