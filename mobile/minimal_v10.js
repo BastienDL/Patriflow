@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v11.3.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v11.4.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1533,6 +1533,136 @@ function bindMobileBudgetStack3DTouch() {
   }, { passive: true });
 }
 
+
+let mobileBudgetGraphKind = 'bar'; // 'bar' | 'donut'
+let mobileBudgetDonutSubMode = 'actual'; // 'actual' | 'expected'
+
+function setMobileBudgetGraphKind(kind) {
+  const valid = kind === 'donut' ? 'donut' : 'bar';
+  if (mobileBudgetGraphKind === valid) return;
+  mobileBudgetGraphKind = valid;
+  if (typeof window.pfHaptic === 'function') window.pfHaptic(10);
+  if (typeof playFX === 'function') playFX('tab');
+  renderMinimalBudget();
+  lucide.createIcons();
+}
+
+function setMobileBudgetDonutSubMode(mode) {
+  mobileBudgetDonutSubMode = mode === 'expected' ? 'expected' : 'actual';
+  if (typeof playFX === 'function') playFX('tab');
+  renderMinimalBudget();
+  lucide.createIcons();
+}
+
+function renderMobileBudgetDonut3D(b) {
+  const el = document.getElementById('min-chart-budget-donut3d');
+  if (!el) return;
+  const dark = document.documentElement.classList.contains('dark') || document.documentElement.classList.contains('fairground');
+  const isExp = mobileBudgetDonutSubMode === 'expected';
+  const expected = typeof getMonthExpected === 'function' ? getMonthExpected(selectedMonth) : { depenses: {}, epargne: 0 };
+  const cats = (state && state.budget && Array.isArray(state.budget.categoriesDepenses)) ? state.budget.categoriesDepenses : [];
+
+  const entries = [];
+  cats.forEach((cat) => {
+    if (cat === 'Épargne') return;
+    const val = isExp
+      ? Number((expected.depenses && expected.depenses[cat]) || 0)
+      : Number((b.depensesParCategorie && b.depensesParCategorie[cat]) || 0);
+    if (val > 0) {
+      const col = typeof getBudgetCatColor === 'function' ? getBudgetCatColor(cat) : '#3B82F6';
+      entries.push({ name: cat, y: Number(val.toFixed(2)), color: col });
+    }
+  });
+  const savVal = isExp ? Number(expected.epargne || 0) : Number(b.epargne || 0);
+  if (savVal > 0) {
+    entries.push({ name: 'Épargne', y: Number(savVal.toFixed(2)), color: '#8B5CF6' });
+  }
+  entries.sort((a, c) => c.y - a.y);
+
+  const emptyLbl = isExp ? 'Aucun attendu défini' : 'Aucune dépense';
+  const textCol = dark ? '#CBD5E1' : '#334155';
+  const data3d = entries.length ? entries : [{ name: emptyLbl, y: 1, color: dark ? '#1E293B' : '#E2E8F0' }];
+
+  try {
+    if (typeof Highcharts !== 'undefined') {
+      Highcharts.chart('min-chart-budget-donut3d', {
+        chart: {
+          type: 'pie',
+          backgroundColor: 'transparent',
+          options3d: { enabled: true, alpha: 46, beta: 0 }
+        },
+        credits: { enabled: false },
+        title: { text: null },
+        tooltip: {
+          backgroundColor: '#0F172A',
+          borderWidth: 0,
+          style: { color: '#F8FAFC', fontSize: '12px' },
+          pointFormatter: function () {
+            if (this.name === emptyLbl) return emptyLbl;
+            return `<b>${formatEuro(this.y)}</b> (${this.percentage.toFixed(1)} %)`;
+          }
+        },
+        plotOptions: {
+          pie: {
+            innerSize: '46%',
+            depth: 34,
+            cursor: 'pointer',
+            dataLabels: {
+              enabled: entries.length > 0,
+              format: '<b>{point.name}</b><br>{point.percentage:.0f} %',
+              distance: 14,
+              style: { color: textCol, textOutline: 'none', fontSize: '10px', fontWeight: '600' }
+            }
+          }
+        },
+        series: [{ name: isExp ? 'Attendues' : 'En cours', data: data3d }]
+      });
+      return;
+    }
+  } catch (_) {}
+
+  if (typeof getOrInitEChart === 'function') {
+    const chart = getOrInitEChart('minBudgetDonutFallback', 'min-chart-budget-donut3d');
+    if (chart) {
+      chart.setOption({
+        backgroundColor: 'transparent',
+        tooltip: { trigger: 'item', formatter: p => `${p.name} : ${formatEuro(p.value)} (${p.percent}%)` },
+        series: [{
+          type: 'pie',
+          radius: ['44%', '72%'],
+          label: { color: textCol, fontSize: 10 },
+          data: data3d.map(d => ({ name: d.name, value: d.y, itemStyle: { color: d.color } }))
+        }]
+      }, true);
+    }
+  }
+}
+
+function bindMobileBudgetGraphSwipe() {
+  const wrap = document.getElementById('min-budget-graph-swipe-box');
+  if (!wrap || wrap.dataset.pfSwipeBound === '1') return;
+  wrap.dataset.pfSwipeBound = '1';
+  let sx = 0, sy = 0, active = false;
+  wrap.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length === 1) {
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+      active = true;
+    }
+  }, { passive: true });
+  wrap.addEventListener('touchend', (e) => {
+    if (!active) return;
+    active = false;
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    const dx = t.clientX - sx;
+    const dy = Math.abs(t.clientY - sy);
+    if (Math.abs(dx) > 48 && Math.abs(dx) > dy * 1.3) {
+      setMobileBudgetGraphKind(dx < 0 ? 'donut' : 'bar');
+    }
+  }, { passive: true });
+}
+
 function renderMinimalBudget() {
   const shell = document.getElementById('minimal-budget-shell');
   if (!shell) return;
@@ -1782,7 +1912,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.3.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.4.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -1840,16 +1970,33 @@ function renderMinimalBudget() {
         : '';
 
       if (isBChart) {
+        const isDonut = mobileBudgetGraphKind === 'donut';
+        const isExpSub = mobileBudgetDonutSubMode === 'expected';
         return `
-          <div class="pf-card min-card p-4 space-y-2.5">
+          <div id="min-budget-graph-swipe-box" class="pf-card min-card p-4 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">Attendu / Réalisé</h3>
+                <h3 class="text-xs font-display font-extrabold uppercase tracking-wider min-text-muted">${isDonut ? 'Répartition 3D' : 'Attendu / Réalisé'}</h3>
                 <span class="text-[10.5px] font-bold min-text-muted pf-secret">${formatEuroRound(b.depenses)} / ${formatEuroRound(b.totalDepensesAttendues)}</span>
               </div>
               ${modeSwitchHtml}
             </div>
-            <div id="min-chart-budget-exp-real" class="w-full" style="height:270px;"></div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="inline-flex items-center gap-1 p-0.5 rounded-full min-soft-box">
+                <button type="button" onclick="setMobileBudgetGraphKind('bar')" class="pf-bgraph-pill ${!isDonut ? 'active' : ''}">📊 Bâtons</button>
+                <button type="button" onclick="setMobileBudgetGraphKind('donut')" class="pf-bgraph-pill ${isDonut ? 'active' : ''}">🍩 Camembert 3D</button>
+              </div>
+              ${isDonut ? `
+                <div class="inline-flex items-center gap-1 p-0.5 rounded-full min-soft-box">
+                  <button type="button" onclick="setMobileBudgetDonutSubMode('actual')" class="pf-bgraph-pill ${!isExpSub ? 'active' : ''}">En cours</button>
+                  <button type="button" onclick="setMobileBudgetDonutSubMode('expected')" class="pf-bgraph-pill ${isExpSub ? 'active' : ''}">Attendues</button>
+                </div>
+              ` : `<span class="text-[10px] min-text-muted">← Glisser pour Camembert 3D</span>`}
+            </div>
+            ${isDonut
+              ? `<div id="min-chart-budget-donut3d" class="w-full" style="height:275px;"></div>`
+              : `<div id="min-chart-budget-exp-real" class="w-full" style="height:270px;"></div>`
+            }
           </div>
         `;
       }
@@ -2003,11 +2150,16 @@ function renderMinimalBudget() {
     </div>
   `;
 
+  if (document.getElementById('min-budget-graph-swipe-box')) {
+    bindMobileBudgetGraphSwipe();
+    if (mobileBudgetGraphKind === 'donut') {
+      requestAnimationFrame(() => renderMobileBudgetDonut3D(b));
+    }
+  }
   const bStage = document.getElementById('min-budget-stack-stage');
   if (bStage) {
     bStage.querySelectorAll('.min-benv-card[data-bcat-enc]').forEach(cardEl => {
       cardEl.addEventListener('click', ev => {
-        if (ev.target && ev.target.closest('button, input, [role="button"]')) return;
         const enc = cardEl.dataset.bcatEnc;
         const cat = cardEl.dataset.bcat;
         if (cat && cat !== mobileActiveBudgetCat && enc) {
@@ -2234,7 +2386,7 @@ function renderWalletFilteredBody() {
           <span>Gérer</span>
         </button>
       </div>
-      <div class="pf-card min-card px-4 py-2">
+      <div class="pf-card min-card px-4 py-2" style="background: linear-gradient(180deg, ${p.couleur || '#3B82F6'}24 0%, ${p.couleur || '#3B82F6'}0A 100%); border-color: ${p.couleur || '#3B82F6'}44;">
         ${assets.length > 0
           ? `<div class="divide-y min-divide">${assets.map(a => buildMobileAssetRowHtml(p, a, true)).join('')}</div>`
           : `<p class="py-5 text-center text-xs min-text-muted">Aucun actif dans cette enveloppe pour l'instant.</p>`
@@ -2457,7 +2609,9 @@ function applyMobileStack3DTransforms() {
       card.style.zIndex = '40';
       card.style.opacity = '1';
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(-6px, ${frontTopY}px, 0px) scale(0.98) rotateX(0deg) rotateZ(0deg)`;
+      const t0 = `translate3d(-6px, ${frontTopY}px, 0px) scale(0.98) rotateX(0deg) rotateZ(0deg)`;
+      card.dataset.baseStackTransform = t0;
+      card.style.transform = t0;
     } else if (rel <= maxBehind) {
       const yOff = (visibleBehind - rel) * peekPx;
       const xOff = -6 + rel * 11;
@@ -2467,7 +2621,9 @@ function applyMobileStack3DTransforms() {
       card.style.zIndex = String(39 - rel);
       card.style.opacity = String(Math.max(0.74, 1 - rel * 0.055));
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(${xOff}px, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg) rotateZ(${rotZ}deg)`;
+      const tb = `translate3d(${xOff}px, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg) rotateZ(${rotZ}deg)`;
+      card.dataset.baseStackTransform = tb;
+      card.style.transform = tb;
     } else {
       card.style.zIndex = '5';
       card.style.opacity = '0';
@@ -2551,7 +2707,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v11.3.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v11.4.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;

@@ -1,4 +1,26 @@
 ================================================================================
+PatriFlow v11.4.0 (Mobile & PC) — Cartes Folles Option A, Camembert 3D Budget
+(Swipe), Fonds Assortis CB & Bypass Direct Pile 3D
+================================================================================
+Nouveautés & correctifs de cette version v11.4.0 :
+- Cartes folles (Option A) : en Pile 3D comme en Carrousel, toute la carte
+  (cadre, dégradé, reflet holographique et contenu) pivote désormais d'un seul
+  bloc en 3D tout en conservant sa place dans l'éventail.
+- Camembert 3D des dépenses (En cours / Attendues) disponible en mode
+  Consultation et Gestion : dans Budget -> Graph., glissez horizontalement
+  (ou utilisez les pilules 📊 Bâtons | 🍩 Camembert 3D) pour basculer entre
+  le graphique en bâtons et le camembert 3D Highcharts.
+- Sous chaque CB (Carrousel & Pile 3D), le cartouche détaillant ses comptes /
+  actifs adopte un fond fondu translucide assorti à la couleur de la CB active.
+- Bypass direct en Pile 3D (Actifs & Budget) : toucher directement n'importe
+  quelle tranche / coin d'enveloppe qui dépasse l'amène immédiatement au
+  premier plan.
+- Lisibilité corrigée sur la Ligne magnétique (appui long sur une opération) :
+  titre blanc pur et sous-titre clair sur les 5 thèmes.
+- Canvas d'ambiance repositionné strictement derrière les cartes et graphiques
+  (z-index: 0) pour un affichage net des courbes et camemberts.
+
+================================================================================
 PatriFlow v11.3.0 (Mobile & PC) — Coup d'œil furtif, Roue Radiale + Opération,
 Correctifs Compteurs/Abscisses & Mode caché « Cartes Folles »
 ================================================================================
