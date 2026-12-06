@@ -1,4 +1,31 @@
 ================================================================================
+PatriFlow v11.2.0 (Mobile & PC) — Pack « Hold & Peek » (Appui Prolongé Tactile)
+================================================================================
+Nouveautés de cette version v11.2.0 :
+- Appui long sur les 4 blocs « Mois en cours » (Revenus, Dépenses, Épargne,
+  Solde fin mois) -> Effet Miroir M-1 : comparaison directe avec le mois
+  précédent (€ et %) + projections à 1 an / 5 ans / 10 ans sur le bloc Épargne.
+- Appui long sur la carte « Petite Maison Immobilier » -> Rayons X du patrimoine
+  net : balayage translucide et jauge physique séparant le capital net remboursé
+  de la dette restante pendant l'inclinaison 3D.
+- Appui long sur une opération du Journal -> Ligne magnétique : détache la ligne
+  avec 3 actions rapides flottantes (📋 Dupliquer, 📅 Mois +1, 🗑️ Supprimer).
+- Appui long sur le bouton ✨ ON/OFF -> Roue flottante des 5 thèmes (Obscur,
+  Lagoon, Jungle, Fête Foraine, Girly) pour changer d'ambiance en un geste.
+
+================================================================================
+PatriFlow v11.1.1 (Mobile & PC) — Ajustement Inspection 3D & Éventail Budget
+================================================================================
+Ajustements de cette version v11.1.1 :
+- Inspection 3D Ultra-Holographique : la carte conserve désormais sa position
+  initiale et ne se décale que légèrement vers le centre lors de l'appui long
+  (plus de chute brutale vers le bas), avec retour souple à sa place au relâcher.
+- Même capacité d'inspection 3D pivotante ultra-holographique par appui long
+  étendue aux Enveloppes Budget (Pile 3D).
+- Décalage hauteur / largeur / inclinaison « éventail » harmonisé à l'identique
+  entre les Enveloppes Budget et les CB d'Actifs.
+
+================================================================================
 PatriFlow v11.1.0 (Mobile & PC) — Portefeuille Couverture 3D, Trousseau de CB
 & Inspection 3D Ultra-Holographique par Appui Long
 ================================================================================

@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v11.1.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v11.2.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -896,7 +896,7 @@ function buildMinimalKpiGridHtml(bStats) {
 
   return `
     <div class="grid grid-cols-2 gap-2.5">
-      <div role="button" tabindex="0" onclick="openKpiDetailModal('revenu')" class="min-kpi-card cursor-pointer active:scale-[0.98] transition">
+      <div role="button" tabindex="0" data-kpi-kind="revenu" onclick="openKpiDetailModal('revenu')" class="min-kpi-card cursor-pointer active:scale-[0.98] transition">
         <div class="min-kpi-head">
           <span class="min-kpi-dot bg-emerald-500"></span>
           <span class="min-kpi-label">Revenus</span>
@@ -905,7 +905,7 @@ function buildMinimalKpiGridHtml(bStats) {
         <div class="min-kpi-sub pf-secret">Prévu ${formatEuroRound(bStats.totalRevenusAttendus)}</div>
       </div>
 
-      <div role="button" tabindex="0" onclick="openKpiDetailModal('depense')" class="min-kpi-card cursor-pointer active:scale-[0.98] transition">
+      <div role="button" tabindex="0" data-kpi-kind="depense" onclick="openKpiDetailModal('depense')" class="min-kpi-card cursor-pointer active:scale-[0.98] transition">
         <div class="min-kpi-head">
           <span class="min-kpi-dot bg-rose-500"></span>
           <span class="min-kpi-label">Dépenses</span>
@@ -915,7 +915,7 @@ function buildMinimalKpiGridHtml(bStats) {
         <div class="min-micro-track"><div class="min-micro-fill ${depPct > 100 ? 'bg-rose-500' : 'bg-rose-400/80'}" style="width:${depPct.toFixed(0)}%"></div></div>
       </div>
 
-      <div role="button" tabindex="0" onclick="openKpiDetailModal('epargne')" class="min-kpi-card cursor-pointer active:scale-[0.98] transition">
+      <div role="button" tabindex="0" data-kpi-kind="epargne" onclick="openKpiDetailModal('epargne')" class="min-kpi-card cursor-pointer active:scale-[0.98] transition">
         <div class="min-kpi-head">
           <span class="min-kpi-dot bg-violet-500"></span>
           <span class="min-kpi-label">Épargne</span>
@@ -925,7 +925,7 @@ function buildMinimalKpiGridHtml(bStats) {
         <div class="min-micro-track"><div class="min-micro-fill bg-violet-500" style="width:${epPct.toFixed(0)}%"></div></div>
       </div>
 
-      <div class="min-kpi-card">
+      <div data-kpi-kind="solde" class="min-kpi-card">
         <div class="min-kpi-head">
           <span class="min-kpi-dot ${bStats.soldeActuel < 0 ? 'bg-rose-500' : (bStats.soldePrevisionnelFinMois < 0 ? 'bg-amber-500' : 'bg-sky-500')}"></span>
           <span class="min-kpi-label">Solde fin mois</span>
@@ -964,7 +964,7 @@ function buildMinimalTxRowHtml(tx, opts = null) {
     : `${formatShortDateFr(tx.date)}${cleanNote ? ` · ${escMinHtml(cleanNote)}` : ''}${depTagBadge}${linkedSavBadge}${shiftedBadge}`;
 
   return `
-    <button type="button" onclick="openMinimalTxSheetById('${escMinHtml(tx.id)}')" class="min-tx-row">
+    <button type="button" data-tx-id="${escMinHtml(tx.id)}" onclick="openMinimalTxSheetById('${escMinHtml(tx.id)}')" class="min-tx-row">
       <span class="min-tx-icon ${iconWrapCls}">
         <i data-lucide="${iconName}" class="w-4 h-4"></i>
       </span>
@@ -1430,11 +1430,12 @@ function applyMobileBudgetStack3DTransforms() {
     activeIdx = 0;
     mobileActiveBudgetCat = cats[0];
   }
-  const peekPx = 34;
+  // Même éventail (hauteur / largeur / inclinaison) que la Pile 3D Actifs
+  const peekPx = 36;
   const maxBehind = 4;
   const visibleBehind = Math.min(maxBehind, Math.max(0, cats.length - 1 - activeIdx));
   const frontTopY = visibleBehind * peekPx;
-  stage.style.height = `${168 + frontTopY}px`;
+  stage.style.height = `${170 + frontTopY}px`;
 
   const cards = Array.from(stage.querySelectorAll('.min-benv-card[data-bcat]'));
   cards.forEach((card, idx) => {
@@ -1443,20 +1444,20 @@ function applyMobileBudgetStack3DTransforms() {
       card.style.zIndex = String(50 + idx);
       card.style.opacity = '0';
       card.style.pointerEvents = 'none';
-      card.style.transform = `translate3d(-14px, ${frontTopY + 48}px, 20px) scale(1.02) rotateX(-5deg) rotateZ(-1.4deg)`;
+      card.style.transform = `translate3d(-16px, ${frontTopY + 54}px, 24px) scale(1.03) rotateX(-6deg) rotateZ(-1.5deg)`;
     } else if (rel === 0) {
       card.style.zIndex = '40';
       card.style.opacity = '1';
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(-4px, ${frontTopY}px, 0px) scale(0.985) rotateX(0deg) rotateZ(0deg)`;
+      card.style.transform = `translate3d(-6px, ${frontTopY}px, 0px) scale(0.98) rotateX(0deg) rotateZ(0deg)`;
     } else if (rel <= maxBehind) {
       const yOff = (visibleBehind - rel) * peekPx;
-      const xOff = -4 + rel * 9;
-      const rotZ = (rel * 1.15).toFixed(2);
-      const scaleVal = Math.max(0.86, 0.985 - rel * 0.034);
-      const zOff = -rel * 22;
+      const xOff = -6 + rel * 11;
+      const rotZ = (rel * 1.35).toFixed(2);
+      const scaleVal = Math.max(0.84, 0.98 - rel * 0.036);
+      const zOff = -rel * 26;
       card.style.zIndex = String(39 - rel);
-      card.style.opacity = String(Math.max(0.76, 1 - rel * 0.055));
+      card.style.opacity = String(Math.max(0.74, 1 - rel * 0.055));
       card.style.pointerEvents = 'auto';
       card.style.transform = `translate3d(${xOff}px, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg) rotateZ(${rotZ}deg)`;
     } else {
@@ -1512,6 +1513,10 @@ function bindMobileBudgetStack3DTouch() {
   }, { passive: false });
   stage.addEventListener('touchend', e => {
     if (mobileBudgetStackTouchStartY === null) return;
+    if (window._pfInspectingCard || (window._pfInspectJustEndedUntil && Date.now() < window._pfInspectJustEndedUntil)) {
+      mobileBudgetStackTouchStartY = null;
+      return;
+    }
     const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : mobileBudgetStackTouchStartY;
     const dy = endY - mobileBudgetStackTouchStartY;
     mobileBudgetStackTouchStartY = null;
@@ -1769,7 +1774,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.1.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.2.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2444,12 +2449,12 @@ function applyMobileStack3DTransforms() {
       card.style.zIndex = '40';
       card.style.opacity = '1';
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(-5px, ${frontTopY}px, 0px) scale(0.985) rotateX(0deg) rotateZ(0deg)`;
+      card.style.transform = `translate3d(-6px, ${frontTopY}px, 0px) scale(0.98) rotateX(0deg) rotateZ(0deg)`;
     } else if (rel <= maxBehind) {
       const yOff = (visibleBehind - rel) * peekPx;
-      const xOff = -5 + rel * 10;
-      const rotZ = (rel * 1.25).toFixed(2);
-      const scaleVal = Math.max(0.85, 0.985 - rel * 0.034);
+      const xOff = -6 + rel * 11;
+      const rotZ = (rel * 1.35).toFixed(2);
+      const scaleVal = Math.max(0.84, 0.98 - rel * 0.036);
       const zOff = -rel * 26;
       card.style.zIndex = String(39 - rel);
       card.style.opacity = String(Math.max(0.74, 1 - rel * 0.055));
@@ -2512,6 +2517,10 @@ function bindMobileStack3DTouch() {
 
   stage.addEventListener('touchend', e => {
     if (mobileStackTouchStartY === null) return;
+    if (window._pfInspectingCard || (window._pfInspectJustEndedUntil && Date.now() < window._pfInspectJustEndedUntil)) {
+      mobileStackTouchStartY = null;
+      return;
+    }
     const endY = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientY : mobileStackTouchStartY;
     const dy = endY - mobileStackTouchStartY;
     mobileStackTouchStartY = null;
@@ -2534,7 +2543,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v11.1.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v11.2.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;

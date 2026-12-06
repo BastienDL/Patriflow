@@ -1,5 +1,5 @@
 /* ============================================================================
-   PatriFlow v11.1.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v11.2.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
    - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
    - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
@@ -1239,7 +1239,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.1.0 — Pack Tactile & Ultra-Immersif
+   PatriFlow v11.2.0 — Pack Tactile & Ultra-Immersif
    1. Retour haptique (micro-vibrations mobile)
    2. Ouverture 3D du Portefeuille Global (glisser droite -> gauche ou clic fermoir)
    3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
@@ -1534,7 +1534,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.1.0 — Aménagements Portefeuille 3D & Inspection Holographique
+   PatriFlow v11.2.0 — Aménagements Portefeuille 3D & Inspection Holographique
    1. Ouverture depuis l'Accueil -> directement sur la 1re CB (portefeuille ouvert)
    2. Portefeuille Global en couverture large sur l'onglet Actifs (ouvrir / refermer 3D)
    3. Appui long (~340 ms) au centre d'une CB -> Inspection 3D Ultra-Holographique
@@ -1750,14 +1750,19 @@
     }
   };
 
-  // --- 3. Long-Press (~340ms) on Center of a CB -> 3D Ultra-Holographic Inspection ---
+  // --- 3. Long-Press (~340ms) on Center of a CB or Budget Envelope -> 3D Ultra-Holographic Inspection ---
   window._pfInspectingCard = false;
+  window._pfInspectJustEndedUntil = 0;
   let holdTimer = null;
   let holdStartX = 0;
   let holdStartY = 0;
   let holdOriginCard = null;
+  let holdOriginRect = null;
   let inspectOverlay = null;
+  let inspectWrap = null;
   let inspectCardClone = null;
+  let inspectCenterX = 180;
+  let inspectCenterY = 300;
 
   function clearHoldTimer() {
     if (holdTimer) {
@@ -1770,15 +1775,15 @@
     if (!inspectCardClone) return;
     const vw = window.innerWidth || 360;
     const vh = window.innerHeight || 720;
-    const nx = Math.max(-1, Math.min(1, (clientX - vw / 2) / (vw * 0.42)));
-    const ny = Math.max(-1, Math.min(1, (clientY - vh / 2) / (vh * 0.34)));
+    const nx = Math.max(-1, Math.min(1, (clientX - inspectCenterX) / (vw * 0.36)));
+    const ny = Math.max(-1, Math.min(1, (clientY - inspectCenterY) / (vh * 0.26)));
     const rotY = nx * 26;
     const rotX = -ny * 22;
     const holoX = 50 + nx * 42;
     const holoY = 50 + ny * 38;
     const holoAngle = 120 + nx * 65 - ny * 25;
 
-    inspectCardClone.style.transform = `perspective(950px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(1.07)`;
+    inspectCardClone.style.transform = `perspective(950px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(1.06)`;
     inspectCardClone.style.setProperty('--holo-x', holoX.toFixed(1) + '%');
     inspectCardClone.style.setProperty('--holo-y', holoY.toFixed(1) + '%');
     inspectCardClone.style.setProperty('--holo-angle', holoAngle.toFixed(1) + 'deg');
@@ -1792,14 +1797,34 @@
     if (typeof playFX === 'function') playFX('tab');
 
     const rect = card.getBoundingClientRect();
+    holdOriginRect = rect;
     card.style.opacity = '0.16';
+
+    const vw = window.innerWidth || 360;
+    const vh = window.innerHeight || 720;
+    const cardW = Math.min(vw - 24, Math.max(260, rect.width));
+    const cardH = Math.max(150, rect.height);
+
+    // Keep initial position and nudge only slightly toward screen center
+    const origCx = rect.left + rect.width / 2;
+    const origCy = rect.top + rect.height / 2;
+    const targetCx = origCx + (vw / 2 - origCx) * 0.55;
+    const targetCy = origCy + (vh / 2 - origCy) * 0.22;
+
+    const targetLeft = Math.max(12, Math.min(vw - cardW - 12, targetCx - cardW / 2));
+    const targetTop = Math.max(66, Math.min(vh - cardH - 64, targetCy - cardH / 2));
+    inspectCenterX = targetLeft + cardW / 2;
+    inspectCenterY = targetTop + cardH / 2;
 
     inspectOverlay = document.createElement('div');
     inspectOverlay.id = 'pf-card-inspect-overlay';
     inspectOverlay.className = 'pf-card-inspect-overlay';
 
-    const wrap = document.createElement('div');
-    wrap.className = 'pf-card-inspect-wrap';
+    inspectWrap = document.createElement('div');
+    inspectWrap.className = 'pf-card-inspect-wrap';
+    inspectWrap.style.left = rect.left.toFixed(1) + 'px';
+    inspectWrap.style.top = rect.top.toFixed(1) + 'px';
+    inspectWrap.style.width = cardW.toFixed(1) + 'px';
 
     inspectCardClone = card.cloneNode(true);
     inspectCardClone.removeAttribute('id');
@@ -1807,14 +1832,14 @@
     inspectCardClone.style.inset = 'auto';
     inspectCardClone.style.top = 'auto';
     inspectCardClone.style.left = 'auto';
-    inspectCardClone.style.width = Math.min(window.innerWidth - 32, Math.max(290, rect.width)) + 'px';
-    inspectCardClone.style.minHeight = Math.max(195, rect.height) + 'px';
+    inspectCardClone.style.right = 'auto';
+    inspectCardClone.style.width = '100%';
+    inspectCardClone.style.minHeight = cardH.toFixed(1) + 'px';
     inspectCardClone.style.opacity = '1';
     inspectCardClone.style.zIndex = '5';
     inspectCardClone.style.margin = '0';
-    inspectCardClone.style.transform = 'perspective(950px) scale(1.07)';
+    inspectCardClone.style.transform = 'perspective(950px) scale(1)';
     inspectCardClone.classList.add('pf-card-inspect-holo');
-    // Remove canvas clone (blank) and inject ultra-holographic layers
     inspectCardClone.querySelectorAll('.pf-card-fx-canvas').forEach((c) => c.remove());
 
     const foil = document.createElement('div');
@@ -1826,15 +1851,19 @@
 
     const hint = document.createElement('div');
     hint.className = 'pf-inspect-hint';
-    hint.textContent = '✨ Faites glisser le doigt pour incliner · Relâchez pour reposer';
+    hint.textContent = '✨ Glissez pour incliner · Relâchez pour reposer';
 
-    wrap.appendChild(inspectCardClone);
-    wrap.appendChild(hint);
-    inspectOverlay.appendChild(wrap);
+    inspectWrap.appendChild(inspectCardClone);
+    inspectWrap.appendChild(hint);
+    inspectOverlay.appendChild(inspectWrap);
     document.body.appendChild(inspectOverlay);
 
     requestAnimationFrame(() => {
       if (inspectOverlay) inspectOverlay.classList.add('is-active');
+      if (inspectWrap) {
+        inspectWrap.style.left = targetLeft.toFixed(1) + 'px';
+        inspectWrap.style.top = targetTop.toFixed(1) + 'px';
+      }
       updateInspectTilt(startX, startY);
     });
   }
@@ -1843,36 +1872,56 @@
     clearHoldTimer();
     if (!window._pfInspectingCard) return;
     window._pfInspectingCard = false;
+    window._pfInspectJustEndedUntil = Date.now() + 320;
     if (typeof window.pfHaptic === 'function') window.pfHaptic(8);
 
     const ov = inspectOverlay;
+    const wr = inspectWrap;
     const cl = inspectCardClone;
     const orig = holdOriginCard;
+    const oRect = holdOriginRect;
     inspectOverlay = null;
+    inspectWrap = null;
     inspectCardClone = null;
     holdOriginCard = null;
+    holdOriginRect = null;
 
+    if (wr && oRect) {
+      wr.style.left = oRect.left.toFixed(1) + 'px';
+      wr.style.top = oRect.top.toFixed(1) + 'px';
+    }
     if (cl) {
-      cl.style.transition = 'transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.24s ease';
-      cl.style.transform = 'perspective(950px) rotateX(0deg) rotateY(0deg) scale(0.95)';
+      cl.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
+      cl.style.transform = 'perspective(950px) rotateX(0deg) rotateY(0deg) scale(1)';
     }
     if (ov) {
       ov.classList.remove('is-active');
-      setTimeout(() => ov.remove(), 260);
+      setTimeout(() => ov.remove(), 250);
     }
     if (orig) {
-      orig.style.opacity = '';
+      setTimeout(() => { orig.style.opacity = ''; }, 160);
     }
   }
 
   function findInspectableCard(target) {
     if (!target || !target.closest) return null;
     if (target.closest('button, a, input, select')) return null;
-    const card = target.closest('.min-wallet-card[data-wallet-key]');
-    if (!card || card.dataset.walletKey === '__add__' || card.dataset.walletKey === 'all') return null;
-    // In Pile 3D, only allow inspecting the front card
-    if (card.classList.contains('min-stack-card') && card.style.zIndex !== '40') return null;
-    return card;
+
+    // 1. Actifs CB card (Carrousel or front card of Pile 3D)
+    const walletCard = target.closest('.min-wallet-card[data-wallet-key]');
+    if (walletCard && walletCard.dataset.walletKey !== '__add__' && walletCard.dataset.walletKey !== 'all') {
+      if (!walletCard.classList.contains('min-stack-card') || walletCard.style.zIndex === '40') {
+        return walletCard;
+      }
+    }
+
+    // 2. Budget envelope card (front card of Budget Pile 3D)
+    const budgetCard = target.closest('.min-benv-card[data-bcat]');
+    if (budgetCard && budgetCard.style.zIndex === '40') {
+      return budgetCard;
+    }
+
+    return null;
   }
 
   function onInspectPressStart(clientX, clientY, target) {
@@ -1917,4 +1966,474 @@
   });
   window.addEventListener('mousemove', (e) => onInspectMove(e.clientX, e.clientY, e));
   window.addEventListener('mouseup', stopInspectCard);
+})();
+
+
+/* ============================================================================
+   PatriFlow v11.2.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
+   - #3 Appui long sur les 4 blocs « Mois en cours » -> Effet Miroir M-1 (+ projections Épargne)
+   - #4 Appui long sur la carte Petite Maison Immobilier -> Rayons X du patrimoine net
+   - #5 Appui long sur une opération du Journal -> Ligne magnétique (Dupliquer / Mois +1 / Supprimer)
+   - #6 Appui long sur le bouton ✨ ON/OFF -> Roue flottante des 5 thèmes
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  const fmtEuro = (v) => (typeof formatEuro === 'function'
+    ? formatEuro(v)
+    : (Number(v) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €');
+  const fmtRound = (v) => (typeof formatEuroRound === 'function'
+    ? formatEuroRound(v)
+    : Math.round(Number(v) || 0).toLocaleString('fr-FR') + ' €');
+
+  // Guard to cancel accidental click right after any long-press action
+  window._pfLongPressBlockClickUntil = 0;
+  document.addEventListener('click', (e) => {
+    if (window._pfLongPressBlockClickUntil && Date.now() < window._pfLongPressBlockClickUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+
+  // ==========================================================================
+  // #4 RAYONS X PATRIMOINE NET SUR LA CARTE IMMOBILIER (hook dans l'inspection 3D)
+  // ==========================================================================
+  const inspectObserver = new MutationObserver((muts) => {
+    for (const m of muts) {
+      for (const node of m.addedNodes) {
+        if (node && node.id === 'pf-card-inspect-overlay') {
+          const clone = node.querySelector('.min-wallet-card[data-wallet-key="immo"]');
+          if (!clone) continue;
+          const scope = (typeof immoScope !== 'undefined' && immoScope === 'total') ? 'total' : 'part';
+          const ym = typeof selectedMonth === 'string' ? selectedMonth : new Date().toISOString().slice(0, 7);
+          const totals = (typeof getImmoTotals === 'function') ? getImmoTotals(ym, scope) : null;
+          if (!totals || !(totals.valeur > 0)) continue;
+
+          const netVal = Math.max(0, totals.net || 0);
+          const debtVal = Math.max(0, totals.dette || 0);
+          const totalVal = Math.max(1, totals.valeur || (netVal + debtVal));
+          const paidPct = Math.max(0, Math.min(100, (netVal / totalVal) * 100));
+          const debtPct = Math.max(0, 100 - paidPct);
+
+          const xray = document.createElement('div');
+          xray.className = 'pf-immo-xray-hud';
+          xray.innerHTML = `
+            <div class="pf-immo-xray-beam"></div>
+            <div class="pf-immo-xray-head">
+              <span>🩻 RAYONS X · PATRIMOINE NET</span>
+              <span>${paidPct.toFixed(1).replace('.', ',')} % remboursé</span>
+            </div>
+            <div class="pf-immo-xray-gauge">
+              <div class="pf-immo-xray-net" style="width:${paidPct.toFixed(1)}%"></div>
+              <div class="pf-immo-xray-debt" style="width:${debtPct.toFixed(1)}%"></div>
+            </div>
+            <div class="pf-immo-xray-metrics">
+              <div class="pf-immo-xray-box is-net">
+                <span>Capital net</span>
+                <strong>${fmtRound(netVal)}</strong>
+              </div>
+              <div class="pf-immo-xray-box is-debt">
+                <span>Dette restante</span>
+                <strong>${fmtRound(debtVal)}</strong>
+              </div>
+            </div>
+          `;
+          clone.appendChild(xray);
+          const hint = node.querySelector('.pf-inspect-hint');
+          if (hint) hint.textContent = '🩻 Rayons X actifs · Glissez pour incliner · Relâchez';
+        }
+      }
+    }
+  });
+  inspectObserver.observe(document.body, { childList: true });
+
+  // ==========================================================================
+  // #3 EFFET MIROIR M-1 SUR LES 4 BLOCS « MOIS EN COURS »
+  // ==========================================================================
+  let kpiTimer = null;
+  let kpiStartX = 0;
+  let kpiStartY = 0;
+  let kpiOverlay = null;
+
+  function closeKpiMirror() {
+    if (kpiTimer) { clearTimeout(kpiTimer); kpiTimer = null; }
+    if (!kpiOverlay) return;
+    const ov = kpiOverlay;
+    kpiOverlay = null;
+    window._pfLongPressBlockClickUntil = Date.now() + 340;
+    ov.classList.remove('is-active');
+    setTimeout(() => ov.remove(), 220);
+  }
+
+  function openKpiMirror(cardEl) {
+    if (!cardEl || kpiOverlay) return;
+    const kind = cardEl.dataset.kpiKind;
+    if (!kind || typeof getBudgetStats !== 'function') return;
+
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([14, 20]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    const curYm = typeof selectedMonth === 'string' ? selectedMonth : new Date().toISOString().slice(0, 7);
+    const prevYm = typeof shiftIsoMonthStr === 'function' ? shiftIsoMonthStr(curYm, -1) : curYm;
+    const curS = getBudgetStats(curYm);
+    const prevS = getBudgetStats(prevYm);
+    const prevLbl = typeof formatMonthLabel === 'function' ? formatMonthLabel(prevYm) : prevYm;
+
+    let title = 'Miroir M-1';
+    let curVal = 0;
+    let prevVal = 0;
+    let invertGood = false;
+    let extraHtml = '';
+
+    if (kind === 'revenu') {
+      title = '💚 Revenus · Miroir M-1';
+      curVal = curS.revenus || 0;
+      prevVal = prevS.revenus || 0;
+    } else if (kind === 'depense') {
+      title = '❤️ Dépenses · Miroir M-1';
+      curVal = curS.depenses || 0;
+      prevVal = prevS.depenses || 0;
+      invertGood = true;
+    } else if (kind === 'epargne') {
+      title = '💜 Épargne · Miroir & Cap';
+      curVal = curS.epargne || 0;
+      prevVal = prevS.epargne || 0;
+      const mSav = Math.max(0, curVal);
+      const r = 0.05 / 12;
+      const proj = (yrs) => mSav <= 0 ? 0 : mSav * ((Math.pow(1 + r, yrs * 12) - 1) / r);
+      extraHtml = `
+        <div class="pf-kpi-mirror-proj">
+          <div class="pf-kpi-mirror-proj-title">À ce rythme (${fmtRound(mSav)}/mois · ~5 %/an)</div>
+          <div class="pf-kpi-mirror-proj-grid">
+            <div><span>1 an</span><strong>${fmtRound(mSav * 12)}</strong></div>
+            <div><span>5 ans</span><strong>${fmtRound(proj(5))}</strong></div>
+            <div><span>10 ans</span><strong>${fmtRound(proj(10))}</strong></div>
+          </div>
+        </div>
+      `;
+    } else {
+      title = '💙 Solde fin mois · Miroir M-1';
+      curVal = curS.soldePrevisionnelFinMois || 0;
+      prevVal = prevS.soldePrevisionnelFinMois || 0;
+    }
+
+    const diff = curVal - prevVal;
+    const pct = Math.abs(prevVal) > 0.01 ? (diff / Math.abs(prevVal)) * 100 : 0;
+    const isGood = invertGood ? diff <= 0 : diff >= 0;
+    const badgeCls = isGood ? 'is-good' : 'is-warn';
+    const sign = diff >= 0 ? '+' : '';
+    const pctStr = Math.abs(prevVal) > 0.01 ? ` (${sign}${pct.toFixed(1).replace('.', ',')} %)` : '';
+
+    const rect = cardEl.getBoundingClientRect();
+    const vw = window.innerWidth || 360;
+    const vh = window.innerHeight || 720;
+    const popW = Math.min(vw - 28, 310);
+    const popLeft = Math.max(14, Math.min(vw - popW - 14, rect.left + rect.width / 2 - popW / 2));
+    const popTop = Math.max(66, Math.min(vh - 230, rect.top - 16));
+
+    kpiOverlay = document.createElement('div');
+    kpiOverlay.className = 'pf-hold-overlay';
+    kpiOverlay.innerHTML = `
+      <div class="pf-kpi-mirror-card" style="left:${popLeft.toFixed(0)}px;top:${popTop.toFixed(0)}px;width:${popW.toFixed(0)}px;">
+        <div class="pf-kpi-mirror-head">${title}</div>
+        <div class="pf-kpi-mirror-main">${fmtEuro(curVal)}</div>
+        <div class="pf-kpi-mirror-delta ${badgeCls}">
+          ${sign}${fmtRound(diff)} vs ${prevLbl}${pctStr}
+        </div>
+        <div class="pf-kpi-mirror-prev">Mois précédent (${prevLbl}) : <strong>${fmtEuro(prevVal)}</strong></div>
+        ${extraHtml}
+        <div class="pf-kpi-mirror-foot">Relâchez pour refermer</div>
+      </div>
+    `;
+    document.body.appendChild(kpiOverlay);
+    requestAnimationFrame(() => kpiOverlay && kpiOverlay.classList.add('is-active'));
+  }
+
+  function onKpiStart(cx, cy, target) {
+    const card = target && target.closest ? target.closest('.min-kpi-card[data-kpi-kind]') : null;
+    if (!card) return;
+    if (kpiTimer) clearTimeout(kpiTimer);
+    kpiStartX = cx;
+    kpiStartY = cy;
+    kpiTimer = setTimeout(() => {
+      kpiTimer = null;
+      openKpiMirror(card);
+    }, 340);
+  }
+  function onKpiMove(cx, cy) {
+    if (kpiTimer && Math.hypot(cx - kpiStartX, cy - kpiStartY) > 12) {
+      clearTimeout(kpiTimer);
+      kpiTimer = null;
+    }
+  }
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length === 1) onKpiStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length === 1) onKpiMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  document.addEventListener('touchend', closeKpiMirror, { passive: true });
+  document.addEventListener('touchcancel', closeKpiMirror, { passive: true });
+  document.addEventListener('mousedown', (e) => { if (e.button === 0) onKpiStart(e.clientX, e.clientY, e.target); });
+  window.addEventListener('mousemove', (e) => onKpiMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', closeKpiMirror);
+
+  // ==========================================================================
+  // #5 LIGNE MAGNÉTIQUE SUR LES OPÉRATIONS DU JOURNAL
+  // ==========================================================================
+  let txTimer = null;
+  let txStartX = 0;
+  let txStartY = 0;
+  let txMenuOverlay = null;
+
+  function closeTxMagneticMenu() {
+    if (!txMenuOverlay) return;
+    const ov = txMenuOverlay;
+    txMenuOverlay = null;
+    ov.classList.remove('is-active');
+    setTimeout(() => ov.remove(), 200);
+  }
+
+  function performTxMagneticAction(txId, action) {
+    closeTxMagneticMenu();
+    if (!state || !state.budget || !Array.isArray(state.budget.transactions)) return;
+    const idx = state.budget.transactions.findIndex((t) => String(t.id) === String(txId));
+    if (idx < 0) return;
+    const tx = state.budget.transactions[idx];
+
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([12, 20]);
+
+    if (action === 'duplicate') {
+      const copy = JSON.parse(JSON.stringify(tx));
+      copy.id = Date.now();
+      delete copy.linkedSavings;
+      state.budget.transactions.push(copy);
+      saveState();
+      if (typeof playFX === 'function') playFX(copy.type || 'tab');
+      if (typeof renderCurrentView === 'function') renderCurrentView();
+      if (typeof showToast === 'function') showToast('📋 Opération dupliquée !', 'success');
+    } else if (action === 'shift') {
+      const baseYm = tx.budgetMonth || (tx.date ? tx.date.slice(0, 7) : selectedMonth);
+      const nextYm = typeof shiftIsoMonthStr === 'function' ? shiftIsoMonthStr(baseYm, 1) : baseYm;
+      tx.budgetMonth = nextYm;
+      saveState();
+      if (typeof playFX === 'function') playFX('tab');
+      if (typeof renderCurrentView === 'function') renderCurrentView();
+      const lbl = typeof formatMonthLabel === 'function' ? formatMonthLabel(nextYm) : nextYm;
+      if (typeof showToast === 'function') showToast(`📅 Décalée sur ${lbl}`, 'info');
+    } else if (action === 'delete') {
+      if (typeof syncSavingsLinkOnTxSave === 'function') {
+        try { syncSavingsLinkOnTxSave(tx, null, false, ''); } catch (_) {}
+      }
+      state.budget.transactions.splice(idx, 1);
+      saveState();
+      if (typeof playFX === 'function') playFX('tab');
+      if (typeof renderCurrentView === 'function') renderCurrentView();
+      if (typeof showToast === 'function') showToast('🗑️ Opération supprimée', 'info');
+    }
+  }
+
+  function openTxMagneticMenu(rowEl) {
+    const txId = rowEl && rowEl.dataset ? rowEl.dataset.txId : '';
+    if (!txId || txMenuOverlay) return;
+    window._pfLongPressBlockClickUntil = Date.now() + 450;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([16, 22]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    const rect = rowEl.getBoundingClientRect();
+    const vw = window.innerWidth || 360;
+    const vh = window.innerHeight || 720;
+    const rowW = Math.min(vw - 24, Math.max(260, rect.width));
+    const rowLeft = Math.max(12, Math.min(vw - rowW - 12, rect.left));
+    const showAbove = rect.bottom + 84 > vh;
+    const rowTop = Math.max(70, Math.min(vh - 130, rect.top));
+
+    txMenuOverlay = document.createElement('div');
+    txMenuOverlay.className = 'pf-tx-mag-overlay';
+    txMenuOverlay.addEventListener('click', (e) => {
+      if (e.target === txMenuOverlay) closeTxMagneticMenu();
+    });
+
+    const wrap = document.createElement('div');
+    wrap.className = 'pf-tx-mag-wrap';
+    wrap.style.left = rowLeft.toFixed(0) + 'px';
+    wrap.style.top = (showAbove ? Math.max(64, rowTop - 54) : rowTop).toFixed(0) + 'px';
+    wrap.style.width = rowW.toFixed(0) + 'px';
+
+    const clonedRow = rowEl.cloneNode(true);
+    clonedRow.removeAttribute('onclick');
+    clonedRow.classList.add('pf-tx-mag-lifted');
+    clonedRow.addEventListener('click', closeTxMagneticMenu);
+
+    const actions = document.createElement('div');
+    actions.className = 'pf-tx-mag-actions';
+    actions.innerHTML = `
+      <button type="button" data-act="duplicate" class="pf-tx-mag-pill is-dup">📋 Dupliquer</button>
+      <button type="button" data-act="shift" class="pf-tx-mag-pill is-shift">📅 Mois +1</button>
+      <button type="button" data-act="delete" class="pf-tx-mag-pill is-del">🗑️ Supprimer</button>
+    `;
+    actions.querySelectorAll('button[data-act]').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        performTxMagneticAction(txId, btn.dataset.act);
+      });
+    });
+
+    if (showAbove) {
+      wrap.appendChild(actions);
+      wrap.appendChild(clonedRow);
+    } else {
+      wrap.appendChild(clonedRow);
+      wrap.appendChild(actions);
+    }
+
+    txMenuOverlay.appendChild(wrap);
+    document.body.appendChild(txMenuOverlay);
+    requestAnimationFrame(() => txMenuOverlay && txMenuOverlay.classList.add('is-active'));
+  }
+
+  function onTxStart(cx, cy, target) {
+    const row = target && target.closest ? target.closest('.min-tx-row[data-tx-id]') : null;
+    if (!row) return;
+    if (txTimer) clearTimeout(txTimer);
+    txStartX = cx;
+    txStartY = cy;
+    txTimer = setTimeout(() => {
+      txTimer = null;
+      openTxMagneticMenu(row);
+    }, 360);
+  }
+  function onTxMove(cx, cy) {
+    if (txTimer && Math.hypot(cx - txStartX, cy - txStartY) > 12) {
+      clearTimeout(txTimer);
+      txTimer = null;
+    }
+  }
+  function onTxCancelTimer() {
+    if (txTimer) { clearTimeout(txTimer); txTimer = null; }
+  }
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length === 1) onTxStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length === 1) onTxMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  document.addEventListener('touchend', onTxCancelTimer, { passive: true });
+  document.addEventListener('touchcancel', onTxCancelTimer, { passive: true });
+  document.addEventListener('mousedown', (e) => { if (e.button === 0) onTxStart(e.clientX, e.clientY, e.target); });
+  window.addEventListener('mousemove', (e) => onTxMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', onTxCancelTimer);
+
+  // ==========================================================================
+  // #6 APPUI LONG SUR ✨ ON/OFF -> ROUE FLOTTANTE DES 5 THÈMES
+  // ==========================================================================
+  let themeHoldTimer = null;
+  let themeDockEl = null;
+
+  const THEME_WHEEL_ITEMS = [
+    { id: 'dark', label: 'Obscur', dot: 'linear-gradient(135deg,#0F172A,#3B82F6)', emoji: '🌙' },
+    { id: 'lagoon', label: 'Lagoon', dot: 'linear-gradient(135deg,#0284C7,#22D3EE)', emoji: '🌊' },
+    { id: 'jungle', label: 'Jungle', dot: 'linear-gradient(135deg,#059669,#84CC16)', emoji: '🌿' },
+    { id: 'fairground', label: 'Foraine', dot: 'linear-gradient(135deg,#F43F5E,#F59E0B)', emoji: '🎡' },
+    { id: 'girly', label: 'Girly', dot: 'linear-gradient(135deg,#EC4899,#F9A8D4)', emoji: '🌸' }
+  ];
+
+  function closeThemeWheel() {
+    if (!themeDockEl) return;
+    const el = themeDockEl;
+    themeDockEl = null;
+    el.classList.remove('is-active');
+    setTimeout(() => el.remove(), 180);
+  }
+
+  function applyThemeFromWheel(themeId) {
+    closeThemeWheel();
+    if (typeof window.pfHaptic === 'function') window.pfHaptic(14);
+    if (typeof selectThemeFromMenu === 'function') {
+      selectThemeFromMenu(themeId);
+    } else if (typeof applyTheme === 'function') {
+      applyTheme(themeId);
+      if (typeof renderCurrentView === 'function') renderCurrentView();
+    }
+    if (typeof syncMinimalDrawerUI === 'function') syncMinimalDrawerUI();
+  }
+
+  function openThemeWheel(anchorBtn) {
+    if (!anchorBtn || themeDockEl) return;
+    window._pfLongPressBlockClickUntil = Date.now() + 480;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([14, 22]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    const rect = anchorBtn.getBoundingClientRect();
+    const vw = window.innerWidth || 360;
+    const dockW = Math.min(vw - 20, 316);
+    const left = Math.max(10, Math.min(vw - dockW - 10, rect.left + rect.width / 2 - dockW / 2));
+    const top = Math.min(window.innerHeight - 90, rect.bottom + 10);
+
+    const cl = document.documentElement.classList;
+    const activeId = cl.contains('jungle') ? 'jungle'
+      : cl.contains('girly') ? 'girly'
+      : cl.contains('lagoon') ? 'lagoon'
+      : cl.contains('fairground') ? 'fairground' : 'dark';
+
+    themeDockEl = document.createElement('div');
+    themeDockEl.className = 'pf-theme-wheel-overlay';
+    themeDockEl.addEventListener('click', (e) => {
+      if (e.target === themeDockEl) closeThemeWheel();
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'pf-theme-wheel-bar';
+    bar.style.left = left.toFixed(0) + 'px';
+    bar.style.top = top.toFixed(0) + 'px';
+    bar.style.width = dockW.toFixed(0) + 'px';
+
+    bar.innerHTML = THEME_WHEEL_ITEMS.map((t) => `
+      <button type="button" data-theme-id="${t.id}" class="pf-theme-wheel-item ${t.id === activeId ? 'is-current' : ''}">
+        <span class="pf-theme-wheel-dot" style="background:${t.dot};">${t.emoji}</span>
+        <span>${t.label}</span>
+      </button>
+    `).join('');
+
+    bar.querySelectorAll('button[data-theme-id]').forEach((b) => {
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        applyThemeFromWheel(b.dataset.themeId);
+      });
+    });
+
+    themeDockEl.appendChild(bar);
+    document.body.appendChild(themeDockEl);
+    requestAnimationFrame(() => themeDockEl && themeDockEl.classList.add('is-active'));
+  }
+
+  function bindAnimBtnLongPress(btn) {
+    if (!btn || btn.dataset.pfThemeWheelBound === '1') return;
+    btn.dataset.pfThemeWheelBound = '1';
+
+    const startHold = () => {
+      if (themeHoldTimer) clearTimeout(themeHoldTimer);
+      themeHoldTimer = setTimeout(() => {
+        themeHoldTimer = null;
+        openThemeWheel(btn);
+      }, 360);
+    };
+    const cancelHold = () => {
+      if (themeHoldTimer) { clearTimeout(themeHoldTimer); themeHoldTimer = null; }
+    };
+
+    btn.addEventListener('touchstart', startHold, { passive: true });
+    btn.addEventListener('touchend', cancelHold, { passive: true });
+    btn.addEventListener('touchcancel', cancelHold, { passive: true });
+    btn.addEventListener('mousedown', (e) => { if (e.button === 0) startHold(); });
+    btn.addEventListener('mouseup', cancelHold);
+    btn.addEventListener('mouseleave', cancelHold);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    bindAnimBtnLongPress(document.getElementById('minimal-anim-btn'));
+    bindAnimBtnLongPress(document.getElementById('btn-anim-toggle'));
+  });
 })();
