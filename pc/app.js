@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.10.5 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v11.4.2 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "10.10.5",
+    "version": "11.4.2",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -454,7 +454,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '10.10.5';
+  parsed.meta.version = '11.4.2';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -1209,6 +1209,7 @@ function applyPrivacyMode(enabled) {
 
 function togglePrivacyMode() {
   applyPrivacyMode(!state.meta.privacyMode);
+  if (typeof window.pfTriggerVaultScan === 'function') window.pfTriggerVaultScan(Boolean(state.meta.privacyMode));
   renderCurrentView();
   showToast(state.meta.privacyMode ? 'Mode confidentialité activé' : 'Montants visibles', 'info');
 }
@@ -2994,18 +2995,21 @@ function renderEvolutionChart(targetKey = 'evolution', targetElementId = 'chart-
       }
     },
     legend: currentEvoMode === 'stacked' ? { bottom: 0, textStyle: { fontSize: 11, color: textColor } } : { show: false },
-    grid: { left: 16, right: 20, top: 18, bottom: currentEvoMode === 'stacked' ? 38 : 16, containLabel: true },
+    grid: { left: 10, right: 18, top: 18, bottom: currentEvoMode === 'stacked' ? 40 : 18, containLabel: true },
     xAxis: {
       type: 'time',
       boundaryGap: false,
+      splitNumber: window.innerWidth < 640 ? 4 : 6,
       axisLine: { lineStyle: { color: gridLine } },
       axisLabel: {
         color: textColor,
-        fontSize: 11,
+        fontSize: window.innerWidth < 640 ? 10 : 11,
+        hideOverlap: true,
+        margin: 10,
         formatter: val => {
           const d = new Date(val);
-          if (spanDays > 300) {
-            return d.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
+          if (spanDays > 180) {
+            return d.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }).replace('.', '');
           }
           return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
         }
@@ -4598,7 +4602,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v10.10.5</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v11.4.2</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6388,7 +6392,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V10.10.5 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V11.4.2 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6616,6 +6620,8 @@ function openPocheModal(editKey = null) {
   document.getElementById('poche-nom').value = existing ? existing.nom : '';
   const pIconEl = document.getElementById('poche-icon');
   if (pIconEl) pIconEl.value = existing ? getPocheIcon({ ...existing, key: editKey }) : '📊';
+  const pAnimEl = document.getElementById('poche-card-anim');
+  if (pAnimEl) pAnimEl.value = existing ? (existing.cardAnim || 'auto') : 'auto';
   document.getElementById('poche-risque').value = existing ? (existing.categorieRisque || 'Autre') : 'Sécurisé';
   document.getElementById('poche-type').value = existing ? (existing.typeMarche || 'manuel') : 'manuel';
   const initPocheCol = existing ? (existing.couleur || '#3B82F6') : '#EC4899';
@@ -6669,7 +6675,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V10.10.5 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V11.4.2 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7498,7 +7504,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V10.10.5 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V11.4.2 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -8230,7 +8236,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '10.10.5',
+      version: '11.4.2',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9537,7 +9543,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v10.10.5). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v11.4.2). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9616,7 +9622,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=10.10.5', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=11.4.2', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -9812,6 +9818,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const typeMarche = document.getElementById('poche-type').value;
     const couleur = document.getElementById('poche-couleur').value || '#3B82F6';
     const icon = (document.getElementById('poche-icon')?.value || '').trim();
+    const cardAnim = document.getElementById('poche-card-anim')?.value || 'auto';
     const isInvestment = document.getElementById('poche-is-investment').value !== 'false';
     const rateRaw = parseFloat(document.getElementById('poche-expected-rate')?.value);
     const tauxAttendu = !isNaN(rateRaw) && rateRaw >= 0 ? rateRaw : getDefaultExpectedRate(editKey || '', categorieRisque, isInvestment);
@@ -9824,6 +9831,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.patrimoine[editKey].typeMarche = typeMarche;
       state.patrimoine[editKey].couleur = couleur;
       state.patrimoine[editKey].icon = icon;
+      state.patrimoine[editKey].cardAnim = cardAnim;
       state.patrimoine[editKey].isInvestment = isInvestment;
       state.patrimoine[editKey].tauxAttendu = tauxAttendu;
       state.patrimoine[editKey].dateOuverture = dateOuverture;
@@ -9840,7 +9848,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.patrimoine[key] = {
       nom,
       categorieRisque,
-      couleur, icon,
+      couleur, icon, cardAnim,
       typeMarche,
       isInvestment,
       tauxAttendu,

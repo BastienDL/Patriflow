@@ -1,4 +1,206 @@
 ================================================================================
+PatriFlow v11.4.2 (Mobile & PC) — Patch Correctif .2 (Bypass Budget & Anim ON)
+================================================================================
+Correctifs & évolutions de cette version v11.4.2 :
+- Bypass Pile 3D Budget (et Actifs) : correction du double-déclenchement
+  (touchend + clic synthétique 50 ms plus tard sur la nouvelle pile re-rendue)
+  qui faisait sauter vers une autre enveloppe que celle touchée.
+- Mode Animations d'ambiance activé sur ON par défaut dès le premier lancement
+  (toujours désactivable en 1 tap et mémorisé en localStorage).
+
+================================================================================
+PatriFlow v11.4.1 (Mobile & PC) — Correctifs Qualité (Donut 3D, Cartes Folles,
+Panneaux Couleur CB/Budget & Canvas Arrière-Plan)
+================================================================================
+Correctifs de cette version v11.4.1 :
+- Camembert 3D Budget (Consultation & Gestion) : correction de la source de
+  données (b.parCatDepense au lieu d'une propriété inexistante) et des couleurs
+  par catégorie (getCategoryStyle), identique au rendu Expert en modes En cours
+  et Attendues.
+- Cartes folles en Pile 3D : suppression totale des chevauchements 3D — seule
+  la 1re carte au premier plan passe en mode ULTRA-FOLLE (avancée en Z +68 px,
+  pivotement 3D ample, lévitation et reflet prismatique intense).
+- Panneaux de détails sous la CB (Actifs) et sous l'enveloppe active Budget
+  (Pile 3D uniquement) : habillés du vrai dégradé de couleur de la carte active
+  avec typographie blanche haute lisibilité.
+- Canvas d'ambiance (vagues, bulles, feuilles, pétales) strictement verrouillé
+  en z-index: -1 (et fond statique en -2) pour ne plus jamais passer devant les
+  cartes et graphiques.
+- Bypass direct en Pile 3D (Actifs & Budget) : suppression des translateZ
+  négatifs qui faisaient échouer le hit-test 3D mobile, + détection géométrique
+  au tap/clic par z-index décroissant pour sélectionner instantanément n'importe
+  quelle carte ou enveloppe qui dépasse derrière.
+- Roue radiale « + Opération » : utilise désormais les vraies icônes et couleurs
+  personnalisées de vos catégories (getCategoryStyle).
+
+================================================================================
+PatriFlow v11.4.0 (Mobile & PC) — Cartes Folles Option A, Camembert 3D Budget
+(Swipe), Fonds Assortis CB & Bypass Direct Pile 3D
+================================================================================
+Nouveautés & correctifs de cette version v11.4.0 :
+- Cartes folles (Option A) : en Pile 3D comme en Carrousel, toute la carte
+  (cadre, dégradé, reflet holographique et contenu) pivote désormais d'un seul
+  bloc en 3D tout en conservant sa place dans l'éventail.
+- Camembert 3D des dépenses (En cours / Attendues) disponible en mode
+  Consultation et Gestion : dans Budget -> Graph., glissez horizontalement
+  (ou utilisez les pilules 📊 Bâtons | 🍩 Camembert 3D) pour basculer entre
+  le graphique en bâtons et le camembert 3D Highcharts.
+- Sous chaque CB (Carrousel & Pile 3D), le cartouche détaillant ses comptes /
+  actifs adopte un fond fondu translucide assorti à la couleur de la CB active.
+- Bypass direct en Pile 3D (Actifs & Budget) : toucher directement n'importe
+  quelle tranche / coin d'enveloppe qui dépasse l'amène immédiatement au
+  premier plan.
+- Lisibilité corrigée sur la Ligne magnétique (appui long sur une opération) :
+  titre blanc pur et sous-titre clair sur les 5 thèmes.
+- Canvas d'ambiance repositionné strictement derrière les cartes et graphiques
+  (z-index: 0) pour un affichage net des courbes et camemberts.
+
+================================================================================
+PatriFlow v11.3.0 (Mobile & PC) — Coup d'œil furtif, Roue Radiale + Opération,
+Correctifs Compteurs/Abscisses & Mode caché « Cartes Folles »
+================================================================================
+Nouveautés & correctifs de cette version v11.3.0 :
+- Appui long sur l'œil Confidentialité (👁️) -> « Coup d'œil furtif » : défloute
+  temporairement les montants tant que le doigt reste posé, puis reverrouille
+  instantanément au relâcher.
+- Appui long sur « + Opération » -> « Roue radiale express » : éventail de 4
+  bulles autour du pouce (vos 3 catégories de dépenses les plus utilisées +
+  Épargne) pour ouvrir la feuille déjà pré-remplie.
+- Mode caché « 🃏 Cartes folles » (onglet Actifs, visible uniquement quand
+  ✨ ON est activé) : toutes les CB passent en finition ultra-holographique et
+  pivotent en 3D toutes seules en déphasage doux.
+- Correctif compteurs d'enveloppes & d'actifs :
+  * Accueil : calcul exact selon les interrupteurs Immo et Compte courant
+    (toutes les enveloppes configurées + Immo et ses biens si coché).
+  * Onglet Actifs : « MES ENVELOPPES (X) » inclut désormais l'Immobilier dès
+    qu'au moins un bien est renseigné.
+- Date de dernière mise à jour des cours affichée directement au-dessus du
+  bouton « ↻ Cours » sur le Portefeuille de l'Accueil.
+- Graphique « Évolution du patrimoine » : axe des abscisses calibré proprement
+  sur mobile (hideOverlap + 4 repères max) pour éliminer tout chevauchement.
+
+================================================================================
+PatriFlow v11.2.0 (Mobile & PC) — Pack « Hold & Peek » (Appui Prolongé Tactile)
+================================================================================
+Nouveautés de cette version v11.2.0 :
+- Appui long sur les 4 blocs « Mois en cours » (Revenus, Dépenses, Épargne,
+  Solde fin mois) -> Effet Miroir M-1 : comparaison directe avec le mois
+  précédent (€ et %) + projections à 1 an / 5 ans / 10 ans sur le bloc Épargne.
+- Appui long sur la carte « Petite Maison Immobilier » -> Rayons X du patrimoine
+  net : balayage translucide et jauge physique séparant le capital net remboursé
+  de la dette restante pendant l'inclinaison 3D.
+- Appui long sur une opération du Journal -> Ligne magnétique : détache la ligne
+  avec 3 actions rapides flottantes (📋 Dupliquer, 📅 Mois +1, 🗑️ Supprimer).
+- Appui long sur le bouton ✨ ON/OFF -> Roue flottante des 5 thèmes (Obscur,
+  Lagoon, Jungle, Fête Foraine, Girly) pour changer d'ambiance en un geste.
+
+================================================================================
+PatriFlow v11.1.1 (Mobile & PC) — Ajustement Inspection 3D & Éventail Budget
+================================================================================
+Ajustements de cette version v11.1.1 :
+- Inspection 3D Ultra-Holographique : la carte conserve désormais sa position
+  initiale et ne se décale que légèrement vers le centre lors de l'appui long
+  (plus de chute brutale vers le bas), avec retour souple à sa place au relâcher.
+- Même capacité d'inspection 3D pivotante ultra-holographique par appui long
+  étendue aux Enveloppes Budget (Pile 3D).
+- Décalage hauteur / largeur / inclinaison « éventail » harmonisé à l'identique
+  entre les Enveloppes Budget et les CB d'Actifs.
+
+================================================================================
+PatriFlow v11.1.0 (Mobile & PC) — Portefeuille Couverture 3D, Trousseau de CB
+& Inspection 3D Ultra-Holographique par Appui Long
+================================================================================
+Nouveautés de cette version v11.1.0 :
+1. Accueil -> 1re CB directe :
+   - Ouvrir le portefeuille en 3D depuis l'Accueil bascule sur l'onglet Actifs
+     avec le portefeuille déjà ouvert directement sur votre première CB.
+2. Portefeuille Global en couverture large sur l'onglet Actifs :
+   - Recouvre l'entièreté des CB en mode fermé ; glissez droite -> gauche (ou
+     touchez le fermoir / « Ouvrir les CB ») pour l'ouvrir en 3D et parcourir
+     vos cartes ; glissez gauche -> droite ou touchez « 🔒 Refermer le portefeuille »
+     pour rabattre la couverture en 3D sur le Patrimoine Global.
+3. Pile 3D Actifs en « Trousseau de cartes » :
+   - Décalage latéral progressif + légère inclinaison éventail sur toutes les
+     cartes d'enveloppes (identique à l'esprit de la Pile Budget).
+4. Inspection 3D Ultra-Holographique par appui long (~340 ms) :
+   - Maintenez le doigt au centre d'une CB pour la faire avancer vers vous en 3D
+     avec un reflet holographique prismatique réactif à chaque mouvement du doigt.
+
+================================================================================
+PatriFlow v11.0.0 (Mobile & PC) — Expérience Tactile & Ultra-Immersive
+================================================================================
+Nouveautés majeures de cette version v11.0.0 :
+1. Ouverture 3D du Portefeuille Global (Accueil -> Actifs) :
+   - Glissez le doigt de droite à gauche sur le portefeuille de l'Accueil (ou
+     cliquez sur son fermoir) pour ouvrir physiquement le rabat en 3D, dévoiler
+     les tranches colorées de vos vraies enveloppes à l'intérieur et basculer
+     directement vers l'onglet Actifs.
+2. Retournement 3D 180° des cartes d'actifs (Recto / Verso) :
+   - Bouton « ↻ » ou double-tap sur une carte d'enveloppe (Carrousel & Pile 3D)
+     pour la retourner comme une vraie CB : piste magnétique, date d'ouverture,
+     ancienneté & cap fiscal des 5 ans (PEA), rendement visé, poids et plus-value.
+3. Compteur Odomètre mécanique :
+   - Défilement numérique fluide du montant total sur le Portefeuille Accueil
+     lors des bascules Brut/Net, Immo, C. Courant ou actualisation des cours.
+4. Billet / Pièce qui s'envole (+ Opération) :
+   - Envolée de pièces 🪙 / billets 💶 à l'ajout d'une épargne ou d'un revenu,
+     et onde lumineuse fluide à l'ajout d'une dépense.
+5. Effet « Coffre-fort » sur le Mode Confidentialité (👁️) :
+   - Balayage laser de verrouillage + pastille furtive à chaque bascule.
+6. Retour haptique (micro-vibrations sur mobile) :
+   - Impulsions tactiles sur l'ouverture du portefeuille, chaque cran de Pile 3D
+     (Actifs & Budget), le retournement 180° et la validation d'opération.
+7. Secousse téléphone (« Shake ») :
+   - Secouez votre smartphone pour basculer instantanément le Mode Confidentialité.
+
+================================================================================
+PatriFlow v10.10.8 (Mobile & PC) — 10 Animations d'Actifs, Pile Budget Diagonale
+& Portefeuille Accueil Ultra-Holographique
+================================================================================
+Nouveautés de cette version v10.10.8 :
+- 10 animations thématiques au choix pour chaque enveloppe d'actifs (quand ✨ ON) :
+  1. Pluie de Crypto (₿ / Ξ / ◎)
+  2. Courbe Boursière Saccadée (flèche 📈 en paliers / dents de scie)
+  3. Cadenas Sécurisés (🔓 qui se referme en 🔐 avec éclat)
+  4. Briques & Clés Immo (briques + 🔑 & +€ loyers)
+  5. Pluie de Billets & Pièces (💶 + €)
+  6. Fontaine de Dividendes (pièces d'or jaillissantes)
+  7. Boule de Neige (Intérêts Composés)
+  8. Radar & Boucliers (onde radar + 🛡️)
+  9. Fusée / To The Moon (🚀 + traînée d'étoiles)
+ 10. Lingots & Diamants (💎 scintillants)
+- Sélecteur libre « Animation de carte » (Auto / Aucune / 1 à 10) dans la fenêtre
+  « Modifier / Nouvelle enveloppe ».
+- Pile Budget 3D en escalier diagonal (décalage horizontal progressif + légère
+  inclinaison en éventail).
+- Carte Patrimoine Total sur l'Accueil au format Portefeuille cousu + fermoir
+  Ultra-Holographique (reflet prismatique irisé réactif au gyroscope / toucher).
+
+================================================================================
+PatriFlow v10.10.6 (Mobile & PC) — Animations Ambiantes Canvas & Cartes Vivantes
+================================================================================
+Nouveautés de cette version v10.10.6 :
+- Bouton ON/OFF « ✨ OFF / ON » intégré dans l'en-tête (OFF par défaut, mémorisé
+  en localStorage) pour activer/couper les animations en 1 tap.
+- Canvas d'arrière-plan plein écran adapté aux 5 thèmes :
+  * Obscur : poussière d'étoiles scintillante.
+  * Lagoon & Océan : vagues translucides animées + bulles ascendantes.
+  * Jungle : feuilles tropicales qui tombent et oscillent en transparence.
+  * Fête Foraine : lumières bokeh, étoiles et confettis néon.
+  * Girly : pétales de cerisier (sakura) et petites feuilles en diagonale.
+- Canvas intérieur sur la carte d'enveloppe active (Pile 3D & Carrousel) :
+  * CryptoMonnaies : pièces ₿ / Ξ / ◎ qui tombent en transparence.
+  * Bourse (PEA/CTO) : courbe boursière lumineuse animée.
+  * Immobilier : fenêtres qui s'allument doucement.
+  * Livrets / Épargne : gouttes et ondes liquides.
+  * Assurance-Vie : vague d'aurore sereine.
+  * Obligations / Crowdlending : anneaux mécaniques en rotation.
+  * Compte Courant : flux horizontal de points lumineux.
+- Reflet holographique au changement de carte, météo de performance et burst de
+  confettis/pièces à l'activation.
+- Pause automatique sur les onglets WebGL (3D / Quartier) et en arrière-plan.
+
+================================================================================
 PatriFlow v10.10.5 (Mobile & PC) — Nouvelle Identité Visuelle (Logo PF 3D)
 ================================================================================
 Nouveautés de cette version v10.10.5 (Mobile & PC alignés) :
