@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v11.0.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v11.1.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1769,7 +1769,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.0.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.1.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2376,11 +2376,33 @@ function onMobileWalletScroll(track) {
 }
 
 
+let mobilePatrimoineWalletOpen = false;
+
 function getWalletStackKeysOrdered() {
   const pStats = getPatrimoineStats();
   const orderedAllPoches = getOrderedPocheKeys(pStats.poches).map(k => pStats.poches[k]).filter(Boolean);
-  return ['all', ...orderedAllPoches.map(p => p.key), 'immo'];
+  return [...orderedAllPoches.map(p => p.key), 'immo'];
 }
+
+window.pfPrepareOpenPatrimoineFirstCB = function () {
+  mobilePatrimoineWalletOpen = true;
+  const cbKeys = getWalletStackKeysOrdered();
+  mobileActiveWalletCard = cbKeys.length ? cbKeys[0] : 'immo';
+};
+
+window.pfSetPatrimoineWalletOpen = function (isOpen) {
+  mobilePatrimoineWalletOpen = Boolean(isOpen);
+  if (mobilePatrimoineWalletOpen) {
+    const cbKeys = getWalletStackKeysOrdered();
+    if (!cbKeys.includes(mobileActiveWalletCard)) {
+      mobileActiveWalletCard = cbKeys.length ? cbKeys[0] : 'immo';
+    }
+  } else {
+    mobileActiveWalletCard = 'all';
+  }
+  renderMinimalPatrimoine();
+  lucide.createIcons();
+};
 
 function setMobileWalletDisplayStyle(style) {
   const valid = style === 'stack3d' ? 'stack3d' : 'carousel';
@@ -2401,44 +2423,43 @@ function applyMobileStack3DTransforms() {
   let activeIdx = keys.indexOf(mobileActiveWalletCard);
   if (activeIdx < 0) {
     activeIdx = 0;
-    mobileActiveWalletCard = 'all';
+    mobileActiveWalletCard = keys[0] || 'immo';
   }
-  // Les cartes à venir dépassent PAR LE HAUT (en-tête & solde visibles façon intercalaires Apple Wallet)
+  // Effet « Trousseau de cartes » : décalage vertical + latéral + légère inclinaison éventail
   const peekPx = 36;
   const maxBehind = 4;
   const visibleBehind = Math.min(maxBehind, Math.max(0, keys.length - 1 - activeIdx));
   const frontTopY = visibleBehind * peekPx;
-  stage.style.height = `${206 + frontTopY}px`;
+  stage.style.height = `${210 + frontTopY}px`;
 
   const cards = Array.from(stage.querySelectorAll('.min-stack-card[data-wallet-key]'));
   cards.forEach((card, idx) => {
     const rel = idx - activeIdx;
     if (rel < 0) {
-      // Déjà consultée : glissée vers le bas hors de la pile
       card.style.zIndex = String(50 + idx);
       card.style.opacity = '0';
       card.style.pointerEvents = 'none';
-      card.style.transform = `translate3d(0, ${frontTopY + 54}px, 24px) scale(1.03) rotateX(-6deg)`;
+      card.style.transform = `translate3d(-16px, ${frontTopY + 54}px, 24px) scale(1.03) rotateX(-6deg) rotateZ(-1.5deg)`;
     } else if (rel === 0) {
-      // Carte active tout devant en bas de la pile
       card.style.zIndex = '40';
       card.style.opacity = '1';
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(0, ${frontTopY}px, 0px) scale(1) rotateX(0deg)`;
+      card.style.transform = `translate3d(-5px, ${frontTopY}px, 0px) scale(0.985) rotateX(0deg) rotateZ(0deg)`;
     } else if (rel <= maxBehind) {
-      // Cartes suivantes empilées PAR DESSUS (leurs entêtes dépassent en haut !)
       const yOff = (visibleBehind - rel) * peekPx;
-      const scaleVal = Math.max(0.86, 1 - rel * 0.036);
+      const xOff = -5 + rel * 10;
+      const rotZ = (rel * 1.25).toFixed(2);
+      const scaleVal = Math.max(0.85, 0.985 - rel * 0.034);
       const zOff = -rel * 26;
       card.style.zIndex = String(39 - rel);
-      card.style.opacity = String(Math.max(0.72, 1 - rel * 0.06));
+      card.style.opacity = String(Math.max(0.74, 1 - rel * 0.055));
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(0, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg)`;
+      card.style.transform = `translate3d(${xOff}px, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg) rotateZ(${rotZ}deg)`;
     } else {
       card.style.zIndex = '5';
       card.style.opacity = '0';
       card.style.pointerEvents = 'none';
-      card.style.transform = 'translate3d(0, 0px, -130px) scale(0.84)';
+      card.style.transform = 'translate3d(24px, 0px, -130px) scale(0.84) rotateZ(4deg)';
     }
   });
 
@@ -2513,7 +2534,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v11.0.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v11.1.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -2613,8 +2634,13 @@ function renderMinimalPatrimoine() {
   const displayedGlobal = isNet ? globalNet : globalBrut;
   const hasImmo = immoPartStats.count > 0 && immoPartStats.valeur > 0;
 
-  const validKeys = ['all', ...orderedAllPoches.map(p => p.key), 'immo'];
-  if (!validKeys.includes(mobileActiveWalletCard)) mobileActiveWalletCard = 'all';
+  const cbKeys = [...orderedAllPoches.map(p => p.key), 'immo'];
+  const validKeys = cbKeys;
+  if (!mobilePatrimoineWalletOpen) {
+    mobileActiveWalletCard = 'all';
+  } else if (!cbKeys.includes(mobileActiveWalletCard)) {
+    mobileActiveWalletCard = cbKeys[0] || 'immo';
+  }
 
   // 1. CARTE PORTEFEUILLE GLOBAL (Look portefeuille cousu + fermoir, pas carte bancaire)
   const portfolioCardHtml = `
@@ -2899,9 +2925,94 @@ function renderMinimalPatrimoine() {
     </div>
   `;
 
+  const closeWalletBarHtml = mobilePatrimoineWalletOpen ? `
+    <div class="flex items-center justify-between gap-2 px-0.5">
+      <button type="button" onclick="window.pfClosePatrimoineWallet3D && window.pfClosePatrimoineWallet3D()" class="pf-pat-close-pill">
+        <span>🔒 Refermer le portefeuille</span>
+      </button>
+      <span class="text-[10px] min-text-muted">Appui long sur une CB : 3D Holo ✨</span>
+    </div>
+  ` : '';
+
   let cardsAreaHtml = '';
-  if (isStack3D) {
-    const stackRaw = `${portfolioCardHtml}${pocheCardsHtml}${houseCardHtml}`
+  if (!mobilePatrimoineWalletOpen) {
+    // Portefeuille Global en couverture large qui recouvre l'entièreté des CB
+    cardsAreaHtml = `
+      <div id="pf-pat-wallet-stage" class="pf-pat-wallet-stage">
+        <div class="pf-pat-wallet-underneath" aria-hidden="true">
+          <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest text-slate-300/90">
+            <span>✨ Vos cartes bancaires (${cbKeys.length})</span>
+            <span>Ouvrir →</span>
+          </div>
+          <div class="pf-wallet-slot-stack">
+            ${orderedAllPoches.slice(0, 5).map(sp => `
+              <div class="pf-wallet-slot-strip" style="background: linear-gradient(90deg, ${sp.couleur || '#3B82F6'}E6, ${sp.couleur || '#3B82F6'}99);">
+                <span class="truncate">${escMinHtml(sp.nom || 'Enveloppe')}</span>
+                <span class="pf-secret shrink-0">${formatEuroRound(sp.actuel || 0)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        <div id="pf-pat-wallet-cover" class="pf-pat-wallet-cover min-wallet-card-portfolio pf-hero-card pf-home-holo-wallet p-5 pr-9">
+          <div class="min-wallet-stitch" aria-hidden="true"></div>
+          <button type="button" onclick="window.pfOpenPatrimoineWallet3D && window.pfOpenPatrimoineWallet3D()" title="Ouvrir le portefeuille pour parcourir vos CB" class="min-wallet-clasp pf-wallet-clasp-btn"><span></span></button>
+          <span class="pf-wallet-swipe-hint" aria-hidden="true">‹</span>
+          <div class="pf-holo-foil" aria-hidden="true"></div>
+          <div class="pf-holo-glare" aria-hidden="true"></div>
+
+          <div class="relative z-10 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-8 h-8 rounded-xl bg-white/18 border border-white/25 text-white flex items-center justify-center shrink-0">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-white/80 leading-none">Portefeuille global</div>
+                <div class="text-[11px] font-bold text-white leading-tight mt-0.5">${hasImmo ? (isNet ? 'Patrimoine Net' : 'Patrimoine Brut') : 'Patrimoine Total'}</div>
+              </div>
+            </div>
+            ${hasImmo
+              ? `<button type="button" onclick="toggleMobilePatrimoineMode()" title="Basculer Brut / Net"
+                   class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-black/25 hover:bg-black/35 text-white border border-white/25 transition active:scale-95">
+                   <span>${isNet ? 'Net' : 'Brut'}</span>
+                   <i data-lucide="repeat" class="w-3 h-3"></i>
+                 </button>`
+              : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/18 text-white pf-secret">~${(pStats.globalExpectedRate || 0).toFixed(1).replace('.', ',')} %/an</span>`
+            }
+          </div>
+
+          <div class="relative z-10 py-2">
+            <div class="text-[2rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">${formatEuro(hasImmo ? displayedGlobal : pStats.totalActuel)}</div>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-white/20 text-white pf-secret">
+                ${isPos ? '+' : ''}${formatEuro(pStats.totalPlusValue)} (${formatPct(pStats.totalPerfPct)})
+              </span>
+              ${hasImmo
+                ? `<span class="text-[10px] font-semibold text-white/85 pf-secret">${formatEuroRound(pStats.totalActuel)} fin. · ${formatEuroRound(isNet ? immoPartStats.net : immoPartStats.valeur)} immo</span>`
+                : ''
+              }
+            </div>
+          </div>
+
+          <div class="relative z-10 grid grid-cols-2 gap-2 pt-1">
+            <button type="button" onclick="syncMarketPrices()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-extrabold backdrop-blur-xs transition active:scale-95">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 sync-spin-target"></i>
+              <span>Cours</span>
+            </button>
+            <button type="button" onclick="window.pfOpenPatrimoineWallet3D && window.pfOpenPatrimoineWallet3D()" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white text-slate-900 hover:opacity-95 text-xs font-extrabold shadow-xs transition active:scale-95">
+              <span>Ouvrir les CB</span>
+              <span>→</span>
+            </button>
+          </div>
+
+          <div class="relative z-10 flex items-center justify-between text-[10px] text-white/80 font-semibold pt-1">
+            <span>${escMinHtml(lastSync)}</span>
+            <span>← Glisser pour ouvrir</span>
+          </div>
+        </div>
+      </div>
+    `;
+  } else if (isStack3D) {
+    const stackRaw = `${pocheCardsHtml}${houseCardHtml}`
       .replace(/class="min-wallet-card/g, 'class="min-wallet-card min-stack-card');
     cardsAreaHtml = `
       <div class="space-y-2">
@@ -2909,7 +3020,7 @@ function renderMinimalPatrimoine() {
           ${stackRaw}
         </div>
         <div class="flex items-center justify-between gap-2 px-1 pt-0.5">
-          <span class="text-[10px] min-text-muted">Touchez un onglet au-dessus ou glissez ↓</span>
+          <span class="text-[10px] min-text-muted">Glissez ↓ pour défiler · → pour refermer</span>
           <div class="flex items-center gap-1.5">${dotsHtml}</div>
         </div>
       </div>
@@ -2918,7 +3029,6 @@ function renderMinimalPatrimoine() {
     cardsAreaHtml = `
       <div class="space-y-2">
         <div id="min-wallet-carousel" class="min-wallet-carousel" onscroll="onMobileWalletScroll(this)">
-          ${portfolioCardHtml}
           ${pocheCardsHtml}
           ${houseCardHtml}
           ${addEnvelopeCardHtml}
@@ -2931,7 +3041,8 @@ function renderMinimalPatrimoine() {
   }
 
   shell.innerHTML = `
-    ${topSwitchBarHtml}
+    ${mobilePatrimoineWalletOpen ? topSwitchBarHtml : ''}
+    ${closeWalletBarHtml}
     ${cardsAreaHtml}
 
     <!-- Contenu filtré selon la carte active -->
@@ -2940,39 +3051,45 @@ function renderMinimalPatrimoine() {
 
   renderWalletFilteredBody();
 
-  if (isStack3D) {
-    const stageEl = document.getElementById('min-wallet-stack-stage');
-    if (stageEl) {
-      stageEl.querySelectorAll('.min-stack-card[data-wallet-key]').forEach(cardEl => {
-        cardEl.addEventListener('click', ev => {
-          const k = cardEl.dataset.walletKey;
-          if (k && k !== mobileActiveWalletCard) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            selectMobileStackCard(k);
+  if (typeof window.pfBindPatrimoineWallet3D === 'function') {
+    window.pfBindPatrimoineWallet3D();
+  }
+
+  if (mobilePatrimoineWalletOpen) {
+    if (isStack3D) {
+      const stageEl = document.getElementById('min-wallet-stack-stage');
+      if (stageEl) {
+        stageEl.querySelectorAll('.min-stack-card[data-wallet-key]').forEach(cardEl => {
+          cardEl.addEventListener('click', ev => {
+            const k = cardEl.dataset.walletKey;
+            if (k && k !== mobileActiveWalletCard) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              selectMobileStackCard(k);
+            }
+          }, true);
+        });
+      }
+      applyMobileStack3DTransforms();
+      bindMobileStack3DTouch();
+    } else {
+      const carouselEl = document.getElementById('min-wallet-carousel');
+      if (carouselEl) {
+        carouselEl.addEventListener('scrollend', () => syncMobileWalletActiveFromViewport(carouselEl), { passive: true });
+        carouselEl.addEventListener('touchend', () => {
+          setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 180);
+          setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 420);
+        }, { passive: true });
+      }
+      if (mobileActiveWalletCard !== 'all') {
+        requestAnimationFrame(() => {
+          const track = document.getElementById('min-wallet-carousel');
+          const card = track ? track.querySelector(`[data-wallet-key="${mobileActiveWalletCard}"]`) : null;
+          if (card && card.scrollIntoView) {
+            try { card.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch (e) {}
           }
-        }, true);
-      });
-    }
-    applyMobileStack3DTransforms();
-    bindMobileStack3DTouch();
-  } else {
-    const carouselEl = document.getElementById('min-wallet-carousel');
-    if (carouselEl) {
-      carouselEl.addEventListener('scrollend', () => syncMobileWalletActiveFromViewport(carouselEl), { passive: true });
-      carouselEl.addEventListener('touchend', () => {
-        setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 180);
-        setTimeout(() => syncMobileWalletActiveFromViewport(carouselEl), 420);
-      }, { passive: true });
-    }
-    if (mobileActiveWalletCard !== 'all') {
-      requestAnimationFrame(() => {
-        const track = document.getElementById('min-wallet-carousel');
-        const card = track ? track.querySelector(`[data-wallet-key="${mobileActiveWalletCard}"]`) : null;
-        if (card && card.scrollIntoView) {
-          try { card.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' }); } catch (e) {}
-        }
-      });
+        });
+      }
     }
   }
 }

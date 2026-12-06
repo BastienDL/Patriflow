@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v11.0.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v11.1.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "11.0.0",
+    "version": "11.1.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -454,7 +454,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
 
   if (typeof parsed.meta.password !== 'string') parsed.meta.password = '';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '11.0.0';
+  parsed.meta.version = '11.1.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -4599,7 +4599,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v11.0.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v11.1.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6389,7 +6389,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V11.0.0 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V11.1.0 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6672,7 +6672,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V11.0.0 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V11.1.0 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7501,7 +7501,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V11.0.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V11.1.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -8233,7 +8233,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '11.0.0',
+      version: '11.1.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9540,7 +9540,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v11.0.0). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v11.1.0). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9619,7 +9619,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=11.0.0', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=11.1.0', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);

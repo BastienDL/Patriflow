@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v11.0.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v11.1.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2694,7 +2694,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.0.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V11.1.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2704,7 +2704,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.0.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V11.1.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2731,7 +2731,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.0.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   V11.1.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
    ========================================================================== */
 
 /* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
@@ -2829,7 +2829,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.0.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   V11.1.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
    ========================================================================== */
 
 /* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
@@ -2914,7 +2914,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.0.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
+   V11.1.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
    ========================================================================== */
 .min-hero-switch {
   display: inline-flex;
@@ -2989,7 +2989,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.0.0 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
+   V11.1.0 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
    ========================================================================== */
 .pf-nuancier-preview {
   position: relative;
@@ -3051,7 +3051,7 @@ html, body {
 }
 
 
-/* === PatriFlow v11.0.0 — Animations Ambiantes & Bouton ON/OFF === */
+/* === PatriFlow v11.1.0 — Animations Ambiantes & Bouton ON/OFF === */
 #pf-ambient-bg-canvas {
   position: fixed;
   inset: 0;
@@ -3121,7 +3121,7 @@ html.jungle.pf-ambient-active body::before {
 }
 
 
-/* === PatriFlow v11.0.0 — Portefeuille Accueil Ultra-Holographique === */
+/* === PatriFlow v11.1.0 — Portefeuille Accueil Ultra-Holographique === */
 .pf-home-holo-wallet {
   position: relative;
   overflow: hidden;
@@ -3189,7 +3189,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.0.0 — Pack Tactile & Ultra-Immersif === */
+/* === PatriFlow v11.1.0 — Pack Tactile & Ultra-Immersif === */
 
 /* 1. Ouverture 3D du Portefeuille Global (Accueil -> Actifs) */
 .pf-wallet-3d-stage {
@@ -3387,4 +3387,136 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
   backdrop-filter: blur(10px);
   animation: pfVaultBadgePop 0.65s ease forwards;
+}
+
+
+/* === PatriFlow v11.1.0 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
+.pf-pat-wallet-stage {
+  position: relative;
+  perspective: 1300px;
+  transform-style: preserve-3d;
+  min-height: 248px;
+}
+.pf-pat-wallet-underneath {
+  position: absolute;
+  inset: 6px 4px;
+  border-radius: 1.55rem 1.85rem 1.85rem 1.55rem;
+  background: linear-gradient(145deg, #0F172A 0%, #1E293B 60%, #0F172A 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  z-index: 0;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55);
+}
+.pf-pat-wallet-cover {
+  position: relative;
+  width: 100%;
+  min-height: 248px;
+  transform-origin: left center;
+  will-change: transform;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.pf-pat-close-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(168, 85, 247, 0.16));
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: inherit;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.pf-pat-close-pill:active {
+  transform: scale(0.95);
+}
+
+/* Inspection 3D Ultra-Holographique par appui long sur une CB */
+.pf-card-inspect-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: rgba(9, 13, 24, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.24s ease;
+  touch-action: none;
+  user-select: none;
+}
+.pf-card-inspect-overlay.is-active {
+  opacity: 1;
+}
+.pf-card-inspect-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  perspective: 1100px;
+}
+.pf-card-inspect-holo {
+  --holo-x: 50%;
+  --holo-y: 50%;
+  --holo-angle: 125deg;
+  will-change: transform;
+  box-shadow:
+    0 28px 60px -12px rgba(0, 0, 0, 0.68),
+    0 0 34px rgba(56, 189, 248, 0.42),
+    0 0 24px rgba(168, 85, 247, 0.36),
+    inset 0 0 22px rgba(255, 255, 255, 0.28) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.58) !important;
+  transition: transform 0.06s linear;
+}
+.pf-inspect-holo-foil {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0.72;
+  background: linear-gradient(
+    var(--holo-angle, 125deg),
+    rgba(56, 189, 248, 0.0) 10%,
+    rgba(56, 189, 248, 0.52) 28%,
+    rgba(168, 85, 247, 0.55) 44%,
+    rgba(236, 72, 153, 0.50) 58%,
+    rgba(250, 204, 21, 0.48) 72%,
+    rgba(16, 185, 129, 0.0) 90%
+  );
+  mix-blend-mode: color-dodge;
+}
+.pf-inspect-holo-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 21;
+  opacity: 0.88;
+  background: radial-gradient(
+    circle at var(--holo-x, 50%) var(--holo-y, 50%),
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(196, 181, 253, 0.24) 30%,
+    rgba(255, 255, 255, 0) 64%
+  );
+  mix-blend-mode: overlay;
+}
+.pf-inspect-hint {
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.88);
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
 }

@@ -1,4 +1,24 @@
 ================================================================================
+PatriFlow v11.1.0 (Mobile & PC) — Portefeuille Couverture 3D, Trousseau de CB
+& Inspection 3D Ultra-Holographique par Appui Long
+================================================================================
+Nouveautés de cette version v11.1.0 :
+1. Accueil -> 1re CB directe :
+   - Ouvrir le portefeuille en 3D depuis l'Accueil bascule sur l'onglet Actifs
+     avec le portefeuille déjà ouvert directement sur votre première CB.
+2. Portefeuille Global en couverture large sur l'onglet Actifs :
+   - Recouvre l'entièreté des CB en mode fermé ; glissez droite -> gauche (ou
+     touchez le fermoir / « Ouvrir les CB ») pour l'ouvrir en 3D et parcourir
+     vos cartes ; glissez gauche -> droite ou touchez « 🔒 Refermer le portefeuille »
+     pour rabattre la couverture en 3D sur le Patrimoine Global.
+3. Pile 3D Actifs en « Trousseau de cartes » :
+   - Décalage latéral progressif + légère inclinaison éventail sur toutes les
+     cartes d'enveloppes (identique à l'esprit de la Pile Budget).
+4. Inspection 3D Ultra-Holographique par appui long (~340 ms) :
+   - Maintenez le doigt au centre d'une CB pour la faire avancer vers vous en 3D
+     avec un reflet holographique prismatique réactif à chaque mouvement du doigt.
+
+================================================================================
 PatriFlow v11.0.0 (Mobile & PC) — Expérience Tactile & Ultra-Immersive
 ================================================================================
 Nouveautés majeures de cette version v11.0.0 :

@@ -1,5 +1,5 @@
 /* ============================================================================
-   PatriFlow v11.0.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v11.1.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
    - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
    - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
@@ -1239,7 +1239,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.0.0 — Pack Tactile & Ultra-Immersif
+   PatriFlow v11.1.0 — Pack Tactile & Ultra-Immersif
    1. Retour haptique (micro-vibrations mobile)
    2. Ouverture 3D du Portefeuille Global (glisser droite -> gauche ou clic fermoir)
    3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
@@ -1530,4 +1530,391 @@
     }
     lastAcc = { x: acc.x, y: acc.y, z: acc.z };
   }, { passive: true });
+})();
+
+
+/* ============================================================================
+   PatriFlow v11.1.0 — Aménagements Portefeuille 3D & Inspection Holographique
+   1. Ouverture depuis l'Accueil -> directement sur la 1re CB (portefeuille ouvert)
+   2. Portefeuille Global en couverture large sur l'onglet Actifs (ouvrir / refermer 3D)
+   3. Appui long (~340 ms) au centre d'une CB -> Inspection 3D Ultra-Holographique
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  // --- 1. Override pfOpenHomeWallet3D so it opens directly onto the 1st CB ---
+  let homeOpenBusy = false;
+  window.pfOpenHomeWallet3D = function () {
+    if (homeOpenBusy) return;
+    const stage = document.getElementById('pf-home-wallet-stage');
+    const cover = document.getElementById('min-home-portfolio-card');
+
+    const jumpToFirstCB = () => {
+      if (typeof window.pfPrepareOpenPatrimoineFirstCB === 'function') {
+        window.pfPrepareOpenPatrimoineFirstCB();
+      }
+      if (typeof switchView === 'function') {
+        switchView('patrimoine');
+      }
+    };
+
+    if (!stage || !cover) {
+      jumpToFirstCB();
+      return;
+    }
+
+    homeOpenBusy = true;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([14, 24, 22]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    stage.classList.add('pf-wallet-opening');
+    cover.style.transition = 'transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.40s ease';
+    cover.style.transform = 'rotateY(-116deg) scale(0.98)';
+    cover.style.opacity = '0.22';
+
+    setTimeout(() => {
+      jumpToFirstCB();
+      setTimeout(() => {
+        homeOpenBusy = false;
+        if (stage) stage.classList.remove('pf-wallet-opening');
+        if (cover) {
+          cover.style.transition = '';
+          cover.style.transform = '';
+          cover.style.opacity = '';
+        }
+      }, 260);
+    }, 400);
+  };
+
+  // --- 2. Patrimoine Tab Wide Holographic Wallet Cover (Open / Close 3D) ---
+  let patWalletBusy = false;
+
+  window.pfOpenPatrimoineWallet3D = function () {
+    if (patWalletBusy) return;
+    const cover = document.getElementById('pf-pat-wallet-cover');
+    const stage = document.getElementById('pf-pat-wallet-stage');
+    if (!cover || !stage) {
+      if (typeof window.pfSetPatrimoineWalletOpen === 'function') window.pfSetPatrimoineWalletOpen(true);
+      return;
+    }
+    patWalletBusy = true;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([14, 22, 20]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    stage.classList.add('pf-pat-opening');
+    cover.style.transition = 'transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease';
+    cover.style.transform = 'rotateY(-116deg) scale(0.98)';
+    cover.style.opacity = '0';
+
+    setTimeout(() => {
+      patWalletBusy = false;
+      if (typeof window.pfSetPatrimoineWalletOpen === 'function') {
+        window.pfSetPatrimoineWalletOpen(true);
+      }
+    }, 410);
+  };
+
+  window.pfClosePatrimoineWallet3D = function () {
+    if (patWalletBusy) return;
+    patWalletBusy = true;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([10, 18]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    if (typeof window.pfSetPatrimoineWalletOpen === 'function') {
+      window.pfSetPatrimoineWalletOpen(false);
+    }
+    requestAnimationFrame(() => {
+      const cover = document.getElementById('pf-pat-wallet-cover');
+      if (cover) {
+        cover.style.transition = 'none';
+        cover.style.transform = 'rotateY(-104deg) scale(0.98)';
+        cover.style.opacity = '0.25';
+        void cover.offsetWidth;
+        cover.style.transition = 'transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease';
+        cover.style.transform = 'rotateY(0deg) scale(1)';
+        cover.style.opacity = '1';
+        setTimeout(() => {
+          cover.style.transition = '';
+          cover.style.transform = '';
+          cover.style.opacity = '';
+          patWalletBusy = false;
+        }, 480);
+      } else {
+        patWalletBusy = false;
+      }
+    });
+  };
+
+  window.pfBindPatrimoineWallet3D = function () {
+    const cover = document.getElementById('pf-pat-wallet-cover');
+    const stage = document.getElementById('pf-pat-wallet-stage');
+    if (cover && stage && cover.dataset.pfPatBound !== '1') {
+      cover.dataset.pfPatBound = '1';
+      let dragging = false;
+      let lockedH = false;
+      let startX = 0;
+      let startY = 0;
+      let lastRatio = 0;
+
+      const isBtn = (el) => Boolean(el && el.closest && el.closest('button, a, input, select'));
+
+      const onStart = (cx, cy, target) => {
+        if (patWalletBusy || isBtn(target)) return;
+        dragging = true;
+        lockedH = false;
+        startX = cx;
+        startY = cy;
+        lastRatio = 0;
+      };
+      const onMove = (cx, cy, ev) => {
+        if (!dragging || patWalletBusy) return;
+        const dx = cx - startX;
+        const dy = cy - startY;
+        if (!lockedH) {
+          if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+            dragging = false;
+            return;
+          }
+          if (dx < -12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            lockedH = true;
+            cover.style.transition = 'none';
+            stage.classList.add('pf-pat-peeking');
+            if (typeof window.pfHaptic === 'function') window.pfHaptic(8);
+          } else {
+            return;
+          }
+        }
+        if (ev && ev.cancelable) ev.preventDefault();
+        const w = Math.max(240, cover.getBoundingClientRect().width || 320);
+        const ratio = Math.max(0, Math.min(1, (-dx) / (w * 0.68)));
+        lastRatio = ratio;
+        cover.style.transform = `rotateY(${(-ratio * 108).toFixed(1)}deg)`;
+      };
+      const onEnd = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (!lockedH) return;
+        lockedH = false;
+        if (lastRatio >= 0.30) {
+          window.pfOpenPatrimoineWallet3D();
+        } else {
+          cover.style.transition = 'transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1)';
+          cover.style.transform = 'rotateY(0deg)';
+          stage.classList.remove('pf-pat-peeking');
+          setTimeout(() => {
+            cover.style.transition = '';
+            cover.style.transform = '';
+          }, 380);
+        }
+      };
+
+      cover.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+      }, { passive: true });
+      cover.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+      }, { passive: false });
+      cover.addEventListener('touchend', onEnd, { passive: true });
+      cover.addEventListener('touchcancel', onEnd, { passive: true });
+      cover.addEventListener('mousedown', (e) => {
+        if (e.button === 0) onStart(e.clientX, e.clientY, e.target);
+      });
+      window.addEventListener('mousemove', (e) => { if (dragging) onMove(e.clientX, e.clientY, e); });
+      window.addEventListener('mouseup', () => { if (dragging) onEnd(); });
+    }
+
+    // Swipe Left -> Right on Pile 3D stage to close wallet back to Portefeuille Global
+    const deckStage = document.getElementById('min-wallet-stack-stage');
+    if (deckStage && deckStage.dataset.pfCloseSwipeBound !== '1') {
+      deckStage.dataset.pfCloseSwipeBound = '1';
+      let sx = 0, sy = 0, active = false;
+      deckStage.addEventListener('touchstart', (e) => {
+        if (window._pfInspectingCard) return;
+        if (e.touches && e.touches.length === 1) {
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+          active = true;
+        }
+      }, { passive: true });
+      deckStage.addEventListener('touchend', (e) => {
+        if (!active || window._pfInspectingCard) return;
+        active = false;
+        const t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        const dx = t.clientX - sx;
+        const dy = Math.abs(t.clientY - sy);
+        if (dx > 88 && dx > dy * 1.6) {
+          window.pfClosePatrimoineWallet3D();
+        }
+      }, { passive: true });
+    }
+  };
+
+  // --- 3. Long-Press (~340ms) on Center of a CB -> 3D Ultra-Holographic Inspection ---
+  window._pfInspectingCard = false;
+  let holdTimer = null;
+  let holdStartX = 0;
+  let holdStartY = 0;
+  let holdOriginCard = null;
+  let inspectOverlay = null;
+  let inspectCardClone = null;
+
+  function clearHoldTimer() {
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = null;
+    }
+  }
+
+  function updateInspectTilt(clientX, clientY) {
+    if (!inspectCardClone) return;
+    const vw = window.innerWidth || 360;
+    const vh = window.innerHeight || 720;
+    const nx = Math.max(-1, Math.min(1, (clientX - vw / 2) / (vw * 0.42)));
+    const ny = Math.max(-1, Math.min(1, (clientY - vh / 2) / (vh * 0.34)));
+    const rotY = nx * 26;
+    const rotX = -ny * 22;
+    const holoX = 50 + nx * 42;
+    const holoY = 50 + ny * 38;
+    const holoAngle = 120 + nx * 65 - ny * 25;
+
+    inspectCardClone.style.transform = `perspective(950px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(1.07)`;
+    inspectCardClone.style.setProperty('--holo-x', holoX.toFixed(1) + '%');
+    inspectCardClone.style.setProperty('--holo-y', holoY.toFixed(1) + '%');
+    inspectCardClone.style.setProperty('--holo-angle', holoAngle.toFixed(1) + 'deg');
+  }
+
+  function startInspectCard(card, startX, startY) {
+    if (!card || window._pfInspectingCard) return;
+    window._pfInspectingCard = true;
+    holdOriginCard = card;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([16, 20]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    const rect = card.getBoundingClientRect();
+    card.style.opacity = '0.16';
+
+    inspectOverlay = document.createElement('div');
+    inspectOverlay.id = 'pf-card-inspect-overlay';
+    inspectOverlay.className = 'pf-card-inspect-overlay';
+
+    const wrap = document.createElement('div');
+    wrap.className = 'pf-card-inspect-wrap';
+
+    inspectCardClone = card.cloneNode(true);
+    inspectCardClone.removeAttribute('id');
+    inspectCardClone.style.position = 'relative';
+    inspectCardClone.style.inset = 'auto';
+    inspectCardClone.style.top = 'auto';
+    inspectCardClone.style.left = 'auto';
+    inspectCardClone.style.width = Math.min(window.innerWidth - 32, Math.max(290, rect.width)) + 'px';
+    inspectCardClone.style.minHeight = Math.max(195, rect.height) + 'px';
+    inspectCardClone.style.opacity = '1';
+    inspectCardClone.style.zIndex = '5';
+    inspectCardClone.style.margin = '0';
+    inspectCardClone.style.transform = 'perspective(950px) scale(1.07)';
+    inspectCardClone.classList.add('pf-card-inspect-holo');
+    // Remove canvas clone (blank) and inject ultra-holographic layers
+    inspectCardClone.querySelectorAll('.pf-card-fx-canvas').forEach((c) => c.remove());
+
+    const foil = document.createElement('div');
+    foil.className = 'pf-inspect-holo-foil';
+    const glare = document.createElement('div');
+    glare.className = 'pf-inspect-holo-glare';
+    inspectCardClone.appendChild(foil);
+    inspectCardClone.appendChild(glare);
+
+    const hint = document.createElement('div');
+    hint.className = 'pf-inspect-hint';
+    hint.textContent = '✨ Faites glisser le doigt pour incliner · Relâchez pour reposer';
+
+    wrap.appendChild(inspectCardClone);
+    wrap.appendChild(hint);
+    inspectOverlay.appendChild(wrap);
+    document.body.appendChild(inspectOverlay);
+
+    requestAnimationFrame(() => {
+      if (inspectOverlay) inspectOverlay.classList.add('is-active');
+      updateInspectTilt(startX, startY);
+    });
+  }
+
+  function stopInspectCard() {
+    clearHoldTimer();
+    if (!window._pfInspectingCard) return;
+    window._pfInspectingCard = false;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic(8);
+
+    const ov = inspectOverlay;
+    const cl = inspectCardClone;
+    const orig = holdOriginCard;
+    inspectOverlay = null;
+    inspectCardClone = null;
+    holdOriginCard = null;
+
+    if (cl) {
+      cl.style.transition = 'transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.24s ease';
+      cl.style.transform = 'perspective(950px) rotateX(0deg) rotateY(0deg) scale(0.95)';
+    }
+    if (ov) {
+      ov.classList.remove('is-active');
+      setTimeout(() => ov.remove(), 260);
+    }
+    if (orig) {
+      orig.style.opacity = '';
+    }
+  }
+
+  function findInspectableCard(target) {
+    if (!target || !target.closest) return null;
+    if (target.closest('button, a, input, select')) return null;
+    const card = target.closest('.min-wallet-card[data-wallet-key]');
+    if (!card || card.dataset.walletKey === '__add__' || card.dataset.walletKey === 'all') return null;
+    // In Pile 3D, only allow inspecting the front card
+    if (card.classList.contains('min-stack-card') && card.style.zIndex !== '40') return null;
+    return card;
+  }
+
+  function onInspectPressStart(clientX, clientY, target) {
+    const card = findInspectableCard(target);
+    if (!card) return;
+    clearHoldTimer();
+    holdStartX = clientX;
+    holdStartY = clientY;
+    holdTimer = setTimeout(() => {
+      holdTimer = null;
+      startInspectCard(card, holdStartX, holdStartY);
+    }, 340);
+  }
+
+  function onInspectMove(clientX, clientY, ev) {
+    if (window._pfInspectingCard) {
+      if (ev && ev.cancelable) ev.preventDefault();
+      updateInspectTilt(clientX, clientY);
+      return;
+    }
+    if (holdTimer) {
+      const dist = Math.hypot(clientX - holdStartX, clientY - holdStartY);
+      if (dist > 12) clearHoldTimer();
+    }
+  }
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length === 1) {
+      onInspectPressStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+    }
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length === 1) {
+      onInspectMove(e.touches[0].clientX, e.touches[0].clientY, e);
+    }
+  }, { passive: false });
+  document.addEventListener('touchend', stopInspectCard, { passive: true });
+  document.addEventListener('touchcancel', stopInspectCard, { passive: true });
+
+  document.addEventListener('mousedown', (e) => {
+    if (e.button === 0) onInspectPressStart(e.clientX, e.clientY, e.target);
+  });
+  window.addEventListener('mousemove', (e) => onInspectMove(e.clientX, e.clientY, e));
+  window.addEventListener('mouseup', stopInspectCard);
 })();
