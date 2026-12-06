@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v10.10.7 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v10.10.8 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1141,12 +1141,24 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     `;
 
   shell.innerHTML = `
-    <!-- Carte Patrimoine Total compacte -->
-    <div class="pf-hero-card min-hero-card p-5 space-y-2.5">
+    <!-- Carte Patrimoine Total format Portefeuille Ultra-Holographique -->
+    <div id="min-home-portfolio-card" class="pf-hero-card min-hero-card min-wallet-card-portfolio pf-home-holo-wallet p-5 pr-8 space-y-2.5">
+      <div class="min-wallet-stitch" aria-hidden="true"></div>
+      <div class="min-wallet-clasp" aria-hidden="true"><span></span></div>
+      <div class="pf-holo-foil" aria-hidden="true"></div>
+      <div class="pf-holo-glare" aria-hidden="true"></div>
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-white/80">
-          ${hasImmo && isSim ? (isNet ? 'Patrimoine Net' : 'Patrimoine Brut') : 'Patrimoine total'}
-        </span>
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-7 h-7 rounded-xl bg-white/18 border border-white/25 flex items-center justify-center shrink-0">
+            <i data-lucide="wallet" class="w-3.5 h-3.5 text-white"></i>
+          </span>
+          <div class="min-w-0">
+            <span class="block text-[9.5px] font-extrabold uppercase tracking-widest text-white/75 leading-tight">Portefeuille Global</span>
+            <span class="block text-[11px] font-bold text-white/95 leading-tight truncate">
+              ${hasImmo && isSim ? (isNet ? 'Patrimoine Net' : 'Patrimoine Brut') : 'Patrimoine total'}
+            </span>
+          </div>
+        </div>
         <div class="flex items-center gap-1.5">
           ${modeBadgeHtml}
           <button type="button" onclick="syncMarketPrices()" title="Actualiser les cours financiers"
@@ -1412,20 +1424,22 @@ function applyMobileBudgetStack3DTransforms() {
       card.style.zIndex = String(50 + idx);
       card.style.opacity = '0';
       card.style.pointerEvents = 'none';
-      card.style.transform = `translate3d(0, ${frontTopY + 48}px, 20px) scale(1.02) rotateX(-5deg)`;
+      card.style.transform = `translate3d(-14px, ${frontTopY + 48}px, 20px) scale(1.02) rotateX(-5deg) rotateZ(-1.4deg)`;
     } else if (rel === 0) {
       card.style.zIndex = '40';
       card.style.opacity = '1';
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(0, ${frontTopY}px, 0px) scale(1) rotateX(0deg)`;
+      card.style.transform = `translate3d(-4px, ${frontTopY}px, 0px) scale(0.985) rotateX(0deg) rotateZ(0deg)`;
     } else if (rel <= maxBehind) {
       const yOff = (visibleBehind - rel) * peekPx;
-      const scaleVal = Math.max(0.88, 1 - rel * 0.032);
+      const xOff = -4 + rel * 9;
+      const rotZ = (rel * 1.15).toFixed(2);
+      const scaleVal = Math.max(0.86, 0.985 - rel * 0.034);
       const zOff = -rel * 22;
       card.style.zIndex = String(39 - rel);
       card.style.opacity = String(Math.max(0.76, 1 - rel * 0.055));
       card.style.pointerEvents = 'auto';
-      card.style.transform = `translate3d(0, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg)`;
+      card.style.transform = `translate3d(${xOff}px, ${yOff}px, ${zOff}px) scale(${scaleVal.toFixed(3)}) rotateX(2deg) rotateZ(${rotZ}deg)`;
     } else {
       card.style.zIndex = '5';
       card.style.opacity = '0';
@@ -1734,7 +1748,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v10.10.7) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v10.10.8) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2477,7 +2491,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v10.10.7) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v10.10.8) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -2652,7 +2666,7 @@ function renderMinimalPatrimoine() {
     const pIcon = typeof getPocheIcon === 'function' ? getPocheIcon(p) : '📊';
     const pWatermark = pIcon ? `<span class="min-poche-watermark" aria-hidden="true">${pIcon}</span>` : '';
     return `
-      <div data-wallet-key="${safeKey}" class="min-wallet-card relative overflow-hidden" style="background: linear-gradient(135deg, ${darkHex} 0%, ${midHex} 52%, ${baseHex} 100%); box-shadow: 0 14px 30px -8px ${baseHex}66;">
+      <div data-wallet-key="${safeKey}" data-card-anim="${escMinHtml(p.cardAnim || 'auto')}" class="min-wallet-card relative overflow-hidden" style="background: linear-gradient(135deg, ${darkHex} 0%, ${midHex} 52%, ${baseHex} 100%); box-shadow: 0 14px 30px -8px ${baseHex}66;">
         ${pWatermark}
         <div class="relative z-10 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">

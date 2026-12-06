@@ -1,9 +1,19 @@
 /* ============================================================================
-   PatriFlow v10.10.7 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v10.10.8 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
-   - Canvas d'arrière-plan adaptatif sur les 5 thèmes (vagues plein écran Lagoon,
-     feuilles Jungle, pétales Girly, bokeh/étoiles Fête Foraine, étoiles Obscur)
-   - Canvas intérieur sur la carte d'enveloppe active (Pile 3D .min-stack-card & Carrousel .min-wallet-card)
+   - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
+   - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
+       1. crypto      : Pluie de Crypto (₿ / Ξ / ◎)
+       2. bourse      : Courbe Boursière Saccadée (flèche 📈 en paliers/dents de scie)
+       3. cadenas     : Cadenas Sécurisés (🔓 qui se referme en 🔐 avec éclat)
+       4. immo        : Briques & Clés Immo (maisons/briques + 🔑 & +€ loyers)
+       5. billets     : Pluie de Billets & Pièces (💶 en planant + pièces €)
+       6. dividendes  : Fontaine de Dividendes (pièces d'or jaillissantes)
+       7. boule_neige : Intérêts Composés / Boule de Neige (croissance continue)
+       8. radar       : Radar & Boucliers (onde radar + 🛡️ lumineux)
+       9. fusee       : Fusée / To The Moon (🚀 en diagonale + traînée d'étoiles)
+      10. lingots     : Lingots & Diamants (💎 scintillants + reflets or)
+   - Portefeuille Accueil Ultra-Holographique réactif (gyroscope / pointer / balayage auto)
    - Pause automatique sur les onglets WebGL (3D / Quartier) et en arrière-plan
    ============================================================================ */
 (function () {
@@ -30,10 +40,18 @@
   let activeCardEl = null;
   let cardCanvas = null;
   let cardCtx = null;
-  let cardKind = 'global';
-  let cardNegative = false;
+  let cardKind = 'none';
   let cardParticles = [];
   let cardPhase = 0;
+  let cardExtra = {};
+
+  // Holo tilt state for home portfolio card
+  let holoTargetX = 50;
+  let holoTargetY = 50;
+  let holoCurX = 50;
+  let holoCurY = 50;
+  let holoAutoPhase = 0;
+  let holoUserActiveUntil = 0;
 
   function detectTheme() {
     const cl = document.documentElement.classList;
@@ -234,7 +252,6 @@
     wavePhase += dt * 1.15;
 
     if (theme === 'lagoon') {
-      // Full-screen undulating ocean wave lines + soft wave bands
       const rows = 9;
       for (let r = 0; r < rows; r++) {
         const yBase = (h / (rows + 1)) * (r + 1);
@@ -255,7 +272,6 @@
         bgCtx.stroke();
       }
 
-      // 2 gentle translucent swells near lower third
       [
         { amp: 14, freq: 0.009, speed: 1.1, yBase: h * 0.78, color: 'rgba(14, 165, 233, 0.08)' },
         { amp: 18, freq: 0.007, speed: -0.85, yBase: h * 0.86, color: 'rgba(20, 184, 166, 0.09)' }
@@ -272,7 +288,6 @@
         bgCtx.fill();
       });
 
-      // Rising bubbles
       for (const p of bgParticles) {
         p.y += p.vy * dt;
         p.phase += dt * 1.6;
@@ -382,7 +397,6 @@
       }
     }
 
-    // Reward confetti burst overlay
     if (burstParticles.length > 0) {
       for (let i = burstParticles.length - 1; i >= 0; i--) {
         const b = burstParticles[i];
@@ -418,23 +432,33 @@
   }
 
   // ==========================================================================
-  // ACTIVE ENVELOPE CARD INTERIOR CANVAS (Pile 3D & Carrousel)
+  // 10 THEMATIC ANIMATIONS FOR ACTIVE ASSET CARD (Pile 3D & Carrousel)
   // ==========================================================================
+  const VALID_CARD_ANIMS = new Set([
+    'crypto', 'bourse', 'cadenas', 'immo', 'billets',
+    'dividendes', 'boule_neige', 'radar', 'fusee', 'lingots', 'none'
+  ]);
+
   function classifyCardKind(el) {
+    const explicit = String(el.dataset.cardAnim || '').trim().toLowerCase();
+    if (explicit && explicit !== 'auto' && VALID_CARD_ANIMS.has(explicit)) {
+      return explicit;
+    }
     const key = String(el.dataset.walletKey || '').toLowerCase();
     const txt = (el.textContent || '').toLowerCase();
+    if (key === 'all') return 'lingots';
     if (key.includes('crypto') || txt.includes('crypto') || txt.includes('bitcoin')) return 'crypto';
-    if (key.includes('immo') || txt.includes('immobilier') || txt.includes('maison')) return 'immo';
+    if (key.includes('immo') || txt.includes('immobilier') || txt.includes('loyers')) return 'immo';
     if (key.includes('pea') || key.includes('cto') || txt.includes('bourse') || txt.includes('actions')) return 'bourse';
-    if (key.includes('livret') || txt.includes('livret') || txt.includes('épargne') || txt.includes('epargne')) return 'livret';
-    if (key.includes('assurance') || txt.includes('assurance-vie') || txt.includes('assurance vie')) return 'assurance';
-    if (key.includes('oblig') || key.includes('crowd') || txt.includes('obligation') || txt.includes('crowdlending')) return 'obligations';
-    if (key.includes('courant') || txt.includes('compte courant')) return 'courant';
-    return 'global';
+    if (key.includes('livret') || txt.includes('livret') || txt.includes('épargne') || txt.includes('epargne')) return 'cadenas';
+    if (key.includes('assurance') || key.includes('per') || txt.includes('assurance-vie') || txt.includes('assurance vie')) return 'boule_neige';
+    if (key.includes('crowd') || key.includes('oblig') || txt.includes('crowdlending') || txt.includes('obligation')) return 'dividendes';
+    if (key.includes('courant') || txt.includes('compte courant')) return 'billets';
+    if (txt.includes('or') || txt.includes('gold')) return 'lingots';
+    return 'bourse';
   }
 
   function findActiveWalletCard() {
-    // 1. Pile 3D cards (.min-stack-card[data-wallet-key]) -> front card has zIndex === '40' and opacity === '1'
     const stackStage = document.getElementById('min-wallet-stack-stage');
     if (stackStage && stackStage.offsetParent !== null) {
       const stackCards = Array.from(stackStage.querySelectorAll('.min-stack-card[data-wallet-key]'));
@@ -442,7 +466,6 @@
       if (front) return front;
     }
 
-    // 2. Carrousel cards (.min-wallet-card[data-wallet-key]) -> closest to viewport horizontal center
     const carCards = Array.from(document.querySelectorAll('.min-wallet-card[data-wallet-key]')).filter(
       (c) => c.offsetParent !== null && c.dataset.walletKey !== '__add__'
     );
@@ -476,6 +499,8 @@
   function initCardParticles(kind, w, h) {
     cardParticles = [];
     cardPhase = 0;
+    cardExtra = {};
+
     if (kind === 'crypto') {
       const symbols = ['₿', '₿', '₿', 'Ξ', '◎'];
       for (let i = 0; i < 12; i++) {
@@ -487,47 +512,114 @@
           vx: (Math.random() - 0.5) * 10,
           rot: (Math.random() - 0.5) * 0.45,
           sym: symbols[i % symbols.length],
-          alpha: 0.22 + Math.random() * 0.20
+          alpha: 0.24 + Math.random() * 0.20
+        });
+      }
+    } else if (kind === 'bourse') {
+      // Jagged climbing stock arrow path (saccadé)
+      const pts = [];
+      const steps = 11;
+      let y = h * 0.84;
+      for (let i = 0; i <= steps; i++) {
+        const x = 18 + (i / steps) * (w - 38);
+        if (i > 0) {
+          const dip = (i % 3 === 2) ? 14 : -(12 + (i % 2) * 10);
+          y = Math.max(24, Math.min(h - 24, y + dip));
+        }
+        pts.push({ x, y });
+      }
+      cardExtra = { pts, progress: 0, pauseTimer: 0 };
+    } else if (kind === 'cadenas') {
+      // 5 padlocks cycling: open -> snap shut -> sparkle -> fade -> relocate
+      for (let i = 0; i < 5; i++) {
+        cardParticles.push({
+          x: 34 + (i * (w - 68) / 4) + (Math.random() - 0.5) * 18,
+          y: 34 + Math.random() * (h - 72),
+          cycle: (i / 5) * 3.8,
+          dur: 3.8,
+          size: 13 + Math.random() * 5
         });
       }
     } else if (kind === 'immo') {
-      for (let i = 0; i < 16; i++) {
-        cardParticles.push({
-          x: 16 + (i % 8) * ((w - 32) / 8) + Math.random() * 10,
-          y: h - 22 - Math.floor(i / 8) * 15 - Math.random() * 14,
-          phase: Math.random() * Math.PI * 2,
-          speed: 0.9 + Math.random() * 1.4
-        });
-      }
-    } else if (kind === 'livret') {
+      // Rising keys + "+€" rent tags + subtle stacking bricks at bottom
       for (let i = 0; i < 9; i++) {
         cardParticles.push({
-          x: 20 + Math.random() * (w - 40),
+          x: 24 + Math.random() * (w - 48),
           y: Math.random() * h,
-          vy: 28 + Math.random() * 22,
-          ripple: 0,
-          alpha: 0.22 + Math.random() * 0.20
-        });
-      }
-    } else if (kind === 'courant') {
-      for (let i = 0; i < 14; i++) {
-        cardParticles.push({
-          x: Math.random() * w,
-          y: 20 + Math.random() * (h - 40),
-          vx: 30 + Math.random() * 34,
-          r: 2 + Math.random() * 2.5,
-          alpha: 0.20 + Math.random() * 0.22
-        });
-      }
-    } else {
-      for (let i = 0; i < 14; i++) {
-        cardParticles.push({
-          x: Math.random() * w,
-          y: Math.random() * h,
-          r: 2 + Math.random() * 3.2,
-          vy: (cardNegative ? 1 : -1) * (12 + Math.random() * 16),
+          vy: -(16 + Math.random() * 18),
+          isKey: i % 2 === 0,
           phase: Math.random() * Math.PI * 2,
-          alpha: 0.20 + Math.random() * 0.22
+          alpha: 0.26 + Math.random() * 0.22
+        });
+      }
+      cardExtra = { brickCount: 0, brickTimer: 0 };
+    } else if (kind === 'billets') {
+      for (let i = 0; i < 10; i++) {
+        const isCoin = i % 3 === 0;
+        cardParticles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vy: isCoin ? (26 + Math.random() * 18) : (14 + Math.random() * 14),
+          phase: Math.random() * Math.PI * 2,
+          rot: (Math.random() - 0.5) * 0.6,
+          isCoin,
+          size: isCoin ? (8 + Math.random() * 4) : (16 + Math.random() * 6),
+          alpha: 0.24 + Math.random() * 0.22
+        });
+      }
+    } else if (kind === 'dividendes') {
+      // Golden coin fountain erupting gently from bottom center/sides
+      for (let i = 0; i < 12; i++) {
+        cardParticles.push({
+          x: w * (0.25 + Math.random() * 0.5),
+          y: h + Math.random() * 40,
+          vx: (Math.random() - 0.5) * 58,
+          vy: -(105 + Math.random() * 65),
+          r: 7 + Math.random() * 4,
+          delay: i * 0.25,
+          alpha: 0.30 + Math.random() * 0.22
+        });
+      }
+    } else if (kind === 'boule_neige') {
+      // Snowballs rolling left-to-right growing in radius (compound interest)
+      for (let i = 0; i < 4; i++) {
+        cardParticles.push({
+          t: i * 0.25,
+          yBase: h * (0.30 + i * 0.18),
+          speed: 0.16 + (i % 2) * 0.05
+        });
+      }
+    } else if (kind === 'radar') {
+      // Radar sweep + 5 shields that light up when beam passes
+      for (let i = 0; i < 5; i++) {
+        const ang = (i / 5) * Math.PI * 2 + 0.4;
+        const dist = 36 + (i % 2) * 28;
+        cardParticles.push({
+          ang,
+          x: w * 0.72 + Math.cos(ang) * dist,
+          y: h * 0.52 + Math.sin(ang) * dist * 0.72,
+          glow: 0
+        });
+      }
+      cardExtra = { angle: 0 };
+    } else if (kind === 'fusee') {
+      for (let i = 0; i < 3; i++) {
+        cardParticles.push({
+          t: i / 3,
+          speed: 0.22 + i * 0.05,
+          offsetY: (i - 1) * 38
+        });
+      }
+    } else if (kind === 'lingots') {
+      // Sparkling diamonds + golden bars
+      for (let i = 0; i < 10; i++) {
+        cardParticles.push({
+          x: 22 + Math.random() * (w - 44),
+          y: 22 + Math.random() * (h - 44),
+          size: 7 + Math.random() * 7,
+          phase: Math.random() * Math.PI * 2,
+          speed: 1.6 + Math.random() * 1.4,
+          isBar: i % 3 === 0
         });
       }
     }
@@ -539,11 +631,17 @@
       detachCardCanvas();
       return;
     }
-    if (target !== activeCardEl || !cardCanvas || !target.contains(cardCanvas)) {
+    const desiredKind = classifyCardKind(target);
+    if (desiredKind === 'none') {
       detachCardCanvas();
       activeCardEl = target;
-      cardKind = classifyCardKind(target);
-      cardNegative = /-\d+[,.]\d+\s*%/.test(target.textContent || '');
+      cardKind = 'none';
+      return;
+    }
+    if (target !== activeCardEl || desiredKind !== cardKind || !cardCanvas || !target.contains(cardCanvas)) {
+      detachCardCanvas();
+      activeCardEl = target;
+      cardKind = desiredKind;
 
       cardCanvas = document.createElement('canvas');
       cardCanvas.className = 'pf-card-fx-canvas';
@@ -562,9 +660,94 @@
     }
   }
 
+  function drawPadlock(ctx, x, y, size, locked, flashAlpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    const bw = size * 1.25;
+    const bh = size * 0.95;
+
+    // Shackle
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    if (locked) {
+      ctx.arc(0, -bh * 0.45, bw * 0.32, Math.PI, 0, false);
+      ctx.lineTo(bw * 0.32, -bh * 0.25);
+    } else {
+      ctx.arc(-bw * 0.14, -bh * 0.68, bw * 0.32, Math.PI, -0.25, false);
+    }
+    ctx.stroke();
+
+    // Body
+    ctx.fillStyle = locked ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.14)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-bw / 2, -bh * 0.3, bw, bh, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Keyhole
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(0, bh * 0.12, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Lock-in sparkle burst
+    if (flashAlpha > 0.02) {
+      ctx.strokeStyle = 'rgba(254, 240, 138, ' + flashAlpha.toFixed(2) + ')';
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (bw * 0.72), Math.sin(a) * (bw * 0.72));
+        ctx.lineTo(Math.cos(a) * (bw * 1.08), Math.sin(a) * (bw * 1.08));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawKeyIcon(ctx, x, y, s) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(-0.45);
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(-s * 0.45, 0, s * 0.32, 0, Math.PI * 2);
+    ctx.moveTo(-s * 0.12, 0);
+    ctx.lineTo(s * 0.75, 0);
+    ctx.moveTo(s * 0.42, 0);
+    ctx.lineTo(s * 0.42, s * 0.28);
+    ctx.moveTo(s * 0.68, 0);
+    ctx.lineTo(s * 0.68, s * 0.25);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawShieldIcon(ctx, x, y, s, glow) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.14 + glow * 0.45).toFixed(2) + ')';
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 + glow * 0.65).toFixed(2) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.lineTo(s * 0.8, -s * 0.55);
+    ctx.lineTo(s * 0.65, s * 0.35);
+    ctx.lineTo(0, s);
+    ctx.lineTo(-s * 0.65, s * 0.35);
+    ctx.lineTo(-s * 0.8, -s * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function renderCardFrame(dt) {
     syncActiveCardCanvas();
-    if (!cardCtx || !cardCanvas || !activeCardEl) return;
+    if (!cardCtx || !cardCanvas || !activeCardEl || cardKind === 'none') return;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const w = cardCanvas.width / dpr;
     const h = cardCanvas.height / dpr;
@@ -575,17 +758,14 @@
       for (const p of cardParticles) {
         p.y += p.vy * dt;
         p.x += p.vx * dt;
-        if (p.y > h + 16) {
-          p.y = -16;
-          p.x = Math.random() * w;
-        }
+        if (p.y > h + 16) { p.y = -16; p.x = Math.random() * w; }
         if (p.x < -16) p.x = w + 16;
         if (p.x > w + 16) p.x = -16;
         cardCtx.save();
         cardCtx.translate(p.x, p.y);
         cardCtx.rotate(p.rot);
         cardCtx.globalAlpha = p.alpha;
-        cardCtx.strokeStyle = 'rgba(255,255,255,0.85)';
+        cardCtx.strokeStyle = 'rgba(255,255,255,0.88)';
         cardCtx.fillStyle = 'rgba(255,255,255,0.14)';
         cardCtx.lineWidth = 1.2;
         cardCtx.beginPath();
@@ -600,112 +780,356 @@
         cardCtx.restore();
       }
     } else if (cardKind === 'bourse') {
-      cardCtx.save();
-      cardCtx.strokeStyle = 'rgba(255,255,255,0.26)';
-      cardCtx.lineWidth = 2.2;
-      cardCtx.beginPath();
-      for (let x = 0; x <= w; x += 12) {
-        const y = h * 0.62 - Math.sin(x * 0.03 + cardPhase * 1.8) * 14 - Math.cos(x * 0.015 - cardPhase) * 10 - (x / w) * 24;
-        if (x === 0) cardCtx.moveTo(x, y);
-        else cardCtx.lineTo(x, y);
+      // Stepped / jerky climbing arrow (saccadé)
+      const pts = cardExtra.pts || [];
+      if (pts.length > 1) {
+        if (cardExtra.pauseTimer > 0) {
+          cardExtra.pauseTimer -= dt;
+          if (cardExtra.pauseTimer <= 0) cardExtra.progress = 0;
+        } else {
+          // Jerky tick progression (stepped speed burst)
+          const pulse = (Math.sin(cardPhase * 11) > 0.1) ? 2.4 : 0.45;
+          cardExtra.progress += dt * pulse;
+          if (cardExtra.progress >= pts.length - 1) {
+            cardExtra.progress = pts.length - 1;
+            cardExtra.pauseTimer = 1.0;
+          }
+        }
+        const maxSeg = Math.floor(cardExtra.progress);
+        const frac = cardExtra.progress - maxSeg;
+        const fadeOut = cardExtra.pauseTimer > 0 ? Math.min(1, cardExtra.pauseTimer * 1.6) : 1;
+
+        cardCtx.save();
+        cardCtx.globalAlpha = 0.42 * fadeOut;
+        cardCtx.strokeStyle = '#FFFFFF';
+        cardCtx.lineWidth = 2.6;
+        cardCtx.lineJoin = 'round';
+        cardCtx.lineCap = 'round';
+        cardCtx.beginPath();
+        cardCtx.moveTo(pts[0].x, pts[0].y);
+        let headX = pts[0].x;
+        let headY = pts[0].y;
+        let prevX = pts[0].x;
+        let prevY = pts[0].y;
+        for (let i = 1; i <= maxSeg && i < pts.length; i++) {
+          cardCtx.lineTo(pts[i].x, pts[i].y);
+          prevX = headX; prevY = headY;
+          headX = pts[i].x; headY = pts[i].y;
+        }
+        if (maxSeg < pts.length - 1) {
+          const pA = pts[maxSeg];
+          const pB = pts[maxSeg + 1];
+          prevX = pA.x; prevY = pA.y;
+          headX = pA.x + (pB.x - pA.x) * frac;
+          headY = pA.y + (pB.y - pA.y) * frac;
+          cardCtx.lineTo(headX, headY);
+        }
+        cardCtx.stroke();
+
+        // Arrowhead + glow at tip
+        const ang = Math.atan2(headY - prevY, headX - prevX);
+        cardCtx.fillStyle = '#FFFFFF';
+        cardCtx.beginPath();
+        cardCtx.moveTo(headX + Math.cos(ang) * 7, headY + Math.sin(ang) * 7);
+        cardCtx.lineTo(headX + Math.cos(ang + 2.4) * 7, headY + Math.sin(ang + 2.4) * 7);
+        cardCtx.lineTo(headX + Math.cos(ang - 2.4) * 7, headY + Math.sin(ang - 2.4) * 7);
+        cardCtx.closePath();
+        cardCtx.fill();
+
+        cardCtx.beginPath();
+        cardCtx.arc(headX, headY, 6, 0, Math.PI * 2);
+        cardCtx.fillStyle = 'rgba(255,255,255,0.35)';
+        cardCtx.fill();
+        cardCtx.restore();
       }
-      cardCtx.stroke();
-      cardCtx.restore();
-    } else if (cardKind === 'immo') {
+    } else if (cardKind === 'cadenas') {
       for (const p of cardParticles) {
-        p.phase += dt * p.speed;
-        const a = 0.08 + 0.25 * (0.5 + 0.5 * Math.sin(p.phase));
-        cardCtx.fillStyle = 'rgba(255, 250, 220, ' + a.toFixed(2) + ')';
-        cardCtx.fillRect(p.x, p.y, 7, 9);
+        p.cycle += dt;
+        if (p.cycle >= p.dur) {
+          p.cycle = 0;
+          p.x = 30 + Math.random() * (w - 60);
+          p.y = 30 + Math.random() * (h - 60);
+        }
+        const t = p.cycle / p.dur;
+        const locked = t >= 0.42;
+        const alpha = t < 0.15 ? (t / 0.15) : (t > 0.82 ? ((1 - t) / 0.18) : 1);
+        const flash = (t >= 0.42 && t < 0.62) ? (1 - (t - 0.42) / 0.20) : 0;
+        cardCtx.save();
+        cardCtx.globalAlpha = 0.42 * Math.max(0, alpha);
+        drawPadlock(cardCtx, p.x, p.y, p.size, locked, flash);
+        cardCtx.restore();
       }
-    } else if (cardKind === 'livret') {
+    } else if (cardKind === 'immo') {
+      // Subtle stacking bricks along bottom edge
+      cardExtra.brickTimer = (cardExtra.brickTimer || 0) + dt;
+      if (cardExtra.brickTimer > 0.55) {
+        cardExtra.brickTimer = 0;
+        cardExtra.brickCount = ((cardExtra.brickCount || 0) + 1) % 15;
+      }
+      const cols = 7;
+      const bw = (w - 40) / cols;
+      cardCtx.save();
+      for (let b = 0; b < (cardExtra.brickCount || 0); b++) {
+        const row = Math.floor(b / cols);
+        const col = b % cols;
+        const bx = 20 + col * bw + (row % 2) * (bw * 0.35);
+        const by = h - 14 - row * 10;
+        cardCtx.fillStyle = 'rgba(255,255,255,0.16)';
+        cardCtx.strokeStyle = 'rgba(255,255,255,0.30)';
+        cardCtx.lineWidth = 1;
+        cardCtx.fillRect(bx, by, bw - 5, 8);
+        cardCtx.strokeRect(bx, by, bw - 5, 8);
+      }
+      cardCtx.restore();
+
+      // Rising keys & "+€" rent tags
       for (const p of cardParticles) {
         p.y += p.vy * dt;
-        if (p.y > h - 18) {
-          p.y = -10;
-          p.x = 20 + Math.random() * (w - 40);
-          p.ripple = 1;
+        p.phase += dt * 1.8;
+        if (p.y < -18) {
+          p.y = h + 14;
+          p.x = 26 + Math.random() * (w - 52);
+        }
+        const rx = p.x + Math.sin(p.phase) * 6;
+        cardCtx.save();
+        cardCtx.globalAlpha = p.alpha;
+        if (p.isKey) {
+          drawKeyIcon(cardCtx, rx, p.y, 12);
+        } else {
+          cardCtx.fillStyle = '#FFFFFF';
+          cardCtx.font = 'bold 12px sans-serif';
+          cardCtx.textAlign = 'center';
+          cardCtx.fillText('+€', rx, p.y);
+        }
+        cardCtx.restore();
+      }
+    } else if (cardKind === 'billets') {
+      for (const p of cardParticles) {
+        p.y += p.vy * dt;
+        p.phase += dt * 2.1;
+        const bx = p.x + (p.isCoin ? 0 : Math.sin(p.phase) * 14);
+        if (p.y > h + 20) { p.y = -20; p.x = Math.random() * w; }
+        cardCtx.save();
+        cardCtx.translate(bx, p.y);
+        cardCtx.rotate(p.isCoin ? 0 : Math.sin(p.phase) * 0.35);
+        cardCtx.globalAlpha = p.alpha;
+        if (p.isCoin) {
+          cardCtx.strokeStyle = 'rgba(255,255,255,0.9)';
+          cardCtx.fillStyle = 'rgba(255,255,255,0.16)';
+          cardCtx.lineWidth = 1.2;
+          cardCtx.beginPath();
+          cardCtx.arc(0, 0, p.size, 0, Math.PI * 2);
+          cardCtx.fill();
+          cardCtx.stroke();
+          cardCtx.fillStyle = '#FFFFFF';
+          cardCtx.font = 'bold 10px sans-serif';
+          cardCtx.textAlign = 'center';
+          cardCtx.textBaseline = 'middle';
+          cardCtx.fillText('€', 0, 1);
+        } else {
+          cardCtx.fillStyle = 'rgba(255,255,255,0.16)';
+          cardCtx.strokeStyle = 'rgba(255,255,255,0.82)';
+          cardCtx.lineWidth = 1.2;
+          cardCtx.beginPath();
+          cardCtx.roundRect(-p.size, -p.size * 0.52, p.size * 2, p.size * 1.04, 3);
+          cardCtx.fill();
+          cardCtx.stroke();
+          cardCtx.fillStyle = '#FFFFFF';
+          cardCtx.font = 'bold 10px sans-serif';
+          cardCtx.textAlign = 'center';
+          cardCtx.textBaseline = 'middle';
+          cardCtx.fillText('€', 0, 0.5);
+        }
+        cardCtx.restore();
+      }
+    } else if (cardKind === 'dividendes') {
+      for (const p of cardParticles) {
+        if (p.delay > 0) { p.delay -= dt; continue; }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 170 * dt;
+        if (p.y > h + 20) {
+          p.x = w * (0.28 + Math.random() * 0.44);
+          p.y = h + 6;
+          p.vx = (Math.random() - 0.5) * 68;
+          p.vy = -(115 + Math.random() * 65);
         }
         cardCtx.save();
         cardCtx.globalAlpha = p.alpha;
+        cardCtx.fillStyle = 'rgba(254, 240, 138, 0.25)';
+        cardCtx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+        cardCtx.lineWidth = 1.3;
+        cardCtx.beginPath();
+        cardCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        cardCtx.fill();
+        cardCtx.stroke();
+        cardCtx.fillStyle = '#FFFFFF';
+        cardCtx.font = 'bold ' + Math.round(p.r * 1.1) + 'px sans-serif';
+        cardCtx.textAlign = 'center';
+        cardCtx.textBaseline = 'middle';
+        cardCtx.fillText('€', p.x, p.y + 0.5);
+        cardCtx.restore();
+      }
+    } else if (cardKind === 'boule_neige') {
+      for (const p of cardParticles) {
+        p.t = (p.t + dt * p.speed) % 1;
+        const x = 16 + p.t * (w - 32);
+        const y = p.yBase - Math.sin(p.t * Math.PI) * 14;
+        const r = 4 + p.t * 16;
+        const alpha = p.t > 0.85 ? ((1 - p.t) / 0.15) * 0.34 : 0.34;
+        cardCtx.save();
+        cardCtx.globalAlpha = Math.max(0, alpha);
+        cardCtx.strokeStyle = 'rgba(255,255,255,0.85)';
+        cardCtx.fillStyle = 'rgba(255,255,255,0.16)';
+        cardCtx.lineWidth = 1.4;
+        cardCtx.beginPath();
+        cardCtx.arc(x, y, r, 0, Math.PI * 2);
+        cardCtx.fill();
+        cardCtx.stroke();
+        // Inner growth ring
+        cardCtx.beginPath();
+        cardCtx.arc(x, y, r * 0.52, 0, Math.PI * 2);
+        cardCtx.stroke();
+        cardCtx.restore();
+      }
+    } else if (cardKind === 'radar') {
+      const cx = w * 0.72;
+      const cy = h * 0.52;
+      cardExtra.angle = ((cardExtra.angle || 0) + dt * 1.45) % (Math.PI * 2);
+      cardCtx.save();
+      cardCtx.strokeStyle = 'rgba(255,255,255,0.16)';
+      cardCtx.lineWidth = 1.2;
+      [26, 52, 78].forEach((rad) => {
+        cardCtx.beginPath();
+        cardCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+        cardCtx.stroke();
+      });
+      // Sweep wedge
+      cardCtx.fillStyle = 'rgba(255,255,255,0.14)';
+      cardCtx.beginPath();
+      cardCtx.moveTo(cx, cy);
+      cardCtx.arc(cx, cy, 80, cardExtra.angle - 0.45, cardExtra.angle);
+      cardCtx.closePath();
+      cardCtx.fill();
+      cardCtx.restore();
+
+      for (const p of cardParticles) {
+        let diff = Math.abs(p.ang - cardExtra.angle);
+        if (diff > Math.PI) diff = Math.PI * 2 - diff;
+        if (diff < 0.25) p.glow = 1;
+        else p.glow = Math.max(0, p.glow - dt * 0.9);
+        drawShieldIcon(cardCtx, p.x, p.y, 9, p.glow);
+      }
+    } else if (cardKind === 'fusee') {
+      for (const p of cardParticles) {
+        p.t = (p.t + dt * p.speed) % 1;
+        const x = -20 + p.t * (w + 50);
+        const y = h + 15 + p.offsetY - p.t * (h + 45);
+        // Dotted star trail
+        cardCtx.save();
+        for (let s = 1; s <= 5; s++) {
+          const st = p.t - s * 0.035;
+          if (st < 0) continue;
+          const sx = -20 + st * (w + 50);
+          const sy = h + 15 + p.offsetY - st * (h + 45);
+          cardCtx.globalAlpha = Math.max(0, 0.38 - s * 0.06);
+          cardCtx.fillStyle = '#FFFFFF';
+          cardCtx.beginPath();
+          cardCtx.arc(sx, sy, 3.2 - s * 0.4, 0, Math.PI * 2);
+          cardCtx.fill();
+        }
+        // Rocket body
+        cardCtx.translate(x, y);
+        cardCtx.rotate(-0.62);
+        cardCtx.globalAlpha = 0.46;
         cardCtx.fillStyle = '#FFFFFF';
         cardCtx.beginPath();
-        cardCtx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+        cardCtx.moveTo(11, 0);
+        cardCtx.quadraticCurveTo(2, -5.5, -8, -4.5);
+        cardCtx.lineTo(-5, 0);
+        cardCtx.lineTo(-8, 4.5);
+        cardCtx.quadraticCurveTo(2, 5.5, 11, 0);
         cardCtx.fill();
-        if (p.ripple > 0) {
-          p.ripple = Math.max(0, p.ripple - dt * 1.5);
-          const rr = (1 - p.ripple) * 18;
-          cardCtx.strokeStyle = 'rgba(255,255,255,' + (p.ripple * 0.4).toFixed(2) + ')';
-          cardCtx.lineWidth = 1.2;
+        cardCtx.restore();
+      }
+    } else if (cardKind === 'lingots') {
+      for (const p of cardParticles) {
+        p.phase += dt * p.speed;
+        const pulse = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p.phase));
+        cardCtx.save();
+        cardCtx.translate(p.x, p.y);
+        cardCtx.globalAlpha = 0.38 * pulse;
+        cardCtx.strokeStyle = '#FFFFFF';
+        cardCtx.fillStyle = 'rgba(255,255,255,0.22)';
+        cardCtx.lineWidth = 1.4;
+        if (p.isBar) {
+          // Gold ingot trapezoid
           cardCtx.beginPath();
-          cardCtx.ellipse(p.x, h - 16, rr, rr * 0.35, 0, 0, Math.PI * 2);
+          cardCtx.moveTo(-p.size, p.size * 0.45);
+          cardCtx.lineTo(-p.size * 0.65, -p.size * 0.45);
+          cardCtx.lineTo(p.size * 0.65, -p.size * 0.45);
+          cardCtx.lineTo(p.size, p.size * 0.45);
+          cardCtx.closePath();
+          cardCtx.fill();
+          cardCtx.stroke();
+        } else {
+          // Diamond sparkle
+          cardCtx.beginPath();
+          cardCtx.moveTo(0, -p.size);
+          cardCtx.lineTo(p.size * 0.75, 0);
+          cardCtx.lineTo(0, p.size);
+          cardCtx.lineTo(-p.size * 0.75, 0);
+          cardCtx.closePath();
+          cardCtx.fill();
           cardCtx.stroke();
         }
         cardCtx.restore();
       }
-    } else if (cardKind === 'assurance') {
-      cardCtx.save();
-      const grad = cardCtx.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, 'rgba(255,255,255,0.02)');
-      grad.addColorStop(0.5, 'rgba(255,255,255,0.18)');
-      grad.addColorStop(1, 'rgba(255,255,255,0.02)');
-      cardCtx.fillStyle = grad;
-      cardCtx.beginPath();
-      cardCtx.moveTo(0, h);
-      for (let x = 0; x <= w; x += 16) {
-        const y = h * 0.55 + Math.sin(x * 0.02 + cardPhase * 1.2) * 16;
-        cardCtx.lineTo(x, y);
-      }
-      cardCtx.lineTo(w, h);
-      cardCtx.closePath();
-      cardCtx.fill();
-      cardCtx.restore();
-    } else if (cardKind === 'obligations') {
-      cardCtx.save();
-      cardCtx.translate(w - 52, h - 42);
-      cardCtx.rotate(cardPhase * 0.55);
-      cardCtx.strokeStyle = 'rgba(255,255,255,0.22)';
-      cardCtx.lineWidth = 2;
-      cardCtx.setLineDash([8, 6]);
-      cardCtx.beginPath();
-      cardCtx.arc(0, 0, 34, 0, Math.PI * 2);
-      cardCtx.stroke();
-      cardCtx.rotate(-cardPhase * 1.15);
-      cardCtx.beginPath();
-      cardCtx.arc(0, 0, 20, 0, Math.PI * 2);
-      cardCtx.stroke();
-      cardCtx.restore();
-    } else if (cardKind === 'courant') {
-      for (const p of cardParticles) {
-        p.x += p.vx * dt;
-        if (p.x > w + 10) {
-          p.x = -10;
-          p.y = 20 + Math.random() * (h - 40);
-        }
-        cardCtx.save();
-        cardCtx.globalAlpha = p.alpha;
-        cardCtx.fillStyle = '#FFFFFF';
-        cardCtx.beginPath();
-        cardCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        cardCtx.fill();
-        cardCtx.restore();
-      }
-    } else {
-      for (const p of cardParticles) {
-        p.y += p.vy * dt;
-        p.phase += dt * 1.8;
-        if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
-        if (p.y > h + 10) { p.y = -10; p.x = Math.random() * w; }
-        cardCtx.save();
-        cardCtx.globalAlpha = p.alpha * (0.5 + 0.5 * Math.sin(p.phase));
-        cardCtx.fillStyle = '#FFFFFF';
-        cardCtx.beginPath();
-        cardCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        cardCtx.fill();
-        cardCtx.restore();
-      }
     }
   }
+
+  // ==========================================================================
+  // ULTRA-HOLOGRAPHIC HOME PORTFOLIO CARD CONTROLLER
+  // ==========================================================================
+  function updateHomeHoloWallet(dt) {
+    const holoCard = document.getElementById('min-home-portfolio-card');
+    if (!holoCard || holoCard.offsetParent === null) return;
+
+    const now = performance.now();
+    if (now > holoUserActiveUntil) {
+      holoAutoPhase += dt * 0.95;
+      holoTargetX = 50 + Math.sin(holoAutoPhase) * 34;
+      holoTargetY = 50 + Math.cos(holoAutoPhase * 0.7) * 24;
+    }
+    holoCurX += (holoTargetX - holoCurX) * Math.min(1, dt * 6);
+    holoCurY += (holoTargetY - holoCurY) * Math.min(1, dt * 6);
+    const angle = 115 + (holoCurX - 50) * 0.85;
+
+    holoCard.style.setProperty('--holo-x', holoCurX.toFixed(1) + '%');
+    holoCard.style.setProperty('--holo-y', holoCurY.toFixed(1) + '%');
+    holoCard.style.setProperty('--holo-angle', angle.toFixed(1) + 'deg');
+  }
+
+  window.addEventListener('deviceorientation', (e) => {
+    if (!isEnabled) return;
+    if (typeof e.gamma === 'number' && typeof e.beta === 'number') {
+      holoTargetX = Math.max(8, Math.min(92, 50 + e.gamma * 1.4));
+      holoTargetY = Math.max(12, Math.min(88, 50 + (e.beta - 42) * 1.1));
+      holoUserActiveUntil = performance.now() + 2500;
+    }
+  }, { passive: true });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!isEnabled) return;
+    const holoCard = document.getElementById('min-home-portfolio-card');
+    if (!holoCard || holoCard.offsetParent === null) return;
+    const r = holoCard.getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      holoTargetX = Math.max(5, Math.min(95, ((e.clientX - r.left) / r.width) * 100));
+      holoTargetY = Math.max(5, Math.min(95, ((e.clientY - r.top) / r.height) * 100));
+      holoUserActiveUntil = performance.now() + 2500;
+    }
+  }, { passive: true });
 
   function tick(ts) {
     if (!isEnabled) {
@@ -725,6 +1149,7 @@
     lastTime = ts;
     renderBgFrame(dt);
     renderCardFrame(dt);
+    updateHomeHoloWallet(dt);
   }
 
   function startEngine() {
@@ -786,7 +1211,7 @@
       startEngine();
       window.pfTriggerRewardBurst();
       if (typeof showToast === 'function') {
-        showToast('✨ Animations d\'ambiance activées !');
+        showToast('✨ Animations & Hologramme activés !');
       }
     } else {
       stopEngine();

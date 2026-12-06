@@ -1,4 +1,27 @@
 ================================================================================
+PatriFlow v10.10.8 (Mobile & PC) — 10 Animations d'Actifs, Pile Budget Diagonale
+& Portefeuille Accueil Ultra-Holographique
+================================================================================
+Nouveautés de cette version v10.10.8 :
+- 10 animations thématiques au choix pour chaque enveloppe d'actifs (quand ✨ ON) :
+  1. Pluie de Crypto (₿ / Ξ / ◎)
+  2. Courbe Boursière Saccadée (flèche 📈 en paliers / dents de scie)
+  3. Cadenas Sécurisés (🔓 qui se referme en 🔐 avec éclat)
+  4. Briques & Clés Immo (briques + 🔑 & +€ loyers)
+  5. Pluie de Billets & Pièces (💶 + €)
+  6. Fontaine de Dividendes (pièces d'or jaillissantes)
+  7. Boule de Neige (Intérêts Composés)
+  8. Radar & Boucliers (onde radar + 🛡️)
+  9. Fusée / To The Moon (🚀 + traînée d'étoiles)
+ 10. Lingots & Diamants (💎 scintillants)
+- Sélecteur libre « Animation de carte » (Auto / Aucune / 1 à 10) dans la fenêtre
+  « Modifier / Nouvelle enveloppe ».
+- Pile Budget 3D en escalier diagonal (décalage horizontal progressif + légère
+  inclinaison en éventail).
+- Carte Patrimoine Total sur l'Accueil au format Portefeuille cousu + fermoir
+  Ultra-Holographique (reflet prismatique irisé réactif au gyroscope / toucher).
+
+================================================================================
 PatriFlow v10.10.6 (Mobile & PC) — Animations Ambiantes Canvas & Cartes Vivantes
 ================================================================================
 Nouveautés de cette version v10.10.6 :
