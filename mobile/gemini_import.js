@@ -1,0 +1,979 @@
+/* ============================================================================
+ * PatriFlow v11.5.0 — Module Import Gemini (Scan direct API + Pont Gemini)
+ * - Clé API stockée uniquement en local (localStorage isolé, jamais exportée)
+ * - Onglet 1 : Scan direct de captures bancaires via Google AI Studio (Gemini)
+ * - Onglet 2 : Pont Gemini sans clé API (Copier prompt -> Gemini -> Coller JSON)
+ * - Écran commun de validation, édition, anti-doublons & fusion chirurgicale
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  const GEMINI_KEY_STORAGE = 'patriflow_gemini_api_key_v1';
+  const GEMINI_MODEL_STORAGE = 'patriflow_gemini_model_v1';
+  const DEFAULT_MODEL = 'gemini-2.5-flash';
+  const FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+
+  let giActiveTab = 'direct'; // 'direct' | 'bridge'
+  let giSelectedImages = [];  // [{ id, name, mimeType, base64, previewUrl }]
+  let giPendingRows = [];     // [{ _uid, checked, isDup, dupReason, date, type, categorie, montant, note, isNeutral, depenseTag }]
+  let giDetectedBalance = null; // number | null
+  let giDetectedBalanceNote = '';
+  let giApplyBalance = false;
+  let giStep = 'input';       // 'input' | 'review'
+  let giBusy = false;
+
+  function escHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getApiKey() {
+    try { return (localStorage.getItem(GEMINI_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
+  }
+  function saveApiKey(key) {
+    try {
+      const clean = String(key || '').trim();
+      if (clean) localStorage.setItem(GEMINI_KEY_STORAGE, clean);
+      else localStorage.removeItem(GEMINI_KEY_STORAGE);
+    } catch (_) {}
+  }
+  function getSelectedModel() {
+    try { return localStorage.getItem(GEMINI_MODEL_STORAGE) || DEFAULT_MODEL; } catch (_) { return DEFAULT_MODEL; }
+  }
+  function saveSelectedModel(m) {
+    try { if (m) localStorage.setItem(GEMINI_MODEL_STORAGE, m); } catch (_) {}
+  }
+
+  function getBudgetContext() {
+    const b = (typeof state !== 'undefined' && state && state.budget) ? state.budget : {};
+    const revCats = Array.isArray(b.categoriesRevenus) && b.categoriesRevenus.length
+      ? b.categoriesRevenus
+      : ['Salaire', 'Cash-flow immo', 'Crowdlending', 'Virements / Autres'];
+    const depCats = Array.isArray(b.categoriesDepenses) && b.categoriesDepenses.length
+      ? b.categoriesDepenses
+      : ['Loyer & Charges', 'Courses', 'Shopping', 'Abonnements', 'Transport', 'Loisirs & Sorties', 'Santé', 'Épargne', 'Autres'];
+    const passiveCats = Array.isArray(b.passiveCategories) ? b.passiveCategories : [];
+    const txs = Array.isArray(b.transactions) ? b.transactions : [];
+    const curMonth = (typeof selectedMonth === 'string' && /^\d{4}-\d{2}$/.test(selectedMonth))
+      ? selectedMonth
+      : new Date().toISOString().slice(0, 7);
+
+    const recent = [...txs]
+      .sort((a, z) => String(z.date || '').localeCompare(String(a.date || '')) || Number(z.id || 0) - Number(a.id || 0))
+      .slice(0, 18)
+      .map(t => `${t.date} | ${t.type} | ${Number(t.montant || 0).toFixed(2)}€ | ${t.categorie} | ${t.note || ''}`);
+
+    return { revCats, depCats, passiveCats, txs, curMonth, recent };
+  }
+
+  function buildGeminiPrompt(forBridge) {
+    const ctx = getBudgetContext();
+    const year = ctx.curMonth.slice(0, 4);
+    const recentBlock = ctx.recent.length
+      ? ctx.recent.join('\n')
+      : '(Aucune opération enregistrée pour le moment)';
+
+    const intro = forBridge
+      ? `Tu es mon assistant PatriFlow. Je vais t'envoyer une ou plusieurs captures d'écran de mon application bancaire.\nExtrais uniquement les nouvelles opérations visibles et réponds UNIQUEMENT par un bloc JSON valide (sans texte inutile autour) au format exact ci-dessous.`
+      : `Tu es un extracteur de relevés bancaires pour l'application PatriFlow.\nAnalyse les captures d'écran bancaires fournies et renvoie UNIQUEMENT un objet JSON valide au format exact demandé.`;
+
+    return `${intro}
+
+CONTEXTE DE MON BUDGET :
+- Mois de référence : ${ctx.curMonth} (Année par défaut si absente : ${year})
+- Catégories de REVENUS autorisées : ${JSON.stringify(ctx.revCats)}
+- Catégories de DÉPENSES autorisées : ${JSON.stringify(ctx.depCats)}
+- Dernières opérations déjà enregistrées (pour éviter les doublons si tu les vois) :
+${recentBlock}
+
+RÈGLES STRICTES :
+1. "date" au format "YYYY-MM-DD".
+2. "type" doit être exactement "depense", "revenu" ou "epargne" (utilise "epargne" pour un virement vers PEA, CTO, Livret, Crypto, etc., avec categorie "Épargne").
+3. "montant" doit toujours être un nombre POSITIF (ex: 47.00, jamais -47.00).
+4. "categorie" DOIT appartenir exactement aux listes autorisées ci-dessus (choisis la plus logique).
+5. "depenseTag" (pour les dépenses) : "fixe", "variable" ou "exceptionnelle".
+6. "isNeutral" : false par défaut (mets true uniquement si c'est un remboursement interne évident qui annule une dépense).
+7. Dédoublonne les opérations qui apparaissent sur plusieurs captures qui se chevauchent.
+8. Si le solde actuel du compte (ou solde incluant les opérations carte en cours) est visible en haut d'une capture, renseigne-le dans "soldeCompteCourant" (nombre positif ou négatif, sinon null).
+
+FORMAT JSON ATTENDU :
+{
+  "soldeCompteCourant": 1528.58,
+  "soldeNote": "Solde incluant opérations carte en cours",
+  "transactions": [
+    {
+      "date": "${ctx.curMonth}-05",
+      "type": "depense",
+      "categorie": "Shopping",
+      "montant": 47.00,
+      "note": "Fnac Orléans",
+      "depenseTag": "variable",
+      "isNeutral": false
+    }
+  ]
+}`;
+  }
+
+  // --- Image compression via Canvas (fast upload, mobile-safe) ---
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Impossible de lire le fichier image.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Format image non reconnu.'));
+        img.onload = () => {
+          const maxDim = 1600;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            const ratio = Math.min(maxDim / w, maxDim / h);
+            w = Math.max(1, Math.round(w * ratio));
+            h = Math.max(1, Math.round(h * ratio));
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
+          const base64 = dataUrl.split(',')[1] || '';
+          resolve({
+            id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            name: file.name || 'capture.jpg',
+            mimeType: 'image/jpeg',
+            base64,
+            previewUrl: dataUrl
+          });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // --- Tolerant JSON parser (handles markdown fences & surrounding prose) ---
+  function extractJsonPayload(rawText) {
+    const txt = String(rawText || '').trim();
+    if (!txt) throw new Error('Le texte à analyser est vide.');
+
+    const candidates = [txt];
+    const fenceMatch = txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fenceMatch && fenceMatch[1]) candidates.push(fenceMatch[1].trim());
+
+    const firstBrace = txt.indexOf('{');
+    const lastBrace = txt.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      candidates.push(txt.slice(firstBrace, lastBrace + 1));
+    }
+    const firstBracket = txt.indexOf('[');
+    const lastBracket = txt.lastIndexOf(']');
+    if (firstBracket !== -1 && lastBracket > firstBracket) {
+      candidates.push(txt.slice(firstBracket, lastBracket + 1));
+    }
+
+    for (const c of candidates) {
+      try {
+        const parsed = JSON.parse(c);
+        if (parsed && typeof parsed === 'object') return parsed;
+      } catch (_) {}
+    }
+    throw new Error('Aucun bloc JSON valide détecté. Assurez-vous d’avoir copié la réponse JSON de Gemini.');
+  }
+
+  function normalizeExtractedPayload(parsed) {
+    const ctx = getBudgetContext();
+    let rawList = [];
+    let balance = null;
+    let balanceNote = '';
+
+    if (Array.isArray(parsed)) {
+      rawList = parsed;
+    } else if (parsed && typeof parsed === 'object') {
+      if (Array.isArray(parsed.transactions)) rawList = parsed.transactions;
+      else if (parsed.budget && Array.isArray(parsed.budget.transactions)) rawList = parsed.budget.transactions;
+      else if (Array.isArray(parsed.operations)) rawList = parsed.operations;
+
+      const candBal = parsed.soldeCompteCourant ?? parsed.soldeActuel ?? parsed.solde;
+      if (candBal !== null && candBal !== undefined && candBal !== '' && !isNaN(Number(candBal))) {
+        balance = Number(Number(candBal).toFixed(2));
+        balanceNote = String(parsed.soldeNote || 'Solde détecté sur la capture');
+      }
+    }
+
+    const existing = ctx.txs || [];
+    const seenInBatch = new Set();
+
+    const rows = [];
+    rawList.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') return;
+      const rawAmt = Number(String(item.montant ?? item.amount ?? 0).replace(',', '.').replace(/[^\d.-]/g, ''));
+      if (!isFinite(rawAmt) || rawAmt === 0) return;
+      const montant = Number(Math.abs(rawAmt).toFixed(2));
+
+      let type = String(item.type || (rawAmt < 0 ? 'depense' : 'depense')).toLowerCase().trim();
+      if (type === 'dépense' || type === 'debit') type = 'depense';
+      else if (type === 'credit' || type === 'recette') type = 'revenu';
+      else if (type === 'épargne' || type === 'savings') type = 'epargne';
+      if (!['depense', 'revenu', 'epargne'].includes(type)) type = 'depense';
+
+      let dateStr = String(item.date || '').trim();
+      const frDate = dateStr.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (frDate) dateStr = `${frDate[3]}-${frDate[2]}-${frDate[1]}`;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        dateStr = new Date().toISOString().slice(0, 10);
+      }
+
+      const validCats = type === 'revenu' ? ctx.revCats : (type === 'epargne' ? ['Épargne', ...ctx.depCats] : ctx.depCats);
+      let cat = String(item.categorie || item.category || '').trim();
+      if (type === 'epargne' && !cat) cat = 'Épargne';
+      if (!validCats.includes(cat)) {
+        const lowerMatch = validCats.find(c => c.toLowerCase() === cat.toLowerCase());
+        cat = lowerMatch || (type === 'revenu' ? (ctx.revCats[ctx.revCats.length - 1] || 'Virements / Autres') : (type === 'epargne' ? 'Épargne' : (ctx.depCats[ctx.depCats.length - 1] || 'Autres')));
+      }
+
+      const note = String(item.note || item.libelle || item.description || '').trim();
+      const depenseTag = ['fixe', 'variable', 'exceptionnelle'].includes(item.depenseTag) ? item.depenseTag : 'variable';
+      const isNeutral = Boolean(item.isNeutral);
+
+      // Anti-doublons : vérifie dans l'historique existant + dans le lot courant
+      let isDup = false;
+      let dupReason = '';
+      const batchKey = `${dateStr}|${type}|${montant.toFixed(2)}|${note.toLowerCase().slice(0, 18)}`;
+      if (seenInBatch.has(batchKey)) {
+        isDup = true;
+        dupReason = 'Doublon dans les captures';
+      } else {
+        seenInBatch.add(batchKey);
+        const matchExisting = existing.find(ex => {
+          if (!ex) return false;
+          const sameAmt = Math.abs(Number(ex.montant || 0) - montant) < 0.015;
+          if (!sameAmt) return false;
+          const exType = ex.type === 'epargne' || ex.categorie === 'Épargne' ? 'epargne' : ex.type;
+          if (exType !== type && !(exType === 'depense' && type === 'epargne')) return false;
+          if (String(ex.date || '') === dateStr) return true;
+          // Même montant à ±1 jour + libellé similaire
+          const d1 = new Date(dateStr + 'T12:00:00Z').getTime();
+          const d2 = new Date(String(ex.date || '') + 'T12:00:00Z').getTime();
+          if (isFinite(d1) && isFinite(d2) && Math.abs(d1 - d2) <= 86400000) {
+            const n1 = note.toLowerCase().slice(0, 6);
+            const n2 = String(ex.note || '').toLowerCase().slice(0, 6);
+            if (n1 && n2 && (n1.includes(n2) || n2.includes(n1))) return true;
+          }
+          return false;
+        });
+        if (matchExisting) {
+          isDup = true;
+          dupReason = `Déjà présent (${matchExisting.date})`;
+        }
+      }
+
+      rows.push({
+        _uid: 'gi_' + Date.now() + '_' + idx,
+        checked: !isDup,
+        isDup,
+        dupReason,
+        date: dateStr,
+        type,
+        categorie: cat,
+        montant,
+        note,
+        depenseTag,
+        isNeutral
+      });
+    });
+
+    return { rows, balance, balanceNote };
+  }
+
+  // --- Direct Gemini API call with automatic fallback ---
+  async function callGeminiDirectApi() {
+    const apiKey = getApiKey();
+    if (!apiKey) {
+      if (typeof showToast === 'function') showToast('Renseignez d’abord votre clé API Google AI Studio.', 'warning');
+      return;
+    }
+    if (!giSelectedImages.length) {
+      if (typeof showToast === 'function') showToast('Sélectionnez au moins une capture d’écran bancaire.', 'warning');
+      return;
+    }
+
+    giBusy = true;
+    renderModalBody();
+
+    const promptText = buildGeminiPrompt(false);
+    const parts = [{ text: promptText }];
+    giSelectedImages.forEach(im => {
+      parts.push({
+        inline_data: {
+          mime_type: im.mimeType,
+          data: im.base64
+        }
+      });
+    });
+
+    const preferred = getSelectedModel();
+    const modelsToTry = [preferred, ...FALLBACK_MODELS.filter(m => m !== preferred)];
+    let lastError = null;
+    let responseText = '';
+
+    try {
+      for (const modelName of modelsToTry) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              temperature: 0.1,
+              responseMimeType: 'application/json'
+            }
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          const cand = data && data.candidates && data.candidates[0];
+          const cParts = cand && cand.content && cand.content.parts;
+          responseText = Array.isArray(cParts) ? cParts.map(p => p.text || '').join('\n') : '';
+          if (responseText) {
+            if (modelName !== preferred) saveSelectedModel(modelName);
+            break;
+          }
+          lastError = new Error('Réponse vide de Gemini.');
+        } else {
+          const msg = (data && data.error && data.error.message) ? data.error.message : `Erreur HTTP ${res.status}`;
+          lastError = new Error(msg);
+          // Si clé invalide ou quota, inutile d'essayer d'autres modèles
+          if (res.status === 400 || res.status === 401 || res.status === 403) break;
+        }
+      }
+
+      if (!responseText) throw (lastError || new Error('Échec de la connexion à l’API Gemini.'));
+
+      const parsed = extractJsonPayload(responseText);
+      const norm = normalizeExtractedPayload(parsed);
+      giPendingRows = norm.rows;
+      giDetectedBalance = norm.balance;
+      giDetectedBalanceNote = norm.balanceNote;
+      giApplyBalance = norm.balance !== null;
+      giStep = 'review';
+
+      if (typeof playFX === 'function') playFX('tab');
+      if (typeof showToast === 'function') {
+        showToast(`✨ ${norm.rows.length} opération(s) détectée(s) par Gemini !`, 'success');
+      }
+    } catch (err) {
+      if (typeof showToast === 'function') {
+        showToast('Erreur Gemini : ' + (err && err.message ? err.message : String(err)), 'error');
+      }
+    } finally {
+      giBusy = false;
+      renderModalBody();
+    }
+  }
+
+  // --- Bridge mode: Copy prompt + Open Gemini ---
+  async function copyBridgePrompt(openWindow) {
+    const promptText = buildGeminiPrompt(true);
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(promptText);
+        copied = true;
+      }
+    } catch (_) {}
+
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = promptText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        copied = true;
+      } catch (_) {}
+    }
+
+    if (typeof showToast === 'function') {
+      showToast(
+        copied
+          ? (openWindow ? '📋 Prompt copié ! Collez-le dans Gemini avec vos captures.' : '📋 Prompt PatriFlow copié dans le presse-papiers !')
+          : 'Impossible de copier automatiquement, utilisez le bouton aperçu.',
+        copied ? 'success' : 'warning'
+      );
+    }
+    if (openWindow) {
+      window.open('https://gemini.google.com/app', '_blank', 'noopener');
+    }
+  }
+
+  function parseBridgeResponse() {
+    const ta = document.getElementById('pf-gi-bridge-json');
+    const raw = ta ? ta.value : '';
+    try {
+      const parsed = extractJsonPayload(raw);
+      const norm = normalizeExtractedPayload(parsed);
+      if (!norm.rows.length && norm.balance === null) {
+        throw new Error('Aucune opération trouvée dans le JSON collé.');
+      }
+      giPendingRows = norm.rows;
+      giDetectedBalance = norm.balance;
+      giDetectedBalanceNote = norm.balanceNote;
+      giApplyBalance = norm.balance !== null;
+      giStep = 'review';
+      if (typeof playFX === 'function') playFX('tab');
+      if (typeof showToast === 'function') {
+        showToast(`✨ ${norm.rows.length} opération(s) prête(s) à vérifier !`, 'success');
+      }
+      renderModalBody();
+    } catch (err) {
+      if (typeof showToast === 'function') {
+        showToast(err && err.message ? err.message : 'JSON invalide.', 'error');
+      }
+    }
+  }
+
+  async function pasteBridgeFromClipboard() {
+    const ta = document.getElementById('pf-gi-bridge-json');
+    if (!ta) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const txt = await navigator.clipboard.readText();
+        if (txt) {
+          ta.value = txt;
+          if (typeof showToast === 'function') showToast('📥 Réponse collée ! Cliquez sur Analyser.', 'info');
+          return;
+        }
+      }
+    } catch (_) {}
+    ta.focus();
+    if (typeof showToast === 'function') showToast('Collez la réponse de Gemini dans la zone (Ctrl+V / appui long).', 'info');
+  }
+
+  // --- Merge validated transactions & balance into PatriFlow state ---
+  function commitGeminiMerge() {
+    if (typeof state === 'undefined' || !state || !state.budget) return;
+    const toAdd = giPendingRows.filter(r => r.checked);
+    const balInput = document.getElementById('pf-gi-balance-input');
+    const targetBalance = (giApplyBalance && balInput && balInput.value !== '' && !isNaN(Number(balInput.value)))
+      ? Number(Number(balInput.value).toFixed(2))
+      : null;
+
+    if (!toAdd.length && targetBalance === null) {
+      if (typeof showToast === 'function') showToast('Cochez au moins une opération ou la mise à jour du solde.', 'warning');
+      return;
+    }
+
+    const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : [];
+    if (!Array.isArray(state.budget.transactions)) state.budget.transactions = [];
+
+    const baseId = Date.now();
+    const touchedMonths = new Set();
+
+    toAdd.forEach((r, idx) => {
+      const tx = {
+        id: baseId + idx,
+        date: r.date,
+        type: r.type,
+        categorie: r.categorie,
+        montant: Number(Math.abs(Number(r.montant || 0)).toFixed(2)),
+        note: String(r.note || '').trim(),
+        isPassive: r.type === 'revenu' && passiveCats.includes(r.categorie),
+        isNeutral: Boolean(r.isNeutral)
+      };
+      if (r.type === 'depense') {
+        tx.depenseTag = r.depenseTag || 'variable';
+      }
+      state.budget.transactions.push(tx);
+      if (r.date && /^\d{4}-\d{2}/.test(r.date)) touchedMonths.add(r.date.slice(0, 7));
+    });
+
+    // Mise à jour du solde Compte courant + recalcul cohérent du solde début de mois
+    if (targetBalance !== null) {
+      if (!state.patrimoine) state.patrimoine = {};
+      if (!state.patrimoine.compte_courant) {
+        state.patrimoine.compte_courant = {
+          nom: 'Compte courant',
+          categorieRisque: 'Liquidités',
+          couleur: '#0EA5E9',
+          gradient: 'from-sky-500 to-blue-600',
+          typeMarche: 'manuel',
+          isInvestment: false,
+          tauxAttendu: 0,
+          actifs: []
+        };
+      }
+      if (!Array.isArray(state.patrimoine.compte_courant.actifs)) {
+        state.patrimoine.compte_courant.actifs = [];
+      }
+      let ccActif = state.patrimoine.compte_courant.actifs.find(a => a && a.syncWithBudget === true)
+        || state.patrimoine.compte_courant.actifs[0];
+      if (!ccActif) {
+        ccActif = {
+          id: 'cc_' + Date.now(),
+          nom: 'Compte courant',
+          ticker: '',
+          isin: '',
+          positions: 1,
+          investi: targetBalance,
+          prixActuel: targetBalance,
+          actuel: targetBalance,
+          tauxAttendu: 0,
+          nature: 'precaution',
+          syncWithBudget: true
+        };
+        state.patrimoine.compte_courant.actifs.push(ccActif);
+      } else {
+        ccActif.actuel = targetBalance;
+        ccActif.prixActuel = targetBalance;
+        ccActif.investi = targetBalance;
+      }
+
+      // Aligner le solde de début du mois courant pour que le solde réel du Budget = targetBalance
+      const curYm = (typeof getCurrentMonthStr === 'function')
+        ? getCurrentMonthStr()
+        : ((typeof selectedMonth === 'string' && selectedMonth) ? selectedMonth : new Date().toISOString().slice(0, 7));
+
+      if (typeof getBudgetStats === 'function') {
+        const bStats = getBudgetStats(curYm);
+        const fluxMois = Number(((bStats.revenus || 0) - (bStats.depenses || 0) - (bStats.epargne || 0)).toFixed(2));
+        if (!state.budget.soldesDebutMois) state.budget.soldesDebutMois = {};
+        state.budget.soldesDebutMois[curYm] = Number((targetBalance - fluxMois).toFixed(2));
+      }
+    }
+
+    if (typeof saveState === 'function') saveState();
+    if (typeof playFX === 'function') playFX('revenu');
+    if (typeof renderCurrentView === 'function') renderCurrentView();
+
+    const partsMsg = [];
+    if (toAdd.length) partsMsg.push(`${toAdd.length} opération(s) ajoutée(s)`);
+    if (targetBalance !== null) partsMsg.push(`Compte courant mis à jour (${targetBalance.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €)`);
+    if (typeof showToast === 'function') {
+      showToast('✨ ' + partsMsg.join(' · '), 'success');
+    }
+
+    closeGeminiImportModal();
+  }
+
+  // --- Modal Shell & Rendering ---
+  function ensureModalDom() {
+    let modal = document.getElementById('pf-gemini-modal');
+    if (modal) return modal;
+
+    modal = document.createElement('div');
+    modal.id = 'pf-gemini-modal';
+    modal.className = 'pf-gi-overlay hidden';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Import Gemini PatriFlow');
+    modal.innerHTML = `
+      <div class="pf-gi-dialog" onclick="event.stopPropagation()">
+        <div class="pf-gi-header">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="pf-gi-logo-badge">✨</span>
+            <div class="min-w-0">
+              <h3 class="font-display font-extrabold text-sm sm:text-base leading-tight truncate">Import Gemini</h3>
+              <p class="text-[11px] opacity-75 truncate">Captures bancaires → Opérations & Solde</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeGeminiImportModal()" class="pf-gi-close-btn" aria-label="Fermer">✕</button>
+        </div>
+        <div id="pf-gi-body" class="pf-gi-body"></div>
+      </div>
+    `;
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal && !giBusy) closeGeminiImportModal();
+    });
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  function renderModalBody() {
+    const body = document.getElementById('pf-gi-body');
+    if (!body) return;
+
+    if (giStep === 'review') {
+      renderReviewStep(body);
+      return;
+    }
+
+    const hasKey = Boolean(getApiKey());
+    const curModel = getSelectedModel();
+
+    const tabsHtml = `
+      <div class="pf-gi-tabs">
+        <button type="button" onclick="window._pfGiSetTab('direct')" class="pf-gi-tab ${giActiveTab === 'direct' ? 'is-active' : ''}">
+          📸 Scan direct <span class="pf-gi-pill-mini">API</span>
+        </button>
+        <button type="button" onclick="window._pfGiSetTab('bridge')" class="pf-gi-tab ${giActiveTab === 'bridge' ? 'is-active' : ''}">
+          🔗 Pont Gemini <span class="pf-gi-pill-mini">Sans clé</span>
+        </button>
+      </div>
+    `;
+
+    if (giActiveTab === 'direct') {
+      const keySectionHtml = `
+        <details class="pf-gi-card" ${hasKey ? '' : 'open'}>
+          <summary class="pf-gi-summary">
+            <span class="flex items-center gap-2 text-xs font-extrabold">
+              <span>🔑 Clé API Google AI Studio</span>
+              ${hasKey
+                ? '<span class="pf-gi-badge-ok">Configurée (locale)</span>'
+                : '<span class="pf-gi-badge-warn">À renseigner</span>'}
+            </span>
+            <span class="text-[11px] opacity-70">Modifier</span>
+          </summary>
+          <div class="mt-3 space-y-2.5">
+            <div class="flex gap-1.5">
+              <input type="password" id="pf-gi-apikey-input" value="${escHtml(getApiKey())}"
+                placeholder="Collez votre clé AIza..." autocomplete="off" spellcheck="false"
+                class="pf-gi-input flex-1 text-xs font-mono" />
+              <button type="button" onclick="window._pfGiToggleKeyVis()" class="pf-gi-btn-soft px-2.5 text-xs" title="Afficher / masquer">👁️</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <label for="pf-gi-model-select" class="text-[11px] opacity-75 font-semibold">Modèle :</label>
+                <select id="pf-gi-model-select" onchange="window._pfGiSaveModel(this.value)" class="pf-gi-input text-[11px] py-1 px-2">
+                  ${FALLBACK_MODELS.map(m => `<option value="${m}" ${m === curModel ? 'selected' : ''}>${m}</option>`).join('')}
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${hasKey ? '<button type="button" onclick="window._pfGiClearKey()" class="pf-gi-btn-danger text-[11px] px-2.5 py-1">Effacer</button>' : ''}
+                <button type="button" onclick="window._pfGiSaveKey()" class="pf-gi-btn-primary text-[11px] px-3 py-1">Enregistrer</button>
+              </div>
+            </div>
+            <p class="text-[10.5px] opacity-70 leading-snug">
+              🔒 Stockée uniquement dans ce navigateur (jamais incluse dans vos exports JSON ni sur GitHub).
+              <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="underline font-bold text-sky-400">Obtenir une clé gratuite ↗</a>
+            </p>
+          </div>
+        </details>
+      `;
+
+      const thumbsHtml = giSelectedImages.length
+        ? `
+          <div class="pf-gi-thumbs">
+            ${giSelectedImages.map(im => `
+              <div class="pf-gi-thumb">
+                <img src="${im.previewUrl}" alt="${escHtml(im.name)}" />
+                <button type="button" onclick="window._pfGiRemoveImg('${im.id}')" class="pf-gi-thumb-del" aria-label="Retirer">✕</button>
+              </div>
+            `).join('')}
+          </div>
+        `
+        : '';
+
+      body.innerHTML = `
+        ${tabsHtml}
+        <div class="space-y-3">
+          ${keySectionHtml}
+
+          <div class="pf-gi-dropzone" id="pf-gi-dropzone"
+            ondragover="event.preventDefault(); this.classList.add('is-drag');"
+            ondragleave="this.classList.remove('is-drag');"
+            ondrop="window._pfGiHandleDrop(event)">
+            <input type="file" id="pf-gi-file-input" accept="image/*" multiple class="hidden" onchange="window._pfGiHandleFiles(this.files)" />
+            <label for="pf-gi-file-input" class="cursor-pointer block py-4 px-3 text-center">
+              <div class="text-2xl mb-1">📱</div>
+              <div class="text-xs sm:text-sm font-extrabold">Sélectionner vos captures bancaires</div>
+              <div class="text-[11px] opacity-75 mt-0.5">Plusieurs captures possibles (galerie mobile, glisser-déposer ou Ctrl+V)</div>
+            </label>
+          </div>
+
+          ${thumbsHtml}
+
+          <button type="button" onclick="window._pfGiRunDirect()" ${giBusy || !giSelectedImages.length ? 'disabled' : ''}
+            class="pf-gi-btn-cta w-full">
+            ${giBusy
+              ? '<span class="pf-gi-spinner"></span> Analyse Gemini en cours...'
+              : `✨ Analyser ${giSelectedImages.length ? `(${giSelectedImages.length} capture${giSelectedImages.length > 1 ? 's' : ''})` : 'mes captures'}`}
+          </button>
+        </div>
+      `;
+    } else {
+      body.innerHTML = `
+        ${tabsHtml}
+        <div class="space-y-3">
+          <div class="pf-gi-card space-y-2">
+            <div class="text-xs font-extrabold">Étape 1 · Envoyer vos captures à Gemini</div>
+            <p class="text-[11px] opacity-80 leading-relaxed">
+              PatriFlow prépare un prompt sur-mesure avec vos catégories exactes et vos dernières opérations (anti-doublons), puis ouvre Gemini. Il vous suffira de <strong>coller le prompt</strong> et de joindre vos captures bancaires.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+              <button type="button" onclick="window._pfGiCopyBridge(true)" class="pf-gi-btn-cta text-xs py-2.5">
+                🚀 Copier le prompt & ouvrir Gemini
+              </button>
+              <button type="button" onclick="window._pfGiCopyBridge(false)" class="pf-gi-btn-soft text-xs py-2.5 font-bold">
+                📋 Copier le prompt uniquement
+              </button>
+            </div>
+          </div>
+
+          <div class="pf-gi-card space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold">Étape 2 · Coller la réponse JSON de Gemini</span>
+              <button type="button" onclick="window._pfGiPasteBridge()" class="pf-gi-btn-soft text-[11px] px-2.5 py-1 font-bold">
+                📥 Coller
+              </button>
+            </div>
+            <textarea id="pf-gi-bridge-json" rows="6"
+              placeholder='Collez ici le bloc JSON renvoyé par Gemini (ex: { "soldeCompteCourant": 1528.58, "transactions": [...] })'
+              class="pf-gi-input w-full text-xs font-mono"></textarea>
+            <button type="button" onclick="window._pfGiParseBridge()" class="pf-gi-btn-primary w-full py-2.5 text-xs font-extrabold">
+              🔍 Vérifier et préparer la fusion
+            </button>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function renderReviewStep(body) {
+    const ctx = getBudgetContext();
+    const checkedCount = giPendingRows.filter(r => r.checked).length;
+    const dupCount = giPendingRows.filter(r => r.isDup).length;
+
+    const balHtml = giDetectedBalance !== null
+      ? `
+        <div class="pf-gi-balance-box">
+          <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${giApplyBalance ? 'checked' : ''} onchange="window._pfGiToggleBalance(this.checked)" class="w-4 h-4 accent-sky-500 rounded" />
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold">Synchroniser le Compte courant</div>
+              <div class="text-[10.5px] opacity-75 truncate">${escHtml(giDetectedBalanceNote || 'Solde détecté')} (ajuste aussi le solde début de mois)</div>
+            </div>
+          </label>
+          <div class="flex items-center gap-1 shrink-0">
+            <input type="number" step="0.01" id="pf-gi-balance-input" value="${giDetectedBalance.toFixed(2)}"
+              class="pf-gi-input w-24 text-right text-xs font-extrabold" />
+            <span class="text-xs font-bold opacity-80">€</span>
+          </div>
+        </div>
+      `
+      : '';
+
+    const rowsHtml = giPendingRows.length
+      ? giPendingRows.map((r, i) => {
+          const catList = r.type === 'revenu'
+            ? ctx.revCats
+            : (r.type === 'epargne' ? Array.from(new Set(['Épargne', ...ctx.depCats])) : ctx.depCats);
+          return `
+            <div class="pf-gi-row ${r.isDup ? 'is-dup' : ''} ${r.checked ? '' : 'is-unchecked'}">
+              <div class="flex items-center justify-between gap-2">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" ${r.checked ? 'checked' : ''} onchange="window._pfGiUpdateRow(${i}, 'checked', this.checked)" class="w-4 h-4 accent-indigo-500 rounded" />
+                  <input type="date" value="${escHtml(r.date)}" onchange="window._pfGiUpdateRow(${i}, 'date', this.value)" class="pf-gi-mini-input text-[11px] font-bold" />
+                </label>
+                <div class="flex items-center gap-1.5">
+                  ${r.isDup ? `<span class="pf-gi-badge-warn" title="${escHtml(r.dupReason)}">⚠️ Doublon</span>` : ''}
+                  <button type="button" onclick="window._pfGiUpdateRow(${i}, 'isNeutral', ${!r.isNeutral})"
+                    class="pf-gi-neutral-pill ${r.isNeutral ? 'is-on' : ''}" title="Exclure des statistiques revenus/dépenses">
+                    ${r.isNeutral ? 'Neutre ✓' : 'Neutre'}
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-12 gap-1.5 mt-2">
+                <select onchange="window._pfGiUpdateRow(${i}, 'type', this.value)" class="pf-gi-mini-input col-span-4 text-[11px] font-bold">
+                  <option value="depense" ${r.type === 'depense' ? 'selected' : ''}>Dépense</option>
+                  <option value="revenu" ${r.type === 'revenu' ? 'selected' : ''}>Revenu</option>
+                  <option value="epargne" ${r.type === 'epargne' ? 'selected' : ''}>Épargne</option>
+                </select>
+                <select onchange="window._pfGiUpdateRow(${i}, 'categorie', this.value)" class="pf-gi-mini-input col-span-5 text-[11px] font-semibold">
+                  ${catList.map(c => `<option value="${escHtml(c)}" ${c === r.categorie ? 'selected' : ''}>${escHtml(c)}</option>`).join('')}
+                </select>
+                <input type="number" step="0.01" min="0" value="${Number(r.montant || 0).toFixed(2)}"
+                  onchange="window._pfGiUpdateRow(${i}, 'montant', this.value)"
+                  class="pf-gi-mini-input col-span-3 text-right text-[11px] font-extrabold" />
+              </div>
+              <input type="text" value="${escHtml(r.note)}" placeholder="Libellé / note..."
+                onchange="window._pfGiUpdateRow(${i}, 'note', this.value)"
+                class="pf-gi-mini-input w-full mt-1.5 text-[11px]" />
+            </div>
+          `;
+        }).join('')
+      : '<p class="text-center text-xs opacity-70 py-6">Aucune nouvelle opération à afficher.</p>';
+
+    body.innerHTML = `
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onclick="window._pfGiBackToInput()" class="pf-gi-btn-soft text-xs px-2.5 py-1.5 font-bold">
+            ← Retour
+          </button>
+          <div class="flex items-center gap-1.5 text-[11px]">
+            <span class="font-bold">${checkedCount}/${giPendingRows.length} cochée(s)</span>
+            ${dupCount ? `<span class="pf-gi-badge-warn">${dupCount} doublon(s)</span>` : ''}
+            <button type="button" onclick="window._pfGiSelectAll(true)" class="pf-gi-btn-soft px-2 py-1 text-[10.5px]">Tout</button>
+            <button type="button" onclick="window._pfGiSelectAll(false)" class="pf-gi-btn-soft px-2 py-1 text-[10.5px]">Aucun</button>
+          </div>
+        </div>
+
+        ${balHtml}
+
+        <div class="pf-gi-review-list">
+          ${rowsHtml}
+        </div>
+
+        <button type="button" onclick="window._pfGiCommit()" class="pf-gi-btn-cta w-full py-3 text-xs sm:text-sm">
+          ✅ Fusionner ${checkedCount} opération${checkedCount > 1 ? 's' : ''}${giApplyBalance ? ' + Solde' : ''} dans PatriFlow
+        </button>
+      </div>
+    `;
+  }
+
+  // --- Global Public API ---
+  window.openGeminiImportModal = function (defaultTab) {
+    if (defaultTab === 'direct' || defaultTab === 'bridge') giActiveTab = defaultTab;
+    else giActiveTab = getApiKey() ? 'direct' : 'direct';
+    giStep = 'input';
+    const modal = ensureModalDom();
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+    renderModalBody();
+    if (typeof playFX === 'function') playFX('tab');
+  };
+
+  window.closeGeminiImportModal = function () {
+    const modal = document.getElementById('pf-gemini-modal');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    setTimeout(() => modal.classList.add('hidden'), 180);
+  };
+
+  window._pfGiSetTab = function (tab) {
+    giActiveTab = tab;
+    giStep = 'input';
+    renderModalBody();
+  };
+
+  window._pfGiSaveKey = function () {
+    const inp = document.getElementById('pf-gi-apikey-input');
+    if (!inp) return;
+    const val = inp.value.trim();
+    if (!val) {
+      if (typeof showToast === 'function') showToast('Collez votre clé API commençant par AIza...', 'warning');
+      return;
+    }
+    saveApiKey(val);
+    if (typeof showToast === 'function') showToast('🔑 Clé API Gemini enregistrée en local !', 'success');
+    renderModalBody();
+  };
+
+  window._pfGiClearKey = function () {
+    saveApiKey('');
+    if (typeof showToast === 'function') showToast('Clé API supprimée de ce navigateur.', 'info');
+    renderModalBody();
+  };
+
+  window._pfGiToggleKeyVis = function () {
+    const inp = document.getElementById('pf-gi-apikey-input');
+    if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+  };
+
+  window._pfGiSaveModel = function (m) {
+    saveSelectedModel(m);
+  };
+
+  window._pfGiHandleFiles = async function (fileList) {
+    const files = Array.from(fileList || []).filter(f => f && f.type && f.type.startsWith('image/'));
+    if (!files.length) return;
+    for (const f of files) {
+      try {
+        const compressed = await compressImageFile(f);
+        giSelectedImages.push(compressed);
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('Image ignorée : ' + e.message, 'warning');
+      }
+    }
+    renderModalBody();
+  };
+
+  window._pfGiHandleDrop = function (ev) {
+    ev.preventDefault();
+    const dz = document.getElementById('pf-gi-dropzone');
+    if (dz) dz.classList.remove('is-drag');
+    if (ev.dataTransfer && ev.dataTransfer.files) {
+      window._pfGiHandleFiles(ev.dataTransfer.files);
+    }
+  };
+
+  window._pfGiRemoveImg = function (id) {
+    giSelectedImages = giSelectedImages.filter(i => i.id !== id);
+    renderModalBody();
+  };
+
+  window._pfGiRunDirect = callGeminiDirectApi;
+  window._pfGiCopyBridge = copyBridgePrompt;
+  window._pfGiPasteBridge = pasteBridgeFromClipboard;
+  window._pfGiParseBridge = parseBridgeResponse;
+  window._pfGiCommit = commitGeminiMerge;
+
+  window._pfGiBackToInput = function () {
+    giStep = 'input';
+    renderModalBody();
+  };
+
+  window._pfGiToggleBalance = function (checked) {
+    giApplyBalance = Boolean(checked);
+    renderModalBody();
+  };
+
+  window._pfGiSelectAll = function (val) {
+    giPendingRows.forEach(r => { r.checked = Boolean(val); });
+    renderModalBody();
+  };
+
+  window._pfGiUpdateRow = function (idx, field, val) {
+    const r = giPendingRows[idx];
+    if (!r) return;
+    if (field === 'checked') {
+      r.checked = Boolean(val);
+      renderModalBody();
+    } else if (field === 'isNeutral') {
+      r.isNeutral = Boolean(val);
+      renderModalBody();
+    } else if (field === 'type') {
+      r.type = val;
+      const ctx = getBudgetContext();
+      if (val === 'revenu' && !ctx.revCats.includes(r.categorie)) r.categorie = ctx.revCats[0] || 'Salaire';
+      if (val === 'epargne') r.categorie = 'Épargne';
+      if (val === 'depense' && !ctx.depCats.includes(r.categorie)) r.categorie = ctx.depCats[0] || 'Autres';
+      renderModalBody();
+    } else if (field === 'montant') {
+      const n = Number(String(val).replace(',', '.'));
+      if (isFinite(n) && n >= 0) r.montant = Number(n.toFixed(2));
+    } else {
+      r[field] = val;
+    }
+  };
+
+  // Support Ctrl+V image paste when modal is open in Direct Scan mode
+  document.addEventListener('paste', (ev) => {
+    const modal = document.getElementById('pf-gemini-modal');
+    if (!modal || modal.classList.contains('hidden') || giStep !== 'input' || giActiveTab !== 'direct') return;
+    const items = ev.clipboardData && ev.clipboardData.items;
+    if (!items) return;
+    const imgs = [];
+    for (const it of items) {
+      if (it.type && it.type.startsWith('image/')) {
+        const f = it.getAsFile();
+        if (f) imgs.push(f);
+      }
+    }
+    if (imgs.length) {
+      ev.preventDefault();
+      window._pfGiHandleFiles(imgs);
+    }
+  });
+})();

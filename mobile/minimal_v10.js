@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v11.4.2 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v11.5.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1910,6 +1910,9 @@ function renderMinimalBudget() {
   const topRightBtns = isSim
     ? `
       <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openGeminiImportModal()" title="Import Gemini (Scan bancaire & Pont IA)" class="min-icon-btn pf-gi-mobile-btn">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </button>
         <button type="button" onclick="openDuplicateMonthModal()" title="Dupliquer les attendus / fixes du mois précédent" class="min-icon-btn">
           <i data-lucide="copy" class="w-4 h-4"></i>
         </button>
@@ -1923,10 +1926,15 @@ function renderMinimalBudget() {
       </div>
     `
     : `
-      <button type="button" data-pf-op-radial="1" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
-        <i data-lucide="plus" class="w-4 h-4"></i>
-        <span>Opération</span>
-      </button>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openGeminiImportModal()" title="Import Gemini (Scan bancaire & Pont IA)" class="min-icon-btn pf-gi-mobile-btn">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </button>
+        <button type="button" data-pf-op-radial="1" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Opération</span>
+        </button>
+      </div>
     `;
 
   shell.innerHTML = `
@@ -1953,7 +1961,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.4.2) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.5.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2775,7 +2783,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v11.4.2) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v11.5.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;

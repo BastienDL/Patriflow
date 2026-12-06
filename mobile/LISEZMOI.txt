@@ -1,4 +1,22 @@
 ================================================================================
+PatriFlow v11.5.0 (Mobile & PC) — Double Module Import Gemini (Scan + Pont IA)
+================================================================================
+Nouveautés de cette version v11.5.0 :
+1. Bouton « ✨ Import Gemini » dans l'onglet Budget (PC, Mobile Simplifié & Minimaliste) :
+   - Onglet 1 — Scan direct (API Gemini gratuite Google AI Studio) :
+     Sélectionnez ou déposez vos captures bancaires (plusieurs captures possibles,
+     compression automatique) -> extraction instantanée des opérations et du solde.
+     La clé API est stockée uniquement dans le localStorage isolé de votre appareil
+     (jamais exportée dans les fichiers data-*.json ni exposée sur GitHub).
+   - Onglet 2 — Pont Gemini (100 % sans clé API) :
+     Copie un prompt sur-mesure (avec vos catégories et vos dernières opérations)
+     et ouvre Gemini ; collez ensuite le bloc JSON renvoyé pour fusionner.
+2. Écran commun de validation & fusion chirurgicale :
+   - Anti-doublons automatique (signale et décoche les opérations déjà présentes).
+   - Édition rapide (date, type, catégorie, montant, note, bascule Neutre).
+   - Synchronisation optionnelle du solde Compte courant et du solde début de mois.
+
+================================================================================
 PatriFlow v11.4.2 (Mobile & PC) — Patch Correctif .2 (Bypass Budget & Anim ON)
 ================================================================================
 Correctifs & évolutions de cette version v11.4.2 :
