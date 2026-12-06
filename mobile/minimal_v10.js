@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.1.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v12.2.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1211,7 +1211,12 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       <div class="flex items-center justify-between px-0.5">
         <div>
           <h2 class="text-sm font-display font-extrabold min-text-main">Mois en cours</h2>
-          <span class="text-[11px] font-medium min-text-muted">${escMinHtml(formatMonthLabel(selectedMonth))}</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="jumpMinimalToMonth(getCurrentMonthStr())" title="Revenir au mois actuel" class="text-[11px] font-medium min-text-muted hover:text-blue-400 transition">
+              ${escMinHtml(formatMonthLabel(selectedMonth))}
+            </button>
+            ${selectedMonth !== getCurrentMonthStr() ? `<button type="button" onclick="jumpMinimalToMonth(getCurrentMonthStr())" class="px-1.5 py-0.5 rounded-md bg-blue-500/20 text-blue-400 text-[9.5px] font-extrabold active:scale-95 transition">Aujourd’hui</button>` : ''}
+          </div>
         </div>
         <button type="button" onclick="switchView('budget')" class="inline-flex items-center gap-1 text-xs font-bold text-blue-500 hover:opacity-80 transition">
           <span>Budget</span>
@@ -1222,6 +1227,40 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
+    <!-- Outils rapides v12.2.0 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <div class="grid grid-cols-2 gap-2">
+      <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
+        <span>🧠</span>
+        <span>Coach IA du mois</span>
+      </button>
+      <button type="button" onclick="window.openPassiveCalendarModal && window.openPassiveCalendarModal()" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
+        <span>📅</span>
+        <span>Revenus passifs 12m</span>
+      </button>
+    </div>
+
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v12.2.0) -->
+    <div class="pf-card min-card p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-xs font-display font-extrabold min-text-main">Évolution du patrimoine</h3>
+          <p class="text-[10.5px] min-text-muted">Trajectoire historique</p>
+        </div>
+        <div class="inline-flex items-center gap-1 p-0.5 rounded-xl min-soft-box text-[10.5px] font-extrabold">
+          <button type="button" onclick="window.setMobileHomeEvoMode('total')" class="min-seg-btn !py-1 !px-2 ${typeof currentEvoMode !== 'undefined' && currentEvoMode === 'stacked' ? '' : 'active'}">Total</button>
+          <button type="button" onclick="window.setMobileHomeEvoMode('stacked')" class="min-seg-btn !py-1 !px-2 ${typeof currentEvoMode !== 'undefined' && currentEvoMode === 'stacked' ? 'active' : ''}">Par enveloppe</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 text-[10px] font-extrabold">
+        ${['1m','3m','6m','1y','all'].map(rk => {
+          const lbl = rk === 'all' ? 'Tout' : rk.toUpperCase().replace('Y','A');
+          const act = (typeof currentEvoRange !== 'undefined' ? currentEvoRange : 'all') === rk;
+          return `<button type="button" onclick="window.setMobileHomeEvoRange('${rk}')" class="px-2 py-1 rounded-lg transition ${act ? 'bg-blue-600 text-white' : 'min-soft-box min-text-muted'}">${lbl}</button>`;
+        }).join('')}
+      </div>
+      <div id="min-home-chart-evolution" class="w-full h-56"></div>
+    </div>
+
     ${goalsStripHtml}
     ${isSim ? buildMobileDashExpertAccordionsHtml(pStats, bStats) : ''}
 
@@ -1238,6 +1277,9 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
   `;
   if (typeof window.pfBindHomeWallet3D === 'function') window.pfBindHomeWallet3D();
+  if (typeof renderEvolutionChart === 'function') {
+    requestAnimationFrame(() => renderEvolutionChart('mobile_home_evo', 'min-home-chart-evolution'));
+  }
   if (typeof window.pfAnimateOdometer === 'function') window.pfAnimateOdometer('min-home-patrimoine-val', patTotal);
   if (isSim && (mobileDashExpertOpen.treemap || mobileDashExpertOpen.evo)) {
     requestAnimationFrame(() => renderMobileDashOpenExpertCharts());
@@ -1961,7 +2003,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.1.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.2.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2481,6 +2523,10 @@ function renderWalletFilteredBody() {
                  : `<p class="py-2.5 text-center text-[11px] min-text-muted">Aucun actif enregistré.</p>`
                }
                <div class="pt-2 flex items-center gap-2">
+                 <button type="button" onclick="openGeminiImportModal('patrimoine', '${safeKey}')" title="Scanner des captures pour cette enveloppe via Gemini" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-extrabold !mt-1.5 shrink-0">
+                   <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                   <span>IA</span>
+                 </button>
                  <button type="button" onclick="openAssetModal('${safeKey}')" class="min-poste-add-btn flex-1">
                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                    <span>Ajouter un actif</span>
@@ -2783,7 +2829,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v12.1.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v12.2.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3813,3 +3859,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+
+// === v12.2.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+window.setMobileHomeEvoMode = function (mode) {
+  if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+};
+window.setMobileHomeEvoRange = function (range) {
+  if (typeof currentEvoRange !== 'undefined') currentEvoRange = range || 'all';
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+};

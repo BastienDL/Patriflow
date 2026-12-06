@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.1.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
+ * PatriFlow v12.2.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
  * - Clé API stockée dans le profil utilisateur (state.meta.geminiApiKey -> JSON)
  * - Détection automatique des modèles Flash actifs sur la clé (zéro obsolescence)
  * - Mode Asynchrone : la modale se ferme pendant l'analyse, un bandeau flottant
@@ -292,6 +292,7 @@ RÈGLES STRICTES :
 6. "isNeutral" : false par défaut (mets true uniquement si c'est un remboursement interne évident qui annule une dépense).
 7. Dédoublonne les opérations qui apparaissent sur plusieurs captures qui se chevauchent.
 8. Si le solde actuel du compte (ou solde incluant les opérations carte en cours) est visible en haut d'une capture, renseigne-le dans "soldeCompteCourant" (nombre positif ou négatif, sinon null).
+9. Si la photo est un TICKET DE CAISSE ou une FACTURE unique, extrais une seule opération (date du ticket, montant total TTC, nom de l'enseigne en "note", catégorie adaptée, et soldeCompteCourant: null).
 
 FORMAT JSON ATTENDU :
 {
@@ -1239,7 +1240,7 @@ FORMAT JSON ATTENDU :
         : 'Sélectionner vos captures bancaires';
       const dropHint = giMode === 'patrimoine'
         ? 'Ex: Trade Republic (PEA/CTO), Maclear, Loanch, Crypto, Livrets…'
-        : 'Plusieurs captures possibles (galerie mobile, glisser-déposer ou Ctrl+V)';
+        : 'Captures bancaires OU photo de ticket de caisse / facture (galerie, glisser-déposer ou Ctrl+V)';
 
       body.innerHTML = `
         ${modeSwitchHtml}
@@ -1683,4 +1684,315 @@ FORMAT JSON ATTENDU :
       window._pfGiHandleFiles(imgs);
     }
   });
+})();
+
+
+/* ============================================================================
+   PatriFlow v12.2.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  function escH(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function getSavedKey() {
+    const k1 = (typeof state !== 'undefined' && state && state.meta && typeof state.meta.geminiApiKey === 'string')
+      ? state.meta.geminiApiKey.trim() : '';
+    if (k1) return k1;
+    try { return (localStorage.getItem('patriflow_gemini_api_key_v1') || '').trim(); } catch (_) { return ''; }
+  }
+
+  // --- A. COACH PATRIFLOW IA (Résumé mensuel anonymisé) ---
+  window.openGeminiCoachModal = async function () {
+    const apiKey = getSavedKey();
+    if (!apiKey) {
+      if (typeof showToast === 'function') showToast('Renseignez d’abord votre clé API dans Import Gemini.', 'warning');
+      if (typeof openGeminiImportModal === 'function') openGeminiImportModal('budget');
+      return;
+    }
+
+    let modal = document.getElementById('pf-coach-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pf-coach-modal';
+      modal.className = 'pf-gi-overlay hidden';
+      modal.innerHTML = `
+        <div class="pf-gi-dialog" onclick="event.stopPropagation()">
+          <div class="pf-gi-header">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="pf-gi-logo-badge">🧠</span>
+              <div class="min-w-0">
+                <h3 class="font-display font-extrabold text-sm sm:text-base leading-tight truncate">Coach PatriFlow IA</h3>
+                <p class="text-[11px] opacity-75 truncate">3 constats concrets · Données 100 % anonymisées</p>
+              </div>
+            </div>
+            <button type="button" onclick="window.closeGeminiCoachModal()" class="pf-gi-close-btn">✕</button>
+          </div>
+          <div id="pf-coach-body" class="pf-gi-body"></div>
+        </div>
+      `;
+      modal.addEventListener('click', (e) => { if (e.target === modal) window.closeGeminiCoachModal(); });
+      document.body.appendChild(modal);
+    }
+
+    const body = document.getElementById('pf-coach-body');
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+    body.innerHTML = `
+      <div class="py-10 text-center space-y-3">
+        <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/40">
+          <span class="pf-gi-spinner"></span>
+        </div>
+        <div class="text-xs font-extrabold">Analyse de votre mois en cours...</div>
+        <div class="text-[11px] opacity-70">Seuls vos totaux agrégés (sans nom ni compte) sont envoyés.</div>
+      </div>
+    `;
+
+    try {
+      const ym = typeof selectedMonth === 'string' ? selectedMonth : new Date().toISOString().slice(0, 7);
+      const b = typeof getBudgetStats === 'function' ? getBudgetStats(ym) : {};
+      const p = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: false }) : {};
+      const catSummary = Object.entries(b.depensesParCat || {})
+        .filter(([, v]) => Number(v) > 0)
+        .map(([k, v]) => `${k}: ${Math.round(v)}€ (prévu ${Math.round((b.attendusDepenses && b.attendusDepenses[k]) || 0)}€)`)
+        .join(', ');
+
+      const prompt = `Tu es Coach PatriFlow, un conseiller financier personnel bienveillant et direct.
+Voici les totaux ANONYMISÉS du mois ${ym} :
+- Revenus réalisés : ${Math.round(b.revenus || 0)} € (attendus : ${Math.round(b.revenusAttendus || 0)} €)
+- Dépenses réalisées : ${Math.round(b.depenses || 0)} € (attendues : ${Math.round(b.depensesAttendues || 0)} €)
+- Épargne réalisée : ${Math.round(b.epargne || 0)} € (objectif : ${Math.round(b.epargneAttendue || 0)} €)
+- Taux d'épargne en cours : ${Number(b.tauxEpargneEnCours || 0).toFixed(1)} % (objectif : ${Number(b.tauxEpargneAttendu || 0).toFixed(1)} %)
+- Dépenses par poste : ${catSummary || 'aucune'}
+- Patrimoine financier total : ${Math.round(p.totalActuel || 0)} € (perf. globale : ${Number(p.totalPerfPct || 0).toFixed(1)} %)
+
+Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnables :
+{
+  "score": "8/10",
+  "resume": "Une phrase courte de synthèse globale.",
+  "constats": [
+    { "emoji": "🎯", "titre": "Titre court", "texte": "Analyse concrète en 1-2 phrases.", "niveau": "good" }
+  ]
+}
+("niveau" vaut "good", "warn" ou "info").`;
+
+      // Trouver un modèle Flash actif
+      let model = 'gemini-flash-latest';
+      try {
+        const mRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        if (mRes.ok) {
+          const md = await mRes.json();
+          const flash = (md.models || [])
+            .filter(m => m.name && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+            .map(m => m.name.replace(/^models\//, ''))
+            .find(id => /gemini.*flash/i.test(id) && !/audio|tts|image|live|embedding/i.test(id));
+          if (flash) model = flash;
+        }
+      } catch (_) {}
+
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error((data.error && data.error.message) || `Erreur HTTP ${res.status}`);
+
+      const txt = (((data.candidates || [])[0] || {}).content?.parts || []).map(x => x.text || '').join('\n');
+      const mJson = txt.match(/\{[\s\S]*\}/);
+      const parsed = JSON.parse(mJson ? mJson[0] : txt);
+      const constats = Array.isArray(parsed.constats) ? parsed.constats : [];
+
+      body.innerHTML = `
+        <div class="space-y-3">
+          <div class="pf-gi-balance-box">
+            <div class="min-w-0">
+              <div class="text-[10.5px] font-bold uppercase tracking-wider opacity-75">Bilan ${escH(typeof formatMonthLabel === 'function' ? formatMonthLabel(ym) : ym)}</div>
+              <div class="text-xs font-extrabold mt-0.5">${escH(parsed.resume || 'Synthèse de votre mois')}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl bg-white/15 text-sm font-black shrink-0">${escH(parsed.score || '✨')}</span>
+          </div>
+
+          <div class="space-y-2">
+            ${constats.map(c => {
+              const cls = c.niveau === 'warn'
+                ? 'border-amber-400/45 bg-amber-500/10'
+                : (c.niveau === 'good' ? 'border-emerald-400/45 bg-emerald-500/10' : 'border-sky-400/35 bg-sky-500/10');
+              return `
+                <div class="p-3 rounded-2xl border ${cls} space-y-1">
+                  <div class="text-xs font-extrabold flex items-center gap-1.5">
+                    <span>${escH(c.emoji || '💡')}</span>
+                    <span>${escH(c.titre || 'Constat')}</span>
+                  </div>
+                  <p class="text-[11.5px] opacity-90 leading-relaxed">${escH(c.texte || '')}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <button type="button" onclick="window.closeGeminiCoachModal()" class="pf-gi-btn-soft w-full py-2.5 text-xs font-extrabold">Fermer</button>
+        </div>
+      `;
+      if (typeof playFX === 'function') playFX('revenu');
+    } catch (err) {
+      body.innerHTML = `
+        <div class="py-6 text-center space-y-3">
+          <div class="text-xs font-bold text-rose-300">Erreur Coach IA : ${escH(err && err.message ? err.message : String(err))}</div>
+          <button type="button" onclick="window.closeGeminiCoachModal()" class="pf-gi-btn-soft px-4 py-2 text-xs font-bold">Fermer</button>
+        </div>
+      `;
+    }
+  };
+
+  window.closeGeminiCoachModal = function () {
+    const modal = document.getElementById('pf-coach-modal');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    setTimeout(() => modal.classList.add('hidden'), 180);
+  };
+
+  // --- B. CALENDRIER DES REVENUS PASSIFS (12 MOIS PRÉVISIONNEL) ---
+  window.openPassiveCalendarModal = function () {
+    let modal = document.getElementById('pf-passive-cal-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pf-passive-cal-modal';
+      modal.className = 'pf-gi-overlay hidden';
+      modal.innerHTML = `
+        <div class="pf-gi-dialog" onclick="event.stopPropagation()">
+          <div class="pf-gi-header">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="pf-gi-logo-badge">📅</span>
+              <div class="min-w-0">
+                <h3 class="font-display font-extrabold text-sm sm:text-base leading-tight truncate">Calendrier Revenus Passifs</h3>
+                <p class="text-[11px] opacity-75 truncate">Prévisionnel 12 mois (Immo + Enveloppes)</p>
+              </div>
+            </div>
+            <button type="button" onclick="window.closePassiveCalendarModal()" class="pf-gi-close-btn">✕</button>
+          </div>
+          <div id="pf-passive-cal-body" class="pf-gi-body"></div>
+        </div>
+      `;
+      modal.addEventListener('click', (e) => { if (e.target === modal) window.closePassiveCalendarModal(); });
+      document.body.appendChild(modal);
+    }
+
+    const body = document.getElementById('pf-passive-cal-body');
+    const pStats = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: false }) : { poches: {} };
+    const ym = typeof selectedMonth === 'string' ? selectedMonth : new Date().toISOString().slice(0, 7);
+    const immoStats = typeof getImmoTotals === 'function' ? getImmoTotals(ym, 'part') : { cashflow: 0 };
+    const bStats = typeof getBudgetStats === 'function' ? getBudgetStats(ym) : { depensesAttendues: 0, depenses: 0 };
+
+    const immoMonthly = Math.max(0, Number(immoStats.cashflow || 0));
+    const sources = [];
+    if (immoMonthly > 0) {
+      sources.push({ nom: 'Cash-flow Immobilier', monthly: immoMonthly, couleur: '#10B981', freq: 'mensuel' });
+    }
+    Object.values(pStats.poches || {}).forEach(p => {
+      const val = Number(p.actuel || 0);
+      const rate = Number(p.tauxAttendu || 0);
+      if (val > 0 && rate > 0) {
+        const yearly = val * (rate / 100);
+        const isLivret = /livret|pel|ldds/i.test(p.nom || '');
+        sources.push({
+          nom: p.nom,
+          monthly: yearly / 12,
+          yearly,
+          couleur: p.couleur || '#6366F1',
+          freq: isLivret ? 'annuel_dec' : 'mensuel'
+        });
+      }
+    });
+
+    const now = new Date();
+    const months = [];
+    const monthNames = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+      const mIdx = d.getMonth();
+      let totalM = 0;
+      sources.forEach(s => {
+        if (s.freq === 'annuel_dec') {
+          if (mIdx === 11) totalM += s.yearly;
+        } else {
+          totalM += s.monthly;
+        }
+      });
+      months.push({ label: `${monthNames[mIdx]} ${String(d.getFullYear()).slice(2)}`, total: totalM, isDec: mIdx === 11 });
+    }
+
+    const totalYear = months.reduce((s, m) => s + m.total, 0);
+    const avgMonth = totalYear / 12;
+    const maxM = Math.max(1, ...months.map(m => m.total));
+    const refExpenses = Number(bStats.depensesAttendues || bStats.depenses || 0);
+    const covPct = refExpenses > 0 ? Math.min(100, (avgMonth / refExpenses) * 100) : 0;
+    const fmtR = (v) => Math.round(Number(v) || 0).toLocaleString('fr-FR') + ' €';
+
+    body.innerHTML = `
+      <div class="space-y-3">
+        <div class="grid grid-cols-2 gap-2">
+          <div class="pf-gi-card">
+            <div class="text-[10px] font-bold uppercase opacity-70">Moyenne mensuelle</div>
+            <div class="text-lg font-black text-emerald-300 mt-0.5 pf-secret">${fmtR(avgMonth)} / mois</div>
+            <div class="text-[10.5px] opacity-75 pf-secret">Soit ${fmtR(totalYear)} / an</div>
+          </div>
+          <div class="pf-gi-card">
+            <div class="text-[10px] font-bold uppercase opacity-70">Couverture dépenses</div>
+            <div class="text-lg font-black text-sky-300 mt-0.5">${covPct.toFixed(1).replace('.', ',')} %</div>
+            <div class="text-[10.5px] opacity-75">sur ${fmtR(refExpenses)}/mois</div>
+          </div>
+        </div>
+
+        <div class="pf-gi-card space-y-2">
+          <div class="text-[11px] font-extrabold">Projection mois par mois (12 mois)</div>
+          <div class="grid grid-cols-6 gap-1.5 pt-1">
+            ${months.map(m => {
+              const hPct = Math.max(14, Math.round((m.total / maxM) * 100));
+              return `
+                <div class="flex flex-col items-center gap-1">
+                  <div class="text-[9.5px] font-extrabold pf-secret">${Math.round(m.total)}€</div>
+                  <div class="w-full h-16 rounded-lg bg-white/5 flex items-end overflow-hidden p-0.5">
+                    <div class="w-full rounded-md ${m.isDec ? 'bg-gradient-to-t from-emerald-500 to-amber-400' : 'bg-gradient-to-t from-indigo-500 to-sky-400'}" style="height:${hPct}%"></div>
+                  </div>
+                  <div class="text-[9.5px] opacity-75 font-bold">${m.label}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="pf-gi-card space-y-1.5">
+          <div class="text-[11px] font-extrabold mb-1">Détail par source active</div>
+          ${sources.length
+            ? sources.map(s => `
+                <div class="flex items-center justify-between text-xs py-1 border-b border-white/10 last:border-0">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.couleur}"></span>
+                    <span class="truncate font-bold">${escH(s.nom)}</span>
+                  </span>
+                  <span class="font-extrabold text-emerald-300 shrink-0 pf-secret">+${fmtR(s.monthly)}/mois</span>
+                </div>
+              `).join('')
+            : '<div class="text-xs opacity-70">Renseignez un rendement visé sur vos enveloppes pour alimenter ce calendrier.</div>'}
+        </div>
+      </div>
+    `;
+
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+    if (typeof playFX === 'function') playFX('tab');
+  };
+
+  window.closePassiveCalendarModal = function () {
+    const modal = document.getElementById('pf-passive-cal-modal');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    setTimeout(() => modal.classList.add('hidden'), 180);
+  };
 })();

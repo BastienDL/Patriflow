@@ -1,4 +1,23 @@
 ================================================================================
+PatriFlow v12.2.0 (Mobile & PC) — Accueil Multi-Enveloppes, Coach IA & Passifs
+================================================================================
+Nouveautés de cette version v12.2.0 :
+1. Courbe d'évolution multi-enveloppes sur l'Accueil (Consultation & Gestion) :
+   - Switch Total | Par enveloppe et zooms 1M · 3M · 6M · 1A · Tout intégrés.
+2. Switch de mode express sur la pilule Gestion / Consultation :
+   - Appui long sur la pilule en haut -> barre flottante 3 modes (Consultation ·
+     Gestion · Expertise) pour basculer en 1 geste.
+3. Raccourci « Aujourd'hui » sur le mois en cours (Accueil) :
+   - Tap sur le mois affiché ou la pilule « Aujourd'hui » pour revenir au mois réel.
+4. Appui long sur la carte Portefeuille Global -> « Zoom Performance » :
+   - Affiche en surimpression le rendement annuel visé pondéré (€/an & %) et
+     la répartition en % par enveloppe tant que le doigt reste posé.
+5. Import IA contextuel par enveloppe (Actifs) + Scan ticket de caisse (Budget).
+6. Coach PatriFlow IA : résumé mensuel anonymisé générant 3 constats concrets.
+7. Calendrier des revenus passifs (12 mois) : projection mois par mois (Immo +
+   rendements attendus des enveloppes) et % de couverture des dépenses.
+
+================================================================================
 PatriFlow v12.1.0 (Mobile & PC) — Analyse IA Asynchrone + Import Gemini Actifs
 ================================================================================
 Nouveautés de cette version v12.1.0 :
