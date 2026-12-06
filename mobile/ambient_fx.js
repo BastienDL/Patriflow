@@ -1,5 +1,5 @@
 /* ============================================================================
-   PatriFlow v11.2.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v11.3.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
    - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
    - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
@@ -1239,7 +1239,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.2.0 — Pack Tactile & Ultra-Immersif
+   PatriFlow v11.3.0 — Pack Tactile & Ultra-Immersif
    1. Retour haptique (micro-vibrations mobile)
    2. Ouverture 3D du Portefeuille Global (glisser droite -> gauche ou clic fermoir)
    3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
@@ -1534,7 +1534,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.2.0 — Aménagements Portefeuille 3D & Inspection Holographique
+   PatriFlow v11.3.0 — Aménagements Portefeuille 3D & Inspection Holographique
    1. Ouverture depuis l'Accueil -> directement sur la 1re CB (portefeuille ouvert)
    2. Portefeuille Global en couverture large sur l'onglet Actifs (ouvrir / refermer 3D)
    3. Appui long (~340 ms) au centre d'une CB -> Inspection 3D Ultra-Holographique
@@ -1970,7 +1970,7 @@
 
 
 /* ============================================================================
-   PatriFlow v11.2.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
+   PatriFlow v11.3.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
    - #3 Appui long sur les 4 blocs « Mois en cours » -> Effet Miroir M-1 (+ projections Épargne)
    - #4 Appui long sur la carte Petite Maison Immobilier -> Rayons X du patrimoine net
    - #5 Appui long sur une opération du Journal -> Ligne magnétique (Dupliquer / Mois +1 / Supprimer)
@@ -2435,5 +2435,345 @@
   document.addEventListener('DOMContentLoaded', () => {
     bindAnimBtnLongPress(document.getElementById('minimal-anim-btn'));
     bindAnimBtnLongPress(document.getElementById('btn-anim-toggle'));
+  });
+})();
+
+
+/* ============================================================================
+   PatriFlow v11.3.0 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  // ==========================================================================
+  // #1 APPUI LONG SUR L'OEIL CONFIDENTIALITÉ -> « COUP D'OEIL FURTIF »
+  // ==========================================================================
+  let peekTimer = null;
+  let isPeekingPrivacy = false;
+  let peekBadgeEl = null;
+
+  function startPrivacyPeek() {
+    if (!state || !state.meta || !state.meta.privacyMode || isPeekingPrivacy) return;
+    isPeekingPrivacy = true;
+    window._pfLongPressBlockClickUntil = Date.now() + 500;
+    document.documentElement.classList.remove('privacy-mode');
+    document.documentElement.classList.add('pf-privacy-peeking');
+    if (typeof window.pfHaptic === 'function') window.pfHaptic(12);
+    if (typeof playFX === 'function') playFX('tab');
+
+    if (!peekBadgeEl) {
+      peekBadgeEl = document.createElement('div');
+      peekBadgeEl.className = 'pf-peek-banner';
+      peekBadgeEl.textContent = '👁️ Coup d’œil furtif · Relâchez pour reverrouiller';
+      document.body.appendChild(peekBadgeEl);
+    }
+    requestAnimationFrame(() => peekBadgeEl && peekBadgeEl.classList.add('is-active'));
+  }
+
+  function stopPrivacyPeek() {
+    if (peekTimer) { clearTimeout(peekTimer); peekTimer = null; }
+    if (!isPeekingPrivacy) return;
+    isPeekingPrivacy = false;
+    window._pfLongPressBlockClickUntil = Date.now() + 360;
+    if (state && state.meta && state.meta.privacyMode) {
+      document.documentElement.classList.add('privacy-mode');
+    }
+    document.documentElement.classList.remove('pf-privacy-peeking');
+    if (typeof window.pfHaptic === 'function') window.pfHaptic(8);
+    if (peekBadgeEl) {
+      const el = peekBadgeEl;
+      peekBadgeEl = null;
+      el.classList.remove('is-active');
+      setTimeout(() => el.remove(), 180);
+    }
+  }
+
+  function bindPrivacyPeekBtn(btn) {
+    if (!btn || btn.dataset.pfPeekBound === '1') return;
+    btn.dataset.pfPeekBound = '1';
+    const onDown = () => {
+      if (!state || !state.meta || !state.meta.privacyMode) return;
+      if (peekTimer) clearTimeout(peekTimer);
+      peekTimer = setTimeout(() => {
+        peekTimer = null;
+        startPrivacyPeek();
+      }, 280);
+    };
+    btn.addEventListener('touchstart', onDown, { passive: true });
+    btn.addEventListener('touchend', stopPrivacyPeek, { passive: true });
+    btn.addEventListener('touchcancel', stopPrivacyPeek, { passive: true });
+    btn.addEventListener('mousedown', (e) => { if (e.button === 0) onDown(); });
+  }
+  window.addEventListener('mouseup', stopPrivacyPeek);
+
+  // ==========================================================================
+  // #2 APPUI LONG SUR « + OPÉRATION » -> « ROUE RADIALE EXPRESS »
+  // ==========================================================================
+  let radialTimer = null;
+  let radialStartX = 0;
+  let radialStartY = 0;
+  let radialOverlay = null;
+  let radialHoveredIdx = -1;
+  let radialItems = [];
+
+  function getTopRadialCategories() {
+    const freq = {};
+    const txs = (state && state.budget && Array.isArray(state.budget.transactions)) ? state.budget.transactions : [];
+    txs.forEach((t) => {
+      if (t && t.type === 'depense' && t.categorie) {
+        freq[t.categorie] = (freq[t.categorie] || 0) + 1;
+      }
+    });
+    const allDep = (state && state.budget && Array.isArray(state.budget.categoriesDepenses))
+      ? state.budget.categoriesDepenses
+      : ['Courses', 'Transport', 'Loisirs & Sorties'];
+    const sorted = [...new Set([...Object.keys(freq).sort((a, b) => freq[b] - freq[a]), ...allDep])];
+    const top3 = sorted.slice(0, 3).map((cat) => ({
+      type: 'depense',
+      categorie: cat,
+      icon: typeof getBudgetCatIcon === 'function' ? getBudgetCatIcon(cat) : '💸',
+      color: typeof getBudgetCatColor === 'function' ? getBudgetCatColor(cat) : '#3B82F6'
+    }));
+    top3.push({
+      type: 'epargne',
+      categorie: 'Épargne',
+      icon: '🪙',
+      color: '#8B5CF6'
+    });
+    return top3;
+  }
+
+  function closeRadialWheel(triggerSelection) {
+    if (radialTimer) { clearTimeout(radialTimer); radialTimer = null; }
+    if (!radialOverlay) return;
+    const ov = radialOverlay;
+    const chosen = (triggerSelection && radialHoveredIdx >= 0) ? radialItems[radialHoveredIdx] : null;
+    radialOverlay = null;
+    radialHoveredIdx = -1;
+    window._pfLongPressBlockClickUntil = Date.now() + 380;
+
+    ov.classList.remove('is-active');
+    setTimeout(() => ov.remove(), 180);
+
+    if (chosen && typeof openMinimalTxSheet === 'function') {
+      if (typeof window.pfHaptic === 'function') window.pfHaptic([12, 18]);
+      if (typeof playFX === 'function') playFX('tab');
+      const enc = chosen.type === 'depense' ? encodeURIComponent(chosen.categorie) : null;
+      openMinimalTxSheet(chosen.type, enc);
+      setTimeout(() => {
+        const amt = document.getElementById('min-sheet-amount');
+        if (amt) amt.focus();
+      }, 120);
+    }
+  }
+
+  function updateRadialHover(cx, cy) {
+    if (!radialOverlay) return;
+    const bubbles = Array.from(radialOverlay.querySelectorAll('.pf-radial-bubble'));
+    let bestIdx = -1;
+    let bestDist = 76;
+    bubbles.forEach((b, idx) => {
+      const r = b.getBoundingClientRect();
+      const dist = Math.hypot(cx - (r.left + r.width / 2), cy - (r.top + r.height / 2));
+      if (dist < bestDist) {
+        bestDist = dist;
+        bestIdx = idx;
+      }
+    });
+    if (bestIdx !== radialHoveredIdx) {
+      radialHoveredIdx = bestIdx;
+      if (bestIdx >= 0 && typeof window.pfHaptic === 'function') window.pfHaptic(8);
+    }
+    bubbles.forEach((b, idx) => b.classList.toggle('is-hover', idx === radialHoveredIdx));
+  }
+
+  function openRadialWheel(cx, cy) {
+    if (radialOverlay) return;
+    window._pfLongPressBlockClickUntil = Date.now() + 500;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([16, 22]);
+    if (typeof playFX === 'function') playFX('tab');
+
+    radialItems = getTopRadialCategories();
+    radialHoveredIdx = -1;
+
+    const vw = window.innerWidth || 360;
+    const vh = window.innerHeight || 720;
+    const anchorX = Math.max(96, Math.min(vw - 96, cx));
+    const anchorY = Math.max(124, Math.min(vh - 96, cy));
+    const openDown = anchorY < 165;
+    const angles = openDown
+      ? [Math.PI * 0.16, Math.PI * 0.39, Math.PI * 0.61, Math.PI * 0.84]
+      : [-Math.PI * 0.84, -Math.PI * 0.61, -Math.PI * 0.39, -Math.PI * 0.16];
+    const radius = 92;
+
+    radialOverlay = document.createElement('div');
+    radialOverlay.className = 'pf-radial-overlay';
+    radialOverlay.addEventListener('click', (e) => {
+      if (e.target === radialOverlay) closeRadialWheel(false);
+    });
+
+    const centerDot = document.createElement('div');
+    centerDot.className = 'pf-radial-center';
+    centerDot.style.left = anchorX.toFixed(0) + 'px';
+    centerDot.style.top = anchorY.toFixed(0) + 'px';
+    centerDot.innerHTML = '<span>⚡</span>';
+    radialOverlay.appendChild(centerDot);
+
+    radialItems.forEach((item, idx) => {
+      const ang = angles[idx];
+      const bx = anchorX + Math.cos(ang) * radius;
+      const by = anchorY + Math.sin(ang) * radius;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pf-radial-bubble';
+      btn.style.left = bx.toFixed(0) + 'px';
+      btn.style.top = by.toFixed(0) + 'px';
+      btn.style.setProperty('--rad-col', item.color || '#3B82F6');
+      btn.innerHTML = `<span class="pf-radial-ico">${item.icon}</span><span class="pf-radial-lbl">${item.categorie}</span>`;
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        radialHoveredIdx = idx;
+        closeRadialWheel(true);
+      });
+      radialOverlay.appendChild(btn);
+    });
+
+    document.body.appendChild(radialOverlay);
+    requestAnimationFrame(() => radialOverlay && radialOverlay.classList.add('is-active'));
+  }
+
+  function isOperationBtn(target) {
+    if (!target || !target.closest) return null;
+    return target.closest('[data-pf-op-radial="1"]');
+  }
+
+  function onOpStart(cx, cy, target) {
+    if (!isOperationBtn(target)) return;
+    if (radialTimer) clearTimeout(radialTimer);
+    radialStartX = cx;
+    radialStartY = cy;
+    radialTimer = setTimeout(() => {
+      radialTimer = null;
+      openRadialWheel(radialStartX, radialStartY);
+    }, 320);
+  }
+  function onOpMove(cx, cy, ev) {
+    if (radialOverlay) {
+      if (ev && ev.cancelable) ev.preventDefault();
+      updateRadialHover(cx, cy);
+      return;
+    }
+    if (radialTimer && Math.hypot(cx - radialStartX, cy - radialStartY) > 12) {
+      clearTimeout(radialTimer);
+      radialTimer = null;
+    }
+  }
+  function onOpEnd() {
+    if (radialOverlay) {
+      closeRadialWheel(true);
+    } else if (radialTimer) {
+      clearTimeout(radialTimer);
+      radialTimer = null;
+    }
+  }
+
+  document.addEventListener('touchstart', (e) => {
+    if (e.touches && e.touches.length === 1) onOpStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+  }, { passive: true });
+  document.addEventListener('touchmove', (e) => {
+    if (e.touches && e.touches.length === 1) onOpMove(e.touches[0].clientX, e.touches[0].clientY, e);
+  }, { passive: false });
+  document.addEventListener('touchend', onOpEnd, { passive: true });
+  document.addEventListener('touchcancel', () => closeRadialWheel(false), { passive: true });
+  document.addEventListener('mousedown', (e) => { if (e.button === 0) onOpStart(e.clientX, e.clientY, e.target); });
+  window.addEventListener('mousemove', (e) => onOpMove(e.clientX, e.clientY, e));
+  window.addEventListener('mouseup', onOpEnd);
+
+  // ==========================================================================
+  // #3 BOUTON CACHÉ « 🃏 CARTES FOLLES » (si ✨ ON)
+  // ==========================================================================
+  let crazyCardsOn = false;
+  let crazyRaf = null;
+  let crazyPhase = 0;
+
+  function clearCrazyTransforms() {
+    document.querySelectorAll('.pf-crazy-target').forEach((el) => {
+      el.classList.remove('pf-crazy-target');
+      el.style.transform = '';
+      el.style.removeProperty('--holo-x');
+      el.style.removeProperty('--holo-y');
+      el.style.removeProperty('--holo-angle');
+    });
+  }
+
+  function stepCrazyCards() {
+    if (!crazyCardsOn || !document.documentElement.classList.contains('pf-ambient-active')) {
+      crazyRaf = null;
+      clearCrazyTransforms();
+      return;
+    }
+    crazyRaf = requestAnimationFrame(stepCrazyCards);
+    if (document.hidden || window._pfInspectingCard) return;
+
+    crazyPhase += 0.032;
+    const cards = document.querySelectorAll('.min-wallet-card[data-wallet-key]');
+    cards.forEach((card, idx) => {
+      if (card.dataset.walletKey === '__add__' || card.offsetParent === null) return;
+      const p = crazyPhase + idx * 0.95;
+      const rx = Math.sin(p * 1.15) * 11;
+      const ry = Math.cos(p * 0.9) * 14;
+      const hx = 50 + Math.cos(p * 0.9) * 38;
+      const hy = 50 + Math.sin(p * 1.15) * 34;
+      const hang = 120 + Math.cos(p * 0.9) * 55;
+
+      card.style.setProperty('--holo-x', hx.toFixed(1) + '%');
+      card.style.setProperty('--holo-y', hy.toFixed(1) + '%');
+      card.style.setProperty('--holo-angle', hang.toFixed(1) + 'deg');
+
+      // In Pile 3D, tilt inner wrapper (or non-stack card directly) to preserve stack positioning
+      if (card.classList.contains('min-stack-card')) {
+        const inner = card.querySelector('.pf-card-flip-inner');
+        if (inner && !card.classList.contains('pf-card-flipped')) {
+          inner.classList.add('pf-crazy-target');
+          inner.style.transform = `perspective(900px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+        }
+      } else {
+        card.classList.add('pf-crazy-target');
+        card.style.transform = `perspective(900px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+      }
+    });
+  }
+
+  function syncCrazyCardsUI() {
+    const active = crazyCardsOn && document.documentElement.classList.contains('pf-ambient-active');
+    document.documentElement.classList.toggle('pf-crazy-cards-active', active);
+    const btn = document.getElementById('pf-crazy-cards-btn');
+    if (btn) btn.classList.toggle('is-on', active);
+    if (active) {
+      if (!crazyRaf) crazyRaf = requestAnimationFrame(stepCrazyCards);
+    } else {
+      if (crazyRaf) { cancelAnimationFrame(crazyRaf); crazyRaf = null; }
+      clearCrazyTransforms();
+    }
+  }
+
+  window.pfToggleCrazyCards = function () {
+    crazyCardsOn = !crazyCardsOn;
+    if (typeof window.pfHaptic === 'function') window.pfHaptic(crazyCardsOn ? [14, 24, 18] : 10);
+    if (typeof playFX === 'function') playFX('tab');
+    syncCrazyCardsUI();
+    if (typeof showToast === 'function') {
+      showToast(crazyCardsOn ? '🃏 Mode Cartes Folles activé !' : 'Mode Cartes Folles désactivé', 'info');
+    }
+  };
+
+  window.pfSyncCrazyCardsButton = syncCrazyCardsUI;
+
+  const ambObs = new MutationObserver(syncCrazyCardsUI);
+  ambObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    bindPrivacyPeekBtn(document.getElementById('minimal-privacy-btn'));
+    bindPrivacyPeekBtn(document.getElementById('btn-privacy-toggle'));
   });
 })();

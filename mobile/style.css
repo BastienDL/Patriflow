@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v11.2.0 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v11.3.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2694,7 +2694,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.2.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V11.3.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2704,7 +2704,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.2.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V11.3.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2731,7 +2731,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.2.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   V11.3.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
    ========================================================================== */
 
 /* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
@@ -2829,7 +2829,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.2.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   V11.3.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
    ========================================================================== */
 
 /* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
@@ -2914,7 +2914,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.2.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
+   V11.3.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
    ========================================================================== */
 .min-hero-switch {
   display: inline-flex;
@@ -2989,7 +2989,7 @@ html, body {
 
 
 /* ==========================================================================
-   V11.2.0 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
+   V11.3.0 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
    ========================================================================== */
 .pf-nuancier-preview {
   position: relative;
@@ -3051,7 +3051,7 @@ html, body {
 }
 
 
-/* === PatriFlow v11.2.0 — Animations Ambiantes & Bouton ON/OFF === */
+/* === PatriFlow v11.3.0 — Animations Ambiantes & Bouton ON/OFF === */
 #pf-ambient-bg-canvas {
   position: fixed;
   inset: 0;
@@ -3121,7 +3121,7 @@ html.jungle.pf-ambient-active body::before {
 }
 
 
-/* === PatriFlow v11.2.0 — Portefeuille Accueil Ultra-Holographique === */
+/* === PatriFlow v11.3.0 — Portefeuille Accueil Ultra-Holographique === */
 .pf-home-holo-wallet {
   position: relative;
   overflow: hidden;
@@ -3189,7 +3189,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.2.0 — Pack Tactile & Ultra-Immersif === */
+/* === PatriFlow v11.3.0 — Pack Tactile & Ultra-Immersif === */
 
 /* 1. Ouverture 3D du Portefeuille Global (Accueil -> Actifs) */
 .pf-wallet-3d-stage {
@@ -3390,7 +3390,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.2.0 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
+/* === PatriFlow v11.3.0 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
 .pf-pat-wallet-stage {
   position: relative;
   perspective: 1300px;
@@ -3521,7 +3521,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v11.2.0 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
+/* === PatriFlow v11.3.0 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
 
 /* #4 Rayons X Patrimoine Net sur la carte Immobilier */
 .pf-immo-xray-hud {
@@ -3772,4 +3772,151 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
   justify-content: center;
   font-size: 14px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+
+/* === PatriFlow v11.3.0 — Coup d'oeil furtif, Roue Radiale + Opération & Cartes Folles === */
+.pf-peek-banner {
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 9995;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  white-space: nowrap;
+}
+.pf-peek-banner.is-active {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Roue radiale express (+ Opération) */
+.pf-radial-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9994;
+  background: rgba(9, 13, 24, 0.48);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  touch-action: none;
+}
+.pf-radial-overlay.is-active { opacity: 1; }
+.pf-radial-center {
+  position: fixed;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 2px solid rgba(56, 189, 248, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.4);
+  pointer-events: none;
+}
+.pf-radial-bubble {
+  position: fixed;
+  width: 78px;
+  height: 78px;
+  margin-left: -39px;
+  margin-top: -39px;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.92));
+  border: 2px solid var(--rad-col, #3B82F6);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+  transform: scale(0.5);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+  cursor: pointer;
+}
+.pf-radial-overlay.is-active .pf-radial-bubble {
+  transform: scale(1);
+}
+.pf-radial-bubble.is-hover {
+  transform: scale(1.18) !important;
+  background: var(--rad-col, #3B82F6);
+  box-shadow: 0 0 28px var(--rad-col, #3B82F6);
+}
+.pf-radial-ico { font-size: 20px; line-height: 1; }
+.pf-radial-lbl {
+  font-size: 9px;
+  font-weight: 800;
+  max-width: 66px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bouton caché « 🃏 Cartes folles » (uniquement visible quand ✨ ON) */
+.pf-crazy-cards-btn {
+  display: none;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.28rem 0.62rem;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  border: 1px solid rgba(236, 72, 153, 0.35);
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.14), rgba(168, 85, 247, 0.14));
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+html.pf-ambient-active .pf-crazy-cards-btn {
+  display: inline-flex;
+}
+.pf-crazy-cards-btn.is-on {
+  border-color: rgba(250, 204, 21, 0.72);
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.34), rgba(56, 189, 248, 0.34), rgba(250, 204, 21, 0.32));
+  box-shadow: 0 0 14px rgba(236, 72, 153, 0.42);
+}
+.pf-crazy-cards-btn:active { transform: scale(0.94); }
+
+/* Finition Ultra-Holographique sur toutes les CB quand Cartes Folles est ON */
+html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-key="__add__"]) {
+  border: 1.5px solid rgba(255, 255, 255, 0.56) !important;
+  box-shadow:
+    0 18px 34px -8px rgba(56, 189, 248, 0.35),
+    0 0 22px -2px rgba(236, 72, 153, 0.34),
+    inset 0 0 16px rgba(255, 255, 255, 0.22) !important;
+}
+html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-key="__add__"])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 15;
+  opacity: 0.65;
+  background: linear-gradient(
+    var(--holo-angle, 125deg),
+    rgba(56, 189, 248, 0) 12%,
+    rgba(56, 189, 248, 0.50) 30%,
+    rgba(168, 85, 247, 0.52) 45%,
+    rgba(236, 72, 153, 0.48) 60%,
+    rgba(250, 204, 21, 0.44) 74%,
+    rgba(16, 185, 129, 0) 90%
+  );
+  mix-blend-mode: color-dodge;
 }

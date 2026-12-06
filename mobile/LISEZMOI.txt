@@ -1,4 +1,28 @@
 ================================================================================
+PatriFlow v11.3.0 (Mobile & PC) — Coup d'œil furtif, Roue Radiale + Opération,
+Correctifs Compteurs/Abscisses & Mode caché « Cartes Folles »
+================================================================================
+Nouveautés & correctifs de cette version v11.3.0 :
+- Appui long sur l'œil Confidentialité (👁️) -> « Coup d'œil furtif » : défloute
+  temporairement les montants tant que le doigt reste posé, puis reverrouille
+  instantanément au relâcher.
+- Appui long sur « + Opération » -> « Roue radiale express » : éventail de 4
+  bulles autour du pouce (vos 3 catégories de dépenses les plus utilisées +
+  Épargne) pour ouvrir la feuille déjà pré-remplie.
+- Mode caché « 🃏 Cartes folles » (onglet Actifs, visible uniquement quand
+  ✨ ON est activé) : toutes les CB passent en finition ultra-holographique et
+  pivotent en 3D toutes seules en déphasage doux.
+- Correctif compteurs d'enveloppes & d'actifs :
+  * Accueil : calcul exact selon les interrupteurs Immo et Compte courant
+    (toutes les enveloppes configurées + Immo et ses biens si coché).
+  * Onglet Actifs : « MES ENVELOPPES (X) » inclut désormais l'Immobilier dès
+    qu'au moins un bien est renseigné.
+- Date de dernière mise à jour des cours affichée directement au-dessus du
+  bouton « ↻ Cours » sur le Portefeuille de l'Accueil.
+- Graphique « Évolution du patrimoine » : axe des abscisses calibré proprement
+  sur mobile (hideOverlap + 4 repères max) pour éliminer tout chevauchement.
+
+================================================================================
 PatriFlow v11.2.0 (Mobile & PC) — Pack « Hold & Peek » (Appui Prolongé Tactile)
 ================================================================================
 Nouveautés de cette version v11.2.0 :

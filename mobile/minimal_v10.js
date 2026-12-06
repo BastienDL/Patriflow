@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v11.2.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v11.3.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1068,8 +1068,10 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
   const pv = effPStats ? effPStats.totalPlusValue : 0;
   const pvPct = effPStats ? effPStats.totalPerfPct : 0;
   const isPos = pv >= 0;
-  const activePochesCount = effPStats ? Object.values(effPStats.poches).filter(p => p.actuel > 0).length : 0;
-  const totalAssetsCount = effPStats ? Object.values(effPStats.poches).reduce((s, p) => s + (p.actifs || []).length, 0) : 0;
+  const finEnvCount = effPStats ? Object.values(effPStats.poches).length : 0;
+  const finAssetsCount = effPStats ? Object.values(effPStats.poches).reduce((s, p) => s + (p.actifs || []).length, 0) : 0;
+  const activePochesCount = finEnvCount + (hasImmo ? 1 : 0);
+  const totalAssetsCount = finAssetsCount + (hasImmo ? (immoStats.count || 0) : 0);
 
   const recentTxs = [...(bStats.txs || [])]
     .sort((a, b) => String(b.date).localeCompare(String(a.date)) || Number(b.id) - Number(a.id))
@@ -1087,8 +1089,11 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     : '';
 
   const subMetaRight = hasImmo
-    ? `<span class="text-[10.5px] font-semibold text-white/80 pf-secret">${formatEuroRound(effPStats.totalActuel)} fin. · ${formatEuroRound(immoPartVal)} immo</span>`
-    : `<span class="text-[11px] font-semibold text-white/75">${activePochesCount} env. · ${totalAssetsCount} actifs</span>`;
+    ? `<div class="text-right leading-tight">
+         <span class="block text-[10.5px] font-bold text-white/85">${activePochesCount} env. · ${totalAssetsCount} actifs</span>
+         <span class="block text-[9.5px] font-semibold text-white/75 pf-secret">${formatEuroRound(effPStats.totalActuel)} fin. · ${formatEuroRound(immoPartVal)} immo</span>
+       </div>`
+    : `<span class="text-[11px] font-semibold text-white/80">${activePochesCount} env. · ${totalAssetsCount} actifs</span>`;
 
   const dashFilterSwitchesHtml = `
     <div class="flex items-center gap-1.5 pt-2 mt-1 border-t border-white/15">
@@ -1106,7 +1111,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
   const actionsHtml = isSim
     ? `
       <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="openMinimalTxSheet('depense')" class="min-primary-cta py-3 text-xs">
+        <button type="button" data-pf-op-radial="1" onclick="openMinimalTxSheet('depense')" class="min-primary-cta py-3 text-xs">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Opération</span>
         </button>
@@ -1134,7 +1139,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       </div>
     `
     : `
-      <button type="button" onclick="openMinimalTxSheet('depense')" class="min-primary-cta">
+      <button type="button" data-pf-op-radial="1" onclick="openMinimalTxSheet('depense')" class="min-primary-cta">
         <i data-lucide="plus" class="w-5 h-5"></i>
         <span>Nouvelle opération</span>
       </button>
@@ -1175,13 +1180,16 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
             </span>
           </div>
         </div>
-        <div class="flex items-center gap-1.5">
-          ${modeBadgeHtml}
-          <button type="button" onclick="syncMarketPrices()" title="Actualiser les cours financiers"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white transition active:scale-95">
-            <i data-lucide="refresh-cw" class="w-3 h-3 sync-spin-target"></i>
-            <span>Cours</span>
-          </button>
+        <div class="flex flex-col items-end gap-0.5 shrink-0">
+          <span class="text-[9px] font-semibold text-white/75 leading-none">${escMinHtml((state && state.meta && state.meta.derniereSyncMarche) ? ('Màj ' + state.meta.derniereSyncMarche) : 'Non actualisé')}</span>
+          <div class="flex items-center gap-1.5">
+            ${modeBadgeHtml}
+            <button type="button" onclick="syncMarketPrices()" title="Actualiser les cours financiers"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white transition active:scale-95">
+              <i data-lucide="refresh-cw" class="w-3 h-3 sync-spin-target"></i>
+              <span>Cours</span>
+            </button>
+          </div>
         </div>
       </div>
       <div id="min-home-patrimoine-val" class="text-3xl font-display font-extrabold tracking-tight text-white pf-secret">${formatEuro(patTotal)}</div>
@@ -1557,7 +1565,7 @@ function renderMinimalBudget() {
           <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-icon-btn">
             <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
           </button>
-          <button type="button" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
+          <button type="button" data-pf-op-radial="1" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Opération</span>
           </button>
@@ -1737,14 +1745,14 @@ function renderMinimalBudget() {
         <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-icon-btn">
           <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
         </button>
-        <button type="button" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
+        <button type="button" data-pf-op-radial="1" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
           <i data-lucide="plus" class="w-4 h-4"></i>
           <span>Opération</span>
         </button>
       </div>
     `
     : `
-      <button type="button" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
+      <button type="button" data-pf-op-radial="1" onclick="openMinimalTxSheet('depense')" class="min-inline-add-btn">
         <i data-lucide="plus" class="w-4 h-4"></i>
         <span>Opération</span>
       </button>
@@ -1774,7 +1782,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.2.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v11.3.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2319,7 +2327,7 @@ function renderWalletFilteredBody() {
 
   bodyEl.innerHTML = `
     <div class="flex items-center justify-between px-1">
-      <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">Mes enveloppes (${orderedAllPoches.length})</span>
+      <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">Mes enveloppes (${orderedAllPoches.length + (immoSummary.count > 0 ? 1 : 0)})</span>
       <button type="button" onclick="openPocheModal()" class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-500">
         <i data-lucide="folder-plus" class="w-3.5 h-3.5"></i>
         <span>Enveloppe</span>
@@ -2543,7 +2551,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v11.2.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v11.3.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -2939,7 +2947,10 @@ function renderMinimalPatrimoine() {
       <button type="button" onclick="window.pfClosePatrimoineWallet3D && window.pfClosePatrimoineWallet3D()" class="pf-pat-close-pill">
         <span>🔒 Refermer le portefeuille</span>
       </button>
-      <span class="text-[10px] min-text-muted">Appui long sur une CB : 3D Holo ✨</span>
+      <button type="button" id="pf-crazy-cards-btn" onclick="window.pfToggleCrazyCards && window.pfToggleCrazyCards()" title="Mode Cartes Folles (Ultra-Holo animées)" class="pf-crazy-cards-btn">
+        <span>🃏</span>
+        <span>Cartes folles</span>
+      </button>
     </div>
   ` : '';
 
@@ -3062,6 +3073,9 @@ function renderMinimalPatrimoine() {
 
   if (typeof window.pfBindPatrimoineWallet3D === 'function') {
     window.pfBindPatrimoineWallet3D();
+  }
+  if (typeof window.pfSyncCrazyCardsButton === 'function') {
+    window.pfSyncCrazyCardsButton();
   }
 
   if (mobilePatrimoineWalletOpen) {
