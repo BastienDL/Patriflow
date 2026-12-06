@@ -1,9 +1,9 @@
 /* ============================================================================
-   PatriFlow v10.10.6 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v10.10.7 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
-   - Canvas d'arrière-plan adaptatif selon les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
-   - Canvas intérieur subtil sur la carte d'enveloppe active (Crypto ₿, Bourse, Immo, Livrets, AV, Obligations, Courant)
-   - Reflet holographique au changement de carte + météo de performance + burst de récompense
+   - Canvas d'arrière-plan adaptatif sur les 5 thèmes (vagues plein écran Lagoon,
+     feuilles Jungle, pétales Girly, bokeh/étoiles Fête Foraine, étoiles Obscur)
+   - Canvas intérieur sur la carte d'enveloppe active (Pile 3D .min-stack-card & Carrousel .min-wallet-card)
    - Pause automatique sur les onglets WebGL (3D / Quartier) et en arrière-plan
    ============================================================================ */
 (function () {
@@ -34,7 +34,6 @@
   let cardNegative = false;
   let cardParticles = [];
   let cardPhase = 0;
-  let lastCardKey = '';
 
   function detectTheme() {
     const cl = document.documentElement.classList;
@@ -114,7 +113,7 @@
           rot: Math.random() * Math.PI * 2,
           vrot: (Math.random() - 0.5) * 0.9,
           color: colors[i % colors.length],
-          alpha: 0.16 + Math.random() * 0.18
+          alpha: 0.20 + Math.random() * 0.18
         });
       }
     } else if (theme === 'girly') {
@@ -133,19 +132,19 @@
           vrot: (Math.random() - 0.5) * 1.4,
           isLeaf,
           color: isLeaf ? '#34D399' : colors[i % 4],
-          alpha: 0.22 + Math.random() * 0.22
+          alpha: 0.24 + Math.random() * 0.22
         });
       }
     } else if (theme === 'lagoon') {
-      const count = isMobile ? 18 : 28;
+      const count = isMobile ? 20 : 30;
       for (let i = 0; i < count; i++) {
         bgParticles.push({
           x: Math.random() * w,
           y: Math.random() * h,
           r: 2.5 + Math.random() * 6,
-          vy: -(12 + Math.random() * 22),
+          vy: -(16 + Math.random() * 26),
           phase: Math.random() * Math.PI * 2,
-          alpha: 0.14 + Math.random() * 0.2
+          alpha: 0.18 + Math.random() * 0.22
         });
       }
     } else if (theme === 'fairground') {
@@ -159,15 +158,14 @@
           vy: 8 + Math.random() * 16,
           vx: (Math.random() - 0.5) * 12,
           phase: Math.random() * Math.PI * 2,
-          kind: i % 3, // 0: bokeh, 1: star, 2: confetti
+          kind: i % 3,
           rot: Math.random() * Math.PI * 2,
           vrot: (Math.random() - 0.5) * 1.5,
           color: colors[i % colors.length],
-          alpha: 0.16 + Math.random() * 0.24
+          alpha: 0.18 + Math.random() * 0.24
         });
       }
     } else {
-      // dark (Obscur) — subtle starlight & drifting cosmic dust
       const count = isMobile ? 26 : 42;
       for (let i = 0; i < count; i++) {
         bgParticles.push({
@@ -177,7 +175,7 @@
           vy: -(4 + Math.random() * 9),
           vx: (Math.random() - 0.5) * 4,
           phase: Math.random() * Math.PI * 2,
-          alpha: 0.15 + Math.random() * 0.35,
+          alpha: 0.18 + Math.random() * 0.35,
           color: i % 4 === 0 ? '#38BDF8' : (i % 5 === 0 ? '#A78BFA' : '#E2E8F0')
         });
       }
@@ -233,18 +231,38 @@
       initBgParticles(theme);
     }
 
-    wavePhase += dt * 0.9;
+    wavePhase += dt * 1.15;
 
     if (theme === 'lagoon') {
-      // 2 translucent layered ocean waves at bottom
-      const waveConfigs = [
-        { amp: 14, freq: 0.008, speed: 1.0, yBase: h - 75, color: 'rgba(14, 165, 233, 0.10)' },
-        { amp: 18, freq: 0.006, speed: -0.7, yBase: h - 45, color: 'rgba(20, 184, 166, 0.12)' }
-      ];
-      waveConfigs.forEach((wc) => {
+      // Full-screen undulating ocean wave lines + soft wave bands
+      const rows = 9;
+      for (let r = 0; r < rows; r++) {
+        const yBase = (h / (rows + 1)) * (r + 1);
+        const dir = r % 2 === 0 ? 1 : -1;
+        const speed = (0.75 + (r % 3) * 0.25) * dir;
+        const amp = 10 + (r % 3) * 4;
+        const freq = 0.012 + (r % 2) * 0.004;
+
+        bgCtx.beginPath();
+        for (let x = 0; x <= w; x += 16) {
+          const y = yBase + Math.sin(x * freq + wavePhase * speed + r * 1.1) * amp;
+          if (x === 0) bgCtx.moveTo(x, y);
+          else bgCtx.lineTo(x, y);
+        }
+        bgCtx.strokeStyle = r % 2 === 0 ? 'rgba(2, 132, 199, 0.16)' : 'rgba(14, 165, 233, 0.14)';
+        bgCtx.lineWidth = 2.4;
+        bgCtx.lineCap = 'round';
+        bgCtx.stroke();
+      }
+
+      // 2 gentle translucent swells near lower third
+      [
+        { amp: 14, freq: 0.009, speed: 1.1, yBase: h * 0.78, color: 'rgba(14, 165, 233, 0.08)' },
+        { amp: 18, freq: 0.007, speed: -0.85, yBase: h * 0.86, color: 'rgba(20, 184, 166, 0.09)' }
+      ].forEach((wc) => {
         bgCtx.beginPath();
         bgCtx.moveTo(0, h);
-        for (let x = 0; x <= w; x += 24) {
+        for (let x = 0; x <= w; x += 20) {
           const y = wc.yBase + Math.sin(x * wc.freq + wavePhase * wc.speed) * wc.amp;
           bgCtx.lineTo(x, y);
         }
@@ -257,7 +275,7 @@
       // Rising bubbles
       for (const p of bgParticles) {
         p.y += p.vy * dt;
-        p.phase += dt * 1.4;
+        p.phase += dt * 1.6;
         const bx = p.x + Math.sin(p.phase) * 10;
         if (p.y < -20) {
           p.y = h + 20;
@@ -265,8 +283,8 @@
         }
         bgCtx.save();
         bgCtx.globalAlpha = p.alpha;
-        bgCtx.strokeStyle = '#38BDF8';
-        bgCtx.fillStyle = 'rgba(186, 230, 253, 0.25)';
+        bgCtx.strokeStyle = '#0284C7';
+        bgCtx.fillStyle = 'rgba(186, 230, 253, 0.30)';
         bgCtx.lineWidth = 1.2;
         bgCtx.beginPath();
         bgCtx.arc(bx, p.y, p.r, 0, Math.PI * 2);
@@ -343,7 +361,6 @@
         bgCtx.restore();
       }
     } else {
-      // dark (Obscur)
       for (const p of bgParticles) {
         p.y += p.vy * dt;
         p.x += p.vx * dt;
@@ -417,30 +434,34 @@
   }
 
   function findActiveWalletCard() {
-    const cards = Array.from(document.querySelectorAll('.min-wallet-card[data-wallet-key]'));
-    if (!cards.length) return null;
-    // Prefer explicitly active card in Pile 3D or active key
-    const activeByClass = cards.find((c) => c.classList.contains('is-front') || c.classList.contains('active'));
-    if (activeByClass && activeByClass.offsetParent !== null) return activeByClass;
-
-    // Fallback: match global mobileActiveWalletCard if available
-    if (typeof window.mobileActiveWalletCard === 'string') {
-      const byKey = cards.find((c) => c.dataset.walletKey === window.mobileActiveWalletCard && c.offsetParent !== null);
-      if (byKey) return byKey;
+    // 1. Pile 3D cards (.min-stack-card[data-wallet-key]) -> front card has zIndex === '40' and opacity === '1'
+    const stackStage = document.getElementById('min-wallet-stack-stage');
+    if (stackStage && stackStage.offsetParent !== null) {
+      const stackCards = Array.from(stackStage.querySelectorAll('.min-stack-card[data-wallet-key]'));
+      const front = stackCards.find((c) => c.style.zIndex === '40' && c.style.opacity !== '0');
+      if (front) return front;
     }
 
-    // Fallback: highest z-index visible card
-    let best = null;
-    let bestZ = -999;
-    cards.forEach((c) => {
-      if (c.offsetParent === null || c.dataset.walletKey === '__add__') return;
-      const z = parseInt(window.getComputedStyle(c).zIndex, 10) || 0;
-      if (z >= bestZ) {
-        bestZ = z;
-        best = c;
-      }
-    });
-    return best;
+    // 2. Carrousel cards (.min-wallet-card[data-wallet-key]) -> closest to viewport horizontal center
+    const carCards = Array.from(document.querySelectorAll('.min-wallet-card[data-wallet-key]')).filter(
+      (c) => c.offsetParent !== null && c.dataset.walletKey !== '__add__'
+    );
+    if (carCards.length) {
+      const cx = window.innerWidth / 2;
+      let best = null;
+      let bestDist = Infinity;
+      carCards.forEach((c) => {
+        const r = c.getBoundingClientRect();
+        if (r.width < 100 || r.height < 80) return;
+        const dist = Math.abs((r.left + r.width / 2) - cx);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = c;
+        }
+      });
+      if (best) return best;
+    }
+    return null;
   }
 
   function detachCardCanvas() {
@@ -461,22 +482,21 @@
         cardParticles.push({
           x: Math.random() * w,
           y: Math.random() * h,
-          r: 10 + Math.random() * 8,
-          vy: 18 + Math.random() * 24,
+          r: 10 + Math.random() * 7,
+          vy: 20 + Math.random() * 24,
           vx: (Math.random() - 0.5) * 10,
-          rot: (Math.random() - 0.5) * 0.5,
+          rot: (Math.random() - 0.5) * 0.45,
           sym: symbols[i % symbols.length],
-          alpha: 0.16 + Math.random() * 0.18
+          alpha: 0.22 + Math.random() * 0.20
         });
       }
     } else if (kind === 'immo') {
-      // Twinkling windows on subtle skyline
       for (let i = 0; i < 16; i++) {
         cardParticles.push({
           x: 16 + (i % 8) * ((w - 32) / 8) + Math.random() * 10,
-          y: h - 18 - Math.floor(i / 8) * 14 - Math.random() * 16,
+          y: h - 22 - Math.floor(i / 8) * 15 - Math.random() * 14,
           phase: Math.random() * Math.PI * 2,
-          speed: 0.8 + Math.random() * 1.4
+          speed: 0.9 + Math.random() * 1.4
         });
       }
     } else if (kind === 'livret') {
@@ -484,9 +504,9 @@
         cardParticles.push({
           x: 20 + Math.random() * (w - 40),
           y: Math.random() * h,
-          vy: 26 + Math.random() * 22,
+          vy: 28 + Math.random() * 22,
           ripple: 0,
-          alpha: 0.18 + Math.random() * 0.18
+          alpha: 0.22 + Math.random() * 0.20
         });
       }
     } else if (kind === 'courant') {
@@ -494,21 +514,20 @@
         cardParticles.push({
           x: Math.random() * w,
           y: 20 + Math.random() * (h - 40),
-          vx: 28 + Math.random() * 34,
+          vx: 30 + Math.random() * 34,
           r: 2 + Math.random() * 2.5,
-          alpha: 0.16 + Math.random() * 0.2
+          alpha: 0.20 + Math.random() * 0.22
         });
       }
     } else {
-      // global / bourse / assurance / obligations
-      for (let i = 0; i < 12; i++) {
+      for (let i = 0; i < 14; i++) {
         cardParticles.push({
           x: Math.random() * w,
           y: Math.random() * h,
-          r: 2 + Math.random() * 3.5,
-          vy: (cardNegative ? 1 : -1) * (10 + Math.random() * 16),
+          r: 2 + Math.random() * 3.2,
+          vy: (cardNegative ? 1 : -1) * (12 + Math.random() * 16),
           phase: Math.random() * Math.PI * 2,
-          alpha: 0.16 + Math.random() * 0.22
+          alpha: 0.20 + Math.random() * 0.22
         });
       }
     }
@@ -520,7 +539,6 @@
       detachCardCanvas();
       return;
     }
-    const key = String(target.dataset.walletKey || '');
     if (target !== activeCardEl || !cardCanvas || !target.contains(cardCanvas)) {
       detachCardCanvas();
       activeCardEl = target;
@@ -530,25 +548,17 @@
       cardCanvas = document.createElement('canvas');
       cardCanvas.className = 'pf-card-fx-canvas';
       cardCanvas.setAttribute('aria-hidden', 'true');
-      target.insertBefore(cardCanvas, target.firstChild);
+      target.appendChild(cardCanvas);
       cardCtx = cardCanvas.getContext('2d');
 
       const rect = target.getBoundingClientRect();
       const w = Math.max(240, rect.width || 320);
-      const h = Math.max(150, rect.height || 190);
+      const h = Math.max(150, rect.height || 195);
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       cardCanvas.width = Math.floor(w * dpr);
       cardCanvas.height = Math.floor(h * dpr);
       cardCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       initCardParticles(cardKind, w, h);
-
-      // Holographic sheen sweep on card switch
-      if (key && key !== lastCardKey) {
-        lastCardKey = key;
-        target.classList.remove('pf-holo-sweep');
-        void target.offsetWidth;
-        target.classList.add('pf-holo-sweep');
-      }
     }
   }
 
@@ -575,8 +585,8 @@
         cardCtx.translate(p.x, p.y);
         cardCtx.rotate(p.rot);
         cardCtx.globalAlpha = p.alpha;
-        cardCtx.strokeStyle = 'rgba(255,255,255,0.75)';
-        cardCtx.fillStyle = 'rgba(255,255,255,0.12)';
+        cardCtx.strokeStyle = 'rgba(255,255,255,0.85)';
+        cardCtx.fillStyle = 'rgba(255,255,255,0.14)';
         cardCtx.lineWidth = 1.2;
         cardCtx.beginPath();
         cardCtx.arc(0, 0, p.r, 0, Math.PI * 2);
@@ -590,23 +600,21 @@
         cardCtx.restore();
       }
     } else if (cardKind === 'bourse') {
-      // Animated glowing market curve
       cardCtx.save();
-      cardCtx.strokeStyle = 'rgba(255,255,255,0.22)';
-      cardCtx.lineWidth = 2;
+      cardCtx.strokeStyle = 'rgba(255,255,255,0.26)';
+      cardCtx.lineWidth = 2.2;
       cardCtx.beginPath();
       for (let x = 0; x <= w; x += 12) {
-        const y = h * 0.62 - Math.sin(x * 0.03 + cardPhase * 1.6) * 14 - Math.cos(x * 0.015 - cardPhase) * 10 - (x / w) * 24;
+        const y = h * 0.62 - Math.sin(x * 0.03 + cardPhase * 1.8) * 14 - Math.cos(x * 0.015 - cardPhase) * 10 - (x / w) * 24;
         if (x === 0) cardCtx.moveTo(x, y);
         else cardCtx.lineTo(x, y);
       }
       cardCtx.stroke();
       cardCtx.restore();
     } else if (cardKind === 'immo') {
-      // Subtle twinkling windows
       for (const p of cardParticles) {
         p.phase += dt * p.speed;
-        const a = 0.08 + 0.22 * (0.5 + 0.5 * Math.sin(p.phase));
+        const a = 0.08 + 0.25 * (0.5 + 0.5 * Math.sin(p.phase));
         cardCtx.fillStyle = 'rgba(255, 250, 220, ' + a.toFixed(2) + ')';
         cardCtx.fillRect(p.x, p.y, 7, 9);
       }
@@ -627,7 +635,7 @@
         if (p.ripple > 0) {
           p.ripple = Math.max(0, p.ripple - dt * 1.5);
           const rr = (1 - p.ripple) * 18;
-          cardCtx.strokeStyle = 'rgba(255,255,255,' + (p.ripple * 0.35).toFixed(2) + ')';
+          cardCtx.strokeStyle = 'rgba(255,255,255,' + (p.ripple * 0.4).toFixed(2) + ')';
           cardCtx.lineWidth = 1.2;
           cardCtx.beginPath();
           cardCtx.ellipse(p.x, h - 16, rr, rr * 0.35, 0, 0, Math.PI * 2);
@@ -636,17 +644,16 @@
         cardCtx.restore();
       }
     } else if (cardKind === 'assurance') {
-      // Serene aurora wave
       cardCtx.save();
       const grad = cardCtx.createLinearGradient(0, 0, w, h);
       grad.addColorStop(0, 'rgba(255,255,255,0.02)');
-      grad.addColorStop(0.5, 'rgba(255,255,255,0.16)');
+      grad.addColorStop(0.5, 'rgba(255,255,255,0.18)');
       grad.addColorStop(1, 'rgba(255,255,255,0.02)');
       cardCtx.fillStyle = grad;
       cardCtx.beginPath();
       cardCtx.moveTo(0, h);
       for (let x = 0; x <= w; x += 16) {
-        const y = h * 0.55 + Math.sin(x * 0.02 + cardPhase * 1.1) * 16;
+        const y = h * 0.55 + Math.sin(x * 0.02 + cardPhase * 1.2) * 16;
         cardCtx.lineTo(x, y);
       }
       cardCtx.lineTo(w, h);
@@ -654,17 +661,16 @@
       cardCtx.fill();
       cardCtx.restore();
     } else if (cardKind === 'obligations') {
-      // Rotating geometric rings
       cardCtx.save();
       cardCtx.translate(w - 52, h - 42);
-      cardCtx.rotate(cardPhase * 0.5);
-      cardCtx.strokeStyle = 'rgba(255,255,255,0.18)';
+      cardCtx.rotate(cardPhase * 0.55);
+      cardCtx.strokeStyle = 'rgba(255,255,255,0.22)';
       cardCtx.lineWidth = 2;
       cardCtx.setLineDash([8, 6]);
       cardCtx.beginPath();
       cardCtx.arc(0, 0, 34, 0, Math.PI * 2);
       cardCtx.stroke();
-      cardCtx.rotate(-cardPhase * 1.1);
+      cardCtx.rotate(-cardPhase * 1.15);
       cardCtx.beginPath();
       cardCtx.arc(0, 0, 20, 0, Math.PI * 2);
       cardCtx.stroke();
@@ -685,7 +691,6 @@
         cardCtx.restore();
       }
     } else {
-      // Global / default sparkles with performance weather
       for (const p of cardParticles) {
         p.y += p.vy * dt;
         p.phase += dt * 1.8;
@@ -791,7 +796,6 @@
     }
   };
 
-  // Watch theme changes on <html>
   const themeObserver = new MutationObserver(() => {
     if (isEnabled) {
       const t = detectTheme();
