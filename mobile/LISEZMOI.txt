@@ -1,4 +1,22 @@
 ================================================================================
+PatriFlow v12.5.4 (Mobile & PC) — Patch Budget, Calculatrice Revenus & Fête Foraine
+================================================================================
+Correctifs & améliorations de cette version v12.5.4 :
+1. Repli automatique sur les revenus réellement reçus (Budget) :
+   - Si aucun revenu attendu n'est renseigné sur un mois (0 €), PatriFlow
+     utilise désormais automatiquement les revenus réellement encaissés comme
+     base de calcul pour le taux d'épargne attendu (objectif), le taux en cours
+     et le solde prévisionnel de fin de mois.
+2. Lisibilité de « Catégories, Ordre & Plafonds mensuels » en thème Fête Foraine :
+   - Correction des lignes blanches sur texte blanc : fond prune sombre,
+     bordures néon subtiles et contraste net sur toutes les lignes, badges
+     Passif, champs Attendu et sur la modale « Détail attendu » (🧮).
+3. Calculatrice « Détail attendu » (🧮) enrichie côté Revenus (et Épargne) :
+   - Ajout du bouton « ↓ Alimenter avec les revenus reçus » pour pré-remplir en
+     1 clic les sous-revenus déjà encaissés sur le mois, avec libellés adaptés
+     (« + Ajouter un sous-revenu », « Sous-revenus », « Appliquer à l'attendu »).
+
+================================================================================
 PatriFlow v12.5.3 (Mobile & PC) — Correctif Modale Analyses Immo (Graphiques + Loyers)
 ================================================================================
 Correctifs de cette version v12.5.3 :

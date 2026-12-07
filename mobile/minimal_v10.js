@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.5.3 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v12.5.4 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -872,7 +872,7 @@ function buildMinimalKpiGridHtml(bStats) {
           <span class="min-kpi-label">Revenus</span>
         </div>
         <div class="min-kpi-value text-emerald-500 pf-secret">${formatEuro(bStats.revenus)}</div>
-        <div class="min-kpi-sub pf-secret">Prévu ${formatEuroRound(bStats.totalRevenusAttendus)}</div>
+        <div class="min-kpi-sub pf-secret">${bStats.totalRevenusAttendus > 0 ? `Prévu ${formatEuroRound(bStats.totalRevenusAttendus)}` : (bStats.revenus > 0 ? 'Base reçus (0 € prévu)' : 'Prévu 0 €')}</div>
       </div>
 
       <div role="button" tabindex="0" data-kpi-kind="depense" onclick="openKpiDetailModal('depense')" class="min-kpi-card cursor-pointer active:scale-[0.98] transition">
@@ -1205,7 +1205,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v12.5.3 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v12.5.4 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1217,7 +1217,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       </button>
     </div>
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v12.5.3) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v12.5.4) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1802,7 +1802,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v12.5.3)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v12.5.4)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2081,7 +2081,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.5.3) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.5.4) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2915,7 +2915,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v12.5.3) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v12.5.4) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3959,7 +3959,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v12.5.3 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v12.5.4 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -3971,7 +3971,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v12.5.3 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v12.5.4 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {

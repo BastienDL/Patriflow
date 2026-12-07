@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.5.3 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v12.5.4 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "12.5.3",
+    "version": "12.5.4",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -458,7 +458,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (typeof parsed.meta.geminiApiKey !== 'string') parsed.meta.geminiApiKey = '';
   if (typeof parsed.meta.geminiModel !== 'string' || !parsed.meta.geminiModel) parsed.meta.geminiModel = 'auto';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '12.5.3';
+  parsed.meta.version = '12.5.4';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -1900,14 +1900,17 @@ function getBudgetStats(monthStr) {
   const totalDepensesAttendues = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne').reduce((s, c) => s + (Number(expected.depenses[c]) || 0), 0);
   const epargneAttendue = Number(expected.epargne) || 0;
 
+  // v12.5.4 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
+  const revenusBaseCalcul = totalRevenusAttendus > 0 ? totalRevenusAttendus : revenus;
+
   const fluxNetActuel = revenus - depenses - epargne;
   const soldeActuel = soldeDebut + fluxNetActuel;
 
-  const fluxNetPrevisionnel = totalRevenusAttendus - totalDepensesAttendues - epargneAttendue;
+  const fluxNetPrevisionnel = revenusBaseCalcul - totalDepensesAttendues - epargneAttendue;
   const soldePrevisionnelFinMois = soldeDebut + fluxNetPrevisionnel;
 
-  const tauxEpargneAttendu = totalRevenusAttendus > 0 ? (epargneAttendue / totalRevenusAttendus) * 100 : 0;
-  const tauxEpargneEnCours = totalRevenusAttendus > 0 ? (epargne / totalRevenusAttendus) * 100 : 0;
+  const tauxEpargneAttendu = revenusBaseCalcul > 0 ? (epargneAttendue / revenusBaseCalcul) * 100 : 0;
+  const tauxEpargneEnCours = revenusBaseCalcul > 0 ? (epargne / revenusBaseCalcul) * 100 : 0;
   const tauxEpargneReel = revenus > 0 ? (epargne / revenus) * 100 : 0;
 
   const parSourceRevenu = {};
@@ -1930,6 +1933,7 @@ function getBudgetStats(monthStr) {
     expected,
     revenus,
     totalRevenusAttendus,
+    revenusBaseCalcul,
     revenusPassifs,
     passiveSources,
     depenses,
@@ -4642,7 +4646,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v12.5.3</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v12.5.4</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6432,7 +6436,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V12.5.3 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V12.5.4 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6715,7 +6719,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V12.5.3 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V12.5.4 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7564,7 +7568,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V12.5.3 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V12.5.4 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -7696,15 +7700,25 @@ function saveCategoryStyleModal() {
   showToast(`Style mis à jour pour "${catStyleModalTarget}"`, 'success');
 }
 
+function getPastSubchargeTransactions(type, cat, monthStr) {
+  const all = state.budget.transactions || [];
+  return all.filter(t => {
+    if (t.isNeutral || t.isHidden) return false;
+    if (getTxBudgetMonth(t) !== monthStr) return false;
+    if (type === 'revenu') return t.type === 'revenu' && t.categorie === cat;
+    if (type === 'epargne') return isSavingsTx(t);
+    return t.type === 'depense' && !isSavingsTx(t) && t.categorie === cat;
+  });
+}
+
 function fillSubchargesFromPastExpenses() {
-  if (!subchargesContext || subchargesContext.type !== 'depense') return;
-  const { monthStr, cat } = subchargesContext;
-  const pastTxs = (state.budget.transactions || []).filter(t =>
-    !t.isNeutral && !t.isHidden && t.type === 'depense' && !isSavingsTx(t) &&
-    t.categorie === cat && getTxBudgetMonth(t) === monthStr
-  );
+  if (!subchargesContext) return;
+  const { monthStr, type, cat } = subchargesContext;
+  const pastTxs = getPastSubchargeTransactions(type, cat, monthStr);
+  const kindSing = type === 'revenu' ? 'revenu reçu' : (type === 'epargne' ? "virement d'épargne" : 'dépense passée');
+  const kindPlur = type === 'revenu' ? 'revenus reçus' : (type === 'epargne' ? "virements d'épargne" : 'dépenses passées');
   if (!pastTxs.length) {
-    showToast('Aucune dépense passée trouvée sur ce mois pour cette catégorie.', 'info');
+    showToast(`Aucun ${kindSing} trouvé sur ce mois pour cette catégorie.`, 'info');
     return;
   }
   subchargesDraft.items = (subchargesDraft.items || []).filter(it => String(it.label || '').trim() !== '' || Number(it.montant) > 0);
@@ -7725,7 +7739,12 @@ function fillSubchargesFromPastExpenses() {
   if (subchargesDraft.items.length === 0) subchargesDraft.items.push({ label: '', montant: '' });
   renderSubchargesRows();
   updateSubchargesTotalPreview();
-  showToast(added > 0 ? `${added} dépense${added > 1 ? 's' : ''} déjà passée${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''} au prévisionnel !` : 'Toutes les dépenses passées sont déjà dans la liste.', 'success');
+  const addedMsg = type === 'revenu'
+    ? (added > 0 ? `${added} revenu${added > 1 ? 's' : ''} déjà reçu${added > 1 ? 's' : ''} ajouté${added > 1 ? 's' : ''} au prévisionnel !` : 'Tous les revenus reçus sont déjà dans la liste.')
+    : (type === 'epargne'
+      ? (added > 0 ? `${added} virement${added > 1 ? 's' : ''} d'épargne ajouté${added > 1 ? 's' : ''} au prévisionnel !` : "Tous les virements d'épargne sont déjà dans la liste.")
+      : (added > 0 ? `${added} dépense${added > 1 ? 's' : ''} déjà passée${added > 1 ? 's' : ''} ajoutée${added > 1 ? 's' : ''} au prévisionnel !` : 'Toutes les dépenses passées sont déjà dans la liste.'));
+  showToast(addedMsg, 'success');
 }
 
 function openSubchargesModal(type, encodedCat) {
@@ -7750,16 +7769,27 @@ function openSubchargesModal(type, encodedCat) {
   document.getElementById('subcharges-modal-subtitle').textContent = `Sous-postes à venir pour ${formatMonthLabel(selectedMonth)}`;
   document.getElementById('subcharges-marge').value = subchargesDraft.marge || '';
 
+  const addRowBtn = document.getElementById('btn-add-subcharge-row');
+  if (addRowBtn) {
+    addRowBtn.textContent = type === 'revenu'
+      ? '+ Ajouter un sous-revenu'
+      : (type === 'epargne' ? "+ Ajouter un virement d'épargne" : '+ Ajouter une sous-charge');
+  }
+
   const fillBtn = document.getElementById('btn-subcharges-fill-past');
   const fillLbl = document.getElementById('subcharges-fill-past-label');
   if (fillBtn) {
-    const pastTxs = type === 'depense'
-      ? (state.budget.transactions || []).filter(t => !t.isNeutral && !t.isHidden && t.type === 'depense' && !isSavingsTx(t) && t.categorie === cat && getTxBudgetMonth(t) === selectedMonth)
-      : [];
+    const pastTxs = getPastSubchargeTransactions(type, cat, selectedMonth);
     fillBtn.classList.toggle('hidden', pastTxs.length === 0);
     if (fillLbl && pastTxs.length > 0) {
       const pastSum = pastTxs.reduce((s, t) => s + (Number(t.montant) || 0), 0);
-      fillLbl.textContent = `Alimenter avec les ${pastTxs.length} dépense${pastTxs.length > 1 ? 's' : ''} passée${pastTxs.length > 1 ? 's' : ''} (${formatEuroRound(pastSum)})`;
+      if (type === 'revenu') {
+        fillLbl.textContent = `Alimenter avec ${pastTxs.length > 1 ? `les ${pastTxs.length} revenus reçus` : 'le revenu déjà reçu'} (${formatEuroRound(pastSum)})`;
+      } else if (type === 'epargne') {
+        fillLbl.textContent = `Alimenter avec ${pastTxs.length > 1 ? `les ${pastTxs.length} virements passés` : 'le virement passé'} (${formatEuroRound(pastSum)})`;
+      } else {
+        fillLbl.textContent = `Alimenter avec ${pastTxs.length > 1 ? `les ${pastTxs.length} dépenses passées` : 'la dépense passée'} (${formatEuroRound(pastSum)})`;
+      }
     }
   }
 
@@ -7783,9 +7813,13 @@ function closeSubchargesModal() {
 function renderSubchargesRows() {
   const container = document.getElementById('subcharges-rows');
   if (!container) return;
+  const subType = subchargesContext ? subchargesContext.type : 'depense';
+  const rowPlaceholder = subType === 'revenu'
+    ? 'Ex: Salaire net, Prime, Loyer...'
+    : (subType === 'epargne' ? 'Ex: Livret A, PEL, PEA...' : 'Ex: Loyer, EDF, Wifi...');
   container.innerHTML = subchargesDraft.items.map((it, idx) => `
     <div class="flex items-center gap-2">
-      <input type="text" value="${(it.label || '').replace(/"/g, '&quot;')}" placeholder="Ex: Loyer, EDF, Wifi..."
+      <input type="text" value="${(it.label || '').replace(/"/g, '&quot;')}" placeholder="${rowPlaceholder}"
         oninput="updateSubchargeItem(${idx}, 'label', this.value)"
         class="pf-input flex-1 px-3 py-2 text-xs font-semibold rounded-xl" />
       <div class="flex items-center gap-1 shrink-0">
@@ -7833,9 +7867,12 @@ function updateSubchargesTotalPreview() {
   const brkEl = document.getElementById('subcharges-summary-breakdown');
   const totEl = document.getElementById('subcharges-summary-total');
   const btnApply = document.getElementById('btn-apply-subcharges');
-  if (brkEl) brkEl.textContent = `Sous-charges : ${formatEuroRound(sumItems)} + Marge : ${formatEuroRound(marge)}`;
+  const subType = subchargesContext ? subchargesContext.type : 'depense';
+  const itemsLbl = subType === 'revenu' ? 'Sous-revenus' : (subType === 'epargne' ? 'Virements' : 'Sous-charges');
+  const applyLbl = subType === 'revenu' ? "Appliquer à l'attendu" : (subType === 'epargne' ? "Appliquer à l'objectif" : 'Appliquer au plafond');
+  if (brkEl) brkEl.textContent = `${itemsLbl} : ${formatEuroRound(sumItems)} + Marge : ${formatEuroRound(marge)}`;
   if (totEl) totEl.textContent = formatEuro(total);
-  if (btnApply) btnApply.textContent = `Appliquer au plafond (${formatEuroRound(total)})`;
+  if (btnApply) btnApply.textContent = `${applyLbl} (${formatEuroRound(total)})`;
 }
 
 function applySubchargesToExpected() {
@@ -8312,7 +8349,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '12.5.3',
+      version: '12.5.4',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9619,7 +9656,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v12.5.3). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v12.5.4). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9698,7 +9735,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=12.5.3', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=12.5.4', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -10751,7 +10788,7 @@ function dailyWelcomeSyncAndClose() {
 
 
 // ============================================================================
-// PatriFlow v12.5.3 — Modale Loupe Plein Écran (Évolution du patrimoine)
+// PatriFlow v12.5.4 — Modale Loupe Plein Écran (Évolution du patrimoine)
 // ============================================================================
 window.openEvoZoomModal = function () {
   let modal = document.getElementById('pf-evo-zoom-modal');
@@ -10851,7 +10888,7 @@ window._pfSetEvoZoomRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v12.5.3 — Modale Grand Format « Analyses Immobilières » (Gestion)
+// PatriFlow v12.5.4 — Modale Grand Format « Analyses Immobilières » (Gestion)
 // ============================================================================
 window.openImmoAnalysesModal = function (propId) {
   const list = typeof getActiveImmoList === 'function' ? getActiveImmoList() : (state.immobilier || []);

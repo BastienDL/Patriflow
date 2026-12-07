@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v12.5.3 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v12.5.4 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2694,7 +2694,7 @@ html, body {
 
 
 /* ==========================================================================
-   V12.5.3 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V12.5.4 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2704,7 +2704,7 @@ html, body {
 
 
 /* ==========================================================================
-   V12.5.3 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V12.5.4 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2731,7 +2731,7 @@ html, body {
 
 
 /* ==========================================================================
-   V12.5.3 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   V12.5.4 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
    ========================================================================== */
 
 /* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
@@ -2829,7 +2829,7 @@ html, body {
 
 
 /* ==========================================================================
-   V12.5.3 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   V12.5.4 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
    ========================================================================== */
 
 /* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
@@ -2914,7 +2914,7 @@ html, body {
 
 
 /* ==========================================================================
-   V12.5.3 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
+   V12.5.4 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
    ========================================================================== */
 .min-hero-switch {
   display: inline-flex;
@@ -2989,7 +2989,7 @@ html, body {
 
 
 /* ==========================================================================
-   V12.5.3 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
+   V12.5.4 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
    ========================================================================== */
 .pf-nuancier-preview {
   position: relative;
@@ -3051,7 +3051,7 @@ html, body {
 }
 
 
-/* === PatriFlow v12.5.3 — Animations Ambiantes & Bouton ON/OFF === */
+/* === PatriFlow v12.5.4 — Animations Ambiantes & Bouton ON/OFF === */
 #pf-ambient-bg-canvas {
   position: fixed;
   inset: 0;
@@ -3121,7 +3121,7 @@ html.jungle.pf-ambient-active body::before {
 }
 
 
-/* === PatriFlow v12.5.3 — Portefeuille Accueil Ultra-Holographique === */
+/* === PatriFlow v12.5.4 — Portefeuille Accueil Ultra-Holographique === */
 .pf-home-holo-wallet {
   position: relative;
   overflow: hidden;
@@ -3189,7 +3189,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v12.5.3 — Pack Tactile & Ultra-Immersif === */
+/* === PatriFlow v12.5.4 — Pack Tactile & Ultra-Immersif === */
 
 /* 1. Ouverture 3D du Portefeuille Global (Accueil -> Actifs) */
 .pf-wallet-3d-stage {
@@ -3390,7 +3390,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v12.5.3 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
+/* === PatriFlow v12.5.4 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
 .pf-pat-wallet-stage {
   position: relative;
   perspective: 1300px;
@@ -3521,7 +3521,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v12.5.3 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
+/* === PatriFlow v12.5.4 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
 
 /* #4 Rayons X Patrimoine Net sur la carte Immobilier */
 .pf-immo-xray-hud {
@@ -3775,7 +3775,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v12.5.3 — Coup d'oeil furtif, Roue Radiale + Opération & Cartes Folles === */
+/* === PatriFlow v12.5.4 — Coup d'oeil furtif, Roue Radiale + Opération & Cartes Folles === */
 .pf-peek-banner {
   position: fixed;
   top: 62px;
@@ -3922,7 +3922,7 @@ html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-ke
 }
 
 
-/* === PatriFlow v12.5.3 — Correctifs Lisibilité, Canvas Arrière-Plan & Swipe Graph Budget === */
+/* === PatriFlow v12.5.4 — Correctifs Lisibilité, Canvas Arrière-Plan & Swipe Graph Budget === */
 #pf-ambient-bg-canvas {
   z-index: 0 !important;
 }
@@ -3951,7 +3951,7 @@ html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-ke
 }
 
 
-/* === PatriFlow v12.5.3 — Canvas strict arrière-plan, Panneaux couleur CB/Budget & Carte Ultra-Folle === */
+/* === PatriFlow v12.5.4 — Canvas strict arrière-plan, Panneaux couleur CB/Budget & Carte Ultra-Folle === */
 body::before {
   z-index: -2 !important;
 }
@@ -4016,7 +4016,7 @@ html.pf-crazy-cards-active .min-stack-card.pf-crazy-target::before {
 }
 
 
-/* === PatriFlow v12.5.3 — Module Import Gemini (Scan direct + Pont Gemini) === */
+/* === PatriFlow v12.5.4 — Module Import Gemini (Scan direct + Pont Gemini) === */
 .pf-gi-trigger-btn {
   background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 52%, #0EA5E9 100%);
   color: #FFFFFF;
@@ -4302,7 +4302,7 @@ html.girly .pf-gi-dialog { background: #2D1225; border-color: rgba(244, 114, 182
 }
 
 
-/* === PatriFlow v12.5.3 — Bandeau IA Asynchrone + Switch Mode + Barre Mobile 2 lignes === */
+/* === PatriFlow v12.5.4 — Bandeau IA Asynchrone + Switch Mode + Barre Mobile 2 lignes === */
 .pf-gi-async-banner {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
@@ -4382,7 +4382,7 @@ html.girly .pf-gi-dialog { background: #2D1225; border-color: rgba(244, 114, 182
 }
 
 
-/* === PatriFlow v12.5.3 — Switch Mode Express & Outils Accueil === */
+/* === PatriFlow v12.5.4 — Switch Mode Express & Outils Accueil === */
 .pf-mode-wheel-bar {
   position: fixed;
   padding: 8px;
@@ -4435,7 +4435,7 @@ html.girly .pf-gi-dialog { background: #2D1225; border-color: rgba(244, 114, 182
 .pf-card-gi-mini-btn:active { transform: scale(0.9); }
 
 
-/* === PatriFlow v12.5.3 — Contraste Clair/Lagon Import IA + Masquer Opération + Menu Appui Long 2 lignes === */
+/* === PatriFlow v12.5.4 — Contraste Clair/Lagon Import IA + Masquer Opération + Menu Appui Long 2 lignes === */
 html:not(.dark):not(.fairground) .pf-gi-mobile-pill,
 html.lagoon .pf-gi-mobile-pill,
 html.girly .pf-gi-mobile-pill {
@@ -4471,7 +4471,7 @@ html.dark .pf-gi-mobile-pill {
 
 
 /* ==========================================================================
-   PatriFlow v12.5.3 — Thèmes (Girly / Fête Foraine), Loupe Évolution,
+   PatriFlow v12.5.4 — Thèmes (Girly / Fête Foraine), Loupe Évolution,
    Pile 3D Budget Holographique & Portefeuille 3D Cuir Épais + Fermoir
    ========================================================================== */
 
@@ -4640,7 +4640,7 @@ html.fairground .pf-evo-zoom-btn {
 
 
 /* ==========================================================================
-   PatriFlow v12.5.3 — Coffre-Fort Épargne 3D (Fermé / Déverrouillage / Ouvert)
+   PatriFlow v12.5.4 — Coffre-Fort Épargne 3D (Fermé / Déverrouillage / Ouvert)
    ========================================================================== */
 .pf-vault-stage {
   position: relative;
@@ -4865,7 +4865,7 @@ html.fairground .pf-vault-door {
 
 
 /* ==========================================================================
-   PatriFlow v12.5.3 — Brique 3D Terre Cuite (Immobilier) & Bouton Analyses
+   PatriFlow v12.5.4 — Brique 3D Terre Cuite (Immobilier) & Bouton Analyses
    ========================================================================== */
 .min-wallet-card-house {
   border-radius: 0.75rem !important;
@@ -4939,7 +4939,7 @@ html.fairground .pf-immo-analyses-pill {
 
 
 /* ==========================================================================
-   PatriFlow v12.5.3 — Correctifs : Espacement Coffre/Pile & Brique 3D
+   PatriFlow v12.5.4 — Correctifs : Espacement Coffre/Pile & Brique 3D
    préservée en mode Cartes Folles et Sélection Appuyée (Rayons X)
    ========================================================================== */
 
@@ -4998,4 +4998,92 @@ html.pf-crazy-cards-active .min-stack-card.min-wallet-card-house.pf-crazy-target
 }
 #pf-card-inspect-overlay .min-wallet-card-house .pf-inspect-holo-glare {
   opacity: 0.22 !important;
+}
+
+
+/* ==========================================================================
+   PatriFlow v12.5.4 — Lisibilité Haute Qualité Thème Fête Foraine
+   Modale Catégories (#cat-modal) & Calculatrice Détail Attendu (#subcharges-modal)
+   ========================================================================== */
+html.fairground #cat-modal > .pf-card,
+html.fairground #subcharges-modal > .pf-card {
+  background: linear-gradient(180deg, #2A134C 0%, #1D0C36 100%) !important;
+  border-color: rgba(244, 114, 182, 0.50) !important;
+  color: #FFF7FB !important;
+}
+html.fairground #cat-modal .text-slate-500,
+html.fairground #cat-modal .text-slate-400,
+html.fairground #subcharges-modal .text-slate-500,
+html.fairground #subcharges-modal .text-slate-400 {
+  color: #E9D5FF !important;
+}
+html.fairground #cat-modal .pf-cat-drag-row {
+  background: rgba(53, 24, 94, 0.92) !important;
+  border: 1px solid rgba(244, 114, 182, 0.34) !important;
+  color: #FFF7FB !important;
+}
+html.fairground #cat-modal .pf-cat-drag-row .pf-drag-handle {
+  color: #F9A8D4 !important;
+}
+html.fairground #cat-modal .pf-cat-drag-row .pf-tag-pill:not(.bg-emerald-500) {
+  background: rgba(88, 28, 135, 0.78) !important;
+  border: 1px solid rgba(244, 114, 182, 0.36) !important;
+  color: #F5D0FE !important;
+}
+html.fairground #cat-modal .pf-cat-drag-row button[onclick*="openSubchargesModal"] {
+  color: #C4B5FD !important;
+  background: rgba(124, 58, 237, 0.28) !important;
+}
+html.fairground #cat-modal #list-cat-depenses > div:not(.pf-cat-drag-row) {
+  background: rgba(124, 58, 237, 0.30) !important;
+  border-color: rgba(192, 132, 252, 0.55) !important;
+  color: #F5D0FE !important;
+}
+html.fairground #cat-modal #list-cat-depenses > div:not(.pf-cat-drag-row) .text-violet-700 {
+  color: #F5D0FE !important;
+}
+html.fairground #cat-modal .pf-input,
+html.fairground #subcharges-modal .pf-input {
+  background: #1A0A30 !important;
+  border-color: rgba(244, 114, 182, 0.45) !important;
+  color: #FFF7FB !important;
+}
+html.fairground #cat-modal .pf-input::placeholder,
+html.fairground #subcharges-modal .pf-input::placeholder {
+  color: rgba(233, 213, 255, 0.62) !important;
+}
+
+/* Modale Détail Attendu (#subcharges-modal) en Fête Foraine */
+html.fairground #subcharges-modal .bg-indigo-50 {
+  background: rgba(124, 58, 237, 0.35) !important;
+  color: #E9D5FF !important;
+}
+html.fairground #btn-subcharges-fill-past {
+  background: rgba(16, 185, 129, 0.22) !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+  color: #6EE7B7 !important;
+}
+html.fairground #btn-add-subcharge-row {
+  border-color: rgba(244, 114, 182, 0.48) !important;
+  color: #F5D0FE !important;
+  background: rgba(53, 24, 94, 0.55) !important;
+}
+html.fairground #subcharges-modal .bg-amber-50\/70 {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.48) !important;
+}
+html.fairground #subcharges-modal .text-amber-800 {
+  color: #FDE68A !important;
+}
+html.fairground #subcharges-modal .text-amber-700\/80 {
+  color: rgba(253, 230, 138, 0.85) !important;
+}
+html.fairground #subcharges-modal #subcharges-summary-total {
+  color: #67E8F9 !important;
+}
+html.fairground #subcharges-modal #btn-cancel-subcharges,
+html.fairground #subcharges-modal button.bg-slate-100 {
+  background: rgba(53, 24, 94, 0.85) !important;
+  border: 1px solid rgba(244, 114, 182, 0.38) !important;
+  color: #FFF7FB !important;
 }
