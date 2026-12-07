@@ -1,4 +1,18 @@
 ================================================================================
+PatriFlow v12.5.3 (Mobile & PC) — Correctif Modale Analyses Immo (Graphiques + Loyers)
+================================================================================
+Correctifs de cette version v12.5.3 :
+1. Affichage effectif des 2 graphiques dans la modale « 📊 Analyses » :
+   - Correction des clés d'amortissement du prêt (`m.loan.chartRemaining` et
+     `m.loan.chartAmortized`) qui provoquaient une erreur avant le tracé des
+     deux graphiques.
+   - Chaque graphique est désormais isolé dans son propre bloc try/catch.
+2. Détail des locataires & copropriétaire :
+   - Lecture des vraies clés `prop.loyers` (`l.locataire`, `l.montant`) et
+     `prop.coProprietaire` dans le bloc Loyers & Synthèse de la modale, avec
+     remise à zéro automatique du scroll à l'ouverture.
+
+================================================================================
 PatriFlow v12.5.2 (Mobile & PC) — Patch Modale Analyses Immo (Graphiques + Récap)
 ================================================================================
 Correctifs & ajouts de cette version v12.5.2 :

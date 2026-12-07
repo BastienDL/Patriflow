@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.5.2 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v12.5.3 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "12.5.2",
+    "version": "12.5.3",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -458,7 +458,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (typeof parsed.meta.geminiApiKey !== 'string') parsed.meta.geminiApiKey = '';
   if (typeof parsed.meta.geminiModel !== 'string' || !parsed.meta.geminiModel) parsed.meta.geminiModel = 'auto';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '12.5.2';
+  parsed.meta.version = '12.5.3';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -4642,7 +4642,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v12.5.2</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v12.5.3</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6432,7 +6432,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V12.5.2 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V12.5.3 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6715,7 +6715,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V12.5.2 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V12.5.3 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7564,7 +7564,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V12.5.2 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V12.5.3 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -8312,7 +8312,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '12.5.2',
+      version: '12.5.3',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9619,7 +9619,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v12.5.2). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v12.5.3). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9698,7 +9698,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=12.5.2', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=12.5.3', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -10751,7 +10751,7 @@ function dailyWelcomeSyncAndClose() {
 
 
 // ============================================================================
-// PatriFlow v12.5.2 — Modale Loupe Plein Écran (Évolution du patrimoine)
+// PatriFlow v12.5.3 — Modale Loupe Plein Écran (Évolution du patrimoine)
 // ============================================================================
 window.openEvoZoomModal = function () {
   let modal = document.getElementById('pf-evo-zoom-modal');
@@ -10851,7 +10851,7 @@ window._pfSetEvoZoomRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v12.5.2 — Modale Grand Format « Analyses Immobilières » (Gestion)
+// PatriFlow v12.5.3 — Modale Grand Format « Analyses Immobilières » (Gestion)
 // ============================================================================
 window.openImmoAnalysesModal = function (propId) {
   const list = typeof getActiveImmoList === 'function' ? getActiveImmoList() : (state.immobilier || []);
@@ -10865,8 +10865,8 @@ window.openImmoAnalysesModal = function (propId) {
   const propMult = isPart ? m.ratio : 1;
   const credMult = isPart ? m.creditRatio : 1;
   const scopeLbl = isPart ? 'Ma part' : '100 %';
-  const creditDiffers = m.isCoprop && Math.abs(m.creditRatio - m.ratio) > 0.005;
-  const copropLabel = escTxt(prop.copropNom || 'Co-prop.');
+  const creditDiffers = m.isCoprop && Math.abs(m.creditRatio - m.ratio) > 0.002;
+  const copropLabel = escTxt(prop.coProprietaire || 'Co-propriétaire');
 
   let modal = document.getElementById('pf-immo-analyses-modal');
   if (!modal) {
@@ -10881,7 +10881,7 @@ window.openImmoAnalysesModal = function (propId) {
     document.body.appendChild(modal);
   }
 
-  // Nettoyer d'éventuelles instances ECharts attachées à l'ancien DOM
+  // Nettoyer d'éventuelles instances ECharts / Highcharts liées à l'ancien DOM
   if (typeof echartsInstances !== 'undefined') {
     ['immoModalAmort', 'immoModalCf'].forEach(k => {
       if (echartsInstances[k]) {
@@ -10889,6 +10889,10 @@ window.openImmoAnalysesModal = function (propId) {
         delete echartsInstances[k];
       }
     });
+  }
+  if (typeof highchartsInstances !== 'undefined' && highchartsInstances.immoModalCf3d) {
+    try { highchartsInstances.immoModalCf3d.destroy(); } catch (_) {}
+    delete highchartsInstances.immoModalCf3d;
   }
 
   const cfVal = isPart ? m.myCashflow : m.cashflow100;
@@ -10898,34 +10902,34 @@ window.openImmoAnalysesModal = function (propId) {
   const fraisTotal = Number(prop.fraisNotaire || 0) + Number(prop.fraisGarantie || 0) + Number(prop.fraisDossier || 0) + Number(prop.autresFrais || 0);
   const subTxt = `${prop.surface ? prop.surface + ' m² · ' : ''}${isPart && m.isCoprop ? 'Ma part ' + Math.round(m.ratio * 100) + ' %' : '100 %'} · Rdt net ${m.rendementNet.toFixed(1).replace('.', ',')} %`;
 
-  const locList = Array.isArray(prop.locataires) && prop.locataires.length > 0 ? prop.locataires : [];
-  const loyersRowsHtml = locList.length > 0
-    ? locList.map(loc => {
-        const lVal = Number(loc.loyer || loc.montant || 0) * propMult;
-        return `<div class="flex justify-between py-1 border-b border-slate-500/15 last:border-0">
-          <span class="min-text-main font-medium truncate pr-2">${escTxt(loc.nom || 'Locataire')}</span>
+  const loyersList = Array.isArray(prop.loyers) && prop.loyers.length > 0 ? prop.loyers : [];
+  const loyersRowsHtml = loyersList.length > 0
+    ? loyersList.map(l => {
+        const lVal = Number(l.montant || 0) * propMult;
+        return `<div class="flex items-center justify-between py-1 border-b border-slate-500/15 last:border-0">
+          <span class="min-text-main font-semibold truncate pr-2">${escTxt(l.locataire || 'Locataire')}</span>
           <span class="font-bold text-emerald-500 shrink-0 pf-secret">+${formatEuro(lVal)}</span>
         </div>`;
       }).join('')
-    : `<div class="flex justify-between py-1">
+    : `<div class="flex items-center justify-between py-1">
          <span class="min-text-muted">Loyer mensuel</span>
          <span class="font-bold text-emerald-500 pf-secret">+${formatEuro(m.loyerMensuel100 * propMult)}</span>
        </div>`;
 
   modal.innerHTML = `
     <div class="pf-evo-zoom-dialog" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-500/20">
+      <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-500/20 shrink-0">
         <div class="min-w-0">
           <h3 class="text-sm sm:text-base font-display font-extrabold min-text-main truncate">📊 ${escTxt(prop.nom || 'Bien immobilier')}</h3>
           <p class="text-[11px] min-text-muted truncate">${subTxt} · <span class="font-extrabold ${cfColor}">CF ${cfSign}${formatEuroRound(cfVal)}/m</span></p>
         </div>
         <button type="button" onclick="window.closeImmoAnalysesModal()" class="w-8 h-8 rounded-xl min-soft-box min-text-main font-extrabold text-sm flex items-center justify-center shrink-0" aria-label="Fermer">✕</button>
       </div>
-      <div class="p-3 sm:p-4 overflow-y-auto space-y-3.5">
+      <div id="pf-immo-modal-scroll" class="p-3 sm:p-4 overflow-y-auto space-y-3">
         <!-- Récapitulatif financier complet (identique au mode Expertise) -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
           <!-- 1. Loyers -->
-          <div class="pf-card min-card p-3.5 space-y-1.5">
+          <div class="pf-card min-card p-3 space-y-1">
             <div class="flex items-center justify-between font-extrabold uppercase tracking-wider text-emerald-500 mb-1">
               <span>Loyers (${scopeLbl})</span>
               <span class="pf-secret">${formatEuro(m.loyerMensuel100 * propMult)}/m</span>
@@ -10934,7 +10938,7 @@ window.openImmoAnalysesModal = function (propId) {
           </div>
 
           <!-- 2. Sorties -->
-          <div class="pf-card min-card p-3.5 space-y-1.5">
+          <div class="pf-card min-card p-3 space-y-1">
             <div class="flex items-center justify-between font-extrabold uppercase tracking-wider text-rose-500 mb-1">
               <span>Sorties (${scopeLbl})</span>
               <span class="pf-secret">-${formatEuro(dispSorties)}/m</span>
@@ -10947,13 +10951,13 @@ window.openImmoAnalysesModal = function (propId) {
           </div>
 
           <!-- 3. Synthèse & Acquisition -->
-          <div class="pf-card min-card p-3.5 space-y-1.5">
+          <div class="pf-card min-card p-3 space-y-1">
             <div class="font-extrabold uppercase tracking-wider text-blue-500 mb-1">Synthèse & Acquisition</div>
             <div class="flex justify-between"><span class="min-text-muted">Prix d'achat</span><span class="font-bold min-text-main pf-secret">${formatEuroRound(prop.prixAchat)}</span></div>
             <div class="flex justify-between"><span class="min-text-muted">Frais notaire + banque</span><span class="font-semibold min-text-main pf-secret">${formatEuroRound(fraisTotal)}</span></div>
             <div class="flex justify-between"><span class="min-text-muted">Mon apport${m.isCoprop ? ' / Global' : ''}</span><span class="font-bold text-blue-500 pf-secret">${formatEuroRound(m.apportPerso)}${m.isCoprop ? ' / ' + formatEuroRound(m.apportGlobal) : ''}</span></div>
             ${creditDiffers ? `<div class="flex justify-between"><span class="min-text-muted">Crédit (Moi / ${copropLabel})</span><span class="font-semibold min-text-main pf-secret">${formatEuroRound(m.myLoanInit)} / ${formatEuroRound(m.copropLoanInit)}</span></div>` : ''}
-            <div class="flex justify-between pt-1.5 border-t border-slate-500/20"><span class="min-text-muted">Rendement brut / net</span><span class="font-extrabold min-text-main">${m.rendementBrut.toFixed(1).replace('.', ',')}% / ${m.rendementNet.toFixed(1).replace('.', ',')}%</span></div>
+            <div class="flex justify-between pt-1 border-t border-slate-500/20"><span class="min-text-muted">Rendement brut / net</span><span class="font-extrabold min-text-main">${m.rendementBrut.toFixed(1).replace('.', ',')}% / ${m.rendementNet.toFixed(1).replace('.', ',')}%</span></div>
             <div class="flex justify-between"><span class="min-text-muted">Cash-flow (${scopeLbl})</span><span class="font-extrabold ${cfColor} pf-secret">${cfSign}${formatEuro(cfVal)}/m</span></div>
           </div>
         </div>
@@ -10981,6 +10985,9 @@ window.openImmoAnalysesModal = function (propId) {
   `;
 
   modal.classList.remove('hidden');
+  const scrollWrap = document.getElementById('pf-immo-modal-scroll');
+  if (scrollWrap) scrollWrap.scrollTop = 0;
+
   requestAnimationFrame(() => {
     modal.classList.add('is-open');
     setTimeout(() => {
@@ -10988,152 +10995,191 @@ window.openImmoAnalysesModal = function (propId) {
       const textColor = tok.text;
       const gridColor = tok.grid;
 
-      // 1. Graphique Amortissement du crédit (instance fraîche sur le nouveau DOM)
-      const amortEl = document.getElementById('pf-immo-modal-amort-chart');
-      if (amortEl && typeof echarts !== 'undefined') {
-        const remSeries = m.loan.chartRem.map(v => Math.round(v * credMult));
-        const amoSeries = m.loan.chartAmo.map(v => Math.round(v * credMult));
-        const curYearStr = String(new Date().getFullYear());
-        const hasCurYear = m.loan.chartYears.includes(curYearStr);
-        let crossIdx = -1;
-        for (let idx = 0; idx < remSeries.length; idx++) {
-          if (amoSeries[idx] >= remSeries[idx]) { crossIdx = idx; break; }
-        }
-        const amortChart = echarts.init(amortEl);
-        if (typeof echartsInstances !== 'undefined') echartsInstances.immoModalAmort = amortChart;
-        amortChart.setOption({
-          backgroundColor: 'transparent',
-          tooltip: {
-            trigger: 'axis',
-            backgroundColor: '#0F172A',
-            borderWidth: 0,
-            textStyle: { color: '#fff', fontSize: 12 },
-            valueFormatter: v => formatEuroRound(v)
-          },
-          legend: { bottom: 0, textStyle: { fontSize: 11, color: textColor } },
-          grid: { left: 10, right: 16, top: 22, bottom: 34, containLabel: true },
-          xAxis: {
-            type: 'category',
-            data: m.loan.chartYears,
-            axisLine: { lineStyle: { color: gridColor } },
-            axisLabel: { color: textColor, fontSize: 10.5 }
-          },
-          yAxis: {
-            type: 'value',
-            splitLine: { lineStyle: { color: gridColor, type: 'dashed' } },
-            axisLabel: { color: textColor, fontSize: 10.5, formatter: v => (v >= 1000 ? Math.round(v / 1000) + ' k€' : v + ' €') }
-          },
-          series: [
-            {
-              name: 'Capital restant dû',
-              type: 'line',
-              smooth: true,
-              showSymbol: false,
-              lineStyle: { width: 2.5, color: '#F43F5E' },
-              itemStyle: { color: '#F43F5E' },
-              areaStyle: { color: 'rgba(244, 63, 94, 0.18)' },
-              markLine: hasCurYear ? {
-                symbol: 'none',
-                label: { formatter: "Aujourd'hui", color: '#3B82F6', fontSize: 10, fontWeight: 'bold' },
-                lineStyle: { color: '#3B82F6', type: 'dashed' },
-                data: [{ xAxis: curYearStr }]
-              } : undefined,
-              data: remSeries
+      // 1. Graphique Amortissement du crédit (mêmes clés exactes chartRemaining / chartAmortized que Expertise)
+      try {
+        const amortEl = document.getElementById('pf-immo-modal-amort-chart');
+        const chartYears = Array.isArray(m.loan?.chartYears) ? m.loan.chartYears : [];
+        const rawRem = Array.isArray(m.loan?.chartRemaining) ? m.loan.chartRemaining : [];
+        const rawAmo = Array.isArray(m.loan?.chartAmortized) ? m.loan.chartAmortized : [];
+
+        if (amortEl && typeof echarts !== 'undefined' && chartYears.length > 0) {
+          const remSeries = rawRem.map(v => Math.round(v * credMult));
+          const amoSeries = rawAmo.map(v => Math.round(v * credMult));
+          const curYearStr = String(new Date().getFullYear());
+          const hasCurYear = chartYears.includes(curYearStr);
+          let crossIdx = -1;
+          for (let idx = 0; idx < remSeries.length; idx++) {
+            if (amoSeries[idx] >= remSeries[idx]) { crossIdx = idx; break; }
+          }
+          const amortChart = echarts.init(amortEl);
+          if (typeof echartsInstances !== 'undefined') echartsInstances.immoModalAmort = amortChart;
+          amortChart.setOption({
+            backgroundColor: 'transparent',
+            tooltip: {
+              trigger: 'axis',
+              backgroundColor: '#0F172A',
+              borderWidth: 0,
+              textStyle: { color: '#fff', fontSize: 12 },
+              valueFormatter: v => formatEuroRound(v)
             },
-            {
-              name: 'Capital amorti',
-              type: 'line',
-              smooth: true,
-              showSymbol: false,
-              lineStyle: { width: 2.5, color: '#10B981' },
-              itemStyle: { color: '#10B981' },
-              areaStyle: { color: 'rgba(16, 185, 129, 0.18)' },
-              markPoint: crossIdx >= 0 ? {
-                symbolSize: 36,
-                itemStyle: { color: '#6366F1' },
-                label: { formatter: '50 %', color: '#fff', fontSize: 10, fontWeight: 'bold' },
-                data: [{ coord: [crossIdx, amoSeries[crossIdx]] }]
-              } : undefined,
-              data: amoSeries
-            }
-          ]
-        }, true);
-        amortChart.resize();
+            legend: { bottom: 0, textStyle: { fontSize: 11, color: textColor } },
+            grid: { left: 10, right: 16, top: 24, bottom: 34, containLabel: true },
+            xAxis: {
+              type: 'category',
+              boundaryGap: false,
+              data: chartYears,
+              axisLine: { lineStyle: { color: gridColor } },
+              axisLabel: { color: textColor, fontSize: 10 }
+            },
+            yAxis: {
+              type: 'value',
+              splitLine: { lineStyle: { color: gridColor, type: 'dashed' } },
+              axisLabel: { color: textColor, fontSize: 10, formatter: v => `${(v / 1000).toFixed(0)} k€` }
+            },
+            series: [
+              {
+                name: 'Capital restant dû',
+                type: 'line',
+                smooth: 0.35,
+                symbol: 'circle',
+                symbolSize: 5,
+                showSymbol: false,
+                lineStyle: { width: 3.5, color: '#F43F5E', shadowBlur: 10, shadowColor: 'rgba(244,63,94,0.35)' },
+                itemStyle: { color: '#F43F5E' },
+                areaStyle: {
+                  color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: 'rgba(244, 63, 94, 0.38)' },
+                    { offset: 1, color: 'rgba(244, 63, 94, 0.02)' }
+                  ])
+                },
+                markLine: hasCurYear ? {
+                  symbol: ['none', 'none'],
+                  silent: true,
+                  lineStyle: { type: 'dashed', color: '#3B82F6', width: 1.5 },
+                  label: { formatter: "Aujourd'hui", color: '#3B82F6', fontSize: 10, fontWeight: 700, position: 'insideEndTop' },
+                  data: [{ xAxis: curYearStr }]
+                } : undefined,
+                data: remSeries
+              },
+              {
+                name: 'Capital amorti',
+                type: 'line',
+                smooth: 0.35,
+                symbol: 'circle',
+                symbolSize: 5,
+                showSymbol: false,
+                lineStyle: { width: 3.5, color: '#10B981', shadowBlur: 10, shadowColor: 'rgba(16,185,129,0.35)' },
+                itemStyle: { color: '#10B981' },
+                areaStyle: {
+                  color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: 'rgba(16, 185, 129, 0.40)' },
+                    { offset: 1, color: 'rgba(16, 185, 129, 0.02)' }
+                  ])
+                },
+                markPoint: crossIdx > 0 ? {
+                  symbol: 'pin',
+                  symbolSize: 40,
+                  itemStyle: { color: '#6366F1' },
+                  label: { formatter: '50 %', color: '#fff', fontSize: 9, fontWeight: 800 },
+                  data: [{ coord: [chartYears[crossIdx], amoSeries[crossIdx]], name: 'Point de croisement' }]
+                } : undefined,
+                data: amoSeries
+              }
+            ]
+          }, true);
+          amortChart.resize();
+        } else if (amortEl) {
+          amortEl.innerHTML = '<div class="h-full flex items-center justify-center text-xs min-text-muted">Aucun crédit amortissable renseigné sur ce bien.</div>';
+        }
+      } catch (errAmort) {
+        console.error('[PatriFlow] Erreur graphique amortissement modale:', errAmort);
       }
 
       // 2. Graphique Décomposition mensuelle 3D (Highcharts 3D + fallback ECharts)
-      const cfCategories = ['Loyers', 'Crédit', 'Copro', 'Impôts', 'Annexes', 'Cash-flow'];
-      const cfValues = [
-        { y: Number(((m.loyerMensuel100 || 0) * propMult).toFixed(2)), color: '#10B981' },
-        { y: Number((((m.creditM || 0) + (m.assurM || 0)) * credMult).toFixed(2)), color: '#6366F1' },
-        { y: Number(((m.coproM || 0) * propMult).toFixed(2)), color: '#F59E0B' },
-        { y: Number(((m.impotsM || 0) * propMult).toFixed(2)), color: '#EC4899' },
-        { y: Number(((m.annexesM || 0) * propMult).toFixed(2)), color: '#06B6D4' },
-        { y: Number((cfVal || 0).toFixed(2)), color: cfVal >= 0 ? '#3B82F6' : '#F43F5E' }
-      ];
-      const cfEl = document.getElementById('pf-immo-modal-cf-chart');
-      let hcOk = false;
-      if (cfEl && typeof Highcharts !== 'undefined') {
-        try {
-          Highcharts.chart(cfEl, {
-            chart: {
-              type: 'column',
-              backgroundColor: 'transparent',
-              options3d: { enabled: true, alpha: 12, beta: 14, depth: 36, viewDistance: 25 }
-            },
-            title: { text: null },
-            credits: { enabled: false },
-            legend: { enabled: false },
-            xAxis: {
-              categories: cfCategories,
-              labels: { style: { color: textColor, fontSize: '10.5px', fontWeight: '600' } },
-              gridLineColor: 'transparent'
-            },
-            yAxis: {
+      try {
+        const cfCategories = ['Loyers', 'Crédit', 'Copro', 'Impôts', 'Annexes', 'Cash-flow'];
+        const cfPoints = [
+          { y: Number(((m.loyerMensuel100 || 0) * propMult).toFixed(2)), color: 'rgba(16, 185, 129, 0.88)' },
+          { y: Number((((m.creditM || 0) + (m.assurM || 0)) * credMult).toFixed(2)), color: 'rgba(99, 102, 241, 0.88)' },
+          { y: Number(((m.coproM || 0) * propMult).toFixed(2)), color: 'rgba(245, 158, 11, 0.88)' },
+          { y: Number(((m.impotsM || 0) * propMult).toFixed(2)), color: 'rgba(236, 72, 153, 0.88)' },
+          { y: Number(((m.annexesM || 0) * propMult).toFixed(2)), color: 'rgba(6, 182, 212, 0.88)' },
+          { y: Number((cfVal || 0).toFixed(2)), color: cfVal >= 0 ? 'rgba(37, 99, 235, 0.90)' : 'rgba(244, 63, 94, 0.90)' }
+        ];
+        const cfEl = document.getElementById('pf-immo-modal-cf-chart');
+        let hcOk = false;
+        if (cfEl && typeof Highcharts !== 'undefined') {
+          try {
+            const hcInst = Highcharts.chart(cfEl, {
+              chart: {
+                type: 'column',
+                backgroundColor: 'transparent',
+                options3d: { enabled: true, alpha: 14, beta: 14, depth: 52, viewDistance: 26 }
+              },
               title: { text: null },
-              labels: { style: { color: textColor, fontSize: '10px' }, format: '{value} €' },
-              gridLineColor: gridColor
-            },
-            tooltip: {
-              backgroundColor: '#0F172A',
-              borderWidth: 0,
-              style: { color: '#fff', fontSize: '12px' },
-              pointFormat: '<strong>{point.y:.2f} €</strong>'
-            },
-            plotOptions: {
-              column: {
-                depth: 26,
-                dataLabels: {
-                  enabled: true,
-                  format: '{y:.0f} €',
-                  style: { color: textColor, textOutline: 'none', fontSize: '10px', fontWeight: '700' }
+              credits: { enabled: false },
+              legend: { enabled: false },
+              xAxis: {
+                categories: cfCategories,
+                labels: { style: { color: textColor, fontSize: '11px', fontWeight: '700' } },
+                gridLineColor: gridColor
+              },
+              yAxis: {
+                title: { text: null },
+                labels: { style: { color: textColor, fontSize: '10px' }, formatter: function () { return `${Math.round(this.value)} €`; } },
+                gridLineColor: gridColor
+              },
+              tooltip: {
+                backgroundColor: '#0F172A',
+                borderWidth: 0,
+                style: { color: '#F8FAFC', fontSize: '12px' },
+                pointFormatter: function () {
+                  const hide = document.documentElement.classList.contains('privacy-mode');
+                  return `${this.category} : <b>${hide ? '••• €' : formatEuro(this.y)}</b>`;
                 }
-              }
-            },
-            series: [{ name: 'Mensuel', data: cfValues }]
-          });
-          hcOk = true;
-        } catch (_) {
-          hcOk = false;
+              },
+              plotOptions: {
+                column: {
+                  depth: 32,
+                  borderRadius: 4,
+                  dataLabels: {
+                    enabled: true,
+                    formatter: function () {
+                      if (document.documentElement.classList.contains('privacy-mode')) return '•••';
+                      return `${Math.round(this.y)} €`;
+                    },
+                    style: { color: textColor, textOutline: 'none', fontSize: '10px', fontWeight: '700' }
+                  }
+                }
+              },
+              series: [{ name: 'Mensuel', data: cfPoints }]
+            });
+            if (typeof highchartsInstances !== 'undefined') highchartsInstances.immoModalCf3d = hcInst;
+            hcOk = true;
+          } catch (_) {
+            hcOk = false;
+          }
         }
+        if (!hcOk && cfEl && typeof echarts !== 'undefined') {
+          const cfChart = echarts.init(cfEl);
+          if (typeof echartsInstances !== 'undefined') echartsInstances.immoModalCf = cfChart;
+          cfChart.setOption({
+            backgroundColor: 'transparent',
+            tooltip: { trigger: 'axis', valueFormatter: v => formatEuro(v) },
+            grid: { left: 10, right: 12, top: 20, bottom: 26, containLabel: true },
+            xAxis: { type: 'category', data: cfCategories, axisLabel: { color: textColor, fontSize: 10.5 } },
+            yAxis: { type: 'value', axisLabel: { color: textColor, fontSize: 10.5 } },
+            series: [{
+              type: 'bar',
+              data: cfPoints.map(p => ({ value: p.y, itemStyle: { color: p.color, borderRadius: [6, 6, 0, 0] } }))
+            }]
+          }, true);
+          cfChart.resize();
+        }
+      } catch (errCf) {
+        console.error('[PatriFlow] Erreur graphique cashflow 3D modale:', errCf);
       }
-      if (!hcOk && cfEl && typeof echarts !== 'undefined') {
-        const cfChart = echarts.init(cfEl);
-        if (typeof echartsInstances !== 'undefined') echartsInstances.immoModalCf = cfChart;
-        cfChart.setOption({
-          backgroundColor: 'transparent',
-          tooltip: { trigger: 'axis', valueFormatter: v => formatEuro(v) },
-          grid: { left: 10, right: 12, top: 20, bottom: 26, containLabel: true },
-          xAxis: { type: 'category', data: cfCategories, axisLabel: { color: textColor, fontSize: 10.5 } },
-          yAxis: { type: 'value', axisLabel: { color: textColor, fontSize: 10.5 } },
-          series: [{
-            type: 'bar',
-            data: cfValues.map(p => ({ value: p.y, itemStyle: { color: p.color, borderRadius: [6, 6, 0, 0] } }))
-          }]
-        }, true);
-        cfChart.resize();
-      }
-    }, 120);
+    }, 100);
   });
   if (typeof playFX === 'function') playFX('tab');
 };
