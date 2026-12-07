@@ -1,4 +1,17 @@
 ================================================================================
+PatriFlow v12.5.2 (Mobile & PC) — Patch Modale Analyses Immo (Graphiques + Récap)
+================================================================================
+Correctifs & ajouts de cette version v12.5.2 :
+1. Affichage des graphiques dans la modale « 📊 Analyses » (Immobilier) :
+   - Réinitialisation propre des instances ECharts sur le conteneur frais de la
+     modale et correction du champ `impotsM` pour la décomposition 3D.
+2. Récapitulatif financier complet ajouté en tête de la modale :
+   - Retrouvez désormais les 3 blocs complets du mode Expertise directement en
+     mode Gestion : Loyers par locataire, Sorties détaillées (crédit, copro,
+     impôts, annexes, assurance) et Synthèse & Acquisition (prix d'achat,
+     frais, apport, crédit, rendement brut/net et cash-flow).
+
+================================================================================
 PatriFlow v12.5.1 (Mobile & PC) — Patch Correctif Analyses Immo, Coffre & Brique
 ================================================================================
 Correctifs de cette version v12.5.1 :
