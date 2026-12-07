@@ -1,4 +1,18 @@
 ================================================================================
+PatriFlow v12.5.1 (Mobile & PC) — Patch Correctif Analyses Immo, Coffre & Brique
+================================================================================
+Correctifs de cette version v12.5.1 :
+1. Bouton « 📊 Analyses » (Immobilier en mode Gestion) :
+   - Correction d'une erreur sur l'échappement du titre du bien qui empêchait
+     la modale grand format de s'ouvrir au clic.
+2. Brique 3D Immobilier préservée partout :
+   - En mode « Cartes folles » et lors de l'inspection par appui long (Rayons X),
+     la carte Immobilier conserve désormais son relief, ses bords biseautés et son
+     cadre embossé de brique 3D au lieu de redevenir une CB holographique.
+3. Espacement Coffre Épargne ↔ Pile 3D Budget :
+   - Marge renforcée entre le Coffre Épargne et la Pile 3D des enveloppes.
+
+================================================================================
 PatriFlow v12.5.0 (Mobile & PC) — Brique 3D Immobilier & Modale Analyses Immo
 ================================================================================
 Nouveautés de cette version v12.5.0 :
