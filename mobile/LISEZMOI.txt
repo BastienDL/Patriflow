@@ -1,4 +1,27 @@
 ================================================================================
+PatriFlow v12.5.0 (Mobile & PC) — Brique 3D Immobilier & Modale Analyses Immo
+================================================================================
+Nouveautés de cette version v12.5.0 :
+1. Brique 3D en terre cuite pour l'Immobilier (Actifs) :
+   - La carte Immobilier adopte une vraie apparence de brique 3D sculptée en
+     terre cuite (texture mate, bords biseautés, épaisseur 3D en bas et à
+     droite, cadre intérieur embossé) pour un contraste visuel fort avec les
+     cartes bancaires financières.
+   - Déclinaison brique violette conservée en mode Simulation Immo.
+2. Bouton « 📊 Analyses » & Modale grand format en mode Gestion :
+   - Chaque fiche de bien immobilier affiche désormais un bouton « 📊 Analyses »
+     qui ouvre au premier plan les deux graphiques détaillés du bien :
+     • Évolution du crédit & Capital amorti (avec repères Aujourd'hui et 50 %)
+     • Décomposition mensuelle 3D (Loyers vs Charges & Cash-flow)
+
+================================================================================
+PatriFlow v12.4.3 (Mobile & PC) — Espacement Coffre Épargne & Pile 3D Budget
+================================================================================
+Ajustement de cette version v12.4.3 :
+- Ajout d'un espacement confortable entre le Coffre Épargne et la Pile 3D des
+  enveloppes budgétaires pour éviter tout risque de chevauchement visuel.
+
+================================================================================
 PatriFlow v12.4.2 (Mobile & PC) — Coffre-Fort Épargne 3D interactif
 ================================================================================
 Nouveauté de cette version v12.4.2 :
