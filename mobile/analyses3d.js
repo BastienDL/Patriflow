@@ -765,7 +765,7 @@
   // ==========================================================================
 
   function buildSolarView() {
-    const pStats = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: true }) : { totalActuel: 0, poches: {} };
+    const pStats = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: typeof getActiveIncludeChecking === 'function' ? getActiveIncludeChecking() : true }) : { totalActuel: 0, poches: {} };
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : '2026-12';
     const immo = getAnalysesImmoTotals(mStr);
     const immoNet = Math.max(0, (immo.valeur || 0) - (immo.dette || 0));
@@ -1114,7 +1114,7 @@
       ? getBudgetStats(mStr)
       : { revenus: 0, depenses: 0, epargne: 0, depensesCourantes: 0, depensesParCat: {}, revenusParCat: {} };
     const pStats = typeof getPatrimoineStats === 'function'
-      ? getPatrimoineStats({ includeChecking: false })
+      ? getPatrimoineStats({ includeChecking: typeof getActiveIncludeChecking === 'function' ? getActiveIncludeChecking() : false })
       : { totalActuel: 0, liquiditesActuel: 0, investedOnlyActuel: 0, poches: {} };
     const avgExp = (typeof getAverageMonthlyRegularExpenses === 'function' ? getAverageMonthlyRegularExpenses() : 0) || b.depensesCourantes || b.depenses || 1500;
 
@@ -1344,7 +1344,7 @@
 
   function buildSummitView() {
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : '2026-12';
-    const pAll = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: true }) : { totalActuel: 0 };
+    const pAll = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: typeof getActiveIncludeChecking === 'function' ? getActiveIncludeChecking() : true }) : { totalActuel: 0 };
     const immo = typeof getImmoTotals === 'function' ? getImmoTotals(mStr, 'part') : { valeur: 0, dette: 0 };
     const b = typeof getBudgetStats === 'function' ? getBudgetStats(mStr) : { revenusPassifs: 0, depenses: 1500, totalDepensesAttendues: 1500, epargne: 0, epargneAttendue: 0 };
 
@@ -1585,7 +1585,7 @@
 
   function buildBalanceView() {
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : '2026-12';
-    const pAll = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: true }) : { totalActuel: 0, liquiditesActuel: 0, investedOnlyActuel: 0, poches: {} };
+    const pAll = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: typeof getActiveIncludeChecking === 'function' ? getActiveIncludeChecking() : true }) : { totalActuel: 0, liquiditesActuel: 0, investedOnlyActuel: 0, poches: {} };
     const immo = typeof getImmoTotals === 'function' ? getImmoTotals(mStr, 'part') : { valeur: 0, dette: 0 };
 
     const isDebt = a3d.balanceMode === 'debt';
@@ -1790,7 +1790,7 @@
   // ==========================================================================
 
   function computeSnowballMetrics() {
-    const pStats = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: false }) : { totalActuel: 0 };
+    const pStats = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: typeof getActiveIncludeChecking === 'function' ? getActiveIncludeChecking() : false }) : { totalActuel: 0 };
     const mStr = typeof selectedMonth !== 'undefined' ? selectedMonth : '2026-12';
     const b = typeof getBudgetStats === 'function' ? getBudgetStats(mStr) : { epargne: 0 };
     if (a3d.snowball.monthly === null) {

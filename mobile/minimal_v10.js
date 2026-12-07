@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.3.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v12.4.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -133,7 +133,7 @@ function toggleMobilePassivePrecaution(checked) {
 function renderMobileDashOpenExpertCharts() {
   if (!isSimplifiedMobileMode() || currentView !== 'dashboard') return;
   if (mobileDashExpertOpen.treemap && document.getElementById('min-chart-treemap')) {
-    const pStats = getPatrimoineStats({ includeChecking: false });
+    const pStats = getPatrimoineStats({ includeChecking: typeof getActiveIncludeChecking === 'function' ? getActiveIncludeChecking() : false });
     if (typeof renderTreemapChart === 'function') {
       renderTreemapChart(pStats, 'min_treemap', 'min-chart-treemap');
     }
@@ -189,37 +189,6 @@ function buildMobileDashExpertAccordionsHtml(pStats, bStats) {
         ${mobileDashExpertOpen.treemap
           ? `<div class="px-3 pb-3 pt-1 border-t min-border">
                <div id="min-chart-treemap" class="w-full" style="height:260px;"></div>
-             </div>`
-          : ''
-        }
-      </div>
-
-      <!-- 2. Évolution du patrimoine -->
-      <div class="pf-card min-card overflow-hidden">
-        <button type="button" onclick="toggleMobileDashExpertPanel('evo')" aria-expanded="${mobileDashExpertOpen.evo ? 'true' : 'false'}"
-          class="w-full px-4 py-3 flex items-center justify-between gap-2 text-left">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center shrink-0">
-              <i data-lucide="trending-up" class="w-4 h-4"></i>
-            </span>
-            <div class="min-w-0">
-              <div class="text-xs font-display font-extrabold truncate min-text-main">Évolution du patrimoine</div>
-              <div class="text-[10px] min-text-muted truncate">Courbe historique & zoom temporel</div>
-            </div>
-          </div>
-          <i data-lucide="chevron-down" class="w-4 h-4 min-text-muted shrink-0 transition-transform duration-200 ${mobileDashExpertOpen.evo ? 'rotate-180' : ''}"></i>
-        </button>
-        ${mobileDashExpertOpen.evo
-          ? `<div class="px-3 pb-3 pt-2 border-t min-border space-y-2">
-               <div class="flex items-center justify-end gap-1">
-                 ${evoRanges.map(r => `
-                   <button type="button" data-evo-range="${r.k}" onclick="setMobileEvoRange('${r.k}')"
-                     class="min-evo-range-btn px-2.5 py-1 rounded-lg text-[10px] font-extrabold transition ${curRange === r.k ? 'active bg-blue-500 text-white' : 'min-soft-box min-text-muted'}">
-                     ${r.lbl}
-                   </button>
-                 `).join('')}
-               </div>
-               <div id="min-chart-evo" class="w-full" style="height:230px;"></div>
              </div>`
           : ''
         }
@@ -1170,6 +1139,8 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
         </div>
       </div>
     <div id="min-home-portfolio-card" class="pf-hero-card min-hero-card min-wallet-card-portfolio pf-home-holo-wallet p-5 pr-8 space-y-2.5">
+      <div class="pf-wallet-edge-3d" aria-hidden="true"></div>
+      <div class="pf-wallet-inner-lining" aria-hidden="true"></div>
       <div class="min-wallet-stitch" aria-hidden="true"></div>
       <button type="button" onclick="window.pfOpenHomeWallet3D && window.pfOpenHomeWallet3D()" title="Ouvrir le portefeuille vers vos Actifs" class="min-wallet-clasp pf-wallet-clasp-btn"><span></span></button>
       <span class="pf-wallet-swipe-hint" aria-hidden="true">‹</span>
@@ -1234,7 +1205,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v12.3.0 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v12.4.0 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1246,16 +1217,21 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       </button>
     </div>
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v12.3.0) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v12.4.0) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 class="text-xs font-display font-extrabold min-text-main">Évolution du patrimoine</h3>
           <p class="text-[10.5px] min-text-muted">Trajectoire historique</p>
         </div>
-        <div class="inline-flex items-center gap-1 p-0.5 rounded-xl min-soft-box text-[10.5px] font-extrabold">
-          <button type="button" onclick="window.setMobileHomeEvoMode('total')" class="min-seg-btn !py-1 !px-2 ${typeof currentEvoMode !== 'undefined' && currentEvoMode === 'stacked' ? '' : 'active'}">Total</button>
-          <button type="button" onclick="window.setMobileHomeEvoMode('stacked')" class="min-seg-btn !py-1 !px-2 ${typeof currentEvoMode !== 'undefined' && currentEvoMode === 'stacked' ? 'active' : ''}">Par enveloppe</button>
+        <div class="flex items-center gap-1.5">
+          <div class="inline-flex items-center gap-1 p-0.5 rounded-xl min-soft-box text-[10.5px] font-extrabold">
+            <button type="button" onclick="window.setMobileHomeEvoMode('total')" class="min-seg-btn !py-1 !px-2 ${typeof currentEvoMode !== 'undefined' && currentEvoMode === 'stacked' ? '' : 'active'}">Total</button>
+            <button type="button" onclick="window.setMobileHomeEvoMode('stacked')" class="min-seg-btn !py-1 !px-2 ${typeof currentEvoMode !== 'undefined' && currentEvoMode === 'stacked' ? 'active' : ''}">Par enveloppe</button>
+          </div>
+          <button type="button" onclick="window.openEvoZoomModal && window.openEvoZoomModal()" title="Agrandir le graphique en plein écran" aria-label="Agrandir le graphique" class="pf-evo-zoom-btn">
+            <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
+          </button>
         </div>
       </div>
       <div class="flex items-center gap-1 text-[10px] font-extrabold">
@@ -1265,7 +1241,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
           return `<button type="button" onclick="window.setMobileHomeEvoRange('${rk}')" class="px-2 py-1 rounded-lg transition ${act ? 'bg-blue-600 text-white' : 'min-soft-box min-text-muted'}">${lbl}</button>`;
         }).join('')}
       </div>
-      <div id="min-home-chart-evolution" class="w-full h-56"></div>
+      <div id="min-home-chart-evolution" class="w-full ${typeof currentEvoMode !== 'undefined' && currentEvoMode === 'stacked' ? 'h-64' : 'h-56'}"></div>
     </div>
 
     ${goalsStripHtml}
@@ -1516,6 +1492,7 @@ function applyMobileBudgetStack3DTransforms() {
   const cards = Array.from(stage.querySelectorAll('.min-benv-card[data-bcat]'));
   cards.forEach((card, idx) => {
     const rel = idx - activeIdx;
+    card.classList.toggle('pf-benv-front-holo', rel === 0);
     if (rel < 0) {
       card.style.zIndex = String(50 + idx);
       card.style.opacity = '0';
@@ -1825,7 +1802,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v12.3.0)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v12.4.0)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2072,7 +2049,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.3.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.4.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2209,8 +2186,10 @@ function renderMinimalBudget() {
         return `
           <div data-bcat="${escMinHtml(p.cat)}" data-bcat-enc="${encCat}" class="min-benv-card"
             style="background: linear-gradient(145deg, ${darkColor} 0%, ${baseColor} 100%); box-shadow: 0 14px 28px -8px ${baseColor}66;">
-            <!-- Rabat d'enveloppe budgétaire + Icône filigrane -->
+            <!-- Rabat d'enveloppe budgétaire + Reflet Holographique (1re carte) + Icône filigrane -->
             <div class="min-benv-flap" aria-hidden="true"></div>
+            <div class="pf-holo-foil" aria-hidden="true"></div>
+            <div class="pf-holo-glare" aria-hidden="true"></div>
             ${envWatermark}
 
             <!-- Onglet supérieur (toujours visible quand empilé par-dessus !) -->
@@ -2900,7 +2879,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v12.3.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v12.4.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3323,6 +3302,8 @@ function renderMinimalPatrimoine() {
           </div>
         </div>
         <div id="pf-pat-wallet-cover" class="pf-pat-wallet-cover min-wallet-card-portfolio pf-hero-card pf-home-holo-wallet p-5 pr-9">
+          <div class="pf-wallet-edge-3d" aria-hidden="true"></div>
+          <div class="pf-wallet-inner-lining" aria-hidden="true"></div>
           <div class="min-wallet-stitch" aria-hidden="true"></div>
           <button type="button" onclick="window.pfOpenPatrimoineWallet3D && window.pfOpenPatrimoineWallet3D()" title="Ouvrir le portefeuille pour parcourir vos CB" class="min-wallet-clasp pf-wallet-clasp-btn"><span></span></button>
           <span class="pf-wallet-swipe-hint" aria-hidden="true">‹</span>
@@ -3489,7 +3470,7 @@ function renderMinimalActiveView() {
   if (!isMobileShellMode()) return;
   syncMinimalTopBar();
   if (currentView === 'dashboard') {
-    const pStats = getPatrimoineStats({ includeChecking: false });
+    const pStats = getPatrimoineStats({ includeChecking: typeof getActiveIncludeChecking === 'function' ? getActiveIncludeChecking() : false });
     const bStats = getBudgetStats(selectedMonth);
     const immoStats = getImmoTotals(selectedMonth, 'part');
     const immoVal = dashboardIncludeImmo ? immoStats.valeur : 0;
@@ -3942,7 +3923,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v12.3.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v12.4.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();

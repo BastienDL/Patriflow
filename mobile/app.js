@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.3.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v12.4.0 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "12.3.0",
+    "version": "12.4.0",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -458,7 +458,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (typeof parsed.meta.geminiApiKey !== 'string') parsed.meta.geminiApiKey = '';
   if (typeof parsed.meta.geminiModel !== 'string' || !parsed.meta.geminiModel) parsed.meta.geminiModel = 'auto';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '12.3.0';
+  parsed.meta.version = '12.4.0';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -2231,12 +2231,14 @@ function setDashboardPatrimoineMode(mode) {
 
 function setDashboardIncludeImmo(include) {
   dashboardIncludeImmo = Boolean(include);
+  if (state && state.meta) state.meta.mobileIncludeImmo = dashboardIncludeImmo;
   renderDashboard();
   lucide.createIcons();
 }
 
 function setDashboardIncludeChecking(include) {
   dashboardIncludeChecking = Boolean(include);
+  if (state && state.meta) state.meta.mobileIncludeChecking = dashboardIncludeChecking;
   renderDashboard();
   lucide.createIcons();
 }
@@ -2943,15 +2945,23 @@ function renderEvolutionChart(targetKey = 'evolution', targetElementId = 'chart-
   const maxTs = hist.length > 0 ? parseIsoDateToTs(hist[hist.length - 1].date) : Date.now();
   const spanDays = Math.max(1, (maxTs - minTs) / 86400000);
 
+  const incChecking = typeof getActiveIncludeChecking === 'function' ? getActiveIncludeChecking() : true;
+  const isZoomChart = targetElementId === 'pf-evo-zoom-chart';
+
   let series = [];
   if (currentEvoMode === 'total') {
     series = [{
-      name: 'Patrimoine Total',
+      name: incChecking ? 'Patrimoine Total' : 'Patrimoine (hors C. Courant)',
       type: 'line',
       smooth: 0.3,
       symbol: 'circle',
-      symbolSize: hist.length <= 20 ? 8 : 5,
-      data: hist.map(h => [parseIsoDateToTs(h.date), Number(h.total || 0)]),
+      symbolSize: hist.length <= 20 ? (isZoomChart ? 9 : 7) : 5,
+      data: hist.map(h => {
+        const rawTot = Number(h.total || 0);
+        const ccVal = Number(h.compte_courant || 0);
+        const val = incChecking ? rawTot : Math.max(0, Number((rawTot - ccVal).toFixed(2)));
+        return [parseIsoDateToTs(h.date), val];
+      }),
       lineStyle: { width: 3.5, color: isFairgroundMode() ? '#22D3EE' : (jungle ? '#059669' : (isLagoonMode() ? '#0D9488' : '#3B82F6')) },
       itemStyle: { color: isFairgroundMode() ? '#EC4899' : (jungle ? '#059669' : (isLagoonMode() ? '#0D9488' : '#3B82F6')), borderColor: '#fff', borderWidth: 2 },
       areaStyle: {
@@ -2965,15 +2975,15 @@ function renderEvolutionChart(targetKey = 'evolution', targetElementId = 'chart-
       }
     }];
   } else {
-    const keys = getOrderedPocheKeys(state.patrimoine);
+    const keys = getOrderedPocheKeys(state.patrimoine).filter(k => incChecking || k !== 'compte_courant');
     series = keys.map(k => ({
       name: state.patrimoine[k].nom,
       type: 'line',
       stack: 'total',
       smooth: 0.3,
-      symbolSize: hist.length <= 20 ? 6 : 4,
-      areaStyle: { opacity: 0.32 },
-      lineStyle: { width: 2 },
+      symbolSize: hist.length <= 20 ? (isZoomChart ? 7 : 5) : 3,
+      areaStyle: { opacity: 0.30 },
+      lineStyle: { width: isZoomChart ? 2.4 : 1.8 },
       itemStyle: { color: state.patrimoine[k].couleur },
       data: hist.map(h => [parseIsoDateToTs(h.date), Number(h[k] || 0)])
     }));
@@ -2998,8 +3008,26 @@ function renderEvolutionChart(targetKey = 'evolution', targetElementId = 'chart-
         return `<div style="font-weight:700;margin-bottom:4px;">${dStr}</div>${lines.join('<br/>')}`;
       }
     },
-    legend: currentEvoMode === 'stacked' ? { bottom: 0, textStyle: { fontSize: 11, color: textColor } } : { show: false },
-    grid: { left: 10, right: 18, top: 18, bottom: currentEvoMode === 'stacked' ? 40 : 18, containLabel: true },
+    legend: currentEvoMode === 'stacked' ? {
+      type: isZoomChart ? 'plain' : 'scroll',
+      bottom: 0,
+      left: 6,
+      right: 6,
+      itemWidth: 14,
+      itemHeight: 8,
+      itemGap: isZoomChart ? 14 : 10,
+      pageIconColor: '#3B82F6',
+      pageIconInactiveColor: '#64748B',
+      pageTextStyle: { color: textColor, fontSize: 10 },
+      textStyle: { fontSize: isZoomChart ? 11.5 : 10.5, color: textColor }
+    } : { show: false },
+    grid: {
+      left: 10,
+      right: 18,
+      top: 16,
+      bottom: currentEvoMode === 'stacked' ? (isZoomChart ? 64 : 44) : 18,
+      containLabel: true
+    },
     xAxis: {
       type: 'time',
       boundaryGap: false,
@@ -4425,9 +4453,12 @@ function closePdfChoiceModal() {
 function printBankDossier(mode = 'summary') {
   closePdfChoiceModal();
   const isDetailed = mode === 'detailed';
-  const pStats = getPatrimoineStats();
+  const incCheck = typeof getActiveIncludeChecking === 'function' ? getActiveIncludeChecking() : true;
+  const incImmo = typeof getActiveIncludeImmo === 'function' ? getActiveIncludeImmo() : true;
+  const pStats = getPatrimoineStats({ includeChecking: incCheck });
   const bStats = getBudgetStats(selectedMonth);
-  const immoStats = getImmoTotals(selectedMonth, 'part');
+  const rawImmoStats = getImmoTotals(selectedMonth, 'part');
+  const immoStats = incImmo ? rawImmoStats : { valeur: 0, dette: 0, net: 0, loyerMensuel: 0, cashflowMensuel: 0, biens: [] };
   const profilNom = state.meta.profilNom || 'Utilisateur';
   const todayStr = new Date().toLocaleDateString('fr-FR');
   const patBrut = pStats.totalActuel + immoStats.valeur;
@@ -4611,7 +4642,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v12.3.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v12.4.0</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -4685,7 +4716,7 @@ function renderAnalyses() {
     return;
   }
   if (typeof window.syncAnalysesModeUI === 'function') window.syncAnalysesModeUI();
-  const pStats = getPatrimoineStats();
+  const pStats = getPatrimoineStats({ includeChecking: getActiveIncludeChecking() });
   const dark = isDarkMode();
   const tok = getChartThemeTokens();
   const textColor = tok.textStrong;
@@ -4965,7 +4996,7 @@ function switchSimulatorTab(tab) {
 }
 
 function applyPortfolioRateToProjection(scope = 'global') {
-  const pStats = getPatrimoineStats({ includeChecking: true });
+  const pStats = getPatrimoineStats({ includeChecking: getActiveIncludeChecking() });
   const rawRate = scope === 'invest' ? pStats.investedExpectedRate : pStats.globalExpectedRate;
   const clamped = Math.max(0, Math.min(20, Number(rawRate.toFixed(1))));
   const rateEl = document.getElementById('sim-rate');
@@ -4980,7 +5011,7 @@ function openProjectionWithPortfolioRate() {
 }
 
 function applyPortfolioRateToCompound() {
-  const pStats = getPatrimoineStats({ includeChecking: true });
+  const pStats = getPatrimoineStats({ includeChecking: getActiveIncludeChecking() });
   const rate = Number(pStats.globalExpectedRate.toFixed(1));
   setCompoundPreset(rate);
   showToast(`Rendement visé de votre patrimoine appliqué (${rate.toFixed(1).replace('.', ',')} %/an)`, 'success');
@@ -5006,7 +5037,7 @@ function toggleSimTable(wrapId, chevronId) {
 }
 
 function renderSimulateurs() {
-  const pStats = getPatrimoineStats({ includeChecking: true });
+  const pStats = getPatrimoineStats({ includeChecking: getActiveIncludeChecking() });
   const ciPortLbl = document.getElementById('ci-portfolio-rate-label');
   if (ciPortLbl) ciPortLbl.textContent = pStats.globalExpectedRate.toFixed(1).replace('.', ',');
   if (activeSimTab === 'compound') {
@@ -6401,7 +6432,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V12.3.0 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V12.4.0 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6684,7 +6715,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V12.3.0 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V12.4.0 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7533,7 +7564,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V12.3.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V12.4.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -7562,9 +7593,25 @@ function toggleMobileIncludeImmo() {
   renderCurrentView();
 }
 
+function getActiveIncludeChecking() {
+  if (typeof isMobileFirstMode === 'function' && isMobileFirstMode()) {
+    return typeof isMobileCheckingIncluded === 'function' ? isMobileCheckingIncluded() : Boolean(dashboardIncludeChecking);
+  }
+  return Boolean(dashboardIncludeChecking);
+}
+
+function getActiveIncludeImmo() {
+  if (typeof isMobileFirstMode === 'function' && isMobileFirstMode()) {
+    return typeof isMobileImmoIncluded === 'function' ? isMobileImmoIncluded() : Boolean(dashboardIncludeImmo);
+  }
+  return Boolean(dashboardIncludeImmo);
+}
+
 function toggleMobileIncludeChecking() {
   if (!state || !state.meta) return;
-  state.meta.mobileIncludeChecking = !isMobileCheckingIncluded();
+  const nextVal = !isMobileCheckingIncluded();
+  state.meta.mobileIncludeChecking = nextVal;
+  dashboardIncludeChecking = nextVal;
   saveState();
   if (typeof playFX === 'function') playFX('tab');
   renderCurrentView();
@@ -8265,7 +8312,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '12.3.0',
+      version: '12.4.0',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9572,7 +9619,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v12.3.0). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v12.4.0). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9651,7 +9698,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=12.3.0', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=12.4.0', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -10086,7 +10133,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   ['sim-monthly', 'sim-rate', 'sim-years'].forEach(id => {
     document.getElementById(id).addEventListener('input', () => {
-      renderProjectionChart(getPatrimoineStats().totalActuel);
+      renderProjectionChart(getPatrimoineStats({ includeChecking: getActiveIncludeChecking() }).totalActuel);
     });
   });
 
@@ -10105,7 +10152,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
   document.getElementById('btn-sim-use-patrimoine').addEventListener('click', () => {
-    const total = Math.round(getPatrimoineStats().totalActuel);
+    const total = Math.round(getPatrimoineStats({ includeChecking: getActiveIncludeChecking() }).totalActuel);
     const numEl = document.getElementById('ci-initial-num');
     const rngEl = document.getElementById('ci-initial-range');
     numEl.value = total;
@@ -10701,3 +10748,103 @@ function dailyWelcomeSyncAndClose() {
   closeDailyWelcomeModal();
   syncMarketPrices();
 }
+
+
+// ============================================================================
+// PatriFlow v12.4.0 — Modale Loupe Plein Écran (Évolution du patrimoine)
+// ============================================================================
+window.openEvoZoomModal = function () {
+  let modal = document.getElementById('pf-evo-zoom-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'pf-evo-zoom-modal';
+    modal.className = 'pf-evo-zoom-overlay hidden';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.innerHTML = `
+      <div class="pf-evo-zoom-dialog" onclick="event.stopPropagation()">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-b border-slate-500/20">
+          <div>
+            <h3 class="text-sm sm:text-base font-display font-extrabold min-text-main">🔍 Évolution du patrimoine</h3>
+            <p class="text-[11px] min-text-muted">Vue agrandie interactive · touchez une date pour le détail</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="inline-flex items-center gap-1 p-0.5 rounded-xl min-soft-box text-[11px] font-extrabold">
+              <button type="button" id="pf-evo-zoom-mode-total" onclick="window._pfSetEvoZoomMode('total')" class="min-seg-btn !py-1 !px-2.5">Total</button>
+              <button type="button" id="pf-evo-zoom-mode-stacked" onclick="window._pfSetEvoZoomMode('stacked')" class="min-seg-btn !py-1 !px-2.5">Par enveloppe</button>
+            </div>
+            <button type="button" onclick="window.closeEvoZoomModal()" class="w-8 h-8 rounded-xl min-soft-box min-text-main font-extrabold text-sm flex items-center justify-center" aria-label="Fermer">✕</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 px-4 pt-2.5">
+          <div id="pf-evo-zoom-ranges" class="flex items-center gap-1.5 text-[11px] font-extrabold">
+            ${['1m','3m','6m','1y','all'].map(rk => {
+              const lbl = rk === 'all' ? 'Tout' : rk.toUpperCase().replace('Y','A');
+              return `<button type="button" data-range="${rk}" onclick="window._pfSetEvoZoomRange('${rk}')" class="px-2.5 py-1 rounded-lg transition min-soft-box min-text-muted">${lbl}</button>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="p-3 sm:p-4 flex-1 min-h-0">
+          <div id="pf-evo-zoom-chart" class="w-full" style="height: 58vh; min-height: 300px; max-height: 520px;"></div>
+        </div>
+      </div>
+    `;
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) window.closeEvoZoomModal();
+    });
+    document.body.appendChild(modal);
+  }
+  modal.classList.remove('hidden');
+  requestAnimationFrame(() => {
+    modal.classList.add('is-open');
+    window._pfRefreshEvoZoomChart();
+  });
+  if (typeof playFX === 'function') playFX('tab');
+};
+
+window.closeEvoZoomModal = function () {
+  const modal = document.getElementById('pf-evo-zoom-modal');
+  if (!modal) return;
+  modal.classList.remove('is-open');
+  setTimeout(() => modal.classList.add('hidden'), 180);
+};
+
+window._pfRefreshEvoZoomChart = function () {
+  const btnTot = document.getElementById('pf-evo-zoom-mode-total');
+  const btnStk = document.getElementById('pf-evo-zoom-mode-stacked');
+  if (btnTot) btnTot.classList.toggle('active', currentEvoMode !== 'stacked');
+  if (btnStk) btnStk.classList.toggle('active', currentEvoMode === 'stacked');
+  const rangeWrap = document.getElementById('pf-evo-zoom-ranges');
+  if (rangeWrap) {
+    rangeWrap.querySelectorAll('button[data-range]').forEach(b => {
+      const act = b.dataset.range === currentEvoRange;
+      b.className = 'px-2.5 py-1 rounded-lg transition ' + (act ? 'bg-blue-600 text-white' : 'min-soft-box min-text-muted');
+    });
+  }
+  setTimeout(() => {
+    renderEvolutionChart('evoZoomModal', 'pf-evo-zoom-chart');
+    if (echartsInstances.evoZoomModal) echartsInstances.evoZoomModal.resize();
+  }, 50);
+};
+
+window._pfSetEvoZoomMode = function (mode) {
+  currentEvoMode = mode === 'stacked' ? 'stacked' : 'total';
+  window._pfRefreshEvoZoomChart();
+  if (document.getElementById('min-home-chart-evolution')) {
+    renderEvolutionChart('minHomeEvo', 'min-home-chart-evolution');
+  }
+  if (document.getElementById('chart-evolution')) {
+    renderEvolutionChart('evolution', 'chart-evolution');
+  }
+};
+
+window._pfSetEvoZoomRange = function (range) {
+  currentEvoRange = range;
+  window._pfRefreshEvoZoomChart();
+  if (document.getElementById('min-home-chart-evolution')) {
+    renderEvolutionChart('minHomeEvo', 'min-home-chart-evolution');
+  }
+  if (document.getElementById('chart-evolution')) {
+    renderEvolutionChart('evolution', 'chart-evolution');
+  }
+};

@@ -1,5 +1,5 @@
 /* ============================================================================
-   PatriFlow v12.3.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v12.4.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
    - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
    - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
@@ -1240,7 +1240,7 @@
 
 
 /* ============================================================================
-   PatriFlow v12.3.0 — Pack Tactile & Ultra-Immersif
+   PatriFlow v12.4.0 — Pack Tactile & Ultra-Immersif
    1. Retour haptique (micro-vibrations mobile)
    2. Ouverture 3D du Portefeuille Global (glisser droite -> gauche ou clic fermoir)
    3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
@@ -1276,10 +1276,17 @@
     window.pfHaptic([14, 24, 22]);
     if (typeof playFX === 'function') playFX('tab');
 
-    stage.classList.add('pf-wallet-opening');
-    cover.style.transition = 'transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease';
-    cover.style.transform = 'rotateY(-116deg) scale(0.98)';
-    cover.style.opacity = '0.25';
+    // Étape 1 : Déverrouillage du bouton-pression (déclic réaliste)
+    stage.classList.add('pf-wallet-unclasping');
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([10]);
+
+    // Étape 2 : Ouverture du rabat cuir épais en 3D
+    setTimeout(() => {
+      stage.classList.add('pf-wallet-opening');
+      cover.style.transition = 'transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease';
+      cover.style.transform = 'rotateY(-124deg) translateZ(10px) scale(0.97)';
+      cover.style.opacity = '0.18';
+    }, 150);
 
     setTimeout(() => {
       if (typeof switchView === 'function') {
@@ -1287,14 +1294,17 @@
       }
       setTimeout(() => {
         walletOpenInProgress = false;
-        if (stage) stage.classList.remove('pf-wallet-opening');
+        if (stage) {
+          stage.classList.remove('pf-wallet-unclasping');
+          stage.classList.remove('pf-wallet-opening');
+        }
         if (cover) {
           cover.style.transition = '';
           cover.style.transform = '';
           cover.style.opacity = '';
         }
       }, 260);
-    }, 420);
+    }, 580);
   };
 
   window.pfBindHomeWallet3D = function () {
@@ -1535,7 +1545,7 @@
 
 
 /* ============================================================================
-   PatriFlow v12.3.0 — Aménagements Portefeuille 3D & Inspection Holographique
+   PatriFlow v12.4.0 — Aménagements Portefeuille 3D & Inspection Holographique
    1. Ouverture depuis l'Accueil -> directement sur la 1re CB (portefeuille ouvert)
    2. Portefeuille Global en couverture large sur l'onglet Actifs (ouvrir / refermer 3D)
    3. Appui long (~340 ms) au centre d'une CB -> Inspection 3D Ultra-Holographique
@@ -1602,17 +1612,25 @@
     if (typeof window.pfHaptic === 'function') window.pfHaptic([14, 22, 20]);
     if (typeof playFX === 'function') playFX('tab');
 
-    stage.classList.add('pf-pat-opening');
-    cover.style.transition = 'transform 0.46s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease';
-    cover.style.transform = 'rotateY(-116deg) scale(0.98)';
-    cover.style.opacity = '0';
+    // Étape 1 : Déverrouillage du bouton-pression
+    stage.classList.add('pf-wallet-unclasping');
+    if (typeof window.pfHaptic === 'function') window.pfHaptic([10]);
+
+    // Étape 2 : Dépliement du rabat cuir épais en 3D
+    setTimeout(() => {
+      stage.classList.add('pf-pat-opening');
+      cover.style.transition = 'transform 0.54s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.44s ease';
+      cover.style.transform = 'rotateY(-124deg) translateZ(10px) scale(0.97)';
+      cover.style.opacity = '0';
+    }, 150);
 
     setTimeout(() => {
       patWalletBusy = false;
+      stage.classList.remove('pf-wallet-unclasping');
       if (typeof window.pfSetPatrimoineWalletOpen === 'function') {
         window.pfSetPatrimoineWalletOpen(true);
       }
-    }, 410);
+    }, 560);
   };
 
   window.pfClosePatrimoineWallet3D = function () {
@@ -1971,7 +1989,7 @@
 
 
 /* ============================================================================
-   PatriFlow v12.3.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
+   PatriFlow v12.4.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
    - #3 Appui long sur les 4 blocs « Mois en cours » -> Effet Miroir M-1 (+ projections Épargne)
    - #4 Appui long sur la carte Petite Maison Immobilier -> Rayons X du patrimoine net
    - #5 Appui long sur une opération du Journal -> Ligne magnétique (Dupliquer / Mois +1 / Supprimer)
@@ -2459,7 +2477,7 @@
 
 
 /* ============================================================================
-   PatriFlow v12.3.0 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
+   PatriFlow v12.4.0 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
    ============================================================================ */
 (function () {
   'use strict';
@@ -2830,7 +2848,7 @@
 
 
 /* ============================================================================
-   PatriFlow v12.3.0 — Switch de mode express + Zoom Performance Portefeuille
+   PatriFlow v12.4.0 — Switch de mode express + Zoom Performance Portefeuille
    ============================================================================ */
 (function () {
   'use strict';

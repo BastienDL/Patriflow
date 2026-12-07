@@ -1,4 +1,22 @@
 ================================================================================
+PatriFlow v12.4.0 (Mobile & PC) — Lisibilité Thèmes, Loupe & Portefeuille 3D
+================================================================================
+Correctifs & évolutions de cette version v12.4.0 :
+1. Thème Girly 🌸 : la liste des actifs sous les CB adopte la couleur dégradée
+   de la carte active avec un contraste parfaitement lisible.
+2. Thème Fête Foraine 🎡 : boutons IA en contraste élevé (texte blanc/cyan +
+   bordure néon).
+3. Option « Avec / Sans Compte courant » (et Immo) propagée partout : synthèse,
+   courbe Évolution du patrimoine (Total & Par enveloppe), Projection
+   Patrimoniale, graphiques 3D et export Dossier PDF.
+4. Graphique « Évolution du patrimoine » : doublon supprimé, légende scrollable
+   en mode Par enveloppe et nouveau bouton Loupe (🔍) plein écran.
+5. Pile 3D Budget holographique : reflet prismatique dynamique sur la 1re
+   enveloppe au premier plan quand ✨ ON est activé.
+6. Portefeuille Global 3D réaliste : déverrouillage animé du bouton-pression +
+   tranche cuir 3D épaisse et doublure intérieure pendant l'ouverture.
+
+================================================================================
 PatriFlow v12.3.0 (Mobile & PC) — Épargne Poste par Poste, Masquage & Journal
 ================================================================================
 Nouveautés & correctifs de cette version v12.3.0 :
