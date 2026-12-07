@@ -1,0 +1,5235 @@
+/* ==========================================================================
+   PatriFlow v13.0.0 — Feuille de styles personnalisée (Clair & Sombre)
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
+
+:root {
+  --bg-page: #F1F5FD;
+  --bg-sidebar: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F8FAFC;
+  --border-card: rgba(226, 232, 240, 0.9);
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-card-hover: 0 12px 28px -4px rgba(37, 99, 235, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+}
+
+html.dark {
+  --bg-page: #0B1120;
+  --bg-sidebar: #0F172A;
+  --bg-card: #151F32;
+  --bg-subtle: #1E293B;
+  --border-card: rgba(51, 65, 85, 0.75);
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --shadow-card: 0 4px 24px -2px rgba(0, 0, 0, 0.35);
+  --shadow-card-hover: 0 12px 32px -4px rgba(59, 130, 246, 0.22);
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(59, 130, 246, 0.10), transparent 36%),
+    radial-gradient(circle at 88% 12%, rgba(139, 92, 246, 0.09), transparent 38%),
+    radial-gradient(circle at 80% 88%, rgba(16, 185, 129, 0.08), transparent 40%);
+}
+
+html.dark body::before {
+  background:
+    radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.14), transparent 40%),
+    radial-gradient(circle at 85% 15%, rgba(139, 92, 246, 0.12), transparent 40%),
+    radial-gradient(circle at 75% 88%, rgba(16, 185, 129, 0.10), transparent 42%);
+}
+
+h1, h2, h3, .font-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+}
+
+.pf-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-card);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.pf-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.pf-hero-card {
+  background: linear-gradient(135deg, #2563EB 0%, #4F46E5 52%, #7C3AED 100%);
+  color: #FFFFFF;
+  border-radius: 1.25rem;
+  box-shadow: 0 12px 30px -6px rgba(79, 70, 229, 0.42);
+  position: relative;
+  overflow: hidden;
+}
+
+.pf-hero-card::after {
+  content: "";
+  position: absolute;
+  top: -35%;
+  right: -15%;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.22) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.pf-sidebar {
+  background-color: var(--bg-sidebar);
+  border-color: var(--border-card);
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+.nav-item {
+  transition: all 0.18s ease;
+  color: var(--text-secondary);
+}
+
+.nav-item:hover {
+  background-color: rgba(59, 130, 246, 0.08);
+  color: #2563EB;
+}
+
+html.dark .nav-item:hover {
+  color: #60A5FA;
+}
+
+.nav-item.active {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(124, 58, 237, 0.12));
+  color: #2563EB;
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 #2563EB;
+}
+
+html.dark .nav-item.active {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(139, 92, 246, 0.22));
+  color: #93C5FD;
+  box-shadow: inset 3px 0 0 #60A5FA;
+}
+
+.pill-btn.active {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.pf-input {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-card);
+  color: var(--text-primary);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pf-input:focus {
+  outline: none;
+  border-color: #3B82F6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+}
+
+.view-section {
+  animation: fadeSlide 0.25s ease-out;
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.spin-anim {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+#toast-container {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.toast-msg {
+  animation: slideUp 0.25s ease-out;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(14px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #94A3B8; border-radius: 999px; opacity: 0.5; }
+
+/* ==========================================================================
+   V4a : Mode Confidentialité, Tri de tableaux & Accordéon
+   ========================================================================== */
+html.privacy-mode .pf-secret {
+  filter: blur(7px);
+  user-select: none;
+  pointer-events: none;
+  transition: filter 0.2s ease;
+}
+
+.pf-secret {
+  transition: filter 0.2s ease;
+}
+
+.th-sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.th-sortable:hover {
+  color: #2563EB;
+}
+
+html.dark .th-sortable:hover {
+  color: #60A5FA;
+}
+
+.poche-group-row {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease;
+}
+
+.poche-group-row:hover {
+  background-color: rgba(59, 130, 246, 0.08);
+}
+
+html.dark .poche-group-row:hover {
+  background-color: rgba(59, 130, 246, 0.15);
+}
+
+/* ==========================================================================
+   V4b : Budget façon Bankin' & Assistant de démarrage de zéro
+   ========================================================================== */
+.wizard-step-dot {
+  transition: all 0.2s ease;
+}
+
+.wizard-step-dot.active {
+  background: linear-gradient(135deg, #2563EB, #7C3AED);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+}
+
+.wizard-step-dot.done {
+  background-color: #10B981;
+  color: #FFFFFF;
+}
+
+/* ==========================================================================
+   V4.5 : Onglet Simulateurs (Intérêts composés façon Finary & Crédit)
+   ========================================================================== */
+.sim-tab-btn {
+  transition: all 0.2s ease;
+  color: var(--text-secondary);
+}
+
+.sim-tab-btn.active {
+  background: linear-gradient(135deg, #2563EB, #4F46E5);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+
+.preset-chip {
+  transition: all 0.15s ease;
+}
+
+.preset-chip:hover {
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   V5.2 : Logo Option C, Audio, Vue Annuelle & Impression Dossier Bancaire
+   ========================================================================== */
+.pf-logo-svg {
+  filter: drop-shadow(0 4px 10px rgba(79, 70, 229, 0.28));
+  transition: transform 0.25s ease;
+}
+
+.pf-logo-svg:hover {
+  transform: scale(1.06) rotate(-2deg);
+}
+
+#dossier-print-sheet {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+  body::before,
+  aside,
+  header,
+  main,
+  #toast-container,
+  .fixed {
+    display: none !important;
+  }
+  #dossier-print-sheet {
+    display: block !important;
+    width: 100%;
+    padding: 0;
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    color: #0F172A;
+  }
+  .print-card {
+    border: 1px solid #CBD5E1;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    break-inside: avoid;
+  }
+}
+
+/* ==========================================================================
+   V6.0 : Mode Démo Auto-Pilotée (HUD Keynote & Mise en lumière)
+   ========================================================================== */
+#demo-autopilot-hud {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.55), 0 0 0 1px rgba(99, 102, 241, 0.35);
+  animation: demoHudSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes demoHudSlideUp {
+  from { opacity: 0; transform: translate(-50%, 24px) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+.demo-spotlight {
+  outline: 3px solid #6366F1 !important;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 8px rgba(99, 102, 241, 0.18), 0 14px 32px rgba(79, 70, 229, 0.25) !important;
+  transition: all 0.35s ease !important;
+}
+
+/* ==========================================================================
+   V6.1 : PWA & Ergonomie Mobile Responsive (Bottom Nav, Safe Area, Touch)
+   ========================================================================== */
+#mobile-bottom-nav {
+  background-color: rgba(255, 255, 255, 0.90);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border-card);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
+}
+
+html.dark #mobile-bottom-nav {
+  background-color: rgba(15, 23, 42, 0.92);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.mobile-nav-item {
+  color: var(--text-muted);
+  transition: all 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-nav-item.active {
+  color: #2563EB;
+}
+
+html.dark .mobile-nav-item.active {
+  color: #60A5FA;
+}
+
+.mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(124, 58, 237, 0.16));
+}
+
+html.dark .mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(139, 92, 246, 0.28));
+}
+
+/* Amélioration du défilement tactile des tableaux sur mobile */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1023px) {
+  #toast-container {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    right: 0.75rem;
+    left: 0.75rem;
+    align-items: center;
+  }
+  #demo-autopilot-hud {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  /* Éviter le zoom iOS automatique sur les inputs < 16px */
+  input, select, textarea {
+    font-size: 16px;
+  }
+  header input[type="month"] {
+    font-size: 13px;
+  }
+}
+
+
+
+
+
+
+/* ==========================================================================
+   V6.0.6 : Quatuor de thèmes — Obscur (défaut), Lagoon & Océan (Bleu/Mer),
+            Jungle (Vert dense), Fête Foraine (Néons & Feu d'artifice)
+   ========================================================================== */
+
+/* --- 2. LAGOON & OCÉAN (Bleu océanique & mer renforcés) --- */
+html.lagoon {
+  --bg-page: #D5EFF8;
+  --bg-sidebar: #E4F6FC;
+  --bg-card: #F8FDFF;
+  --bg-subtle: #C4E7F4;
+  --border-card: rgba(2, 132, 199, 0.34);
+  --text-primary: #06283D;
+  --text-secondary: #0E4D6B;
+  --text-muted: #2B6F8E;
+  --shadow-card: 0 8px 24px -4px rgba(2, 132, 199, 0.16), 0 2px 6px rgba(6, 40, 61, 0.05);
+  --shadow-card-hover: 0 14px 32px -4px rgba(3, 105, 161, 0.26), 0 4px 12px -2px rgba(14, 165, 233, 0.18);
+}
+
+html.lagoon body::before {
+  background:
+    radial-gradient(circle at 10% 10%, rgba(14, 165, 233, 0.26), transparent 40%),
+    radial-gradient(circle at 88% 14%, rgba(2, 132, 199, 0.22), transparent 38%),
+    radial-gradient(circle at 80% 88%, rgba(56, 189, 248, 0.24), transparent 42%),
+    radial-gradient(circle at 18% 85%, rgba(251, 113, 133, 0.12), transparent 36%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='120' viewBox='0 0 220 120'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 32 Q27.5 14 55 32 T110 32 T165 32 T220 32' stroke='%230284C7' stroke-opacity='0.16' stroke-width='2.4'/%3E%3Cpath d='M0 64 Q27.5 46 55 64 T110 64 T165 64 T220 64' stroke='%230EA5E9' stroke-opacity='0.14' stroke-width='2.2'/%3E%3Cpath d='M0 96 Q27.5 78 55 96 T110 96 T165 96 T220 96' stroke='%230369A1' stroke-opacity='0.12' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: auto, auto, auto, auto, 220px 120px;
+}
+
+html.lagoon header {
+  background-color: rgba(228, 246, 252, 0.90) !important;
+  border-color: rgba(2, 132, 199, 0.28) !important;
+}
+
+html.lagoon .pf-card {
+  border-color: rgba(2, 132, 199, 0.30);
+  background: linear-gradient(180deg, #FAFEFF 0%, #EDF8FC 100%);
+}
+
+html.lagoon .pf-hero-card {
+  background: linear-gradient(135deg, #0369A1 0%, #0284C7 52%, #0EA5E9 100%);
+  box-shadow: 0 14px 32px -6px rgba(2, 132, 199, 0.42);
+}
+
+html.lagoon .nav-item:hover {
+  background-color: rgba(2, 132, 199, 0.14);
+  color: #0369A1;
+}
+
+html.lagoon .nav-item.active {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.20), rgba(14, 165, 233, 0.16));
+  color: #075985;
+  box-shadow: inset 3px 0 0 #0284C7;
+}
+
+html.lagoon .pf-input:focus {
+  border-color: #0284C7;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.22);
+}
+
+html.lagoon .sim-tab-btn.active {
+  background: linear-gradient(135deg, #0369A1, #0284C7);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.30);
+}
+
+html.lagoon .wizard-step-dot.active {
+  background: linear-gradient(135deg, #0369A1, #0EA5E9);
+}
+
+html.lagoon .mobile-nav-item.active {
+  color: #0369A1;
+}
+
+html.lagoon .mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.22), rgba(14, 165, 233, 0.18));
+}
+
+html.lagoon #btn-theme-toggle {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.18), rgba(14, 165, 233, 0.20));
+  color: #0369A1;
+  border: 1px solid rgba(2, 132, 199, 0.38);
+}
+
+html.lagoon #btn-header-profile {
+  background: linear-gradient(135deg, rgba(2, 132, 199, 0.16), rgba(14, 165, 233, 0.14));
+  border-color: rgba(2, 132, 199, 0.40);
+}
+
+/* --- 3. JUNGLE DENSE & LUMINEUSE (vert renforcé + feuillage abondant) --- */
+html.jungle {
+  --bg-page: #DDF3E2;
+  --bg-sidebar: #E7F7EB;
+  --bg-card: #F6FCF7;
+  --bg-subtle: #CBEED3;
+  --border-card: rgba(5, 150, 105, 0.38);
+  --text-primary: #07291A;
+  --text-secondary: #14532D;
+  --text-muted: #2F6E49;
+  --shadow-card: 0 8px 24px -4px rgba(5, 150, 105, 0.18), 0 2px 6px rgba(7, 41, 26, 0.06);
+  --shadow-card-hover: 0 14px 32px -4px rgba(4, 120, 87, 0.28), 0 4px 12px -2px rgba(234, 179, 8, 0.18);
+}
+
+html.jungle body::before {
+  background:
+    radial-gradient(circle at 8% 10%, rgba(16, 185, 129, 0.28), transparent 40%),
+    radial-gradient(circle at 90% 14%, rgba(132, 204, 22, 0.24), transparent 38%),
+    radial-gradient(circle at 82% 88%, rgba(245, 158, 11, 0.18), transparent 38%),
+    radial-gradient(circle at 18% 85%, rgba(5, 150, 105, 0.25), transparent 42%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 92 C16 46 48 16 94 18 C88 64 58 94 22 92 Z' fill='%2310B981' fill-opacity='0.11' stroke='%23059669' stroke-opacity='0.22' stroke-width='2.2'/%3E%3Cpath d='M22 92 L86 26 M44 69 L40 48 M62 50 L58 32 M52 60 L72 56' stroke='%23047857' stroke-opacity='0.22' stroke-width='1.8'/%3E%3Cpath d='M196 188 C202 142 170 112 124 114 C130 160 160 190 196 188 Z' fill='%2322C55E' fill-opacity='0.11' stroke='%2315803D' stroke-opacity='0.22' stroke-width='2.2'/%3E%3Cpath d='M196 188 L132 122 M174 165 L178 144 M156 146 L160 128 M166 156 L146 152' stroke='%23166534' stroke-opacity='0.22' stroke-width='1.8'/%3E%3Cpath d='M145 36 C162 28 182 36 188 52 C170 60 152 52 145 36 Z' fill='%2384CC16' fill-opacity='0.12' stroke='%2365A30D' stroke-opacity='0.22' stroke-width='1.8'/%3E%3Cpath d='M32 178 C48 168 68 176 74 192 C56 200 38 192 32 178 Z' fill='%2310B981' fill-opacity='0.12' stroke='%23059669' stroke-opacity='0.22' stroke-width='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: auto, auto, auto, auto, 220px 220px;
+}
+
+html.jungle header {
+  background-color: rgba(231, 247, 235, 0.90) !important;
+  border-color: rgba(5, 150, 105, 0.32) !important;
+}
+
+html.jungle .pf-card {
+  border-color: rgba(5, 150, 105, 0.34);
+  background: linear-gradient(180deg, #F8FEF9 0%, #EFFAF2 100%);
+}
+
+html.jungle .pf-hero-card {
+  background: linear-gradient(135deg, #065F46 0%, #059669 50%, #65A30D 100%);
+  box-shadow: 0 14px 32px -6px rgba(6, 95, 70, 0.42);
+}
+
+html.jungle .nav-item:hover {
+  background-color: rgba(5, 150, 105, 0.15);
+  color: #065F46;
+}
+
+html.jungle .nav-item.active {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.22), rgba(132, 204, 22, 0.18));
+  color: #064E3B;
+  box-shadow: inset 3px 0 0 #047857;
+}
+
+html.jungle .pf-input:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.24);
+}
+
+html.jungle .sim-tab-btn.active {
+  background: linear-gradient(135deg, #065F46, #059669);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.32);
+}
+
+html.jungle .wizard-step-dot.active {
+  background: linear-gradient(135deg, #065F46, #10B981);
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.34);
+}
+
+html.jungle .th-sortable:hover {
+  color: #047857;
+}
+
+html.jungle .poche-group-row:hover {
+  background-color: rgba(5, 150, 105, 0.14);
+}
+
+html.jungle #mobile-bottom-nav {
+  background-color: rgba(231, 247, 235, 0.94);
+  border-top-color: rgba(5, 150, 105, 0.32);
+}
+
+html.jungle .mobile-nav-item.active {
+  color: #065F46;
+}
+
+html.jungle .mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.24), rgba(132, 204, 22, 0.20));
+}
+
+html.jungle #btn-theme-toggle {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.20), rgba(132, 204, 22, 0.22));
+  color: #065F46;
+  border: 1px solid rgba(5, 150, 105, 0.42);
+}
+
+html.jungle #btn-header-profile {
+  background: linear-gradient(135deg, rgba(5, 150, 105, 0.18), rgba(132, 204, 22, 0.15), rgba(245, 158, 11, 0.12));
+  border-color: rgba(5, 150, 105, 0.45);
+}
+
+/* --- 4. FÊTE FORAINE (Nuit manège, néons rose/jaune/cyan & feu d'artifice) --- */
+html.fairground {
+  --bg-page: #140926;
+  --bg-sidebar: #1D0D36;
+  --bg-card: #271247;
+  --bg-subtle: #35185E;
+  --border-card: rgba(244, 114, 182, 0.45);
+  --text-primary: #FFF7FB;
+  --text-secondary: #FDE047;
+  --text-muted: #F9A8D4;
+  --shadow-card: 0 8px 28px -4px rgba(236, 72, 153, 0.26), 0 0 18px rgba(34, 211, 238, 0.08);
+  --shadow-card-hover: 0 14px 36px -4px rgba(250, 204, 21, 0.30), 0 0 24px rgba(236, 72, 153, 0.28);
+}
+
+html.fairground body::before {
+  background:
+    radial-gradient(circle at 14% 12%, rgba(244, 114, 182, 0.26), transparent 38%),
+    radial-gradient(circle at 86% 16%, rgba(250, 204, 21, 0.22), transparent 36%),
+    radial-gradient(circle at 78% 86%, rgba(34, 211, 238, 0.24), transparent 40%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='36,16 40,28 52,28 42,35 46,47 36,40 26,47 30,35 20,28 32,28' stroke='%23FACC15' stroke-opacity='0.22' stroke-width='1.5'/%3E%3Ccircle cx='138' cy='46' r='3' fill='%23F472B6' fill-opacity='0.28'/%3E%3Crect x='128' y='128' width='8' height='4' transform='rotate(28 132 130)' fill='%2322D3EE' fill-opacity='0.28'/%3E%3Crect x='46' y='132' width='8' height='4' transform='rotate(-35 50 134)' fill='%23FACC15' fill-opacity='0.28'/%3E%3Cpath d='M145 88 L145 98 M140 93 L150 93' stroke='%2322D3EE' stroke-opacity='0.25' stroke-width='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+  background-size: auto, auto, auto, 180px 180px;
+}
+
+html.fairground header {
+  background-color: rgba(29, 13, 54, 0.90) !important;
+  border-color: rgba(244, 114, 182, 0.36) !important;
+}
+
+html.fairground .pf-card {
+  border-color: rgba(244, 114, 182, 0.38);
+  background: linear-gradient(180deg, #2A134C 0%, #200E3C 100%);
+}
+
+html.fairground .pf-hero-card {
+  background: linear-gradient(135deg, #DB2777 0%, #F59E0B 52%, #06B6D4 100%);
+  box-shadow: 0 14px 34px -6px rgba(236, 72, 153, 0.48), 0 0 22px rgba(250, 204, 21, 0.25);
+}
+
+html.fairground .nav-item:hover {
+  background-color: rgba(244, 114, 182, 0.16);
+  color: #FDE047;
+}
+
+html.fairground .nav-item.active {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.26), rgba(250, 204, 21, 0.18), rgba(34, 211, 238, 0.16));
+  color: #FDE047;
+  box-shadow: inset 3px 0 0 #F472B6;
+}
+
+html.fairground .pf-input:focus {
+  border-color: #F472B6;
+  box-shadow: 0 0 0 3px rgba(244, 114, 182, 0.25);
+}
+
+html.fairground .sim-tab-btn.active {
+  background: linear-gradient(135deg, #EC4899, #F59E0B);
+  color: #140926;
+  box-shadow: 0 4px 14px rgba(244, 114, 182, 0.38);
+}
+
+html.fairground .wizard-step-dot.active {
+  background: linear-gradient(135deg, #EC4899, #FACC15);
+  color: #140926;
+}
+
+html.fairground .th-sortable:hover {
+  color: #22D3EE;
+}
+
+html.fairground .poche-group-row:hover {
+  background-color: rgba(244, 114, 182, 0.16);
+}
+
+html.fairground #mobile-bottom-nav {
+  background-color: rgba(29, 13, 54, 0.95);
+  border-top-color: rgba(244, 114, 182, 0.40);
+}
+
+html.fairground .mobile-nav-item.active {
+  color: #FDE047;
+}
+
+html.fairground .mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.30), rgba(34, 211, 238, 0.24));
+}
+
+html.fairground #btn-theme-toggle {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.26), rgba(250, 204, 21, 0.22), rgba(34, 211, 238, 0.22));
+  color: #FDE047;
+  border: 1px solid rgba(244, 114, 182, 0.50);
+}
+
+html.fairground #btn-header-profile {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.22), rgba(250, 204, 21, 0.16), rgba(34, 211, 238, 0.16));
+  border-color: rgba(244, 114, 182, 0.50);
+}
+
+/* Animation Feu d'artifice Fête Foraine à la saisie d'infos */
+@keyframes fireworkSparkBurst {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate(0px, 0px) scale(0.35) rotate(0deg);
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(1.25) rotate(220deg);
+  }
+}
+
+.fg-firework-container {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 95;
+  overflow: hidden;
+}
+
+.fg-spark {
+  position: absolute;
+  font-size: var(--sz, 18px);
+  line-height: 1;
+  animation: fireworkSparkBurst var(--dur, 950ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  filter: drop-shadow(0 0 8px var(--glow, rgba(250, 204, 21, 0.85)));
+}
+
+
+
+
+/* ==========================================================================
+   V6.0.8 : Barre mobile optimisée, Simplifié/Expert fonctionnel & Démo centrée
+   ========================================================================== */
+html.simplified-mode .pf-expert-only {
+  display: none !important;
+}
+
+@media (max-width: 1023px) {
+  #mobile-bottom-nav {
+    bottom: 12px !important;
+    left: 10px !important;
+    right: 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    border-radius: 1.15rem;
+    border: 1px solid var(--border-card);
+    padding: 5px 6px !important;
+  }
+  #mobile-bottom-nav > div {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .mobile-nav-item {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 4px 2px !important;
+  }
+  .mobile-nav-item .mobile-nav-pill {
+    padding: 3px 6px !important;
+  }
+  .mobile-nav-item span:last-child {
+    font-size: 9px !important;
+    white-space: nowrap;
+  }
+  #pf-main-content {
+    padding-bottom: 6.75rem !important;
+  }
+  #toast-container {
+    bottom: 5.75rem !important;
+    right: 0.75rem;
+    left: 0.75rem;
+    align-items: center;
+  }
+  #demo-autopilot-hud {
+    bottom: 5.75rem !important;
+  }
+}
+
+.demo-typewriter-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(16, 185, 129, 0.20);
+  color: #6EE7B7;
+  border: 1px solid rgba(110, 231, 183, 0.35);
+}
+
+
+/* ==========================================================================
+   V6.0.9 : Vrai Mode Ultra Simplifié vs Mode Expert
+   ========================================================================== */
+html.simplified-mode .pf-expert-only,
+body.simplified-mode .pf-expert-only {
+  display: none !important;
+}
+
+.pf-simplified-only {
+  display: none !important;
+}
+
+html.simplified-mode .pf-simplified-only,
+body.simplified-mode .pf-simplified-only {
+  display: block !important;
+}
+
+/* En mode simplifié, on garde la barre mobile super confortable avec ses 3 onglets */
+@media (max-width: 1023px) {
+  html.simplified-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
+    font-size: 11px !important;
+  }
+  html.simplified-mode #mobile-bottom-nav .mobile-nav-pill {
+    padding: 5px 14px !important;
+  }
+}
+
+.pf-quick-action-btn {
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pf-quick-action-btn:active {
+  transform: scale(0.97);
+}
+
+/* ==========================================================================
+   V6.0.10 : Badges de qualification (PRU, Investissement, Passif, Neutre)
+   ========================================================================== */
+.pf-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+/* ==========================================================================
+   V6.1.0 : Gestion prévisionnelle, Drag & Drop, Menu Thèmes & Micro-effets
+   ========================================================================== */
+.pf-cat-drag-row {
+  transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+.pf-cat-drag-row.dragging {
+  opacity: 0.45;
+  transform: scale(0.985);
+}
+.pf-cat-drag-row.drag-over {
+  border-color: #3B82F6 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+}
+.pf-drag-handle {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.pf-drag-handle:active {
+  cursor: grabbing;
+}
+
+.pf-inline-cap-input {
+  width: 74px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: right;
+  border-radius: 0.5rem;
+}
+
+.pf-sync-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.pf-sync-dot-ok {
+  background-color: #10B981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+}
+.pf-sync-dot-err {
+  background-color: #EF4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.24);
+}
+
+#theme-dropdown-menu {
+  animation: pfDropdownIn 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes pfDropdownIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Micro-effets visuels subtils pour les 3 autres thèmes (actions majeures) */
+@keyframes pfSubtleSpark {
+  0% { opacity: 0; transform: translate(-50%, -50%) translate(0px, 0px) scale(0.5); }
+  25% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(1.05); }
+}
+.pf-subtle-spark {
+  position: absolute;
+  font-size: var(--sz, 14px);
+  line-height: 1;
+  animation: pfSubtleSpark var(--dur, 780ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  filter: drop-shadow(0 0 5px var(--glow, rgba(59, 130, 246, 0.55)));
+}
+
+/* ==========================================================================
+   V6.1.1 : Datepicker Objectifs & Pop-in Bienvenue Quotidienne
+   ========================================================================== */
+html.jungle .pf-dp-pill:hover {
+  border-color: #059669;
+  color: #059669;
+}
+html.lagoon .pf-dp-pill:hover {
+  border-color: #0D9488;
+  color: #0D9488;
+}
+html.fairground .pf-dp-pill:hover {
+  border-color: #EC4899;
+  color: #EC4899;
+}
+
+/* ==========================================================================
+   V6.1.2 : Lisibilité haute des switchs (.pf-pill-group), Fête Foraine,
+            Étiquettes cliquables Budget & Datepicker Immobilier
+   ========================================================================== */
+
+/* 1. Mode Obscur (défaut) */
+html.dark .pf-pill-group {
+  background-color: rgba(15, 23, 42, 0.85) !important;
+  border-color: rgba(51, 65, 85, 0.85) !important;
+}
+html.dark .pf-pill-group .pill-btn {
+  color: #94A3B8;
+}
+html.dark .pf-pill-group .pill-btn:hover {
+  color: #F8FAFC;
+}
+html.dark .pf-pill-group .pill-btn.active {
+  background: linear-gradient(135deg, #2563EB, #4F46E5) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.35);
+}
+
+/* 2. Mode Lagoon & Océan */
+html.lagoon .pf-pill-group {
+  background-color: #C7E9F7 !important;
+  border-color: rgba(2, 132, 199, 0.38) !important;
+}
+html.lagoon .pf-pill-group .pill-btn {
+  color: #0E4D6B !important;
+}
+html.lagoon .pf-pill-group .pill-btn:hover {
+  background-color: rgba(2, 132, 199, 0.12);
+  color: #06283D !important;
+}
+html.lagoon .pf-pill-group .pill-btn.active {
+  background: linear-gradient(135deg, #0369A1, #0284C7) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 10px rgba(2, 132, 199, 0.35);
+}
+html.lagoon .pf-pill-group .pill-btn.active svg {
+  color: #FFFFFF !important;
+}
+
+/* 3. Mode Jungle */
+html.jungle .pf-pill-group {
+  background-color: #C5EBD0 !important;
+  border-color: rgba(5, 150, 105, 0.40) !important;
+}
+html.jungle .pf-pill-group .pill-btn {
+  color: #14532D !important;
+}
+html.jungle .pf-pill-group .pill-btn:hover {
+  background-color: rgba(5, 150, 105, 0.14);
+  color: #07291A !important;
+}
+html.jungle .pf-pill-group .pill-btn.active {
+  background: linear-gradient(135deg, #047857, #059669) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 3px 10px rgba(5, 150, 105, 0.34);
+}
+html.jungle .pf-pill-group .pill-btn.active svg {
+  color: #FFFFFF !important;
+}
+
+/* 4. Mode Fête Foraine (fin des fonds blancs illisibles !) */
+html.fairground .pf-pill-group {
+  background-color: #1A0A30 !important;
+  border-color: rgba(244, 114, 182, 0.50) !important;
+  box-shadow: 0 4px 16px rgba(236, 72, 153, 0.18);
+}
+html.fairground .pf-pill-group .pill-btn {
+  color: #FBCFE8 !important;
+}
+html.fairground .pf-pill-group .pill-btn:hover {
+  background-color: rgba(244, 114, 182, 0.18);
+  color: #FDE047 !important;
+}
+html.fairground .pf-pill-group .pill-btn.active {
+  background: linear-gradient(135deg, #EC4899, #F59E0B) !important;
+  color: #140926 !important;
+  font-weight: 800;
+  box-shadow: 0 3px 12px rgba(244, 114, 182, 0.45);
+}
+html.fairground .pf-pill-group .pill-btn.active svg {
+  color: #140926 !important;
+}
+html.fairground .pf-soft-panel {
+  background-color: rgba(42, 19, 76, 0.88) !important;
+  border-color: rgba(244, 114, 182, 0.35) !important;
+  color: #FFF7FB !important;
+}
+html.fairground .pf-accent-btn {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.28), rgba(34, 211, 238, 0.22)) !important;
+  color: #FDE047 !important;
+  border: 1px solid rgba(244, 114, 182, 0.45);
+}
+html.fairground .pf-dp-pill {
+  background-color: #2A134C !important;
+  border-color: rgba(244, 114, 182, 0.40) !important;
+  color: #FBCFE8 !important;
+}
+
+/* Étiquettes cliquables du Journal Budget */
+.pf-tx-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  border: 1px solid transparent;
+  user-select: none;
+}
+.pf-tx-tag:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+.pf-tx-tag.is-active-filter {
+  box-shadow: 0 0 0 2px currentColor;
+}
+
+
+/* ==========================================================================
+   V7.6.2 : Mon Quartier Patrimonial (Ville Côtière 3D)
+   ========================================================================== */
+#quartier-3d-canvas-wrap canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+}
+
+/* Adaptation mobile : 4 onglets en mode Simplifié (Accueil, Actifs, Budget, Quartier) */
+@media (max-width: 1023px) {
+  html.simplified-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
+    font-size: 10px !important;
+  }
+  html.simplified-mode #mobile-bottom-nav .mobile-nav-pill {
+    padding: 4px 10px !important;
+  }
+}
+
+
+/* ==========================================================================
+   V7.6.2 Étape 2 : Mode Balade, Joystick tactile & HUD Vie / Famille
+   ========================================================================== */
+#q-joystick-zone {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.58);
+  border: 2px solid rgba(148, 163, 184, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+#q-joystick-knob {
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #38BDF8, #6366F1);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.55);
+  pointer-events: none;
+  transition: transform 0.04s linear;
+}
+
+
+/* ==========================================================================
+   V7.6.2 : Tiroir rétractable Quartier 3D, Plein écran, Photo, Contraste
+            Fête Foraine & Drag & Drop des enveloppes Patrimoine
+   ========================================================================== */
+
+/* Correctif contraste boutons +/- et barre Quartier en thème Fête Foraine */
+html.fairground #view-quartier .q-toolbar-btn {
+  background: #35185E !important;
+  color: #FFF7FB !important;
+  border: 1px solid rgba(244, 114, 182, 0.52) !important;
+}
+html.fairground #view-quartier .q-toolbar-btn:hover {
+  background: #4C1D95 !important;
+  border-color: #FACC15 !important;
+  color: #FEF08A !important;
+}
+
+/* Tiroir latéral rétractable par-dessus la scène 3D grand format */
+#q-drawer-panel {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+}
+#q-drawer-panel.q-drawer-closed {
+  transform: translateX(108%);
+  opacity: 0;
+  pointer-events: none;
+}
+#q-drawer-panel.q-drawer-open {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Mode Plein écran (natif & fallback CSS) */
+#q-stage-card:fullscreen,
+#q-stage-card:-webkit-full-screen,
+#q-stage-card.q-pseudo-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 70 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  padding: 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  background: var(--bg-page, #0B1120) !important;
+}
+#q-stage-card:fullscreen #q-canvas-stage-wrap,
+#q-stage-card:-webkit-full-screen #q-canvas-stage-wrap,
+#q-stage-card.q-pseudo-fullscreen #q-canvas-stage-wrap {
+  flex: 1 1 auto !important;
+  height: auto !important;
+}
+#q-stage-card:fullscreen #quartier-3d-canvas-wrap,
+#q-stage-card:-webkit-full-screen #quartier-3d-canvas-wrap,
+#q-stage-card.q-pseudo-fullscreen #quartier-3d-canvas-wrap {
+  height: 100% !important;
+}
+
+/* Flash doux lors de la prise de photo carte postale */
+@keyframes qPhotoFlashAnim {
+  0% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+.q-photo-flash {
+  animation: qPhotoFlashAnim 0.45s ease-out forwards;
+}
+
+/* Drag & Drop pilules enveloppes Patrimoine */
+.pat-poche-pill {
+  cursor: grab;
+  user-select: none;
+}
+.pat-poche-pill:active {
+  cursor: grabbing;
+}
+.pat-pill-dragging {
+  opacity: 0.42;
+  transform: scale(0.96);
+}
+.pat-pill-drag-over {
+  outline: 2px dashed #38BDF8 !important;
+  outline-offset: 2px;
+  transform: translateY(-2px);
+}
+
+
+/* --- 5. GIRLY (épuré, rosé poudré & transparence glassmorphism) --- */
+html.girly {
+  --bg-page: #FFF1F6;
+  --bg-sidebar: rgba(255, 245, 249, 0.78);
+  --bg-card: rgba(255, 255, 255, 0.74);
+  --bg-subtle: rgba(252, 231, 243, 0.75);
+  --border-card: rgba(244, 114, 182, 0.34);
+  --text-primary: #3B0F2E;
+  --text-secondary: #701A55;
+  --text-muted: #9D4B7D;
+  --shadow-card: 0 10px 28px -6px rgba(236, 72, 153, 0.14), 0 2px 8px rgba(192, 132, 252, 0.08);
+  --shadow-card-hover: 0 16px 36px -6px rgba(236, 72, 153, 0.22), 0 4px 14px rgba(192, 132, 252, 0.14);
+}
+
+html.girly body::before {
+  background:
+    radial-gradient(circle at 12% 12%, rgba(244, 114, 182, 0.24), transparent 42%),
+    radial-gradient(circle at 86% 16%, rgba(192, 132, 252, 0.22), transparent 40%),
+    radial-gradient(circle at 78% 84%, rgba(251, 182, 206, 0.28), transparent 44%),
+    radial-gradient(circle at 18% 82%, rgba(253, 224, 244, 0.32), transparent 38%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Ccircle cx='38' cy='38' r='3' fill='%23F472B6' fill-opacity='0.24'/%3E%3Ccircle cx='138' cy='54' r='2.5' fill='%23C084FC' fill-opacity='0.26'/%3E%3Cpath d='M92 126 Q98 118 104 126 Q98 134 92 126 Z' fill='%23EC4899' fill-opacity='0.14'/%3E%3Cpath d='M144 140 L144 148 M140 144 L148 144' stroke='%23EC4899' stroke-opacity='0.22' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-size: auto, auto, auto, auto, 180px 180px;
+}
+
+html.girly aside,
+html.girly header {
+  background-color: rgba(255, 245, 250, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+  border-color: rgba(244, 114, 182, 0.28) !important;
+}
+
+html.girly .pf-card:not(.pf-colored-detail-panel) {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 241, 248, 0.70) 100%) !important;
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  border-color: rgba(244, 114, 182, 0.30) !important;
+}
+
+html.girly .pf-soft-panel {
+  background-color: rgba(255, 245, 250, 0.72) !important;
+  border-color: rgba(244, 114, 182, 0.24) !important;
+}
+
+html.girly .pf-hero-card {
+  background: linear-gradient(135deg, #DB2777 0%, #EC4899 52%, #C084FC 100%) !important;
+  box-shadow: 0 14px 32px -6px rgba(236, 72, 153, 0.42);
+}
+
+html.girly .nav-item:hover {
+  background-color: rgba(244, 114, 182, 0.14);
+  color: #BE185D;
+}
+
+html.girly .nav-item.active {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.18), rgba(192, 132, 252, 0.16));
+  color: #9D174D;
+  box-shadow: inset 3px 0 0 #EC4899;
+}
+
+html.girly .pf-input {
+  background-color: rgba(255, 255, 255, 0.82) !important;
+  border-color: rgba(244, 114, 182, 0.32) !important;
+  color: #3B0F2E !important;
+}
+
+html.girly .pf-input:focus {
+  border-color: #EC4899 !important;
+  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.20) !important;
+}
+
+html.girly .pf-pill-group {
+  background-color: rgba(252, 231, 243, 0.78) !important;
+  border: 1px solid rgba(244, 114, 182, 0.25);
+}
+
+html.girly .pf-pill-group .pill-btn.active {
+  background: linear-gradient(135deg, #EC4899, #C084FC) !important;
+  color: #FFFFFF !important;
+}
+
+html.girly .sim-tab-btn.active {
+  background: linear-gradient(135deg, #DB2777, #EC4899);
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.30);
+}
+
+html.girly .wizard-step-dot.active {
+  background: linear-gradient(135deg, #EC4899, #C084FC);
+}
+
+html.girly .mobile-nav-item.active {
+  color: #BE185D;
+}
+
+html.girly .mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.22), rgba(192, 132, 252, 0.18));
+}
+
+html.girly #btn-theme-toggle {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.20), rgba(192, 132, 252, 0.20));
+  color: #9D174D;
+  border: 1px solid rgba(236, 72, 153, 0.40);
+}
+
+html.girly #btn-header-profile {
+  background: linear-gradient(135deg, rgba(244, 114, 182, 0.16), rgba(192, 132, 252, 0.16));
+  border-color: rgba(236, 72, 153, 0.38);
+}
+
+/* Force l'impression fidèle des couleurs & dégradés dans le Dossier PDF */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .print-page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+}
+
+
+/* V7.6.2 : Renfort de contraste des libellés secondaires sur cartes blanches en thème Girly */
+html.girly .text-slate-400 {
+  color: #8A3F6E !important;
+}
+html.girly .text-slate-500 {
+  color: #6E2354 !important;
+}
+html.girly .pf-hero-card .text-blue-100,
+html.girly .pf-hero-card .text-blue-100\/90 {
+  color: #FFF1F6 !important;
+}
+
+
+/* V7.6.2 : Bouton Switch attractif Univers 3D Ludique dans Analyses & 3D */
+@keyframes an3dPulseGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(217, 70, 239, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(217, 70, 239, 0.08); }
+}
+.an3d-ludic-switch-btn {
+  animation: an3dPulseGlow 2.8s ease-in-out infinite;
+}
+.an3d-ludic-switch-btn:hover {
+  transform: translateY(-1px);
+}
+
+
+/* ==========================================================================
+   V7.6.2 : Ergonomie Mobile, Mode Balade sans chevauchement & Tiroir plein écran
+   ========================================================================== */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@media (max-width: 1023px) {
+  html.q-walk-active #mobile-bottom-nav {
+    transform: translateY(120%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+  html.q-walk-active body {
+    padding-bottom: 12px !important;
+  }
+  #q-drawer-panel.q-drawer-open {
+    position: fixed !important;
+    inset: 10px 10px 76px 10px !important;
+    width: auto !important;
+    max-width: none !important;
+    z-index: 60 !important;
+    border-radius: 1.25rem !important;
+  }
+  html.q-walk-active #q-drawer-panel.q-drawer-open {
+    inset: 10px !important;
+  }
+  #q-drawer-panel #q-panel-body {
+    max-height: none !important;
+  }
+}
+
+#q-panel-body .q-fam-subtab-active {
+  background: linear-gradient(135deg, #4F46E5, #6366F1) !important;
+  color: #FFFFFF !important;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+}
+
+
+/* ==========================================================================
+ * PatriFlow v9.1.1 — Switch Mode Simulation Immobilier & Badges Fiscaux
+ * ========================================================================== */
+.pf-immo-sim-active {
+  border-radius: 1.25rem;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+  padding: 0.75rem;
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.06) 0%, rgba(245, 158, 11, 0.01) 100%);
+}
+.pf-sim-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  user-select: none;
+}
+.pf-sim-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.pf-sim-slider {
+  width: 2.5rem;
+  height: 1.35rem;
+  border-radius: 9999px;
+  background: #cbd5e1;
+  position: relative;
+  transition: background 0.2s ease;
+  flex-shrink: 0;
+}
+html.dark .pf-sim-slider {
+  background: #334155;
+}
+.pf-sim-slider::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s ease;
+}
+.pf-sim-switch input:checked + .pf-sim-slider {
+  background: linear-gradient(135deg, #f59e0b, #ea580c);
+}
+.pf-sim-switch input:checked + .pf-sim-slider::after {
+  transform: translateX(1.15rem);
+}
+
+
+/* ==========================================================================
+   V10.2.0 : SHELL MOBILE-FIRST UNIFIÉ (Minimaliste 3 onglets & Simplifié Wallet 5 onglets)
+   ========================================================================== */
+
+/* Menus déroulants opaques et 100 % lisibles (y compris en thème Girly glassmorphism) */
+.pf-solid-dropdown {
+  background: #FFFFFF !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.dark .pf-solid-dropdown {
+  background: #0F172A !important;
+}
+html.lagoon .pf-solid-dropdown {
+  background: #F4FBFE !important;
+}
+html.jungle .pf-solid-dropdown {
+  background: #F3FBF6 !important;
+}
+html.fairground .pf-solid-dropdown {
+  background: #231042 !important;
+}
+html.girly .pf-solid-dropdown {
+  background: #FFF6FA !important;
+  border-color: rgba(244, 114, 182, 0.45) !important;
+}
+
+.pf-mobile-shell-only,
+.pf-mobile-shell-flex {
+  display: none !important;
+}
+
+html.minimal-mode .pf-mobile-shell-only,
+body.minimal-mode .pf-mobile-shell-only,
+html.simplified-mode .pf-mobile-shell-only,
+body.simplified-mode .pf-mobile-shell-only {
+  display: block !important;
+}
+
+html.minimal-mode .pf-mobile-shell-flex,
+body.minimal-mode .pf-mobile-shell-flex,
+html.simplified-mode .pf-mobile-shell-flex,
+body.simplified-mode .pf-mobile-shell-flex {
+  display: flex !important;
+}
+
+/* Masquer tous les éléments hérités PC en Mode Minimaliste ET en Mode Simplifié Mobile */
+html.minimal-mode .pf-sidebar,
+html.minimal-mode #pf-main-header,
+html.minimal-mode .pf-non-minimal,
+html.minimal-mode .pf-non-mobile-shell,
+html.minimal-mode .pf-simplified-only,
+html.minimal-mode .pf-expert-only,
+body.minimal-mode .pf-sidebar,
+body.minimal-mode #pf-main-header,
+body.minimal-mode .pf-non-minimal,
+body.minimal-mode .pf-non-mobile-shell,
+body.minimal-mode .pf-simplified-only,
+body.minimal-mode .pf-expert-only,
+html.simplified-mode .pf-sidebar,
+html.simplified-mode #pf-main-header,
+html.simplified-mode .pf-non-mobile-shell,
+html.simplified-mode .pf-simplified-only,
+html.simplified-mode .pf-expert-only,
+body.simplified-mode .pf-sidebar,
+body.simplified-mode #pf-main-header,
+body.simplified-mode .pf-non-mobile-shell,
+body.simplified-mode .pf-simplified-only,
+body.simplified-mode .pf-expert-only {
+  display: none !important;
+}
+
+html.minimal-mode #pf-main-content,
+html.simplified-mode #pf-main-content {
+  max-width: 540px !important;
+  padding: 0.65rem 0.9rem 6.5rem !important;
+}
+
+@media (min-width: 768px) {
+  html.simplified-mode #pf-main-content {
+    max-width: 760px !important;
+  }
+}
+
+/* Habillage Bottom Sheet natif sur les modales clés en Mode Minimaliste & Simplifié */
+@media (max-width: 767px) {
+  html.minimal-mode .pf-mobile-sheet-modal,
+  html.simplified-mode .pf-mobile-sheet-modal {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  html.minimal-mode .pf-mobile-sheet-modal > .pf-card,
+  html.simplified-mode .pf-mobile-sheet-modal > .pf-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    max-height: 90vh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    border-radius: 1.6rem 1.6rem 0 0 !important;
+    padding-bottom: calc(1.35rem + env(safe-area-inset-bottom, 0px)) !important;
+    border-bottom: none !important;
+    box-shadow: 0 -16px 44px rgba(2, 6, 23, 0.42) !important;
+  }
+}
+
+/* Barre basse flottante unifiée : 3 onglets en Minimaliste, 5 onglets en Simplifié */
+html.minimal-mode #mobile-bottom-nav,
+html.simplified-mode #mobile-bottom-nav {
+  display: block !important;
+  position: fixed !important;
+  bottom: 12px !important;
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  width: calc(100% - 22px) !important;
+  max-width: 516px !important;
+  border-radius: 1.35rem !important;
+  padding: 6px 8px !important;
+  border: 1px solid var(--border-card) !important;
+  background: var(--bg-card) !important;
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.35);
+}
+
+html.q-walk-active #mobile-bottom-nav {
+  display: none !important;
+}
+
+html.minimal-mode #mobile-bottom-nav > div,
+html.simplified-mode #mobile-bottom-nav > div {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  gap: 4px !important;
+}
+
+html.minimal-mode #mobile-bottom-nav .mobile-nav-item,
+html.simplified-mode #mobile-bottom-nav .mobile-nav-item {
+  flex: 1 1 0 !important;
+  padding: 5px 2px !important;
+}
+
+html.minimal-mode #mobile-bottom-nav [data-view="dashboard"],
+html.simplified-mode #mobile-bottom-nav [data-view="dashboard"] { order: 1; }
+html.minimal-mode #mobile-bottom-nav [data-view="budget"],
+html.simplified-mode #mobile-bottom-nav [data-view="budget"] { order: 2; }
+html.minimal-mode #mobile-bottom-nav [data-view="patrimoine"],
+html.simplified-mode #mobile-bottom-nav [data-view="patrimoine"] { order: 3; }
+html.simplified-mode #mobile-bottom-nav [data-view="analyses"] { order: 4; }
+html.simplified-mode #mobile-bottom-nav [data-view="simulateurs"] { order: 5; }
+html.simplified-mode #mobile-bottom-nav [data-view="quartier"] { order: 6; }
+
+html.minimal-mode #mobile-bottom-nav .mobile-nav-pill {
+  padding: 5px 18px !important;
+}
+html.simplified-mode #mobile-bottom-nav .mobile-nav-pill {
+  padding: 4px 9px !important;
+}
+
+html.minimal-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
+  font-size: 11px !important;
+  margin-top: 3px !important;
+}
+html.simplified-mode #mobile-bottom-nav .mobile-nav-item span:last-child {
+  font-size: 9.5px !important;
+  margin-top: 2px !important;
+}
+
+/* En-tête mobile-first ultra fin sur UNE seule ligne (0 bande vide !) */
+#minimal-top-bar {
+  max-width: 540px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0.65rem 1rem !important;
+  min-height: 0 !important;
+  height: auto !important;
+  background: color-mix(in srgb, var(--bg-page) 86%, transparent);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border-bottom: 1px solid var(--border-card);
+}
+
+@media (min-width: 768px) {
+  html.simplified-mode #minimal-top-bar {
+    max-width: 760px;
+  }
+}
+
+.min-top-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border-card);
+  flex-shrink: 0;
+  transition: opacity 0.14s ease;
+}
+.min-top-mode-pill:active { opacity: 0.7; }
+
+.min-brand-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #38BDF8, #8B5CF6);
+  box-shadow: 0 0 10px rgba(99, 102, 241, 0.55);
+  flex-shrink: 0;
+}
+
+.min-text-main { color: var(--text-primary); }
+.min-text-muted { color: var(--text-muted); }
+.min-border { border-color: var(--border-card); }
+.min-divide > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-card);
+}
+
+.min-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-card);
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+.min-icon-btn:active { transform: scale(0.94); }
+
+.min-card {
+  border-radius: 1.25rem !important;
+  box-shadow: var(--shadow-card);
+}
+
+.min-hero-card {
+  border-radius: 1.4rem !important;
+}
+
+.min-soft-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-card);
+}
+
+.min-badge-soft {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.min-seg-btn {
+  padding: 0.48rem 0.75rem;
+  border-radius: 0.85rem;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+  text-align: center;
+}
+.min-seg-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
+}
+
+/* Carrousel horizontal générique (Objectifs sur Accueil) */
+.min-h-scroll {
+  display: flex;
+  gap: 0.65rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.min-h-scroll::-webkit-scrollbar { display: none; }
+
+.min-goal-card {
+  flex: 0 0 74%;
+  max-width: 248px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 1.1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-card);
+  text-align: left;
+  transition: transform 0.14s ease;
+}
+.min-goal-card:active { transform: scale(0.98); }
+
+/* Carrousel de Cartes Bancaires (Onglet Actifs — Mode Simplifié Mobile) */
+.min-wallet-carousel {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 2px 6px;
+}
+.min-wallet-carousel::-webkit-scrollbar { display: none; }
+
+.min-wallet-card {
+  flex: 0 0 90%;
+  scroll-snap-align: center;
+  min-height: 196px;
+  padding: 1.15rem 1.2rem;
+  border-radius: 1.45rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.45rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.min-wallet-card::after {
+  content: "";
+  position: absolute;
+  top: -35%;
+  right: -18%;
+  width: 170px;
+  height: 170px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.min-wallet-chip {
+  width: 26px;
+  height: 18px;
+  border-radius: 5px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.15));
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  flex-shrink: 0;
+}
+
+.min-wallet-card-add {
+  background: var(--bg-card);
+  border: 2px dashed var(--border-card);
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  box-shadow: var(--shadow-card);
+}
+.min-wallet-card-add::after { display: none; }
+
+.min-wallet-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.4);
+  transition: all 0.2s ease;
+}
+.min-wallet-dot.active {
+  width: 22px;
+  background: #3B82F6;
+}
+html.lagoon .min-wallet-dot.active { background: #0284C7; }
+html.girly .min-wallet-dot.active { background: #EC4899; }
+html.jungle .min-wallet-dot.active { background: #16A34A; }
+html.fairground .min-wallet-dot.active { background: #F472B6; }
+
+/* Carrousel horizontal des Thèmes dans le menu tiroir ≡ (1 seule ligne !) */
+.min-theme-strip {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 2px 1px 4px;
+}
+.min-theme-strip::-webkit-scrollbar { display: none; }
+
+.min-kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 1.15rem;
+  padding: 0.85rem 0.9rem;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.min-kpi-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.min-kpi-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.min-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.min-kpi-value {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.min-kpi-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.min-micro-track {
+  margin-top: 4px;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.min-micro-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.min-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 1.1rem;
+  border: 1px solid transparent;
+}
+
+.min-alert-red {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.42);
+  color: #FB7185;
+}
+html.lagoon .min-alert-red,
+html.girly .min-alert-red,
+html.jungle .min-alert-red {
+  background: rgba(244, 63, 94, 0.12);
+  color: #BE123C;
+}
+
+.min-alert-orange {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.42);
+  color: #FBBF24;
+}
+html.lagoon .min-alert-orange,
+html.girly .min-alert-orange,
+html.jungle .min-alert-orange {
+  background: rgba(245, 158, 11, 0.14);
+  color: #B45309;
+}
+
+.min-alert-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.min-alert-icon svg { color: #FFFFFF; }
+.min-alert-title { font-size: 12px; font-weight: 800; line-height: 1.25; }
+.min-alert-sub { font-size: 11px; opacity: 0.88; margin-top: 1px; }
+
+.min-primary-cta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 1.15rem;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #2563EB 0%, #6366F1 100%);
+  box-shadow: 0 10px 24px -6px rgba(59, 130, 246, 0.48);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.min-primary-cta:active { transform: scale(0.985); }
+
+.min-secondary-cta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border-radius: 1.15rem;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 800;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.15s ease;
+}
+.min-secondary-cta:active { transform: scale(0.985); }
+
+.min-ludic-tile {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 1.15rem;
+  box-shadow: 0 10px 22px -8px rgba(15, 23, 42, 0.35);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.min-ludic-tile:active { transform: scale(0.975); }
+.min-ludic-tile-3d {
+  background: linear-gradient(135deg, #7C3AED 0%, #DB2777 100%);
+}
+.min-ludic-tile-city {
+  background: linear-gradient(135deg, #059669 0%, #0EA5E9 100%);
+}
+.min-ludic-emoji {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.18);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.an3d-nav-pill-active {
+  transform: scale(1.04);
+  box-shadow: 0 4px 14px -2px rgba(139, 92, 246, 0.45);
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+html.lagoon .min-primary-cta,
+html.lagoon .min-inline-add-btn,
+html.lagoon .min-sheet-primary-btn {
+  background: linear-gradient(135deg, #0284C7 0%, #0EA5E9 100%);
+  box-shadow: 0 10px 24px -6px rgba(2, 132, 199, 0.42);
+}
+
+html.girly .min-primary-cta,
+html.girly .min-inline-add-btn,
+html.girly .min-sheet-primary-btn {
+  background: linear-gradient(135deg, #DB2777 0%, #EC4899 55%, #C084FC 100%);
+  box-shadow: 0 10px 24px -6px rgba(236, 72, 153, 0.40);
+}
+
+html.jungle .min-primary-cta,
+html.jungle .min-inline-add-btn,
+html.jungle .min-sheet-primary-btn {
+  background: linear-gradient(135deg, #15803D 0%, #10B981 100%);
+  box-shadow: 0 10px 24px -6px rgba(16, 185, 129, 0.40);
+}
+
+html.fairground .min-primary-cta,
+html.fairground .min-inline-add-btn,
+html.fairground .min-sheet-primary-btn {
+  background: linear-gradient(135deg, #EC4899 0%, #F59E0B 100%);
+  box-shadow: 0 10px 24px -6px rgba(236, 72, 153, 0.45);
+}
+
+html.girly .min-brand-dot {
+  background: linear-gradient(135deg, #EC4899, #C084FC);
+  box-shadow: 0 0 10px rgba(236, 72, 153, 0.55);
+}
+
+html.lagoon .min-brand-dot {
+  background: linear-gradient(135deg, #0284C7, #38BDF8);
+  box-shadow: 0 0 10px rgba(14, 165, 233, 0.55);
+}
+
+html.jungle .min-brand-dot {
+  background: linear-gradient(135deg, #16A34A, #34D399);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.55);
+}
+
+html.fairground .min-brand-dot {
+  background: linear-gradient(135deg, #F472B6, #FACC15);
+  box-shadow: 0 0 10px rgba(244, 114, 182, 0.6);
+}
+
+.min-month-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  box-shadow: var(--shadow-card);
+}
+
+.min-month-nav-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition: background 0.14s ease;
+}
+.min-month-nav-btn:hover { background: var(--bg-subtle); }
+
+.min-inline-add-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 1rem;
+  font-size: 12px;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #2563EB 0%, #6366F1 100%);
+  box-shadow: 0 6px 18px -4px rgba(59, 130, 246, 0.45);
+  transition: transform 0.14s ease;
+}
+.min-inline-add-btn:active { transform: scale(0.96); }
+
+.min-poste-item {
+  border-radius: 0.95rem;
+  background: var(--bg-subtle);
+  border: 1px solid transparent;
+  overflow: hidden;
+  transition: border-color 0.18s ease;
+}
+.min-poste-item.open {
+  border-color: var(--border-card);
+}
+
+.min-poste-trigger {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  text-align: left;
+}
+
+.min-poste-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.min-poste-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.min-poste-detail {
+  padding: 0 0.75rem 0.7rem;
+  border-top: 1px solid var(--border-card);
+  background: var(--bg-card);
+}
+
+.min-poste-add-btn {
+  margin-top: 0.45rem;
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.75rem;
+  font-size: 11px;
+  font-weight: 700;
+  color: #3B82F6;
+  background: rgba(59, 130, 246, 0.10);
+  transition: opacity 0.14s ease;
+}
+html.girly .min-poste-add-btn { color: #DB2777; background: rgba(236, 72, 153, 0.11); }
+html.lagoon .min-poste-add-btn { color: #0284C7; background: rgba(2, 132, 199, 0.11); }
+html.jungle .min-poste-add-btn { color: #15803D; background: rgba(22, 163, 74, 0.11); }
+
+.min-tx-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.2rem;
+  transition: opacity 0.14s ease;
+}
+.min-tx-row:active { opacity: 0.65; }
+
+.min-tx-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.min-filter-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 0.95rem;
+  background: var(--bg-subtle);
+}
+
+.min-filter-pill {
+  padding: 0.42rem 0.25rem;
+  border-radius: 0.7rem;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: all 0.16s ease;
+}
+
+.min-filter-pill.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.min-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(2, 6, 23, 0.56);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+.min-overlay.open { opacity: 1; }
+
+.min-sheet-panel,
+.min-drawer-panel {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-top-left-radius: 1.6rem;
+  border-top-right-radius: 1.6rem;
+  border-top: 1px solid var(--border-card);
+  padding: 0.65rem 1.15rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -16px 44px rgba(2, 6, 23, 0.4);
+  transform: translateY(100%);
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.min-overlay.open .min-sheet-panel,
+.min-overlay.open .min-drawer-panel {
+  transform: translateY(0);
+}
+
+.min-sheet-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.45);
+  margin: 0 auto 0.65rem;
+}
+
+.min-sheet-type-btn {
+  padding: 0.55rem 0.5rem;
+  border-radius: 0.85rem;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: all 0.16s ease;
+}
+.min-sheet-type-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.15);
+}
+.min-sheet-type-btn.active[data-sheet-type="depense"] { color: #F43F5E; }
+.min-sheet-type-btn.active[data-sheet-type="revenu"] { color: #10B981; }
+.min-sheet-type-btn.active[data-sheet-type="epargne"] { color: #8B5CF6; }
+
+.min-amount-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1.25rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-card);
+}
+
+.min-amount-input {
+  width: 100%;
+  max-width: 210px;
+  background: transparent;
+  border: none;
+  outline: none;
+  text-align: center;
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.min-amount-input::placeholder { color: var(--text-muted); opacity: 0.45; }
+.min-amount-currency {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.min-cat-chip {
+  padding: 0.45rem 0.8rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-card);
+  transition: all 0.14s ease;
+}
+.min-cat-chip.active {
+  background: #2563EB;
+  color: #FFFFFF;
+  border-color: #2563EB;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
+}
+html.lagoon .min-cat-chip.active {
+  background: #0284C7;
+  border-color: #0284C7;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.32);
+}
+html.girly .min-cat-chip.active {
+  background: #EC4899;
+  border-color: #EC4899;
+  box-shadow: 0 4px 12px rgba(236, 72, 153, 0.32);
+}
+html.jungle .min-cat-chip.active {
+  background: #15803D;
+  border-color: #15803D;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.32);
+}
+
+.min-sheet-primary-btn {
+  flex: 1 1 0;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  font-size: 13px;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #2563EB 0%, #6366F1 100%);
+  box-shadow: 0 8px 20px -6px rgba(59, 130, 246, 0.5);
+  transition: transform 0.14s ease;
+}
+.min-sheet-primary-btn:active { transform: scale(0.98); }
+
+.min-sheet-secondary-btn {
+  padding: 0.85rem 0.95rem;
+  border-radius: 1rem;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-card);
+  white-space: nowrap;
+}
+
+.min-sheet-del-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 1rem;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(244, 63, 94, 0.12);
+  color: #F43F5E;
+  border: 1px solid rgba(244, 63, 94, 0.28);
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+.min-sheet-del-btn.confirming {
+  background: #E11D48;
+  color: #FFFFFF;
+  border-color: #E11D48;
+}
+
+.min-mode-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0.6rem 0.35rem;
+  border-radius: 0.95rem;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: all 0.16s ease;
+}
+.min-mode-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+}
+
+.min-theme-btn {
+  flex: 0 0 88px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0.65rem 0.4rem;
+  border-radius: 1rem;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 2px solid transparent;
+  transition: all 0.16s ease;
+}
+.min-theme-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border-color: #3B82F6;
+}
+html.lagoon .min-theme-btn.active { border-color: #0284C7; }
+html.girly .min-theme-btn.active { border-color: #EC4899; }
+html.jungle .min-theme-btn.active { border-color: #16A34A; }
+html.fairground .min-theme-btn.active { border-color: #F472B6; }
+
+.min-util-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.95rem;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-card);
+}
+
+
+/* ==========================================================================
+   V10.3.0 : CARTE PORTEFEUILLE GLOBAL, CARTE PETITE MAISON IMMO & QUARTIER 3D COMPACT
+   ========================================================================== */
+
+/* 1. Carte Portefeuille Global (aspect portefeuille cousu avec fermoir discret) */
+.min-wallet-card-portfolio {
+  border-radius: 1.55rem 1.85rem 1.85rem 1.55rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 16px 34px -8px rgba(15, 23, 42, 0.42) !important;
+}
+
+.min-wallet-stitch {
+  position: absolute;
+  inset: 7px;
+  border-radius: 1.2rem 1.5rem 1.5rem 1.2rem;
+  border: 1.5px dashed rgba(255, 255, 255, 0.24);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.min-wallet-clasp {
+  position: absolute;
+  right: -2px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 44px;
+  border-radius: 14px 0 0 14px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.30);
+  border-right: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.min-wallet-clasp span {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+}
+
+/* 2. Carte Petite Maison Immobilier (toit incliné, cheminée & petite fenêtre) */
+.min-wallet-card-house {
+  background: linear-gradient(155deg, #9A3412 0%, #EA580C 48%, #F59E0B 100%) !important;
+  box-shadow: 0 16px 32px -8px rgba(234, 88, 12, 0.46) !important;
+  border: 1px solid rgba(255, 237, 213, 0.35) !important;
+  padding-top: 1.45rem !important;
+}
+.min-wallet-card-house::after {
+  display: none !important;
+}
+
+.min-house-roof {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.min-house-window {
+  position: absolute;
+  right: 16px;
+  top: 46%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  padding: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  pointer-events: none;
+  z-index: 1;
+}
+.min-house-window span {
+  border-radius: 2px;
+  background: rgba(254, 249, 195, 0.36);
+}
+
+/* 3. Quartier 3D compact sur Mobile (Mode Simplifié) : la ville 3D visible dès l'ouverture ! */
+@media (max-width: 767px) {
+  html.simplified-mode #view-quartier {
+    gap: 0.65rem !important;
+  }
+  html.simplified-mode #view-quartier > * + * {
+    margin-top: 0.65rem !important;
+  }
+  html.simplified-mode #q-kpi-balance-card {
+    padding: 0.75rem 0.9rem !important;
+    border-radius: 1.15rem !important;
+  }
+  html.simplified-mode #q-kpi-balance {
+    font-size: 1.35rem !important;
+    margin-top: 0.2rem !important;
+  }
+  html.simplified-mode #q-kpi-base-eur {
+    font-size: 10px !important;
+    margin-top: 0.1rem !important;
+  }
+  html.simplified-mode #q-mobile-extra-kpis {
+    display: none !important;
+  }
+  html.simplified-mode #q-mobile-extra-kpis.q-mob-expanded {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.55rem !important;
+  }
+  html.simplified-mode #q-mobile-extra-kpis .q-mob-extra-card {
+    padding: 0.65rem 0.75rem !important;
+    border-radius: 1rem !important;
+  }
+  html.simplified-mode #q-mobile-extra-kpis .q-mob-extra-card .text-xl {
+    font-size: 0.95rem !important;
+  }
+  html.simplified-mode #q-gamif-strip {
+    padding: 0.55rem 0.75rem !important;
+    gap: 0.45rem !important;
+    border-radius: 1.05rem !important;
+  }
+  html.simplified-mode #q-stage-card {
+    padding: 0.65rem !important;
+    border-radius: 1.2rem !important;
+  }
+}
+
+
+/* ==========================================================================
+   V10.4.0 : PROTECTION ANTI PULL-TO-REFRESH ACCIDENTEL SUR MOBILE
+   ========================================================================== */
+html, body {
+  overscroll-behavior-y: contain;
+}
+
+
+/* ==========================================================================
+   V10.5.0 : LECTEUR VISITE GUIDÉE ADAPTATIF (Position haute pendant Bottom Sheet / Modale)
+   ========================================================================== */
+#demo-autopilot-hud.demo-hud-top {
+  bottom: auto !important;
+  top: 0.75rem !important;
+}
+
+
+/* ==========================================================================
+   V10.5.1 : BOUTON EXPORT PATRIMOINE PDF (Barre haute · Onglet Accueil uniquement)
+   ========================================================================== */
+.min-pdf-btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-card);
+  transition: transform 0.14s ease, opacity 0.14s ease;
+  flex-shrink: 0;
+}
+.min-pdf-btn.hidden {
+  display: none !important;
+}
+.min-pdf-btn:active {
+  transform: scale(0.94);
+}
+
+
+/* ==========================================================================
+   V10.6.0 : POSTE PAR POSTE ÉPURÉ, ÉDITION 1-CLIC, DRAG & DROP & MOIS ADJACENT
+   ========================================================================== */
+
+/* Nouveau style "Poste par poste" (cartes fines, sobres, sans bloc coloré lourd) */
+.min-poste-card {
+  border-radius: 1rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.min-poste-card.open {
+  border-color: rgba(59, 130, 246, 0.35);
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.12);
+}
+
+.min-poste-header {
+  padding: 0.65rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+.min-poste-track-thin {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.min-inline-exp-btn {
+  padding: 2px 6px;
+  border-radius: 0.5rem;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-card);
+  transition: all 0.14s ease;
+}
+.min-inline-exp-btn:hover,
+.min-inline-exp-btn:active {
+  color: var(--text-primary);
+  border-color: #3B82F6;
+}
+
+/* Poignée Drag & Drop vertical (Budget catégories, Enveloppes, Actifs) */
+.min-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 26px;
+  border-radius: 6px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--text-muted);
+  opacity: 0.65;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  flex-shrink: 0;
+}
+.min-drag-handle:active {
+  cursor: grabbing;
+  opacity: 1;
+  color: #3B82F6;
+}
+
+.min-dragging {
+  position: relative;
+  z-index: 40;
+  opacity: 0.92;
+  box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.38) !important;
+  border-color: #3B82F6 !important;
+}
+
+.min-drop-above {
+  box-shadow: inset 0 3px 0 0 #3B82F6 !important;
+}
+.min-drop-below {
+  box-shadow: inset 0 -3px 0 0 #3B82F6 !important;
+}
+
+/* Sélecteur Mois Budgétaire adjacent dans la Bottom Sheet */
+.min-bmonth-btn {
+  padding: 0.42rem 0.35rem;
+  border-radius: 0.65rem;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+.min-bmonth-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+
+/* ==========================================================================
+   V13.0.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   ========================================================================== */
+.min-wallet-card-house-sim {
+  background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
+  box-shadow: 0 16px 32px -8px rgba(124, 58, 237, 0.50) !important;
+  border: 1px solid rgba(221, 214, 254, 0.45) !important;
+}
+
+
+/* ==========================================================================
+   V13.0.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   ========================================================================== */
+
+.pf-scroll-fade-r {
+  -webkit-mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 86%, transparent 100%);
+}
+
+@media (max-width: 1023px) {
+  html.simplified-mode #view-simulateurs {
+    gap: 0.85rem !important;
+  }
+  html.simplified-mode #view-simulateurs .pf-card {
+    padding: 0.9rem !important;
+    border-radius: 1.15rem !important;
+  }
+  html.simplified-mode #view-simulateurs .sim-kpi-grid .pf-card {
+    padding: 0.75rem 0.8rem !important;
+  }
+  html.simplified-mode #view-simulateurs .sim-kpi-grid .text-xl,
+  html.simplified-mode #view-simulateurs .sim-kpi-grid .text-lg {
+    font-size: 1rem !important;
+  }
+}
+
+
+/* ==========================================================================
+   V13.0.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   ========================================================================== */
+
+/* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
+.min-wallet-stack-stage {
+  position: relative;
+  width: 100%;
+  min-height: 210px;
+  perspective: 1100px;
+  transform-style: preserve-3d;
+  transition: height 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.min-stack-card {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100% !important;
+  flex: none !important;
+  transform-origin: top center;
+  will-change: transform, opacity;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.30s ease,
+              box-shadow 0.35s ease;
+  cursor: pointer;
+}
+
+/* 2. Mini-lecteur Visite Guidée ultra-compact sur mobile (< 768 px) */
+@media (max-width: 767px) {
+  #demo-autopilot-hud {
+    width: calc(100% - 20px) !important;
+    max-width: 516px !important;
+    padding: 0.6rem 0.75rem !important;
+    border-radius: 1.15rem !important;
+    bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px)) !important;
+    background: rgba(15, 23, 42, 0.90) !important;
+  }
+  #demo-autopilot-hud.demo-hud-top {
+    bottom: auto !important;
+    top: 0.65rem !important;
+  }
+  #demo-autopilot-hud > div:first-child {
+    flex-direction: column !important;
+    gap: 0.3rem !important;
+  }
+  #demo-autopilot-hud .space-y-1 {
+    width: 100% !important;
+    padding-right: 118px;
+  }
+  #demo-hud-mode-tag,
+  #demo-hud-action {
+    display: none !important;
+  }
+  #demo-hud-badge {
+    max-width: 135px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #demo-hud-title {
+    font-size: 0.8rem !important;
+    line-height: 1.2 !important;
+    margin-top: 2px !important;
+  }
+  #demo-hud-sub {
+    font-size: 11px !important;
+    line-height: 1.32 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  #demo-autopilot-hud > div:first-child > div:last-child {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.65rem;
+    gap: 3px !important;
+  }
+  #demo-autopilot-hud > div:first-child > div:last-child button {
+    padding: 0.35rem 0.45rem !important;
+    border-radius: 0.65rem !important;
+    font-size: 10px !important;
+  }
+  #demo-autopilot-hud > div:first-child > div:last-child svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
+  #demo-autopilot-hud > div:last-child {
+    margin-top: 0.45rem !important;
+    height: 3px !important;
+  }
+}
+
+
+/* ==========================================================================
+   V13.0.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   ========================================================================== */
+
+/* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
+.min-budget-stack-stage {
+  position: relative;
+  width: 100%;
+  min-height: 168px;
+  perspective: 1050px;
+  transform-style: preserve-3d;
+  transition: height 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.min-benv-card {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  min-height: 162px;
+  padding: 0.85rem 1rem 0.95rem;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  transform-origin: top center;
+  will-change: transform, opacity;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.28s ease,
+              box-shadow 0.32s ease;
+  cursor: pointer;
+}
+
+.min-benv-flap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 38px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.02) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* 2. Deck de Cartes à Jouer 3D (Coverflow latéral sur Univers 3D Ludique) */
+#an3d-cards-grid.an3d-deck-stage {
+  display: block !important;
+  position: relative;
+  width: 100%;
+  min-height: 410px;
+  perspective: 1250px;
+  transform-style: preserve-3d;
+  overflow-x: clip;
+  transition: height 0.32s ease;
+}
+
+#an3d-cards-grid.an3d-deck-stage > .an3d-deck-card {
+  position: absolute !important;
+  top: 0;
+  left: 4%;
+  width: 92% !important;
+  margin: 0 !important;
+  transform-origin: center center;
+  will-change: transform, opacity;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.32s ease,
+              box-shadow 0.35s ease;
+}
+
+#an3d-cards-grid.an3d-deck-stage > .an3d-deck-card.is-active {
+  box-shadow: 0 20px 44px -12px rgba(79, 70, 229, 0.38), 0 0 0 1px rgba(139, 92, 246, 0.35) !important;
+}
+
+#an3d-cards-grid.an3d-deck-stage > .an3d-deck-card.is-side {
+  cursor: pointer;
+  filter: brightness(0.92);
+}
+
+
+/* ==========================================================================
+   V13.0.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
+   ========================================================================== */
+.min-hero-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: all 0.16s ease;
+}
+.min-hero-switch .min-switch-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: all 0.16s ease;
+}
+.min-hero-switch.active {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+.min-hero-switch.active .min-switch-dot {
+  background: #34D399;
+  box-shadow: 0 0 8px #34D399;
+}
+
+.min-deptag-btn {
+  padding: 0.42rem 0.35rem;
+  border-radius: 0.65rem;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+.min-deptag-btn.active {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+
+.min-cat-watermark {
+  position: absolute;
+  right: 14px;
+  bottom: -6px;
+  font-size: 46px;
+  line-height: 1;
+  opacity: 0.10;
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.min-benv-watermark,
+.min-poche-watermark {
+  position: absolute;
+  left: 50%;
+  top: 54%;
+  transform: translate(-50%, -50%);
+  font-size: 82px;
+  line-height: 1;
+  opacity: 0.24;
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.18));
+}
+
+
+/* ==========================================================================
+   V13.0.0 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
+   ========================================================================== */
+.pf-nuancier-preview {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  padding: 0.7rem 0.9rem;
+  min-height: 74px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  transition: background 0.14s ease, box-shadow 0.14s ease;
+}
+.pf-nuancier-preview-wm {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  font-size: 52px;
+  line-height: 1;
+  opacity: 0.25;
+  pointer-events: none;
+  user-select: none;
+}
+.pf-nuancier-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 14px;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+.pf-nuancier-hue {
+  background: linear-gradient(90deg, #EF4444 0%, #F97316 12%, #EAB308 24%, #22C55E 38%, #06B6D4 52%, #3B82F6 66%, #8B5CF6 78%, #EC4899 90%, #EF4444 100%);
+}
+.pf-nuancier-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 2.5px solid #0F172A;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+.pf-nuancier-slider::-webkit-slider-thumb:active { transform: scale(1.15); }
+.pf-nuancier-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 2.5px solid #0F172A;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.35);
+  cursor: pointer;
+}
+
+
+/* === PatriFlow v13.0.0 — Animations Ambiantes & Bouton ON/OFF === */
+#pf-ambient-bg-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 1;
+  display: none;
+  transition: opacity 0.35s ease;
+}
+
+/* Quand les animations sont ON, on remplace les motifs SVG figés de Lagoon et Jungle par le canvas animé */
+html.lagoon.pf-ambient-active body::before {
+  background:
+    radial-gradient(circle at 10% 10%, rgba(14, 165, 233, 0.26), transparent 40%),
+    radial-gradient(circle at 88% 14%, rgba(2, 132, 199, 0.22), transparent 38%),
+    radial-gradient(circle at 80% 88%, rgba(56, 189, 248, 0.24), transparent 42%),
+    radial-gradient(circle at 18% 85%, rgba(251, 113, 133, 0.12), transparent 36%);
+}
+html.jungle.pf-ambient-active body::before {
+  background:
+    radial-gradient(circle at 8% 10%, rgba(16, 185, 129, 0.28), transparent 40%),
+    radial-gradient(circle at 90% 14%, rgba(132, 204, 22, 0.24), transparent 38%),
+    radial-gradient(circle at 82% 88%, rgba(245, 158, 11, 0.18), transparent 38%),
+    radial-gradient(circle at 18% 85%, rgba(5, 150, 105, 0.25), transparent 42%);
+}
+
+.min-anim-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  height: 30px;
+  padding: 0 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(148, 163, 184, 0.12);
+  color: inherit;
+  opacity: 0.72;
+  transition: all 0.22s ease;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.min-anim-btn.pf-anim-on {
+  opacity: 1;
+  border-color: rgba(16, 185, 129, 0.55);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(56, 189, 248, 0.18));
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+}
+#btn-anim-toggle.pf-anim-on {
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(56, 189, 248, 0.2)) !important;
+  color: #10B981 !important;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+}
+
+.pf-card-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: inherit;
+}
+
+
+/* === PatriFlow v13.0.0 — Portefeuille Accueil Ultra-Holographique === */
+.pf-home-holo-wallet {
+  position: relative;
+  overflow: hidden;
+  --holo-x: 50%;
+  --holo-y: 50%;
+  --holo-angle: 125deg;
+  border-radius: 1.55rem 1.85rem 1.85rem 1.55rem !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.34) !important;
+  box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.45) !important;
+}
+.pf-home-holo-wallet > *:not(.min-wallet-stitch):not(.min-wallet-clasp):not(.pf-holo-foil):not(.pf-holo-glare) {
+  position: relative;
+  z-index: 3;
+}
+.pf-holo-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.24;
+  background:
+    linear-gradient(
+      var(--holo-angle, 125deg),
+      rgba(56, 189, 248, 0.0) 15%,
+      rgba(56, 189, 248, 0.45) 32%,
+      rgba(168, 85, 247, 0.50) 46%,
+      rgba(236, 72, 153, 0.45) 58%,
+      rgba(250, 204, 21, 0.42) 70%,
+      rgba(16, 185, 129, 0.0) 85%
+    );
+  mix-blend-mode: color-dodge;
+  transition: opacity 0.35s ease;
+}
+.pf-holo-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.30;
+  background: radial-gradient(
+    circle at var(--holo-x, 50%) var(--holo-y, 50%),
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(196, 181, 253, 0.22) 28%,
+    rgba(255, 255, 255, 0) 64%
+  );
+  mix-blend-mode: overlay;
+  transition: opacity 0.35s ease;
+}
+html.pf-ambient-active .pf-home-holo-wallet {
+  border-color: rgba(255, 255, 255, 0.58) !important;
+  box-shadow:
+    0 20px 40px -10px rgba(56, 189, 248, 0.40),
+    0 0 22px -2px rgba(168, 85, 247, 0.38),
+    inset 0 0 18px rgba(255, 255, 255, 0.22) !important;
+}
+html.pf-ambient-active .pf-home-holo-wallet .pf-holo-foil {
+  opacity: 0.78;
+}
+html.pf-ambient-active .pf-home-holo-wallet .pf-holo-glare {
+  opacity: 0.85;
+}
+html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
+  background: linear-gradient(135deg, rgba(255,255,255,0.42), rgba(168,85,247,0.38), rgba(56,189,248,0.42));
+  box-shadow: 0 0 14px rgba(255, 255, 255, 0.45);
+}
+
+
+/* === PatriFlow v13.0.0 — Pack Tactile & Ultra-Immersif === */
+
+/* 1. Ouverture 3D du Portefeuille Global (Accueil -> Actifs) */
+.pf-wallet-3d-stage {
+  position: relative;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+.pf-wallet-interior {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.55rem 1.85rem 1.85rem 1.55rem;
+  background: linear-gradient(145deg, #0F172A 0%, #1E293B 55%, #0F172A 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  z-index: 0;
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.25s ease, transform 0.35s ease;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55);
+}
+.pf-wallet-3d-stage.pf-wallet-peeking .pf-wallet-interior,
+.pf-wallet-3d-stage.pf-wallet-opening .pf-wallet-interior {
+  opacity: 1;
+}
+.pf-wallet-3d-stage.pf-wallet-opening .pf-wallet-interior {
+  transform: scale(1.03);
+}
+.pf-wallet-slot-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+}
+.pf-wallet-slot-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  border-radius: 0.65rem;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.32);
+}
+#min-home-portfolio-card {
+  transform-origin: left center;
+  will-change: transform;
+  z-index: 2;
+}
+.pf-wallet-clasp-btn {
+  pointer-events: auto !important;
+  cursor: pointer;
+  transition: transform 0.18s ease, background 0.2s ease;
+}
+.pf-wallet-clasp-btn:active {
+  transform: translateY(-50%) scale(0.92);
+}
+.pf-wallet-swipe-hint {
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 11px;
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.65);
+  pointer-events: none;
+  z-index: 3;
+  animation: pfSwipeHintPulse 2.4s ease-in-out infinite;
+}
+@keyframes pfSwipeHintPulse {
+  0%, 100% { transform: translate(0, -50%); opacity: 0.45; }
+  50% { transform: translate(-4px, -50%); opacity: 0.95; }
+}
+
+/* 2. Retournement 3D 180° des cartes d'actifs (Recto / Verso) */
+.min-wallet-card[data-flippable="1"] {
+  perspective: 1100px;
+}
+.pf-card-flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.min-wallet-card.pf-card-flipped .pf-card-flip-inner {
+  transform: rotateY(180deg);
+}
+.pf-card-face-front {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.pf-card-face-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  z-index: 12;
+}
+.pf-card-magstripe {
+  margin: -2px -18px 6px -18px;
+  height: 22px;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.78), rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.78));
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+/* 3. Odomètre mécanique */
+@keyframes pfOdoRoll {
+  0% { transform: translateY(3px); opacity: 0.78; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.pf-odo-tick {
+  animation: pfOdoRoll 0.28s ease-out;
+}
+
+/* 4. Billet / Pièce qui s'envole (+ Opération) */
+@keyframes pfTokenFlyUp {
+  0% { transform: translate(-50%, 0) scale(0.75) rotate(0deg); opacity: 0; }
+  18% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--fly-dx, 0px)), -44vh) scale(1.25) rotate(22deg); opacity: 0; }
+}
+.pf-flying-token {
+  position: fixed;
+  z-index: 9999;
+  font-size: 24px;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.25));
+  animation: pfTokenFlyUp 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes pfExpenseWaveAnim {
+  0% { transform: translateX(-100%); opacity: 0.75; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+.pf-expense-wave {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  background: linear-gradient(90deg, transparent, rgba(244, 63, 94, 0.14), transparent);
+  animation: pfExpenseWaveAnim 0.58s ease-out forwards;
+}
+
+/* 5. Effet Coffre-Fort sur le Mode Confidentialité */
+.pf-vault-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+@keyframes pfVaultBeamSweep {
+  0% { top: -10%; opacity: 0.9; }
+  100% { top: 110%; opacity: 0; }
+}
+.pf-vault-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background: linear-gradient(90deg, transparent, #38BDF8, #A855F7, transparent);
+  box-shadow: 0 0 24px 6px rgba(56, 189, 248, 0.55);
+  animation: pfVaultBeamSweep 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes pfVaultBadgePop {
+  0% { transform: scale(0.86); opacity: 0; }
+  25% { transform: scale(1); opacity: 1; }
+  80% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.95); opacity: 0; }
+}
+.pf-vault-badge {
+  padding: 0.55rem 1.1rem;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 800;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  backdrop-filter: blur(10px);
+  animation: pfVaultBadgePop 0.65s ease forwards;
+}
+
+
+/* === PatriFlow v13.0.0 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
+.pf-pat-wallet-stage {
+  position: relative;
+  perspective: 1300px;
+  transform-style: preserve-3d;
+  min-height: 248px;
+}
+.pf-pat-wallet-underneath {
+  position: absolute;
+  inset: 6px 4px;
+  border-radius: 1.55rem 1.85rem 1.85rem 1.55rem;
+  background: linear-gradient(145deg, #0F172A 0%, #1E293B 60%, #0F172A 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  z-index: 0;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55);
+}
+.pf-pat-wallet-cover {
+  position: relative;
+  width: 100%;
+  min-height: 248px;
+  transform-origin: left center;
+  will-change: transform;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.pf-pat-close-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.32rem 0.7rem;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.16), rgba(168, 85, 247, 0.16));
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  color: inherit;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.pf-pat-close-pill:active {
+  transform: scale(0.95);
+}
+
+/* Inspection 3D Ultra-Holographique par appui long sur une CB */
+.pf-card-inspect-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: rgba(9, 13, 24, 0.64);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0;
+  transition: opacity 0.22s ease;
+  touch-action: none;
+  user-select: none;
+}
+.pf-card-inspect-overlay.is-active {
+  opacity: 1;
+}
+.pf-card-inspect-wrap {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  perspective: 1100px;
+  transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1), top 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-card-inspect-holo {
+  --holo-x: 50%;
+  --holo-y: 50%;
+  --holo-angle: 125deg;
+  will-change: transform;
+  box-shadow:
+    0 28px 60px -12px rgba(0, 0, 0, 0.68),
+    0 0 34px rgba(56, 189, 248, 0.42),
+    0 0 24px rgba(168, 85, 247, 0.36),
+    inset 0 0 22px rgba(255, 255, 255, 0.28) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.58) !important;
+  transition: transform 0.06s linear;
+}
+.pf-inspect-holo-foil {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 20;
+  opacity: 0.72;
+  background: linear-gradient(
+    var(--holo-angle, 125deg),
+    rgba(56, 189, 248, 0.0) 10%,
+    rgba(56, 189, 248, 0.52) 28%,
+    rgba(168, 85, 247, 0.55) 44%,
+    rgba(236, 72, 153, 0.50) 58%,
+    rgba(250, 204, 21, 0.48) 72%,
+    rgba(16, 185, 129, 0.0) 90%
+  );
+  mix-blend-mode: color-dodge;
+}
+.pf-inspect-holo-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 21;
+  opacity: 0.88;
+  background: radial-gradient(
+    circle at var(--holo-x, 50%) var(--holo-y, 50%),
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(196, 181, 253, 0.24) 30%,
+    rgba(255, 255, 255, 0) 64%
+  );
+  mix-blend-mode: overlay;
+}
+.pf-inspect-hint {
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.88);
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+
+/* === PatriFlow v13.0.0 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
+
+/* #4 Rayons X Patrimoine Net sur la carte Immobilier */
+.pf-immo-xray-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  border-radius: inherit;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: linear-gradient(155deg, rgba(6, 20, 34, 0.84) 0%, rgba(15, 23, 42, 0.78) 100%);
+  backdrop-filter: blur(4px);
+  color: #FFFFFF;
+  overflow: hidden;
+  pointer-events: none;
+}
+@keyframes pfXrayScan {
+  0% { top: -18%; opacity: 0.9; }
+  100% { top: 112%; opacity: 0.25; }
+}
+.pf-immo-xray-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 22px;
+  background: linear-gradient(180deg, transparent, rgba(52, 211, 153, 0.45), transparent);
+  animation: pfXrayScan 1.8s linear infinite;
+}
+.pf-immo-xray-head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #6EE7B7;
+}
+.pf-immo-xray-gauge {
+  position: relative;
+  z-index: 2;
+  height: 16px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  display: flex;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.pf-immo-xray-net {
+  height: 100%;
+  background: linear-gradient(90deg, #10B981, #34D399, #FACC15);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.6);
+}
+.pf-immo-xray-debt {
+  height: 100%;
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.45), rgba(251, 113, 133, 0.65));
+}
+.pf-immo-xray-metrics {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pf-immo-xray-box {
+  padding: 7px 10px;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pf-immo-xray-box span {
+  font-size: 9.5px;
+  font-weight: 700;
+  opacity: 0.78;
+}
+.pf-immo-xray-box strong {
+  font-size: 13.5px;
+  font-weight: 900;
+}
+.pf-immo-xray-box.is-net strong { color: #6EE7B7; }
+.pf-immo-xray-box.is-debt strong { color: #FDA4AF; }
+
+/* #3 Effet Miroir M-1 sur les blocs Mois en cours */
+.pf-hold-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9992;
+  background: rgba(9, 13, 24, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.pf-hold-overlay.is-active { opacity: 1; }
+.pf-kpi-mirror-card {
+  position: fixed;
+  padding: 15px 16px;
+  border-radius: 1.25rem;
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transform: scale(0.94);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-hold-overlay.is-active .pf-kpi-mirror-card { transform: scale(1); }
+.pf-kpi-mirror-head { font-size: 11px; font-weight: 800; letter-spacing: 0.03em; color: rgba(255, 255, 255, 0.8); }
+.pf-kpi-mirror-main { font-size: 1.55rem; font-weight: 900; line-height: 1.1; }
+.pf-kpi-mirror-delta {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.pf-kpi-mirror-delta.is-good { background: rgba(16, 185, 129, 0.22); color: #6EE7B7; border: 1px solid rgba(16, 185, 129, 0.4); }
+.pf-kpi-mirror-delta.is-warn { background: rgba(244, 63, 94, 0.22); color: #FDA4AF; border: 1px solid rgba(244, 63, 94, 0.4); }
+.pf-kpi-mirror-prev { font-size: 11px; color: rgba(226, 232, 240, 0.85); }
+.pf-kpi-mirror-proj {
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-radius: 0.8rem;
+  background: rgba(139, 92, 246, 0.16);
+  border: 1px solid rgba(167, 139, 250, 0.32);
+}
+.pf-kpi-mirror-proj-title { font-size: 10px; font-weight: 700; color: #DDD6FE; margin-bottom: 5px; }
+.pf-kpi-mirror-proj-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
+.pf-kpi-mirror-proj-grid span { display: block; font-size: 9.5px; opacity: 0.75; }
+.pf-kpi-mirror-proj-grid strong { font-size: 11.5px; font-weight: 900; color: #FFFFFF; }
+.pf-kpi-mirror-foot { font-size: 10px; color: rgba(148, 163, 184, 0.85); margin-top: 2px; }
+
+/* #5 Ligne Magnétique sur les opérations du Journal */
+.pf-tx-mag-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9993;
+  background: rgba(9, 13, 24, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.pf-tx-mag-overlay.is-active { opacity: 1; }
+.pf-tx-mag-wrap {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: scale(0.95);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-tx-mag-overlay.is-active .pf-tx-mag-wrap { transform: scale(1); }
+.pf-tx-mag-lifted {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.94) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-radius: 1rem !important;
+  padding: 10px 12px !important;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+.pf-tx-mag-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pf-tx-mag-pill {
+  flex: 1;
+  padding: 9px 10px;
+  border-radius: 0.9rem;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 0.14s ease;
+  cursor: pointer;
+}
+.pf-tx-mag-pill:active { transform: scale(0.94); }
+.pf-tx-mag-pill.is-dup { border-color: rgba(56, 189, 248, 0.55); background: rgba(14, 165, 233, 0.26); }
+.pf-tx-mag-pill.is-shift { border-color: rgba(168, 85, 247, 0.55); background: rgba(139, 92, 246, 0.26); }
+.pf-tx-mag-pill.is-del { border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.28); }
+
+/* #6 Roue flottante des 5 thèmes (Appui long sur ✨ ON/OFF) */
+.pf-theme-wheel-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9994;
+  background: rgba(9, 13, 24, 0.28);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.pf-theme-wheel-overlay.is-active { opacity: 1; }
+.pf-theme-wheel-bar {
+  position: fixed;
+  padding: 8px;
+  border-radius: 1.25rem;
+  background: rgba(15, 23, 42, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  transform: translateY(-6px) scale(0.95);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-theme-wheel-overlay.is-active .pf-theme-wheel-bar { transform: translateY(0) scale(1); }
+.pf-theme-wheel-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border-radius: 0.85rem;
+  font-size: 9.5px;
+  font-weight: 800;
+  color: rgba(226, 232, 240, 0.9);
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.15s ease;
+}
+.pf-theme-wheel-item:active { transform: scale(0.92); }
+.pf-theme-wheel-item.is-current {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #FFFFFF;
+}
+.pf-theme-wheel-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+
+/* === PatriFlow v13.0.0 — Coup d'oeil furtif, Roue Radiale + Opération & Cartes Folles === */
+.pf-peek-banner {
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-8px);
+  z-index: 9995;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  white-space: nowrap;
+}
+.pf-peek-banner.is-active {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* Roue radiale express (+ Opération) */
+.pf-radial-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9994;
+  background: rgba(9, 13, 24, 0.48);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  touch-action: none;
+}
+.pf-radial-overlay.is-active { opacity: 1; }
+.pf-radial-center {
+  position: fixed;
+  width: 44px;
+  height: 44px;
+  margin-left: -22px;
+  margin-top: -22px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 2px solid rgba(56, 189, 248, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.4);
+  pointer-events: none;
+}
+.pf-radial-bubble {
+  position: fixed;
+  width: 78px;
+  height: 78px;
+  margin-left: -39px;
+  margin-top: -39px;
+  border-radius: 9999px;
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.94), rgba(30, 41, 59, 0.92));
+  border: 2px solid var(--rad-col, #3B82F6);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+  transform: scale(0.5);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease;
+  cursor: pointer;
+}
+.pf-radial-overlay.is-active .pf-radial-bubble {
+  transform: scale(1);
+}
+.pf-radial-bubble.is-hover {
+  transform: scale(1.18) !important;
+  background: var(--rad-col, #3B82F6);
+  box-shadow: 0 0 28px var(--rad-col, #3B82F6);
+}
+.pf-radial-ico { font-size: 20px; line-height: 1; }
+.pf-radial-lbl {
+  font-size: 9px;
+  font-weight: 800;
+  max-width: 66px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Bouton caché « 🃏 Cartes folles » (uniquement visible quand ✨ ON) */
+.pf-crazy-cards-btn {
+  display: none;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.28rem 0.62rem;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  border: 1px solid rgba(236, 72, 153, 0.35);
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.14), rgba(168, 85, 247, 0.14));
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease;
+}
+html.pf-ambient-active .pf-crazy-cards-btn {
+  display: inline-flex;
+}
+.pf-crazy-cards-btn.is-on {
+  border-color: rgba(250, 204, 21, 0.72);
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.34), rgba(56, 189, 248, 0.34), rgba(250, 204, 21, 0.32));
+  box-shadow: 0 0 14px rgba(236, 72, 153, 0.42);
+}
+.pf-crazy-cards-btn:active { transform: scale(0.94); }
+
+/* Finition Ultra-Holographique sur toutes les CB quand Cartes Folles est ON */
+html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-key="__add__"]) {
+  border: 1.5px solid rgba(255, 255, 255, 0.56) !important;
+  box-shadow:
+    0 18px 34px -8px rgba(56, 189, 248, 0.35),
+    0 0 22px -2px rgba(236, 72, 153, 0.34),
+    inset 0 0 16px rgba(255, 255, 255, 0.22) !important;
+}
+html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-key="__add__"])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 15;
+  opacity: 0.65;
+  background: linear-gradient(
+    var(--holo-angle, 125deg),
+    rgba(56, 189, 248, 0) 12%,
+    rgba(56, 189, 248, 0.50) 30%,
+    rgba(168, 85, 247, 0.52) 45%,
+    rgba(236, 72, 153, 0.48) 60%,
+    rgba(250, 204, 21, 0.44) 74%,
+    rgba(16, 185, 129, 0) 90%
+  );
+  mix-blend-mode: color-dodge;
+}
+
+
+/* === PatriFlow v13.0.0 — Correctifs Lisibilité, Canvas Arrière-Plan & Swipe Graph Budget === */
+#pf-ambient-bg-canvas {
+  z-index: 0 !important;
+}
+.pf-tx-mag-lifted .min-text-main,
+.pf-tx-mag-lifted .font-bold,
+.pf-tx-mag-lifted > span:nth-child(2) > span:first-child {
+  color: #FFFFFF !important;
+}
+.pf-tx-mag-lifted .min-text-muted,
+.pf-tx-mag-lifted > span:nth-child(2) > span:last-child {
+  color: #CBD5E1 !important;
+}
+.pf-bgraph-pill {
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--text-muted);
+  transition: all 0.16s ease;
+  cursor: pointer;
+}
+.pf-bgraph-pill.active {
+  background: linear-gradient(135deg, #2563EB, #4F46E5);
+  color: #FFFFFF;
+  box-shadow: 0 4px 10px rgba(37, 99, 235, 0.28);
+}
+
+
+/* === PatriFlow v13.0.0 — Canvas strict arrière-plan, Panneaux couleur CB/Budget & Carte Ultra-Folle === */
+body::before {
+  z-index: -2 !important;
+}
+#pf-ambient-bg-canvas {
+  z-index: -1 !important;
+}
+
+/* Panneaux de détails (Actifs sous CB & Opérations sous Enveloppe Budget Pile 3D) de la vraie couleur de la carte */
+.pf-colored-detail-panel {
+  border-radius: 1.25rem !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.30) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 12px 26px -8px rgba(15, 23, 42, 0.32) !important;
+}
+.pf-colored-detail-panel .min-text-main,
+.pf-colored-detail-panel .font-bold,
+.pf-colored-detail-panel .font-extrabold {
+  color: #FFFFFF !important;
+}
+.pf-colored-detail-panel .min-text-muted {
+  color: rgba(255, 255, 255, 0.80) !important;
+}
+.pf-colored-detail-panel .min-divide > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+.pf-colored-detail-panel .min-poste-add-btn {
+  background: rgba(255, 255, 255, 0.20) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.32) !important;
+}
+.pf-colored-detail-panel .min-tx-row {
+  color: #FFFFFF !important;
+}
+.pf-colored-detail-panel .min-tx-icon {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #FFFFFF !important;
+}
+.pf-colored-detail-panel .text-rose-500 {
+  color: #FFE4E6 !important;
+}
+.pf-colored-detail-panel .text-emerald-500 {
+  color: #D1FAE5 !important;
+}
+.pf-colored-detail-panel .text-violet-500 {
+  color: #EDE9FE !important;
+}
+
+/* En Pile 3D, le halo Ultra-Holographique ne s'applique qu'à la carte active .pf-crazy-target */
+html.pf-crazy-cards-active .min-stack-card:not(.pf-crazy-target)::before {
+  opacity: 0 !important;
+}
+html.pf-crazy-cards-active .min-stack-card.pf-crazy-target {
+  border: 2px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    0 28px 52px -10px rgba(56, 189, 248, 0.52),
+    0 0 34px rgba(236, 72, 153, 0.50),
+    0 0 22px rgba(250, 204, 21, 0.40),
+    inset 0 0 22px rgba(255, 255, 255, 0.32) !important;
+}
+html.pf-crazy-cards-active .min-stack-card.pf-crazy-target::before {
+  opacity: 0.85 !important;
+}
+
+
+/* === PatriFlow v13.0.0 — Module Import Gemini (Scan direct + Pont Gemini) === */
+.pf-gi-trigger-btn {
+  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 52%, #0EA5E9 100%);
+  color: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(99, 102, 241, 0.28);
+}
+.pf-gi-trigger-btn:hover {
+  filter: brightness(1.07);
+}
+.pf-gi-mobile-btn {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(14, 165, 233, 0.22)) !important;
+  border: 1px solid rgba(129, 140, 248, 0.45) !important;
+  color: #818CF8 !important;
+}
+.pf-gi-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9996;
+  background: rgba(9, 13, 24, 0.72);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.pf-gi-overlay.is-open { opacity: 1; }
+.pf-gi-dialog {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.5rem;
+  background: #0F172A;
+  color: #F8FAFC;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  transform: translateY(10px) scale(0.97);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-gi-overlay.is-open .pf-gi-dialog { transform: translateY(0) scale(1); }
+html.lagoon .pf-gi-dialog { background: #0C2340; border-color: rgba(56, 189, 248, 0.3); }
+html.jungle .pf-gi-dialog { background: #0B261C; border-color: rgba(52, 211, 153, 0.3); }
+html.girly .pf-gi-dialog { background: #2D1225; border-color: rgba(244, 114, 182, 0.35); }
+.pf-gi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.18), rgba(14, 165, 233, 0.12));
+}
+.pf-gi-logo-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  background: linear-gradient(135deg, #4F46E5, #0EA5E9);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+  flex-shrink: 0;
+}
+.pf-gi-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #E2E8F0;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-gi-close-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.pf-gi-body {
+  padding: 14px 16px 16px;
+  overflow-y: auto;
+  flex: 1;
+}
+.pf-gi-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.06);
+  margin-bottom: 12px;
+}
+.pf-gi-tab {
+  padding: 8px 10px;
+  border-radius: 0.75rem;
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(226, 232, 240, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.16s ease, color 0.16s ease;
+  cursor: pointer;
+}
+.pf-gi-tab.is-active {
+  background: linear-gradient(135deg, #4F46E5, #0EA5E9);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.32);
+}
+.pf-gi-pill-mini {
+  font-size: 9.5px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.pf-gi-card {
+  padding: 12px;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.pf-gi-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.pf-gi-summary::-webkit-details-marker { display: none; }
+.pf-gi-badge-ok {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.2);
+  color: #6EE7B7;
+}
+.pf-gi-badge-warn {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(245, 158, 11, 0.22);
+  color: #FCD34D;
+}
+.pf-gi-input,
+.pf-gi-mini-input {
+  background: rgba(15, 23, 42, 0.72);
+  color: #F8FAFC;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 0.7rem;
+  padding: 7px 10px;
+  outline: none;
+}
+.pf-gi-mini-input { padding: 5px 7px; border-radius: 0.55rem; }
+.pf-gi-input:focus, .pf-gi-mini-input:focus { border-color: #38BDF8; }
+.pf-gi-dropzone {
+  border: 1.5px dashed rgba(129, 140, 248, 0.5);
+  border-radius: 1rem;
+  background: rgba(79, 70, 229, 0.08);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.pf-gi-dropzone.is-drag {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: #38BDF8;
+}
+.pf-gi-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 8px;
+}
+.pf-gi-thumb {
+  position: relative;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  aspect-ratio: 3/4;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #020617;
+}
+.pf-gi-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.pf-gi-thumb-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-gi-btn-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 0.95rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 50%, #0EA5E9 100%);
+  box-shadow: 0 8px 22px rgba(79, 70, 229, 0.35);
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.12s ease;
+}
+.pf-gi-btn-cta:disabled { opacity: 0.48; cursor: not-allowed; }
+.pf-gi-btn-cta:active:not(:disabled) { transform: scale(0.98); }
+.pf-gi-btn-primary {
+  border-radius: 0.75rem;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-gi-btn-soft {
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.1);
+  color: #E2E8F0;
+  cursor: pointer;
+}
+.pf-gi-btn-danger {
+  border-radius: 0.75rem;
+  background: rgba(244, 63, 94, 0.22);
+  color: #FDA4AF;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pf-gi-balance-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 1rem;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+.pf-gi-review-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 44vh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.pf-gi-row {
+  padding: 9px 10px;
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+.pf-gi-row.is-dup {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.08);
+}
+.pf-gi-row.is-unchecked { opacity: 0.55; }
+.pf-gi-neutral-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(226, 232, 240, 0.75);
+  cursor: pointer;
+}
+.pf-gi-neutral-pill.is-on {
+  background: rgba(168, 85, 247, 0.32);
+  color: #E9D5FF;
+  border: 1px solid rgba(192, 132, 252, 0.5);
+}
+@keyframes pfGiSpin { to { transform: rotate(360deg); } }
+.pf-gi-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
+  animation: pfGiSpin 0.7s linear infinite;
+}
+
+
+/* === PatriFlow v13.0.0 — Bandeau IA Asynchrone + Switch Mode + Barre Mobile 2 lignes === */
+.pf-gi-async-banner {
+  position: fixed;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -18px);
+  z-index: 9998;
+  width: calc(100% - 20px);
+  max-width: 440px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-gi-async-banner.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+.pf-gi-async-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 1rem;
+  color: #FFFFFF;
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.96) 0%, rgba(124, 58, 237, 0.96) 52%, rgba(14, 165, 233, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.55), 0 0 24px rgba(99, 102, 241, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.pf-gi-async-cancel {
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: rgba(0, 0, 0, 0.22);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.pf-gi-async-cancel:hover { background: rgba(0, 0, 0, 0.38); }
+.pf-gi-mode-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.pf-gi-mode-pill {
+  padding: 7px 10px;
+  border-radius: 0.85rem;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(226, 232, 240, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.pf-gi-mode-pill.is-on {
+  background: rgba(56, 189, 248, 0.16);
+  color: #E0F2FE;
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.pf-gi-badge-new {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  background: rgba(99, 102, 241, 0.24);
+  color: #C7D2FE;
+}
+.pf-gi-mobile-pill {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.2), rgba(14, 165, 233, 0.22));
+  border: 1px solid rgba(129, 140, 248, 0.45);
+  color: #A5B4FC;
+}
+
+
+/* === PatriFlow v13.0.0 — Switch Mode Express & Outils Accueil === */
+.pf-mode-wheel-bar {
+  position: fixed;
+  padding: 8px;
+  border-radius: 1.25rem;
+  background: rgba(15, 23, 42, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(12px);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  transform: translateY(-6px) scale(0.95);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-theme-wheel-overlay.is-active .pf-mode-wheel-bar { transform: translateY(0) scale(1); }
+.pf-mode-wheel-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 4px;
+  border-radius: 0.9rem;
+  color: rgba(226, 232, 240, 0.9);
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.15s ease;
+}
+.pf-mode-wheel-item:active { transform: scale(0.93); }
+.pf-mode-wheel-item.is-current {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.35), rgba(14, 165, 233, 0.35));
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #FFFFFF;
+}
+.pf-card-gi-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #FFFFFF;
+  font-size: 12px;
+  backdrop-filter: blur(4px);
+  transition: transform 0.14s ease, background 0.15s ease;
+  cursor: pointer;
+}
+.pf-card-gi-mini-btn:active { transform: scale(0.9); }
+
+
+/* === PatriFlow v13.0.0 — Contraste Clair/Lagon Import IA + Masquer Opération + Menu Appui Long 2 lignes === */
+html:not(.dark):not(.fairground) .pf-gi-mobile-pill,
+html.lagoon .pf-gi-mobile-pill,
+html.girly .pf-gi-mobile-pill {
+  background: linear-gradient(135deg, rgba(79, 70, 229, 0.14), rgba(14, 165, 233, 0.18));
+  border: 1px solid rgba(79, 70, 229, 0.42);
+  color: #312E81 !important;
+}
+html.dark .pf-gi-mobile-pill {
+  color: #C7D2FE !important;
+}
+.min-tx-row.is-hidden-tx {
+  opacity: 0.48;
+  filter: grayscale(0.7);
+}
+.min-tx-row.is-hidden-tx .min-tx-title,
+.min-tx-row.is-hidden-tx .min-tx-amt {
+  text-decoration: line-through;
+}
+.pf-tx-mag-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px !important;
+}
+.pf-tx-mag-pill.is-hide {
+  background: rgba(100, 116, 139, 0.92);
+  color: #FFFFFF;
+}
+.pf-tx-mag-pill.is-shift-prev {
+  background: rgba(59, 130, 246, 0.92);
+  color: #FFFFFF;
+}
+
+
+/* ==========================================================================
+   PatriFlow v13.0.0 — Thèmes (Girly / Fête Foraine), Loupe Évolution,
+   Pile 3D Budget Holographique & Portefeuille 3D Cuir Épais + Fermoir
+   ========================================================================== */
+
+/* 1. Thème Fête Foraine : boutons IA haute lisibilité (blanc/cyan néon) */
+html.fairground .pf-gi-mobile-pill {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.58) 0%, rgba(14, 165, 233, 0.48) 100%) !important;
+  border: 1.5px solid rgba(56, 189, 248, 0.72) !important;
+  color: #F8FAFC !important;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+html.fairground .pf-gi-mobile-pill svg,
+html.fairground .pf-gi-mobile-pill i {
+  color: #67E8F9 !important;
+}
+
+/* 2. Pile 3D Budget — 1re enveloppe active en mode Holographique (quand ✨ ON) */
+.min-benv-card {
+  --holo-x: 50%;
+  --holo-y: 50%;
+  --holo-angle: 125deg;
+}
+.min-benv-card .pf-holo-foil,
+.min-benv-card .pf-holo-glare {
+  opacity: 0;
+  border-radius: inherit;
+  transition: opacity 0.35s ease;
+}
+html.pf-ambient-active .min-benv-card.pf-benv-front-holo {
+  border-color: rgba(255, 255, 255, 0.62) !important;
+  box-shadow:
+    0 20px 40px -10px rgba(56, 189, 248, 0.42),
+    0 0 24px -2px rgba(168, 85, 247, 0.38),
+    inset 0 0 18px rgba(255, 255, 255, 0.24) !important;
+}
+html.pf-ambient-active .min-benv-card.pf-benv-front-holo .pf-holo-foil {
+  opacity: 0.78;
+}
+html.pf-ambient-active .min-benv-card.pf-benv-front-holo .pf-holo-glare {
+  opacity: 0.85;
+}
+@keyframes pfBudgetHoloSweep {
+  0%   { background-position: 0% 20%; filter: hue-rotate(0deg); }
+  50%  { background-position: 100% 80%; filter: hue-rotate(32deg); }
+  100% { background-position: 15% 60%; filter: hue-rotate(-24deg); }
+}
+
+/* 3. Portefeuille Global 3D — Tranche épaisse cuir + Déverrouillage fermoir */
+.pf-wallet-3d-stage,
+#pf-pat-wallet-stage {
+  perspective: 1150px;
+  transform-style: preserve-3d;
+}
+#min-home-portfolio-card,
+.pf-pat-wallet-cover {
+  transform-style: preserve-3d;
+  backface-visibility: visible;
+  box-shadow:
+    0 16px 34px -8px rgba(15, 23, 42, 0.48),
+    4px 0 0 0 rgba(15, 23, 42, 0.42),
+    8px 0 0 0 rgba(30, 41, 59, 0.28) !important;
+}
+.pf-wallet-edge-3d {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  right: -13px;
+  width: 14px;
+  border-radius: 0 8px 8px 0;
+  background: linear-gradient(180deg, #1E293B 0%, #0F172A 30%, #334155 50%, #0F172A 75%, #1E293B 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.55);
+  border-right: 1.5px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 2px 0 4px rgba(0, 0, 0, 0.55), 3px 0 10px rgba(0, 0, 0, 0.35);
+  transform-origin: left center;
+  transform: rotateY(88deg);
+  pointer-events: none;
+  z-index: 4;
+}
+.pf-wallet-inner-lining {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 3px, transparent 3px 9px),
+    linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #0B1120 100%);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.72);
+  transform: translateZ(-12px) rotateY(180deg);
+  backface-visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.pf-wallet-unclasping .pf-wallet-clasp-btn {
+  transform: translateY(-50%) translateX(10px) rotateY(52deg) scale(1.08) !important;
+  box-shadow: -6px 6px 16px rgba(0, 0, 0, 0.45), 0 0 14px rgba(56, 189, 248, 0.65) !important;
+}
+.pf-wallet-unclasping .pf-wallet-clasp-btn span {
+  transform: scale(1.25);
+  background: #38BDF8 !important;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+}
+.pf-wallet-clasp-btn {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease !important;
+}
+.pf-wallet-clasp-btn span {
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* 4. Modale Loupe Plein Écran — Évolution du patrimoine */
+.pf-evo-zoom-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9995;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.pf-evo-zoom-overlay.is-open {
+  opacity: 1;
+}
+.pf-evo-zoom-dialog {
+  width: 100%;
+  max-width: 960px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 1.5rem;
+  background: var(--bg-card, #0F172A);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  transform: scale(0.96);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pf-evo-zoom-overlay.is-open .pf-evo-zoom-dialog {
+  transform: scale(1);
+}
+.pf-evo-zoom-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 0.65rem;
+  background: rgba(59, 130, 246, 0.14);
+  color: #3B82F6;
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.pf-evo-zoom-btn:active {
+  transform: scale(0.92);
+}
+html.dark .pf-evo-zoom-btn,
+html.fairground .pf-evo-zoom-btn {
+  background: rgba(56, 189, 248, 0.16);
+  color: #7DD3FC;
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+
+/* ==========================================================================
+   PatriFlow v13.0.0 — Coffre-Fort Épargne 3D (Fermé / Déverrouillage / Ouvert)
+   ========================================================================== */
+.pf-vault-stage {
+  position: relative;
+  perspective: 1100px;
+  border-radius: 1.25rem;
+  margin-bottom: 1.35rem;
+}
+#min-budget-stack-stage {
+  margin-top: 0.5rem;
+}
+
+/* Porte blindée (état fermé) */
+.pf-vault-door {
+  position: relative;
+  border-radius: 1.25rem;
+  padding: 13px 14px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #272244 0%, #1B1734 52%, #131026 100%);
+  border: 2px solid rgba(167, 139, 250, 0.36);
+  box-shadow:
+    0 12px 26px -8px rgba(15, 23, 42, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.45);
+  color: #F8FAFC;
+  cursor: pointer;
+  overflow: hidden;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease, box-shadow 0.25s ease;
+}
+.pf-vault-door::before {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 0.95rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+/* 3 verrous latéraux métalliques */
+.pf-vault-bolts {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.pf-vault-bolts span {
+  display: block;
+  width: 7px;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #E2E8F0 0%, #64748B 55%, #334155 100%);
+  box-shadow: -1px 0 4px rgba(0, 0, 0, 0.5);
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s ease;
+}
+
+/* Molette à combinaison métallique */
+.pf-vault-dial {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background:
+    conic-gradient(
+      from 0deg,
+      #CBD5E1 0deg, #475569 45deg, #F1F5F9 90deg, #334155 145deg,
+      #E2E8F0 210deg, #475569 275deg, #CBD5E1 360deg
+    );
+  border: 2px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 4px rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+}
+.pf-vault-dial::after {
+  content: '';
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, #F8FAFC, #64748B 65%, #1E293B 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+}
+.pf-vault-dial-notch {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 3px;
+  height: 7px;
+  border-radius: 2px;
+  background: #E879F9;
+  transform: translateX(-50%);
+  box-shadow: 0 0 6px rgba(232, 121, 249, 0.9);
+}
+
+/* Bouton pilule Déverrouiller / Refermer */
+.pf-vault-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #F8FAFC;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.42), rgba(217, 70, 239, 0.34));
+  border: 1px solid rgba(216, 180, 254, 0.52);
+  box-shadow: 0 2px 10px rgba(168, 85, 247, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.pf-vault-pill-btn:active {
+  transform: scale(0.95);
+}
+
+/* Séquence d'animation 3 temps (quand ✨ ON) */
+.pf-vault-stage.pf-vault-unlocking .pf-vault-dial {
+  transform: rotate(210deg);
+  box-shadow: 0 0 18px rgba(217, 70, 239, 0.7), inset 0 0 0 4px rgba(15, 23, 42, 0.65);
+}
+.pf-vault-stage.pf-vault-unlocking .pf-vault-bolts span {
+  transform: translateX(-6px);
+  background: linear-gradient(180deg, #FDE047 0%, #E879F9 100%);
+}
+.pf-vault-stage.pf-vault-swinging .pf-vault-door {
+  transform: rotateY(-108deg) scale(0.97);
+  opacity: 0.08;
+}
+
+/* Intérieur lumineux du coffre ouvert */
+.pf-vault-interior {
+  position: relative;
+  border-radius: 1.25rem;
+  padding: 13px 14px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(192, 132, 252, 0.22) 0%, transparent 62%),
+    linear-gradient(155deg, #1B1433 0%, #120E24 60%, #0D0A1B 100%);
+  border: 2px solid rgba(168, 85, 247, 0.45);
+  box-shadow:
+    inset 0 0 28px rgba(0, 0, 0, 0.72),
+    0 12px 28px -8px rgba(15, 23, 42, 0.5);
+  color: #F8FAFC;
+  animation: pfVaultReveal 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes pfVaultReveal {
+  from { opacity: 0.45; transform: scale(0.985); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.pf-vault-interior .min-text-main,
+.pf-vault-interior .font-bold,
+.pf-vault-interior .font-extrabold {
+  color: #F8FAFC !important;
+}
+.pf-vault-interior .min-text-muted {
+  color: rgba(226, 232, 240, 0.76) !important;
+}
+.pf-vault-interior .min-divide > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+.pf-vault-interior .min-poste-add-btn {
+  background: rgba(168, 85, 247, 0.22) !important;
+  border-color: rgba(216, 180, 254, 0.40) !important;
+  color: #FFFFFF !important;
+}
+.pf-vault-track {
+  height: 7px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+.pf-vault-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #8B5CF6 0%, #D946EF 60%, #F472B6 100%);
+  box-shadow: 0 0 10px rgba(217, 70, 239, 0.65);
+  transition: width 0.35s ease;
+}
+.pf-vault-fill.is-done {
+  background: linear-gradient(90deg, #10B981 0%, #34D399 100%);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.65);
+}
+
+/* Adaptation aux 5 thèmes */
+html.girly .pf-vault-door {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #6B214A 0%, #4C1535 55%, #370E27 100%);
+  border-color: rgba(249, 168, 212, 0.55);
+}
+html.girly .pf-vault-interior {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(244, 114, 182, 0.25) 0%, transparent 62%),
+    linear-gradient(155deg, #4A1534 0%, #310D22 100%);
+  border-color: rgba(244, 114, 182, 0.55);
+}
+html.lagoon .pf-vault-door {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #1E3A5F 0%, #0F2540 55%, #0B192E 100%);
+  border-color: rgba(56, 189, 248, 0.45);
+}
+html.jungle .pf-vault-door {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #1E293B 0%, #172536 55%, #0F172A 100%);
+  border-color: rgba(167, 139, 250, 0.42);
+}
+html.fairground .pf-vault-door {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px),
+    linear-gradient(145deg, #311056 0%, #200A3B 55%, #16062B 100%);
+  border-color: rgba(232, 121, 249, 0.6);
+  box-shadow: 0 12px 28px -6px rgba(192, 38, 211, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+
+/* ==========================================================================
+   PatriFlow v13.0.0 — Brique 3D Terre Cuite (Immobilier) & Bouton Analyses
+   ========================================================================== */
+.min-wallet-card-house {
+  border-radius: 0.75rem !important;
+  padding-top: 1.15rem !important;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(25deg, rgba(67, 20, 7, 0.045) 0 1px, transparent 1px 5px),
+    linear-gradient(155deg, #C7613B 0%, #B44D2B 52%, #8F371C 100%) !important;
+  border: 2px solid #D97B54 !important;
+  border-bottom: 5px solid #6E2712 !important;
+  border-right: 4px solid #7C2D15 !important;
+  box-shadow:
+    0 6px 0 0 #5C1F0E,
+    4px 6px 0 0 #4D190A,
+    0 18px 34px -8px rgba(124, 45, 18, 0.58),
+    inset 0 2px 1px rgba(255, 224, 204, 0.35),
+    inset 0 -3px 8px rgba(67, 20, 7, 0.45) !important;
+}
+.min-wallet-card-house::before {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border-radius: 0.45rem;
+  border: 1.5px solid rgba(67, 20, 7, 0.36);
+  box-shadow:
+    inset 0 2px 6px rgba(67, 20, 7, 0.32),
+    0 1px 0 rgba(255, 224, 204, 0.25);
+  background: linear-gradient(180deg, rgba(67, 20, 7, 0.10) 0%, rgba(255, 255, 255, 0.03) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+.min-wallet-card-house .min-house-roof {
+  display: none !important;
+}
+.min-wallet-card-house.min-wallet-card-house-sim {
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 7px),
+    linear-gradient(155deg, #7C3AED 0%, #5B21B6 55%, #4C1D95 100%) !important;
+  border: 2px solid #A78BFA !important;
+  border-bottom: 5px solid #3B0764 !important;
+  border-right: 4px solid #4C1D95 !important;
+  box-shadow:
+    0 6px 0 0 #2E1065,
+    4px 6px 0 0 #1E0A42,
+    0 18px 34px -8px rgba(91, 33, 182, 0.55),
+    inset 0 2px 1px rgba(237, 233, 254, 0.32) !important;
+}
+.pf-immo-analyses-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #C2410C;
+  background: linear-gradient(135deg, rgba(251, 146, 60, 0.16), rgba(99, 102, 241, 0.12));
+  border: 1px solid rgba(234, 88, 12, 0.32);
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.pf-immo-analyses-pill:active {
+  transform: scale(0.94);
+}
+html.dark .pf-immo-analyses-pill,
+html.fairground .pf-immo-analyses-pill {
+  color: #FDBA74;
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.24), rgba(99, 102, 241, 0.22));
+  border-color: rgba(251, 146, 60, 0.45);
+}
+
+
+/* ==========================================================================
+   PatriFlow v13.0.0 — Correctifs : Espacement Coffre/Pile & Brique 3D
+   préservée en mode Cartes Folles et Sélection Appuyée (Rayons X)
+   ========================================================================== */
+
+/* 1. Espacement net entre le Coffre Épargne et la Pile 3D Budget */
+.pf-vault-stage {
+  margin-bottom: 2.6rem !important;
+}
+#min-budget-stack-stage {
+  margin-top: 1.25rem !important;
+}
+
+/* 2. Préserver l'apparence Brique 3D en mode Cartes Folles & Inspection Rayons X */
+html.pf-crazy-cards-active .min-wallet-card.min-wallet-card-house,
+html.pf-crazy-cards-active .min-stack-card.min-wallet-card-house.pf-crazy-target,
+#pf-card-inspect-overlay .min-wallet-card-house {
+  border-radius: 0.75rem !important;
+  border: 2px solid #D97B54 !important;
+  border-bottom: 5px solid #6E2712 !important;
+  border-right: 4px solid #7C2D15 !important;
+  box-shadow:
+    0 6px 0 0 #5C1F0E,
+    4px 6px 0 0 #4D190A,
+    0 20px 38px -8px rgba(124, 45, 18, 0.65),
+    inset 0 2px 1px rgba(255, 224, 204, 0.38),
+    inset 0 -3px 8px rgba(67, 20, 7, 0.45) !important;
+}
+html.pf-crazy-cards-active .min-wallet-card.min-wallet-card-house.min-wallet-card-house-sim,
+html.pf-crazy-cards-active .min-stack-card.min-wallet-card-house.min-wallet-card-house-sim.pf-crazy-target,
+#pf-card-inspect-overlay .min-wallet-card-house.min-wallet-card-house-sim {
+  border-radius: 0.75rem !important;
+  border: 2px solid #A78BFA !important;
+  border-bottom: 5px solid #3B0764 !important;
+  border-right: 4px solid #4C1D95 !important;
+  box-shadow:
+    0 6px 0 0 #2E1065,
+    4px 6px 0 0 #1E0A42,
+    0 20px 38px -8px rgba(91, 33, 182, 0.62),
+    inset 0 2px 1px rgba(237, 233, 254, 0.35) !important;
+}
+/* Ne pas écraser le cadre intérieur embossé de la brique par le foil arc-en-ciel */
+html.pf-crazy-cards-active .min-wallet-card.min-wallet-card-house::before,
+html.pf-crazy-cards-active .min-stack-card.min-wallet-card-house.pf-crazy-target::before {
+  inset: 9px !important;
+  border-radius: 0.45rem !important;
+  border: 1.5px solid rgba(67, 20, 7, 0.38) !important;
+  box-shadow:
+    inset 0 2px 6px rgba(67, 20, 7, 0.32),
+    0 1px 0 rgba(255, 224, 204, 0.28) !important;
+  background: linear-gradient(180deg, rgba(67, 20, 7, 0.10) 0%, rgba(255, 255, 255, 0.04) 100%) !important;
+  mix-blend-mode: normal !important;
+  opacity: 1 !important;
+  z-index: 1 !important;
+}
+#pf-card-inspect-overlay .min-wallet-card-house .pf-inspect-holo-foil {
+  opacity: 0.16 !important;
+}
+#pf-card-inspect-overlay .min-wallet-card-house .pf-inspect-holo-glare {
+  opacity: 0.22 !important;
+}
+
+
+/* ==========================================================================
+   PatriFlow v13.0.0 — Lisibilité Haute Qualité Thème Fête Foraine
+   Modale Catégories (#cat-modal) & Calculatrice Détail Attendu (#subcharges-modal)
+   ========================================================================== */
+html.fairground #cat-modal > .pf-card,
+html.fairground #subcharges-modal > .pf-card {
+  background: linear-gradient(180deg, #2A134C 0%, #1D0C36 100%) !important;
+  border-color: rgba(244, 114, 182, 0.50) !important;
+  color: #FFF7FB !important;
+}
+html.fairground #cat-modal .text-slate-500,
+html.fairground #cat-modal .text-slate-400,
+html.fairground #subcharges-modal .text-slate-500,
+html.fairground #subcharges-modal .text-slate-400 {
+  color: #E9D5FF !important;
+}
+html.fairground #cat-modal .pf-cat-drag-row {
+  background: rgba(53, 24, 94, 0.92) !important;
+  border: 1px solid rgba(244, 114, 182, 0.34) !important;
+  color: #FFF7FB !important;
+}
+html.fairground #cat-modal .pf-cat-drag-row .pf-drag-handle {
+  color: #F9A8D4 !important;
+}
+html.fairground #cat-modal .pf-cat-drag-row .pf-tag-pill:not(.bg-emerald-500) {
+  background: rgba(88, 28, 135, 0.78) !important;
+  border: 1px solid rgba(244, 114, 182, 0.36) !important;
+  color: #F5D0FE !important;
+}
+html.fairground #cat-modal .pf-cat-drag-row button[onclick*="openSubchargesModal"] {
+  color: #C4B5FD !important;
+  background: rgba(124, 58, 237, 0.28) !important;
+}
+html.fairground #cat-modal #list-cat-depenses > div:not(.pf-cat-drag-row) {
+  background: rgba(124, 58, 237, 0.30) !important;
+  border-color: rgba(192, 132, 252, 0.55) !important;
+  color: #F5D0FE !important;
+}
+html.fairground #cat-modal #list-cat-depenses > div:not(.pf-cat-drag-row) .text-violet-700 {
+  color: #F5D0FE !important;
+}
+html.fairground #cat-modal .pf-input,
+html.fairground #subcharges-modal .pf-input {
+  background: #1A0A30 !important;
+  border-color: rgba(244, 114, 182, 0.45) !important;
+  color: #FFF7FB !important;
+}
+html.fairground #cat-modal .pf-input::placeholder,
+html.fairground #subcharges-modal .pf-input::placeholder {
+  color: rgba(233, 213, 255, 0.62) !important;
+}
+
+/* Modale Détail Attendu (#subcharges-modal) en Fête Foraine */
+html.fairground #subcharges-modal .bg-indigo-50 {
+  background: rgba(124, 58, 237, 0.35) !important;
+  color: #E9D5FF !important;
+}
+html.fairground #btn-subcharges-fill-past {
+  background: rgba(16, 185, 129, 0.22) !important;
+  border-color: rgba(52, 211, 153, 0.55) !important;
+  color: #6EE7B7 !important;
+}
+html.fairground #btn-add-subcharge-row {
+  border-color: rgba(244, 114, 182, 0.48) !important;
+  color: #F5D0FE !important;
+  background: rgba(53, 24, 94, 0.55) !important;
+}
+html.fairground #subcharges-modal .bg-amber-50\/70 {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.48) !important;
+}
+html.fairground #subcharges-modal .text-amber-800 {
+  color: #FDE68A !important;
+}
+html.fairground #subcharges-modal .text-amber-700\/80 {
+  color: rgba(253, 230, 138, 0.85) !important;
+}
+html.fairground #subcharges-modal #subcharges-summary-total {
+  color: #67E8F9 !important;
+}
+html.fairground #subcharges-modal #btn-cancel-subcharges,
+html.fairground #subcharges-modal button.bg-slate-100 {
+  background: rgba(53, 24, 94, 0.85) !important;
+  border: 1px solid rgba(244, 114, 182, 0.38) !important;
+  color: #FFF7FB !important;
+}
+
+
+/* ==========================================================================
+   PatriFlow v13.0.0 — Multi-Comptes Courants (Opérations, Historique,
+   Co-détention 50 % & Exclusion Patrimoine)
+   ========================================================================== */
+.pf-acc-inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.pf-acc-ico-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 0.65rem;
+  background: rgba(14, 165, 233, 0.14);
+  border: 1px solid rgba(14, 165, 233, 0.34);
+  color: #0284C7;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.15s ease;
+}
+.pf-acc-ico-btn:active {
+  transform: scale(0.90);
+}
+html.dark .pf-acc-ico-btn,
+html.fairground .pf-acc-ico-btn {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.42);
+  color: #7DD3FC;
+}
+.pf-colored-detail-panel .pf-acc-ico-btn {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.36) !important;
+  color: #FFFFFF !important;
+  backdrop-filter: blur(6px);
+}
+.pf-colored-detail-panel .pf-acc-ico-btn:hover {
+  background: rgba(255, 255, 255, 0.30) !important;
+}
+.pf-asset-excluded-row {
+  opacity: 0.58;
+}
+.pf-asset-excluded-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(100, 116, 139, 0.22);
+  border: 1px solid rgba(148, 163, 184, 0.42);
+  color: #64748B;
+}
+html.dark .pf-asset-excluded-badge,
+html.fairground .pf-asset-excluded-badge,
+.pf-colored-detail-panel .pf-asset-excluded-badge {
+  background: rgba(15, 23, 42, 0.42);
+  border-color: rgba(255, 255, 255, 0.30);
+  color: #E2E8F0;
+}
+.pf-asset-coowned-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(139, 92, 246, 0.16);
+  border: 1px solid rgba(139, 92, 246, 0.35);
+  color: #7C3AED;
+}
+html.dark .pf-asset-coowned-badge,
+html.fairground .pf-asset-coowned-badge,
+.pf-colored-detail-panel .pf-asset-coowned-badge {
+  background: rgba(139, 92, 246, 0.28);
+  border-color: rgba(216, 180, 254, 0.45);
+  color: #EDE9FE;
+}
+
+/* Pop-ins Opération & Historique de compte courant */
+.pf-acc-type-pill {
+  flex: 1;
+  padding: 7px 8px;
+  border-radius: 0.75rem;
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: center;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(148, 163, 184, 0.10);
+  color: var(--text-primary, #0F172A);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.pf-acc-type-pill.is-depense {
+  background: linear-gradient(135deg, #F43F5E, #E11D48);
+  border-color: #FB7185;
+  color: #FFFFFF;
+}
+.pf-acc-type-pill.is-revenu {
+  background: linear-gradient(135deg, #10B981, #059669);
+  border-color: #34D399;
+  color: #FFFFFF;
+}
+.pf-acc-type-pill.is-epargne {
+  background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+  border-color: #A78BFA;
+  color: #FFFFFF;
+}
+.pf-acc-tag-pill {
+  padding: 5px 10px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(148, 163, 184, 0.10);
+  color: var(--text-primary, #334155);
+  cursor: pointer;
+}
+.pf-acc-tag-pill.is-active {
+  background: #4F46E5;
+  border-color: #818CF8;
+  color: #FFFFFF;
+}
+html.fairground #pf-acc-op-modal .pf-evo-zoom-dialog,
+html.fairground #pf-acc-hist-modal .pf-evo-zoom-dialog {
+  background: linear-gradient(180deg, #2A134C 0%, #1D0C36 100%) !important;
+  border-color: rgba(244, 114, 182, 0.50) !important;
+  color: #FFF7FB !important;
+}
+html.fairground #pf-acc-op-modal .pf-input,
+html.fairground #pf-acc-hist-modal .pf-input {
+  background: #1A0A30 !important;
+  border-color: rgba(244, 114, 182, 0.42) !important;
+  color: #FFF7FB !important;
+}
+html.fairground #asset-modal #asset-coowned-wrap,
+html.fairground #asset-modal #asset-exclude-wrap {
+  background: rgba(53, 24, 94, 0.72) !important;
+  border-color: rgba(244, 114, 182, 0.42) !important;
+}
