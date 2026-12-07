@@ -1,4 +1,28 @@
 ================================================================================
+PatriFlow v12.4.2 (Mobile & PC) — Coffre-Fort Épargne 3D interactif
+================================================================================
+Nouveauté de cette version v12.4.2 :
+- L'enveloppe Épargne de l'onglet Budget devient un véritable Coffre-Fort 3D :
+  • État fermé : porte blindée en métal brossé avec molette à combinaison,
+    3 verrous latéraux, jauge lumineuse et bouton « 🔓 Déverrouiller ».
+  • Déverrouillage animé en 3 temps (quand ✨ ON est actif) : rotation de la
+    molette + micro-crans haptiques, rétractation des verrous, puis ouverture
+    en 3D de la porte blindée.
+  • État ouvert : intérieur lumineux dévoilant vos virements d'épargne,
+    le bouton « + Ajouter une épargne », la calculatrice et « Refermer 🔒 ».
+  • Adapté automatiquement aux 5 thèmes (Obscur, Lagoon, Jungle, Girly rose-gold,
+    Fête Foraine néon).
+- Confirmation : les animations d'ambiance (✨ ON) sont bien activées par défaut.
+
+================================================================================
+PatriFlow v12.4.1 (Mobile & PC) — Patch Correctif Pile 3D Budget Holographique
+================================================================================
+Correctif de cette version v12.4.1 :
+- Activation effective de l'effet Ultra-Holographique réactif (balayage
+  prismatique, gyroscope & pointeur, même rendu que le Portefeuille Accueil)
+  sur la 1re enveloppe au premier plan de la Pile 3D Budget quand ✨ ON est actif.
+
+================================================================================
 PatriFlow v12.4.0 (Mobile & PC) — Lisibilité Thèmes, Loupe & Portefeuille 3D
 ================================================================================
 Correctifs & évolutions de cette version v12.4.0 :
