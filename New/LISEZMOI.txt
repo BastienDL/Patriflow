@@ -1,4 +1,43 @@
 ================================================================================
+PatriFlow v13.1.1 (Mobile & PC) — Patch Compteur Total des Actifs par Enveloppe
+================================================================================
+Ajustement de cette version v13.1.1 :
+- Le montant total de chaque enveloppe (et du patrimoine global) reste
+  strictement calculé sur les comptes inclus dans le patrimoine (hors comptes
+  cochés « Hors patrimoine » et à 50 % sur les comptes joints).
+- En revanche, les compteurs d'actifs/lignes de chaque enveloppe affichent
+  désormais le nombre total réel de comptes présents dans l'enveloppe
+  (sur la carte CB recto/verso, l'en-tête sous la CB, la pastille de
+  « Mes enveloppes » et les en-têtes du tableau Patrimoine PC).
+
+================================================================================
+PatriFlow v13.1.0 (Mobile & PC) — Extension aux Comptes Épargne & Livrets Joints
+================================================================================
+Nouveautés de cette version v13.1.0 :
+1. Extension des boutons « + » et « Historique » à tous les comptes d'épargne :
+   - Livrets Épargne (Livret A, LDDS, PEL, CSL…) et toute enveloppe de type
+     Précaution / Sécurisé / Liquidités disposent désormais des boutons rapides
+     « + » et « Historique » (Mobile sous les CB & PC dans le tableau).
+   - Pop-in « + Opération » adaptée aux comptes épargne :
+     • Boutons « + Versement / Intérêts » (par défaut) et « − Retrait »
+     • Catégories dédiées (Versement épargne, Intérêts annuels, Retrait…)
+     • Bouton ✨ Import IA Gemini ciblé directement sur le livret choisi.
+   - L'Historique d'un livret affiche également automatiquement (avec badge
+     « ⚡ Depuis Budget ») les virements d'épargne réalisés depuis l'onglet
+     Budget et liés à ce compte.
+2. Compte joint d'épargne (50 % retenus) :
+   - La case « Compte joint / co-détenu (50 % retenus) » + identité du
+     co-détenteur est désormais disponible sur tous les livrets et comptes
+     d'épargne (ex. CSL commun).
+   - Seule votre part (50 % du solde et 50 % des intérêts annuels attendus)
+     entre dans le total de l'enveloppe, le patrimoine global, le Treemap,
+     les graphiques, la 3D et le PDF, tout en gardant le solde réel 100 %
+     dans la fiche et l'historique.
+3. Lisibilité renforcée : le badge « 🚫 Hors patrimoine » est affiché en
+   premier dans le sous-titre pour rester toujours visible même sur un compte
+   également co-détenu.
+
+================================================================================
 PatriFlow v13.0.0 (Mobile & PC) — Multi-Comptes Courants, Co-détention 50 %
                                   & Exclusion Patrimoine
 ================================================================================

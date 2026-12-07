@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.0.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v13.1.1 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "13.0.0",
+    "version": "13.1.1",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -458,7 +458,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (typeof parsed.meta.geminiApiKey !== 'string') parsed.meta.geminiApiKey = '';
   if (typeof parsed.meta.geminiModel !== 'string' || !parsed.meta.geminiModel) parsed.meta.geminiModel = 'auto';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '13.0.0';
+  parsed.meta.version = '13.1.1';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -1906,7 +1906,7 @@ function getBudgetStats(monthStr) {
   const totalDepensesAttendues = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne').reduce((s, c) => s + (Number(expected.depenses[c]) || 0), 0);
   const epargneAttendue = Number(expected.epargne) || 0;
 
-  // v13.0.0 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
+  // v13.1.1 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
   const revenusBaseCalcul = totalRevenusAttendus > 0 ? totalRevenusAttendus : revenus;
 
   const fluxNetActuel = revenus - depenses - epargne;
@@ -3393,8 +3393,7 @@ function renderPatrimoine() {
       return ((Number(a[f]) || 0) - (Number(b[f]) || 0)) * dirMult;
     });
 
-    const includedGroupCnt = assets.filter(a => !a.isExcluded).length;
-    totalAssetsCount += includedGroupCnt;
+    totalAssetsCount += assets.length;
     const pocheWeight = pStats.totalActuel > 0 ? (p.actuel / pStats.totalActuel) * 100 : 0;
     const isCollapsed = currentPatrimoineFilter === 'all' && !query && isPocheCollapsed(p.key);
     const itemUnit = p.isInvestment ? 'actif' : 'compte';
@@ -3407,7 +3406,7 @@ function renderPatrimoine() {
               <i data-lucide="${isCollapsed ? 'chevron-right' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
               <span class="w-3 h-3 rounded-full" style="background:${p.couleur}"></span>
               <span class="font-display font-extrabold text-xs uppercase tracking-wider">${p.nom}</span>
-              <span class="text-[11px] font-semibold text-slate-400">(${includedGroupCnt} ${itemUnit}${includedGroupCnt > 1 ? 's' : ''})</span>
+              <span class="text-[11px] font-semibold text-slate-400">(${assets.length} ${itemUnit}${assets.length > 1 ? 's' : ''})</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">Visé ${p.effectiveExpectedRate.toFixed(1).replace('.', ',')} %/an</span>
             </div>
           </td>
@@ -4563,7 +4562,7 @@ function printBankDossier(mode = 'summary') {
         return `
           <tr style="border-bottom:1px solid #F1F5F9;">
             <td style="padding:6px 4px;">
-              <div style="font-weight:700;color:#0F172A;">${a.nom}</div>
+              <div style="font-weight:700;color:#0F172A;">${a.nom}${a.coOwned && isLiquidityPoche(p.key, p) ? ' <span style="font-size:10px;color:#7C3AED;font-weight:700;">(50 %)</span>' : ''}</div>
               ${metaInfo ? `<div style="font-size:10px;color:#64748B;">${metaInfo}</div>` : ''}
             </td>
             <td style="text-align:right;color:#475569;">${qty > 0 ? qty.toLocaleString('fr-FR', { maximumFractionDigits: 4 }) : '—'}</td>
@@ -4687,7 +4686,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v13.0.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v13.1.1</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6480,7 +6479,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V13.0.0 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V13.1.1 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6763,7 +6762,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V13.0.0 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V13.1.1 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7625,7 +7624,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V13.0.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V13.1.1 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -8407,7 +8406,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '13.0.0',
+      version: '13.1.1',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9714,7 +9713,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v13.0.0). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v13.1.1). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9793,7 +9792,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=13.0.0', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=13.1.1', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -10856,7 +10855,7 @@ function dailyWelcomeSyncAndClose() {
 
 
 // ============================================================================
-// PatriFlow v13.0.0 — Modale Loupe Plein Écran (Évolution du patrimoine)
+// PatriFlow v13.1.1 — Modale Loupe Plein Écran (Évolution du patrimoine)
 // ============================================================================
 window.openEvoZoomModal = function () {
   let modal = document.getElementById('pf-evo-zoom-modal');
@@ -10956,7 +10955,7 @@ window._pfSetEvoZoomRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v13.0.0 — Modale Grand Format « Analyses Immobilières » (Gestion)
+// PatriFlow v13.1.1 — Modale Grand Format « Analyses Immobilières » (Gestion)
 // ============================================================================
 window.openImmoAnalysesModal = function (propId) {
   const list = typeof getActiveImmoList === 'function' ? getActiveImmoList() : (state.immobilier || []);
@@ -11298,14 +11297,22 @@ window.closeImmoAnalysesModal = function () {
 
 
 // ============================================================================
-// PatriFlow v13.0.0 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
+// PatriFlow v13.1.1 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
 // & Exclusion Patrimoine : Helpers + Pop-ins Opérations & Historique
 // ============================================================================
 function isLiquidityPoche(pocheKey, pocheObj = null) {
-  if (pocheKey === 'compte_courant') return true;
+  if (pocheKey === 'compte_courant' || pocheKey === 'livrets') return true;
   const p = pocheObj || (state && state.patrimoine && state.patrimoine[pocheKey]);
   if (!p) return false;
-  return String(p.categorieRisque || '').toLowerCase().includes('liquidit');
+  if (p.isInvestment === false) return true;
+  const risk = String(p.categorieRisque || '').toLowerCase();
+  return risk.includes('liquidit') || risk.includes('sécuris') || risk.includes('securis')
+    || risk.includes('précaution') || risk.includes('precaution');
+}
+
+function isSavingsAccountPoche(pocheKey, pocheObj = null) {
+  if (pocheKey === 'compte_courant') return false;
+  return isLiquidityPoche(pocheKey, pocheObj);
 }
 
 function getAssetPatrimoineFactor(pocheKey, asset, pocheObj = null) {
@@ -11359,9 +11366,10 @@ window.openAccountOpModal = function (pocheKey, assetId, editOpId = null) {
     existingOp = srcList.find(o => String(o.id) === String(editOpId)) || null;
   }
 
+  const isSavingsAcc = isSavingsAccountPoche(pocheKey, poche);
   const initType = existingOp
-    ? (isSavingsTx(existingOp) ? 'epargne' : (existingOp.type === 'revenu' ? 'revenu' : 'depense'))
-    : 'depense';
+    ? (isSavingsTx(existingOp) ? (isSavingsAcc ? 'revenu' : 'epargne') : (existingOp.type === 'revenu' ? 'revenu' : 'depense'))
+    : (isSavingsAcc ? 'revenu' : 'depense');
   const initTag = (existingOp && existingOp.depenseTag) ? existingOp.depenseTag : 'variable';
 
   pfAccOpCtx = {
@@ -11369,6 +11377,7 @@ window.openAccountOpModal = function (pocheKey, assetId, editOpId = null) {
     assetId: String(asset.id),
     editOpId: existingOp ? String(existingOp.id) : null,
     isSynced,
+    isSavingsAcc,
     type: initType,
     depenseTag: initTag
   };
@@ -11423,9 +11432,13 @@ window.openAccountOpModal = function (pocheKey, assetId, editOpId = null) {
 
         <!-- Type d'opération -->
         <div class="flex items-center gap-1.5">
-          <button type="button" id="pf-acc-type-depense" onclick="window._pfSetAccOpType('depense')" class="pf-acc-type-pill">− Dépense</button>
-          <button type="button" id="pf-acc-type-revenu" onclick="window._pfSetAccOpType('revenu')" class="pf-acc-type-pill">+ Revenu</button>
-          <button type="button" id="pf-acc-type-epargne" onclick="window._pfSetAccOpType('epargne')" class="pf-acc-type-pill">↗ Épargne</button>
+          ${isSavingsAcc
+            ? `<button type="button" id="pf-acc-type-revenu" onclick="window._pfSetAccOpType('revenu')" class="pf-acc-type-pill">+ Versement / Intérêts</button>
+               <button type="button" id="pf-acc-type-depense" onclick="window._pfSetAccOpType('depense')" class="pf-acc-type-pill">− Retrait</button>`
+            : `<button type="button" id="pf-acc-type-depense" onclick="window._pfSetAccOpType('depense')" class="pf-acc-type-pill">− Dépense</button>
+               <button type="button" id="pf-acc-type-revenu" onclick="window._pfSetAccOpType('revenu')" class="pf-acc-type-pill">+ Revenu</button>
+               <button type="button" id="pf-acc-type-epargne" onclick="window._pfSetAccOpType('epargne')" class="pf-acc-type-pill">↗ Épargne</button>`
+          }
         </div>
 
         <!-- Montant & Date -->
@@ -11503,6 +11516,7 @@ window.closeAccountOpModal = function () {
 window._pfSetAccOpType = function (type, presetCat = '') {
   if (!pfAccOpCtx) return;
   pfAccOpCtx.type = type;
+  const isSav = Boolean(pfAccOpCtx.isSavingsAcc);
   const btnDep = document.getElementById('pf-acc-type-depense');
   const btnRev = document.getElementById('pf-acc-type-revenu');
   const btnEp = document.getElementById('pf-acc-type-epargne');
@@ -11511,17 +11525,25 @@ window._pfSetAccOpType = function (type, presetCat = '') {
   if (btnEp) btnEp.className = 'pf-acc-type-pill' + (type === 'epargne' ? ' is-epargne' : '');
 
   const tagWrap = document.getElementById('pf-acc-op-tag-wrap');
-  if (tagWrap) tagWrap.classList.toggle('hidden', type !== 'depense');
+  if (tagWrap) tagWrap.classList.toggle('hidden', isSav || type !== 'depense');
 
   const catWrap = document.getElementById('pf-acc-op-cat-wrap');
   const catSel = document.getElementById('pf-acc-op-cat');
   if (catWrap) catWrap.classList.toggle('hidden', type === 'epargne');
   if (catSel && type !== 'epargne') {
-    const cats = type === 'revenu'
-      ? (state.budget.categoriesRevenus || ['Salaire', 'Virements / Autres'])
-      : (state.budget.categoriesDepenses || ['Autres']).filter(c => c !== 'Épargne');
+    let cats;
+    if (isSav) {
+      cats = type === 'revenu'
+        ? ['Versement épargne', 'Intérêts annuels', 'Virement reçu', 'Prime / Autre']
+        : ['Retrait vers compte courant', 'Dépense financée', 'Virement émis', 'Autre'];
+    } else {
+      cats = type === 'revenu'
+        ? (state.budget.categoriesRevenus || ['Salaire', 'Virements / Autres'])
+        : (state.budget.categoriesDepenses || ['Autres']).filter(c => c !== 'Épargne');
+    }
+    if (presetCat && !cats.includes(presetCat)) cats = [presetCat, ...cats];
     catSel.innerHTML = cats.map(c => `<option value="${_pfEscAcc(c)}">${_pfEscAcc(c)}</option>`).join('');
-    if (presetCat && cats.includes(presetCat)) catSel.value = presetCat;
+    if (presetCat) catSel.value = presetCat;
   }
 };
 
@@ -11673,9 +11695,27 @@ window._pfRefreshAccHist = function (keepFocusSearch = false) {
 
   const isReadOnly = typeof isMinimalMode === 'function' && isMinimalMode();
   const isSynced = Boolean(asset.syncWithBudget);
+  const linkedBudgetSavOps = (!isSynced && isSavingsAccountPoche(pfAccHistCtx.pocheKey, poche))
+    ? (Array.isArray(state.budget.transactions) ? state.budget.transactions : [])
+        .filter(t => t && !t.isHidden && t.linkedSavings
+          && t.linkedSavings.pocheKey === pfAccHistCtx.pocheKey
+          && String(t.linkedSavings.assetId) === String(asset.id))
+        .map(t => ({
+          id: 'b_sav_' + t.id,
+          date: t.date,
+          type: 'revenu',
+          categorie: 'Versement Budget',
+          montant: Number(t.linkedSavings.amount || t.montant || 0),
+          note: (t.note && t.note.trim()) ? t.note.trim() : 'Virement épargne (Budget)',
+          extraNote: t.extraNote || '',
+          isNeutral: false,
+          isHidden: false,
+          _fromLinkedBudget: true
+        }))
+    : [];
   const allOps = isSynced
     ? (Array.isArray(state.budget.transactions) ? state.budget.transactions : [])
-    : (Array.isArray(asset.operations) ? asset.operations : []);
+    : [...(Array.isArray(asset.operations) ? asset.operations : []), ...linkedBudgetSavOps];
 
   const monthsSet = new Set();
   allOps.forEach(o => {
@@ -11734,7 +11774,7 @@ window._pfRefreshAccHist = function (keepFocusSearch = false) {
           : '';
         const safeOpId = _pfEscAcc(o.id);
         const rowMuted = (o.isHidden || o.isNeutral) ? 'opacity-65' : '';
-        const editBtns = !isReadOnly
+        const editBtns = (!isReadOnly && !o._fromLinkedBudget)
           ? `<div class="flex items-center gap-1 shrink-0 ml-1">
                <button type="button" onclick="window.openAccountOpModal('${safePKey}', '${safeAId}', '${safeOpId}')" class="p-1.5 rounded-lg min-soft-box text-sky-500 hover:opacity-80 transition" title="Modifier">
                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -11752,6 +11792,7 @@ window._pfRefreshAccHist = function (keepFocusSearch = false) {
                 <span>${dateFr}</span>
                 <span>·</span>
                 <span>${_pfEscAcc(o.categorie || 'Autres')}</span>
+                ${o._fromLinkedBudget ? '<span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 text-[9px] font-bold" title="Créé depuis Budget · modifiable dans Budget">⚡ Depuis Budget</span>' : ''}
                 ${o.isNeutral ? '<span class="px-1.5 py-0.2 rounded bg-slate-500/20 text-[9px] font-bold">Neutre</span>' : ''}
                 ${o.isHidden ? '<span class="px-1.5 py-0.2 rounded bg-slate-500/20 text-[9px] font-bold">Masquée</span>' : ''}
               </div>

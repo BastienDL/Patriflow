@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.0.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v13.1.1 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1205,7 +1205,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v13.0.0 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v13.1.1 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1217,7 +1217,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       </button>
     </div>
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v13.0.0) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v13.1.1) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1802,7 +1802,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v13.0.0)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v13.1.1)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2081,7 +2081,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v13.0.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v13.1.1) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2403,8 +2403,8 @@ function buildMobileAssetRowHtml(p, a, editable) {
   if (a.ticker) subParts.push(escMinHtml(a.ticker));
   if (Number(a.positions) > 0 && p.isInvestment) subParts.push(`Qté ${formatQty(a.positions)}`);
   if (a.syncWithBudget) subParts.push('⚡ Synchro Budget');
-  if (isCoOwned) subParts.push(`👥 50 %${a.coOwnerName ? ' · ' + escMinHtml(a.coOwnerName) : ''} (solde ${formatEuro(aAct)})`);
   if (isExcluded) subParts.push('🚫 Hors patrimoine');
+  if (isCoOwned) subParts.push(`👥 50 %${a.coOwnerName ? ' · ' + escMinHtml(a.coOwnerName) : ''} (solde ${formatEuro(aAct)})`);
   const subText = subParts.join(' · ');
 
   const liqBtnsHtml = isLiq
@@ -2598,10 +2598,9 @@ function renderWalletFilteredBody() {
     const pBaseHex = p.couleur || '#3B82F6';
     const pDarkHex = shadeHexColor(pBaseHex, 0.56);
     const pMidHex = shadeHexColor(pBaseHex, 0.80);
-    const includedCnt = assets.filter(a => !a.excludeFromPatrimoine).length;
     bodyEl.innerHTML = `
       <div class="flex items-center justify-between px-1">
-        <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">${escMinHtml(p.nom)} · ${includedCnt} actif${includedCnt > 1 ? 's' : ''}</span>
+        <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">${escMinHtml(p.nom)} · ${assets.length} actif${assets.length > 1 ? 's' : ''}</span>
         ${!isReadOnly ? `<button type="button" onclick="openPocheModal('${safeKey}')" class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-500">
           <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
           <span>Gérer</span>
@@ -2632,7 +2631,6 @@ function renderWalletFilteredBody() {
         const pochePerfCls = p.plusValue >= 0 ? 'text-emerald-500' : 'text-rose-500';
         const safeKey = escMinHtml(p.key);
 
-        const includedCnt = assets.filter(a => !a.excludeFromPatrimoine).length;
         const rowsHtml = isExpanded
           ? `<div class="divide-y min-divide pt-1.5 mt-1.5 border-t min-border">
                ${assets.length > 0
@@ -2666,7 +2664,7 @@ function renderWalletFilteredBody() {
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escMinHtml(p.couleur || '#3B82F6')}"></span>
                   <span class="text-xs shrink-0">${typeof getPocheIcon === 'function' ? getPocheIcon(p) : '📊'}</span>
                   <span class="text-xs font-display font-extrabold truncate min-text-main">${escMinHtml(p.nom)}</span>
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${includedCnt}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full min-badge-soft">${assets.length}</span>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <div class="text-right">
@@ -2946,7 +2944,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v13.0.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v13.1.1) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3121,7 +3119,7 @@ function renderMinimalPatrimoine() {
     const showPerf = p.isInvestment && p.investi > 0;
     const perfLine = showPerf
       ? `${p.plusValue >= 0 ? '+' : ''}${formatEuro(p.plusValue)} (${formatPct(p.perfPct)})`
-      : `${(Array.isArray(p.includedActifs) ? p.includedActifs.length : (p.actifs || []).filter(a => !a.excludeFromPatrimoine).length)} ligne${((Array.isArray(p.includedActifs) ? p.includedActifs.length : (p.actifs || []).filter(a => !a.excludeFromPatrimoine).length) > 1) ? 's' : ''} · ${weight.toFixed(1).replace('.', ',')} % du fin.`;
+      : `${(p.actifs || []).length} ligne${(p.actifs || []).length > 1 ? 's' : ''} · ${weight.toFixed(1).replace('.', ',')} % du fin.`;
 
     const pIcon = typeof getPocheIcon === 'function' ? getPocheIcon(p) : '📊';
     const pWatermark = pIcon ? `<span class="min-poche-watermark" aria-hidden="true">${pIcon}</span>` : '';
@@ -3200,7 +3198,7 @@ function renderMinimalPatrimoine() {
               </div>
               <div class="p-2 rounded-xl bg-black/20 border border-white/15">
                 <div class="text-white/65 font-semibold">Poids financier</div>
-                <div class="font-extrabold text-white">${weight.toFixed(1).replace('.', ',')} % · ${(Array.isArray(p.includedActifs) ? p.includedActifs.length : (p.actifs || []).filter(a => !a.excludeFromPatrimoine).length)} ligne${((Array.isArray(p.includedActifs) ? p.includedActifs.length : (p.actifs || []).filter(a => !a.excludeFromPatrimoine).length) > 1) ? 's' : ''}</div>
+                <div class="font-extrabold text-white">${weight.toFixed(1).replace('.', ',')} % · ${(p.actifs || []).length} ligne${(p.actifs || []).length > 1 ? 's' : ''}</div>
               </div>
               <div class="p-2 rounded-xl bg-black/20 border border-white/15">
                 <div class="text-white/65 font-semibold">Plus-value</div>
@@ -3990,7 +3988,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v13.0.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v13.1.1 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -4002,7 +4000,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v13.0.0 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v13.1.1 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {
