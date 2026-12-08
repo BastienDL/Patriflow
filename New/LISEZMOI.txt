@@ -1,4 +1,38 @@
 ================================================================================
+PatriFlow v13.4.0 (Mobile & PC) — Assistant IA Tickers, ISIN & CoinGecko
+                                  (Mode API directe + Mode sans clé API)
+================================================================================
+Nouveauté majeure de cette version v13.4.0 :
+1. Assistant IA global « 🔎 Tickers / ISIN IA » (près du bouton Cours) :
+   - Audite tout votre portefeuille coté (PEA, CTO, CryptoMonnaies, AV UC…) en
+     1 seul appel API Gemini — ou 100 % gratuitement sans clé API grâce à
+     l'onglet « 📋 Mode sans clé API (Pont Gemini) » (Copier le prompt -> Coller
+     la réponse JSON).
+   - Pastille compteur discrète indiquant le nombre d'actifs cotés sans
+     identifiant ou en erreur de synchro (🔴), + bouton « ✨ Corriger avec l'IA »
+     sur la bannière après une actualisation de cours.
+   - Envoie l'enveloppe + le prix unitaire constaté à Gemini pour distinguer
+     sans ambiguïté deux variantes d'un même ETF (ex. CW8.PA vs WPEA.PA) ou
+     l'ID exact CoinGecko.
+   - Écran de validation Avant -> Proposition IA avec 3 statuts (🆕 À compléter,
+     ⚠️ Correction, ✅ Cohérent), champs éditables et bouton « ✓ Appliquer &
+     actualiser les cours ».
+2. Raccourci « ✨ Trouver via IA » dans la fiche d'un actif (#asset-modal) :
+   - Au-dessus des champs Ticker / ISIN / CoinGecko : permet de renseigner un
+     nouvel actif en 1 clic (avec ou sans clé API) sans quitter la modale.
+
+================================================================================
+PatriFlow v13.3.1 (Mobile & PC) — Hotfix enregistrement actifs d'investissement
+================================================================================
+Correctif critique de cette version v13.3.1 :
+- Correction d'une erreur d'ordre de déclaration (`existingSync` lu avant sa
+  déclaration `const`) introduite en v13.3.0 lors de la préservation du taux
+  annuel sur les actifs d'investissement (ex. MacLear / Crowdlending), qui
+  interrompait l'enregistrement du formulaire `#asset-form`.
+- Sécurisation complémentaire de la comparaison d'IDs en `String(...)` dans
+  `deleteAsset()`.
+
+================================================================================
 PatriFlow v13.3.0 (Mobile & PC) — Correctif MacLear & Estimation Immobilière IA
 ================================================================================
 Correctifs & nouveautés de cette version v13.3.0 :

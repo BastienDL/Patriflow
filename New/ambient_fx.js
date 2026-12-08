@@ -1,5 +1,5 @@
 /* ============================================================================
-   PatriFlow v13.3.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v13.4.0 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
    - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
    - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
@@ -1251,7 +1251,7 @@
 
 
 /* ============================================================================
-   PatriFlow v13.3.0 — Pack Tactile & Ultra-Immersif
+   PatriFlow v13.4.0 — Pack Tactile & Ultra-Immersif
    1. Retour haptique (micro-vibrations mobile)
    2. Ouverture 3D du Portefeuille Global (glisser droite -> gauche ou clic fermoir)
    3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
@@ -1556,7 +1556,7 @@
 
 
 /* ============================================================================
-   PatriFlow v13.3.0 — Aménagements Portefeuille 3D & Inspection Holographique
+   PatriFlow v13.4.0 — Aménagements Portefeuille 3D & Inspection Holographique
    1. Ouverture depuis l'Accueil -> directement sur la 1re CB (portefeuille ouvert)
    2. Portefeuille Global en couverture large sur l'onglet Actifs (ouvrir / refermer 3D)
    3. Appui long (~340 ms) au centre d'une CB -> Inspection 3D Ultra-Holographique
@@ -2000,7 +2000,7 @@
 
 
 /* ============================================================================
-   PatriFlow v13.3.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
+   PatriFlow v13.4.0 — Pack « Hold & Peek » (Appui Prolongé Tactile)
    - #3 Appui long sur les 4 blocs « Mois en cours » -> Effet Miroir M-1 (+ projections Épargne)
    - #4 Appui long sur la carte Petite Maison Immobilier -> Rayons X du patrimoine net
    - #5 Appui long sur une opération du Journal -> Ligne magnétique (Dupliquer / Mois +1 / Supprimer)
@@ -2488,7 +2488,7 @@
 
 
 /* ============================================================================
-   PatriFlow v13.3.0 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
+   PatriFlow v13.4.0 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
    ============================================================================ */
 (function () {
   'use strict';
@@ -2859,7 +2859,7 @@
 
 
 /* ============================================================================
-   PatriFlow v13.3.0 — Switch de mode express + Zoom Performance Portefeuille
+   PatriFlow v13.4.0 — Switch de mode express + Zoom Performance Portefeuille
    ============================================================================ */
 (function () {
   'use strict';

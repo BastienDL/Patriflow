@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.3.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
+ * PatriFlow v13.4.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
  * - Clé API stockée dans le profil utilisateur (state.meta.geminiApiKey -> JSON)
  * - Détection automatique des modèles Flash actifs sur la clé (zéro obsolescence)
  * - Mode Asynchrone : la modale se ferme pendant l'analyse, un bandeau flottant
@@ -934,7 +934,7 @@ FORMAT JSON ATTENDU :
 
     const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : [];
 
-    // v13.3.0 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
+    // v13.4.0 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
     if (giTargetAccount && typeof findAssetByKeys === 'function') {
       const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
       if (found && found.asset) {
@@ -1760,7 +1760,7 @@ FORMAT JSON ATTENDU :
 
 
 /* ============================================================================
-   PatriFlow v13.3.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
+   PatriFlow v13.4.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
    ============================================================================ */
 (function () {
   'use strict';
@@ -2071,7 +2071,7 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
 
 
 /* ============================================================================
- * PatriFlow v13.3.0 — Estimation Immobilière par IA (Gemini + Web Grounding)
+ * PatriFlow v13.4.0 — Estimation Immobilière par IA (Gemini + Web Grounding)
  * - Pop-in dédiée accessible depuis #immo-modal (Création, Édition & Simulation)
  * - Pré-remplissage intelligent depuis la fiche du bien + estimationMeta sauvé
  * - Appel API Gemini avec Google Search Grounding (repli auto sans grounding)
@@ -2852,6 +2852,909 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
     if (typeof playFX === 'function') playFX('revenu');
     if (typeof showToast === 'function') {
       showToast(`✨ Valeur actuelle mise à jour : ${fmtEur(chosen)} (pensez à enregistrer le bien)`, 'success');
+    }
+  };
+})();
+
+
+/* ============================================================================
+ * PatriFlow v13.4.0 — Assistant IA Tickers, ISIN & CoinGecko (Avec & Sans API)
+ * - Mode Global : audit & complétion de tout le portefeuille en 1 seul appel
+ *   (ou en 1 copier-coller via le Pont Gemini sans clé API).
+ * - Mode Actif unique : déclenché depuis le bouton "✨ Trouver via IA" dans la
+ *   fiche de création/édition d'un actif (#asset-modal).
+ * - Garde-fous : envoie enveloppe (PEA/CTO/Crypto/AV UC) + prix unitaire actuel
+ *   pour éviter les confusions de parts, validation visuelle Avant -> Après,
+ *   et bouton "Appliquer & actualiser les cours" (Yahoo Finance / CoinGecko).
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  const FALLBACK_FLASH_MODELS = [
+    'gemini-2.5-flash',
+    'gemini-flash-latest',
+    'gemini-2.5-flash-lite',
+    'gemini-3.0-flash',
+    'gemini-3.0-flash-preview'
+  ];
+
+  let taMode = 'portfolio';       // 'portfolio' | 'single'
+  let taActiveTab = 'direct';     // 'direct' | 'bridge'
+  let taStep = 'input';           // 'input' | 'review'
+  let taFilterPoche = 'all';      // 'all' | pocheKey
+  let taOnlyProblems = false;
+  let taUseWebSearch = true;
+  let taSingleContext = null;     // { pocheKey, pocheNom, typeMarche, nom, ticker, isin, unitPrice }
+  let taBusy = false;
+  let taError = '';
+  let taUsedWeb = false;
+  let taResults = [];             // [{ id, pocheKey, pocheNom, typeMarche, nom, curTicker, curId, propTicker, propId, status, reason, checked }]
+  let taShowOkRows = false;
+  let taBridgeText = '';
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getSavedKey() {
+    const k1 = (typeof state !== 'undefined' && state && state.meta && typeof state.meta.geminiApiKey === 'string')
+      ? state.meta.geminiApiKey.trim() : '';
+    if (k1) return k1;
+    try { return (localStorage.getItem('patriflow_gemini_api_key_v1') || '').trim(); } catch (_) { return ''; }
+  }
+
+  function isMarketEnvelope(pocheKey, pocheObj) {
+    if (!pocheObj) return false;
+    if (pocheObj.typeMarche === 'bourse' || pocheObj.typeMarche === 'crypto') return true;
+    if (typeof isAssuranceViePocheKey === 'function' && isAssuranceViePocheKey(pocheKey)) {
+      return (pocheObj.actifs || []).some(a => a && a.supportType !== 'fonds_euros');
+    }
+    return false;
+  }
+
+  function collectMarketAssets(filterPocheKey = 'all', onlyProblems = false) {
+    const pat = (typeof state !== 'undefined' && state && state.patrimoine) ? state.patrimoine : {};
+    const keys = typeof getOrderedPocheKeys === 'function' ? getOrderedPocheKeys(pat) : Object.keys(pat);
+    const items = [];
+
+    keys.forEach(k => {
+      if (filterPocheKey !== 'all' && k !== filterPocheKey) return;
+      const p = pat[k];
+      if (!p || !isMarketEnvelope(k, p)) return;
+      const isAv = typeof isAssuranceViePocheKey === 'function' && isAssuranceViePocheKey(k);
+      const kind = (p.typeMarche === 'crypto' || k === 'crypto') ? 'crypto' : 'bourse';
+
+      (p.actifs || []).forEach(a => {
+        if (!a) return;
+        if (isAv && a.supportType === 'fonds_euros') return;
+        const curTicker = String(a.ticker || '').trim();
+        const curId = kind === 'crypto'
+          ? String(a.coingeckoId || a.isin || '').trim()
+          : String(a.isin || '').trim();
+        const qty = Number(a.positions) || 0;
+        const act = Number(a.actuel) || 0;
+        const unitPrice = qty > 0 && act > 0 ? Number((act / qty).toFixed(2)) : (Number(a.prixActuel) || 0);
+        const hasMissing = kind === 'crypto' ? !curId : (!curTicker || !curId);
+        const hasError = a.lastSyncStatus === 'error';
+
+        if (onlyProblems && !hasMissing && !hasError) return;
+
+        items.push({
+          id: String(a.id),
+          pocheKey: k,
+          pocheNom: p.nom || k,
+          typeMarche: kind,
+          nom: String(a.nom || '').trim(),
+          curTicker,
+          curId,
+          qty,
+          unitPrice,
+          hasMissing,
+          hasError
+        });
+      });
+    });
+
+    return items;
+  }
+
+  window.getTickerAiAlertCount = function () {
+    try {
+      const pat = (typeof state !== 'undefined' && state && state.patrimoine) ? state.patrimoine : {};
+      let count = 0;
+      Object.entries(pat).forEach(([k, p]) => {
+        if (!p || (p.typeMarche !== 'bourse' && p.typeMarche !== 'crypto')) return;
+        const isCrypto = p.typeMarche === 'crypto' || k === 'crypto';
+        (p.actifs || []).forEach(a => {
+          if (!a || a.excludeFromPatrimoine) return;
+          const hasErr = a.lastSyncStatus === 'error';
+          const noId = isCrypto
+            ? !(String(a.coingeckoId || a.isin || '').trim())
+            : !(String(a.ticker || '').trim() || String(a.isin || '').trim());
+          if (hasErr || noId) count++;
+        });
+      });
+      return count;
+    } catch (_) {
+      return 0;
+    }
+  };
+
+  window.updateTickerAiBadges = function () {
+    const cnt = window.getTickerAiAlertCount();
+    ['pc-ticker-ai-badge', 'mob-ticker-ai-badge'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = cnt > 99 ? '99+' : String(cnt);
+      el.classList.toggle('hidden', cnt <= 0);
+    });
+  };
+
+  function getActiveTargetItems() {
+    if (taMode === 'single' && taSingleContext) {
+      return [{
+        id: '__single__',
+        pocheKey: taSingleContext.pocheKey,
+        pocheNom: taSingleContext.pocheNom,
+        typeMarche: taSingleContext.typeMarche,
+        nom: taSingleContext.nom,
+        curTicker: taSingleContext.ticker,
+        curId: taSingleContext.isin,
+        qty: taSingleContext.qty || 0,
+        unitPrice: taSingleContext.unitPrice || 0,
+        hasMissing: taSingleContext.typeMarche === 'crypto'
+          ? !taSingleContext.isin
+          : (!taSingleContext.ticker || !taSingleContext.isin),
+        hasError: false
+      }];
+    }
+    return collectMarketAssets(taFilterPoche, taOnlyProblems);
+  }
+
+  function buildTickerPrompt(items) {
+    const listText = items.map((it, idx) => {
+      const idLabel = it.typeMarche === 'crypto' ? 'id_coingecko_actuel' : 'isin_actuel';
+      const unitInfo = it.unitPrice > 0 ? ` | prix_unitaire_constate: ~${it.unitPrice} EUR` : '';
+      const errInfo = it.hasError ? ' | STATUT: ECHEC_SYNCHRO_COURS' : '';
+      return `${idx + 1}. id="${it.id}" | enveloppe="${it.pocheNom}" (${it.typeMarche}) | nom="${it.nom}" | ticker_actuel="${it.curTicker || 'VIDE'}" | ${idLabel}="${it.curId || 'VIDE'}"${unitInfo}${errInfo}`;
+    }).join('\n');
+
+    return [
+      `Tu es un expert en données de marché (Yahoo Finance & CoinGecko) pour investisseurs particuliers français.`,
+      `Mission : pour chaque actif listé ci-dessous, vérifie la cohérence entre le nom, l'enveloppe, le prix unitaire constaté, le ticker Yahoo Finance et le code ISIN (ou l'ID CoinGecko pour les cryptos). Complète les champs vides et corrige toute erreur ou incohérence.`,
+      '',
+      'RÈGLES STRICTES :',
+      '1. Enveloppe PEA : cible prioritairement les ETF/actions éligibles PEA cotés sur Euronext Paris avec suffixe ".PA" (ex: CW8.PA, WPEA.PA, ESE.PA, PAEEM.PA, UST.PA, MC.PA, TTE.PA) et leur ISIN exact (12 caractères). Utilise le prix unitaire constaté pour distinguer deux parts (ex: CW8 ~540€ vs WPEA ~5,50€).',
+      '2. Enveloppe CTO / Assurance-Vie UC : donne le ticker Yahoo Finance exact avec le bon suffixe de place (".PA" Paris, ".DE" Xetra, ".AS" Amsterdam, ".SW" Suisse, ou sans suffixe pour actions US comme AAPL, NVDA, MSFT) et l\'ISIN exact.',
+      '3. Enveloppe Crypto : "ticker" = sigle majuscule (BTC, ETH, SOL, XRP, BNB...) et "id_secondaire" = ID exact de l\'API CoinGecko en minuscules (ex: "bitcoin", "ethereum", "solana", "ripple", "binancecoin", "usd-coin").',
+      '4. Si l\'actif actuel est déjà parfaitement cohérent et complet, mets "statut": "ok" en conservant ses identifiants. S\'il manquait un identifiant, mets "statut": "missing". Si un identifiant actuel était faux, incomplet ou en échec de synchro, mets "statut": "fix".',
+      '5. Si tu n\'es pas certain d\'un identifiant (ex: actif non coté), ne l\'invente pas : laisse vide et explique brièvement dans "raison".',
+      '',
+      '=== ACTIFS À ANALYSER ===',
+      listText,
+      '',
+      '=== FORMAT DE RÉPONSE OBLIGATOIRE ===',
+      'Réponds UNIQUEMENT par un JSON valide (aucun texte avant ni après) au format exact :',
+      '{',
+      '  "items": [',
+      '    {',
+      '      "id": "ID_EXACT_FOURNI",',
+      '      "statut": "missing",',
+      '      "ticker": "ESE.PA",',
+      '      "id_secondaire": "FR0011550185",',
+      '      "raison": "BNP Paribas Easy S&P 500 UCITS ETF éligible PEA sur Euronext Paris (~26 €/part)."' ,
+      '    }',
+      '  ]',
+      '}'
+    ].join('\n');
+  }
+
+  function extractJsonPayload(rawText) {
+    if (!rawText || typeof rawText !== 'string') return null;
+    let txt = rawText.trim();
+    const fence = txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence && fence[1]) txt = fence[1].trim();
+    const first = txt.indexOf('{');
+    const last = txt.lastIndexOf('}');
+    if (first === -1 || last === -1 || last <= first) return null;
+    const cand = txt.slice(first, last + 1);
+    try {
+      return JSON.parse(cand);
+    } catch (_) {
+      try {
+        return JSON.parse(cand.replace(/,\s*([}\]])/g, '$1'));
+      } catch (__) {
+        return null;
+      }
+    }
+  }
+
+  function normalizeAiResponse(parsed, sourceItems) {
+    const rawList = (parsed && Array.isArray(parsed.items))
+      ? parsed.items
+      : (Array.isArray(parsed) ? parsed : []);
+    if (!rawList.length) return [];
+
+    return sourceItems.map(src => {
+      const found = rawList.find(r => r && String(r.id) === String(src.id))
+        || (sourceItems.length === 1 ? rawList[0] : null);
+      if (!found) {
+        return {
+          ...src,
+          propTicker: src.curTicker,
+          propId: src.curId,
+          status: 'ok',
+          reason: 'Aucune modification proposée.',
+          checked: false
+        };
+      }
+
+      const rawTicker = String(found.ticker || '').trim().toUpperCase();
+      let rawSec = String(found.id_secondaire || found.isin || found.coingeckoId || '').trim();
+      if (src.typeMarche === 'crypto') rawSec = rawSec.toLowerCase();
+      else rawSec = rawSec.toUpperCase();
+
+      const propTicker = rawTicker || src.curTicker;
+      const propId = rawSec || src.curId;
+      const changed = (propTicker !== src.curTicker) || (propId !== src.curId);
+
+      let status = String(found.statut || found.status || '').toLowerCase();
+      if (!changed) {
+        status = 'ok';
+      } else if (status !== 'missing' && status !== 'fix') {
+        status = (src.hasError || (src.curTicker && propTicker !== src.curTicker) || (src.curId && propId !== src.curId))
+          ? 'fix'
+          : 'missing';
+      }
+
+      return {
+        ...src,
+        propTicker,
+        propId,
+        status,
+        reason: String(found.raison || found.reason || '').trim(),
+        checked: status !== 'ok' && changed
+      };
+    });
+  }
+
+  async function discoverBestFlashModels(apiKey) {
+    const candidates = [];
+    try {
+      const mRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      if (mRes.ok) {
+        const md = await mRes.json();
+        const found = (md.models || [])
+          .filter(m => m.name && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => m.name.replace(/^models\//, ''))
+          .filter(id => /gemini.*flash/i.test(id) && !/audio|tts|image|live|embedding|lite-preview/i.test(id));
+        const rank = (id) => {
+          if (/gemini-2\.5-flash$/i.test(id)) return 100;
+          if (/gemini-3.*flash/i.test(id)) return 95;
+          if (/gemini-flash-latest/i.test(id)) return 90;
+          return 60;
+        };
+        found.sort((a, b) => rank(b) - rank(a));
+        found.slice(0, 4).forEach(id => { if (!candidates.includes(id)) candidates.push(id); });
+      }
+    } catch (_) {}
+    FALLBACK_FLASH_MODELS.forEach(id => { if (!candidates.includes(id)) candidates.push(id); });
+    return candidates;
+  }
+
+  async function callGeminiTickerApi(apiKey, prompt, wantWeb) {
+    const models = await discoverBestFlashModels(apiKey);
+    let lastError = 'Réponse Gemini indisponible';
+
+    for (const model of models.slice(0, 4)) {
+      const attempts = wantWeb ? [true, false] : [false];
+      for (const useGrounding of attempts) {
+        try {
+          const payload = {
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.15 }
+          };
+          if (useGrounding) {
+            payload.tools = [{ google_search: {} }];
+          } else {
+            payload.generationConfig.responseMimeType = 'application/json';
+          }
+
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            }
+          );
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            lastError = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
+            continue;
+          }
+          const cand = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
+          const parts = cand && cand.content && Array.isArray(cand.content.parts) ? cand.content.parts : [];
+          const fullText = parts.map(p => p && p.text ? p.text : '').join('\n').trim();
+          const parsed = extractJsonPayload(fullText);
+          if (!parsed) {
+            lastError = 'Format JSON invalide retourné par Gemini.';
+            continue;
+          }
+          const gm = cand && cand.groundingMetadata ? cand.groundingMetadata : null;
+          const actuallyWeb = Boolean(useGrounding && gm && ((Array.isArray(gm.groundingChunks) && gm.groundingChunks.length > 0) || (Array.isArray(gm.webSearchQueries) && gm.webSearchQueries.length > 0)));
+          return { parsed, usedWeb: actuallyWeb, model };
+        } catch (err) {
+          lastError = (err && err.message) ? err.message : String(err);
+        }
+      }
+    }
+    throw new Error(lastError);
+  }
+
+  function ensureTickerModalDom() {
+    let modal = document.getElementById('pf-ticker-ai-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pf-ticker-ai-modal';
+      modal.className = 'pf-gi-overlay hidden';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.innerHTML = `
+        <div class="pf-gi-dialog" style="max-width: 620px;" onclick="event.stopPropagation()">
+          <div class="pf-gi-header">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="pf-gi-logo-badge">🔎</span>
+              <div class="min-w-0">
+                <h3 id="pf-ticker-ai-title" class="font-display font-extrabold text-sm sm:text-base leading-tight truncate">Assistant IA · Tickers & ISIN</h3>
+                <p id="pf-ticker-ai-sub" class="text-[11px] opacity-75 truncate">Complétion & contrôle de cohérence Yahoo Finance / CoinGecko</p>
+              </div>
+            </div>
+            <button type="button" onclick="window.closeTickerAiModal()" class="pf-gi-close-btn" aria-label="Fermer">✕</button>
+          </div>
+          <div id="pf-ticker-ai-body" class="pf-gi-body"></div>
+        </div>
+      `;
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) window.closeTickerAiModal();
+      });
+      document.body.appendChild(modal);
+    }
+    return modal;
+  }
+
+  function renderTickerModalBody() {
+    const body = document.getElementById('pf-ticker-ai-body');
+    const titleEl = document.getElementById('pf-ticker-ai-title');
+    const subEl = document.getElementById('pf-ticker-ai-sub');
+    if (!body) return;
+
+    if (taMode === 'single' && taSingleContext) {
+      if (titleEl) titleEl.textContent = `Trouver Ticker / ${taSingleContext.typeMarche === 'crypto' ? 'CoinGecko' : 'ISIN'}`;
+      if (subEl) subEl.textContent = `${taSingleContext.nom || 'Nouvel actif'} · ${taSingleContext.pocheNom}`;
+    } else {
+      if (titleEl) titleEl.textContent = 'Assistant IA · Tickers & ISIN';
+      if (subEl) subEl.textContent = '1 seul appel pour auditer & compléter vos actifs cotés';
+    }
+
+    if (taStep === 'review') {
+      renderReviewStep(body);
+      return;
+    }
+
+    const hasKey = Boolean(getSavedKey());
+    const items = getActiveTargetItems();
+    const missingCnt = items.filter(i => i.hasMissing).length;
+    const errCnt = items.filter(i => i.hasError).length;
+
+    // Liste des enveloppes de marché pour le filtre (mode portefeuille)
+    const pat = (typeof state !== 'undefined' && state && state.patrimoine) ? state.patrimoine : {};
+    const keys = typeof getOrderedPocheKeys === 'function' ? getOrderedPocheKeys(pat) : Object.keys(pat);
+    const marketPoches = keys.filter(k => pat[k] && isMarketEnvelope(k, pat[k]));
+
+    const filterHtml = taMode === 'portfolio'
+      ? `
+        <div class="pf-immo-ai-section space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">Périmètre d'analyse</label>
+            <span class="text-[10.5px] font-bold text-slate-300">${items.length} actif${items.length > 1 ? 's' : ''} sélectionné${items.length > 1 ? 's' : ''}</span>
+          </div>
+          <select onchange="window._pfTaSetFilter(this.value)" class="pf-immo-ai-input">
+            <option value="all" ${taFilterPoche === 'all' ? 'selected' : ''}>Toutes les enveloppes cotées (PEA, CTO, Crypto, UC…)</option>
+            ${marketPoches.map(k => `<option value="${esc(k)}" ${taFilterPoche === k ? 'selected' : ''}>${esc(pat[k].nom || k)}</option>`).join('')}
+          </select>
+          <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-200 cursor-pointer">
+            <input type="checkbox" ${taOnlyProblems ? 'checked' : ''} onchange="window._pfTaSetOnlyProblems(this.checked)" class="accent-amber-500 w-3.5 h-3.5 rounded" />
+            <span>Cibler uniquement les actifs incomplets ou en erreur (${missingCnt} à compléter · ${errCnt} 🔴)</span>
+          </label>
+        </div>
+      `
+      : `
+        <div class="pf-immo-ai-section space-y-1">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">Actif ciblé</div>
+          <div class="text-xs font-extrabold text-white">${esc(taSingleContext.nom)}</div>
+          <div class="text-[10.5px] text-slate-300">
+            Enveloppe : <strong>${esc(taSingleContext.pocheNom)}</strong>
+            ${taSingleContext.unitPrice > 0 ? ` · Prix unitaire : <strong>~${taSingleContext.unitPrice.toLocaleString('fr-FR')} €</strong>` : ''}
+            ${taSingleContext.ticker ? ` · Ticker actuel : <strong>${esc(taSingleContext.ticker)}</strong>` : ''}
+            ${taSingleContext.isin ? ` · ${taSingleContext.typeMarche === 'crypto' ? 'CoinGecko' : 'ISIN'} actuel : <strong>${esc(taSingleContext.isin)}</strong>` : ''}
+          </div>
+        </div>
+      `;
+
+    const tabsHtml = `
+      <div class="pf-gi-tabs">
+        <button type="button" onclick="window._pfTaSetTab('direct')" class="pf-gi-tab ${taActiveTab === 'direct' ? 'is-active' : ''}">
+          ⚡ Analyse directe <span class="pf-gi-pill-mini">API</span>
+        </button>
+        <button type="button" onclick="window._pfTaSetTab('bridge')" class="pf-gi-tab ${taActiveTab === 'bridge' ? 'is-active' : ''}">
+          📋 Mode sans clé API <span class="pf-gi-pill-mini">Pont</span>
+        </button>
+      </div>
+    `;
+
+    let tabContentHtml = '';
+    if (taBusy) {
+      tabContentHtml = `
+        <div class="pf-immo-ai-result-card py-7 text-center space-y-2.5">
+          <div class="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-indigo-500/25 border border-indigo-400/40">
+            <span class="pf-gi-spinner"></span>
+          </div>
+          <div class="text-xs font-extrabold">Vérification Gemini en cours (${items.length} actif${items.length > 1 ? 's' : ''})…</div>
+          <div class="text-[10.5px] opacity-75">Contrôle des tickers Yahoo Finance, codes ISIN et identifiants CoinGecko…</div>
+        </div>
+      `;
+    } else if (taActiveTab === 'direct') {
+      tabContentHtml = `
+        <div class="space-y-3">
+          ${taError ? `<div class="p-3 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs text-rose-200">⚠️ ${esc(taError)}</div>` : ''}
+          <div class="pf-immo-ai-section space-y-2">
+            <p class="text-[11px] text-slate-200 leading-relaxed">
+              En <strong>1 seul appel API</strong>, Gemini contrôle la cohérence entre le nom, l'enveloppe, le prix unitaire et les identifiants existants, puis vous propose un tableau <strong>Avant → Après</strong> à valider.
+            </p>
+            <label class="flex items-center gap-2 text-[11px] font-semibold text-slate-200 cursor-pointer">
+              <input type="checkbox" ${taUseWebSearch ? 'checked' : ''} onchange="window._pfTaSetWebSearch(this.checked)" class="accent-emerald-500 w-3.5 h-3.5 rounded" />
+              <span>🌐 Vérifier les tickers/ISIN sur le Web (Google Search si disponible)</span>
+            </label>
+          </div>
+          ${hasKey
+            ? `<button type="button" ${items.length === 0 ? 'disabled' : ''} onclick="window._pfTaRunDirect()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-white text-xs font-extrabold shadow-lg active:scale-[0.99] transition disabled:opacity-50">
+                 ✨ ${items.length === 0 ? 'Aucun actif coté à analyser' : `Vérifier & compléter (${items.length} actif${items.length > 1 ? 's' : ''})`}
+               </button>`
+            : `<div class="p-3 rounded-xl bg-amber-500/15 border border-amber-400/35 text-[11px] text-amber-200 space-y-2">
+                 <div>🔑 Aucune clé API Gemini configurée. Utilisez l'onglet <strong>Mode sans clé API</strong> ci-dessus (100 % gratuit par copier-coller), ou renseignez votre clé gratuite dans Import Gemini.</div>
+                 <div class="flex items-center gap-2">
+                   <button type="button" onclick="window._pfTaSetTab('bridge')" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-extrabold">Passer en Mode sans API</button>
+                   <button type="button" onclick="window.closeTickerAiModal(); window.openGeminiImportModal && window.openGeminiImportModal('patrimoine');" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white text-[11px] font-extrabold">Configurer ma clé</button>
+                 </div>
+               </div>`
+          }
+        </div>
+      `;
+    } else {
+      tabContentHtml = `
+        <div class="space-y-3">
+          ${taError ? `<div class="p-3 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs text-rose-200">⚠️ ${esc(taError)}</div>` : ''}
+          <div class="pf-immo-ai-section space-y-2">
+            <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">Étape 1 · Envoyer la liste à Gemini (gratuit, sans API)</div>
+            <p class="text-[11px] text-slate-300 leading-snug">Copiez le prompt pré-construit avec vos ${items.length} actif${items.length > 1 ? 's' : ''} (noms, enveloppes et prix unitaires), puis collez-le dans Gemini.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" ${items.length === 0 ? 'disabled' : ''} onclick="window._pfTaCopyBridge(true)" class="py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 text-white text-[11px] font-extrabold shadow-sm active:scale-95 transition disabled:opacity-50">
+                🚀 Copier & ouvrir Gemini
+              </button>
+              <button type="button" ${items.length === 0 ? 'disabled' : ''} onclick="window._pfTaCopyBridge(false)" class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 text-[11px] font-bold active:scale-95 transition disabled:opacity-50">
+                📋 Copier le prompt seul
+              </button>
+            </div>
+          </div>
+
+          <div class="pf-immo-ai-section space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-300">Étape 2 · Coller la réponse JSON de Gemini</span>
+              <button type="button" onclick="window._pfTaPasteBridge()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10.5px] font-bold text-sky-200">📋 Coller</button>
+            </div>
+            <textarea id="pf-ta-bridge-input" rows="4" oninput="window._pfTaBridgeInput(this.value)" placeholder='Collez ici le bloc JSON renvoyé par Gemini ({ "items": [ ... ] })' class="pf-immo-ai-input font-mono text-[11px]">${esc(taBridgeText)}</textarea>
+            <button type="button" onclick="window._pfTaParseBridge()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-extrabold shadow-md active:scale-[0.99] transition">
+              ✨ Analyser la réponse & vérifier
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    body.innerHTML = `<div class="space-y-3">${filterHtml}${tabsHtml}${tabContentHtml}</div>`;
+  }
+
+  function renderReviewStep(body) {
+    const actionable = taResults.filter(r => r.status !== 'ok');
+    const okRows = taResults.filter(r => r.status === 'ok');
+    const checkedCount = taResults.filter(r => r.checked).length;
+
+    const rowsToRender = taShowOkRows ? [...actionable, ...okRows] : (actionable.length > 0 ? actionable : okRows);
+
+    const buildRowHtml = (r) => {
+      const idx = taResults.indexOf(r);
+      const isCrypto = r.typeMarche === 'crypto';
+      const secLbl = isCrypto ? 'ID CoinGecko' : 'Code ISIN';
+      const statusBadge = r.status === 'missing'
+        ? '<span class="pf-ticker-ai-status pf-ticker-ai-status-missing">🆕 À compléter</span>'
+        : (r.status === 'fix'
+          ? '<span class="pf-ticker-ai-status pf-ticker-ai-status-fix">⚠️ Correction</span>'
+          : '<span class="pf-ticker-ai-status pf-ticker-ai-status-ok">✅ Cohérent</span>');
+
+      const beforeTxt = `${r.curTicker || '—'} · ${r.curId || '—'}`;
+      return `
+        <div class="pf-ticker-ai-row ${r.status === 'fix' ? 'is-warn' : ''} ${r.checked ? 'is-checked' : ''} space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <label class="flex items-start gap-2 cursor-pointer min-w-0 flex-1">
+              <input type="checkbox" ${r.checked ? 'checked' : ''} onchange="window._pfTaToggleRow(${idx}, this.checked)" class="accent-sky-500 w-4 h-4 rounded mt-0.5 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-white truncate">${esc(r.nom)}</div>
+                <div class="text-[10px] text-slate-300 truncate">
+                  ${esc(r.pocheNom)} · Avant : <span class="font-mono opacity-80">${esc(beforeTxt)}</span>
+                </div>
+              </div>
+            </label>
+            ${statusBadge}
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[9.5px] font-bold uppercase opacity-70 mb-0.5">${isCrypto ? 'Sigle Crypto' : 'Ticker Yahoo'}</label>
+              <input type="text" value="${esc(r.propTicker)}" oninput="window._pfTaEditRow(${idx}, 'propTicker', this.value)" placeholder="${isCrypto ? 'BTC' : 'ESE.PA'}" class="pf-immo-ai-input font-mono text-[11.5px] py-1.5" />
+            </div>
+            <div>
+              <label class="block text-[9.5px] font-bold uppercase opacity-70 mb-0.5">${secLbl}</label>
+              <input type="text" value="${esc(r.propId)}" oninput="window._pfTaEditRow(${idx}, 'propId', this.value)" placeholder="${isCrypto ? 'bitcoin' : 'FR0011550185'}" class="pf-immo-ai-input font-mono text-[11.5px] py-1.5" />
+            </div>
+          </div>
+
+          ${r.reason ? `<div class="text-[10.5px] text-slate-200/90 leading-snug">💡 ${esc(r.reason)}</div>` : ''}
+        </div>
+      `;
+    };
+
+    const webPill = taUsedWeb
+      ? '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">🌐 Vérifié sur le Web</span>'
+      : '';
+
+    const footerHtml = taMode === 'single'
+      ? `
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" onclick="window._pfTaBack()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200">← Retour</button>
+          <button type="button" onclick="window._pfTaApply(false)" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 text-white text-xs font-extrabold shadow-md active:scale-95 transition">
+            ✓ Appliquer dans la fiche
+          </button>
+        </div>
+      `
+      : `
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <button type="button" onclick="window._pfTaBack()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200">← Retour</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" ${checkedCount === 0 ? 'disabled' : ''} onclick="window._pfTaApply(false)" class="px-3 py-2 rounded-xl bg-white/12 hover:bg-white/20 text-white text-xs font-bold disabled:opacity-40 transition">
+              Appliquer (${checkedCount})
+            </button>
+            <button type="button" ${checkedCount === 0 ? 'disabled' : ''} onclick="window._pfTaApply(true)" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-extrabold shadow-md active:scale-95 disabled:opacity-40 transition">
+              ✓ Appliquer & actualiser les cours
+            </button>
+          </div>
+        </div>
+      `;
+
+    body.innerHTML = `
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-extrabold text-white">${actionable.length} proposition${actionable.length > 1 ? 's' : ''}</span>
+            <span class="text-[11px] text-slate-300">· ${okRows.length} déjà cohérent${okRows.length > 1 ? 's' : ''}</span>
+            ${webPill}
+          </div>
+          ${(okRows.length > 0 && actionable.length > 0)
+            ? `<button type="button" onclick="window._pfTaToggleOkRows()" class="text-[10.5px] font-bold text-sky-300 hover:underline">
+                 ${taShowOkRows ? 'Masquer les cohérents' : `Voir les ${okRows.length} cohérents`}
+               </button>`
+            : ''
+          }
+        </div>
+
+        ${actionable.length === 0
+          ? `<div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-xs text-emerald-200 font-bold">
+               ✅ Tous les actifs analysés semblent déjà complets et cohérents !
+             </div>`
+          : ''
+        }
+
+        <div class="space-y-2 max-h-[48vh] overflow-y-auto pr-0.5">
+          ${rowsToRender.map(buildRowHtml).join('')}
+        </div>
+
+        ${footerHtml}
+      </div>
+    `;
+  }
+
+  // --- API PUBLIQUE ---
+  window.openTickerAiModal = function (opts = {}) {
+    taMode = 'portfolio';
+    taSingleContext = null;
+    taStep = 'input';
+    taError = '';
+    taBusy = false;
+    taResults = [];
+    taShowOkRows = false;
+    taBridgeText = '';
+    taFilterPoche = opts.pocheKey || 'all';
+    taOnlyProblems = Boolean(opts.onlyProblems);
+    taActiveTab = getSavedKey() ? 'direct' : 'bridge';
+
+    const modal = ensureTickerModalDom();
+    renderTickerModalBody();
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+    if (typeof playFX === 'function') playFX('tab');
+  };
+
+  window.openTickerAiSingleFromAssetModal = function () {
+    const pocheKey = document.getElementById('asset-poche')?.value || 'pea';
+    const pocheObj = (typeof state !== 'undefined' && state && state.patrimoine && state.patrimoine[pocheKey]) || {};
+    const nom = (document.getElementById('asset-nom')?.value || '').trim();
+    if (!nom) {
+      if (typeof showToast === 'function') showToast("Saisissez d'abord le nom de l'actif (ex: Amundi MSCI World, Bitcoin…)", 'warning');
+      const inp = document.getElementById('asset-nom');
+      if (inp) inp.focus();
+      return;
+    }
+    const qty = parseFloat(document.getElementById('asset-positions')?.value) || 0;
+    const act = parseFloat(document.getElementById('asset-actuel')?.value) || 0;
+    const unitPrice = qty > 0 && act > 0 ? Number((act / qty).toFixed(2)) : 0;
+    const isCrypto = pocheObj.typeMarche === 'crypto' || pocheKey === 'crypto';
+
+    taMode = 'single';
+    taSingleContext = {
+      pocheKey,
+      pocheNom: pocheObj.nom || pocheKey,
+      typeMarche: isCrypto ? 'crypto' : 'bourse',
+      nom,
+      ticker: (document.getElementById('asset-ticker')?.value || '').trim(),
+      isin: (document.getElementById('asset-isin')?.value || '').trim(),
+      qty,
+      unitPrice
+    };
+    taStep = 'input';
+    taError = '';
+    taBusy = false;
+    taResults = [];
+    taShowOkRows = true;
+    taBridgeText = '';
+    taActiveTab = getSavedKey() ? 'direct' : 'bridge';
+
+    const modal = ensureTickerModalDom();
+    renderTickerModalBody();
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+    if (typeof playFX === 'function') playFX('tab');
+  };
+
+  window.closeTickerAiModal = function () {
+    const modal = document.getElementById('pf-ticker-ai-modal');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    setTimeout(() => modal.classList.add('hidden'), 180);
+  };
+
+  window._pfTaSetTab = function (tab) {
+    taActiveTab = tab === 'bridge' ? 'bridge' : 'direct';
+    taError = '';
+    renderTickerModalBody();
+  };
+
+  window._pfTaSetFilter = function (pk) {
+    taFilterPoche = pk || 'all';
+    renderTickerModalBody();
+  };
+
+  window._pfTaSetOnlyProblems = function (v) {
+    taOnlyProblems = Boolean(v);
+    renderTickerModalBody();
+  };
+
+  window._pfTaSetWebSearch = function (v) {
+    taUseWebSearch = Boolean(v);
+  };
+
+  window._pfTaBridgeInput = function (val) {
+    taBridgeText = val || '';
+  };
+
+  window._pfTaBack = function () {
+    taStep = 'input';
+    taError = '';
+    renderTickerModalBody();
+  };
+
+  window._pfTaToggleOkRows = function () {
+    taShowOkRows = !taShowOkRows;
+    renderTickerModalBody();
+  };
+
+  window._pfTaToggleRow = function (idx, checked) {
+    if (taResults[idx]) {
+      taResults[idx].checked = Boolean(checked);
+      renderTickerModalBody();
+    }
+  };
+
+  window._pfTaEditRow = function (idx, field, val) {
+    if (!taResults[idx]) return;
+    taResults[idx][field] = String(val || '').trim();
+    if (!taResults[idx].checked) taResults[idx].checked = true;
+  };
+
+  window._pfTaRunDirect = async function () {
+    const apiKey = getSavedKey();
+    if (!apiKey) {
+      taActiveTab = 'bridge';
+      renderTickerModalBody();
+      return;
+    }
+    const items = getActiveTargetItems();
+    if (!items.length) {
+      if (typeof showToast === 'function') showToast('Aucun actif coté dans ce périmètre.', 'info');
+      return;
+    }
+
+    taBusy = true;
+    taError = '';
+    renderTickerModalBody();
+
+    try {
+      const prompt = buildTickerPrompt(items);
+      const { parsed, usedWeb } = await callGeminiTickerApi(apiKey, prompt, taUseWebSearch);
+      taUsedWeb = usedWeb;
+      taResults = normalizeAiResponse(parsed, items);
+      if (!taResults.length) throw new Error("Gemini n'a renvoyé aucun actif exploitable.");
+      if (taMode === 'single' && taResults[0]) taResults[0].checked = true;
+      taStep = 'review';
+      if (typeof playFX === 'function') playFX('success');
+    } catch (err) {
+      taError = (err && err.message) ? err.message : 'Erreur lors de la vérification IA.';
+    } finally {
+      taBusy = false;
+      renderTickerModalBody();
+    }
+  };
+
+  window._pfTaCopyBridge = async function (openWindow) {
+    const items = getActiveTargetItems();
+    if (!items.length) return;
+    const promptText = buildTickerPrompt(items);
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(promptText);
+        copied = true;
+      }
+    } catch (_) {}
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = promptText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        copied = true;
+      } catch (_) {}
+    }
+    if (typeof showToast === 'function') {
+      showToast(copied ? '📋 Prompt copié ! Collez-le dans Gemini puis copiez sa réponse JSON.' : 'Impossible de copier automatiquement.', copied ? 'success' : 'warning');
+    }
+    if (openWindow) {
+      try { window.open('https://gemini.google.com/app', '_blank', 'noopener'); } catch (_) {}
+    }
+  };
+
+  window._pfTaPasteBridge = async function () {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const txt = await navigator.clipboard.readText();
+        if (txt) {
+          taBridgeText = txt;
+          const el = document.getElementById('pf-ta-bridge-input');
+          if (el) el.value = txt;
+          if (typeof showToast === 'function') showToast('📋 Réponse collée ! Cliquez sur Analyser.', 'info');
+          return;
+        }
+      }
+    } catch (_) {}
+    const el = document.getElementById('pf-ta-bridge-input');
+    if (el) el.focus();
+    if (typeof showToast === 'function') showToast('Appui long → Coller dans la zone de texte.', 'info');
+  };
+
+  window._pfTaParseBridge = function () {
+    const el = document.getElementById('pf-ta-bridge-input');
+    if (el) taBridgeText = el.value;
+    const parsed = extractJsonPayload(taBridgeText);
+    if (!parsed) {
+      taError = 'JSON introuvable : collez la réponse complète renvoyée par Gemini.';
+      renderTickerModalBody();
+      return;
+    }
+    const items = getActiveTargetItems();
+    taUsedWeb = false;
+    taResults = normalizeAiResponse(parsed, items);
+    if (!taResults.length) {
+      taError = 'Aucun actif reconnu dans le JSON collé.';
+      renderTickerModalBody();
+      return;
+    }
+    if (taMode === 'single' && taResults[0]) taResults[0].checked = true;
+    taError = '';
+    taStep = 'review';
+    if (typeof playFX === 'function') playFX('success');
+    renderTickerModalBody();
+  };
+
+  window._pfTaApply = function (triggerSync) {
+    if (taMode === 'single') {
+      const r = taResults[0];
+      if (!r) return;
+      const tInp = document.getElementById('asset-ticker');
+      const iInp = document.getElementById('asset-isin');
+      if (tInp && r.propTicker) tInp.value = r.propTicker.trim().toUpperCase();
+      if (iInp && r.propId) {
+        iInp.value = r.typeMarche === 'crypto'
+          ? r.propId.trim().toLowerCase()
+          : r.propId.trim().toUpperCase();
+      }
+      window.closeTickerAiModal();
+      if (typeof playFX === 'function') playFX('revenu');
+      if (typeof showToast === 'function') showToast('✨ Ticker & identifiant pré-remplis ! Pensez à enregistrer l\'actif.', 'success');
+      return;
+    }
+
+    const toApply = taResults.filter(r => r.checked);
+    if (!toApply.length) {
+      if (typeof showToast === 'function') showToast('Cochez au moins une proposition à appliquer.', 'warning');
+      return;
+    }
+
+    let updated = 0;
+    toApply.forEach(r => {
+      const poche = state && state.patrimoine && state.patrimoine[r.pocheKey];
+      if (!poche || !Array.isArray(poche.actifs)) return;
+      const asset = poche.actifs.find(a => String(a.id) === String(r.id));
+      if (!asset) return;
+
+      if (r.typeMarche === 'crypto') {
+        if (r.propTicker) asset.ticker = r.propTicker.trim().toUpperCase();
+        if (r.propId) asset.coingeckoId = r.propId.trim().toLowerCase();
+      } else {
+        if (r.propTicker) asset.ticker = r.propTicker.trim().toUpperCase();
+        if (r.propId) asset.isin = r.propId.trim().toUpperCase();
+      }
+      asset.lastSyncStatus = undefined;
+      updated++;
+    });
+
+    if (typeof saveState === 'function') saveState();
+    window.closeTickerAiModal();
+    if (typeof renderCurrentView === 'function') renderCurrentView();
+    if (typeof window.updateTickerAiBadges === 'function') window.updateTickerAiBadges();
+    if (typeof playFX === 'function') playFX('success');
+
+    if (triggerSync && typeof syncMarketPrices === 'function') {
+      showToast(`✨ ${updated} actif(s) mis à jour · actualisation des cours…`, 'success');
+      setTimeout(() => syncMarketPrices(), 180);
+    } else if (typeof showToast === 'function') {
+      showToast(`✨ ${updated} identifiant(s) appliqué(s) avec succès !`, 'success');
     }
   };
 })();
