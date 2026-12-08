@@ -1,4 +1,93 @@
 ================================================================================
+PatriFlow v13.2.0 (Mobile & PC) — Cloud Personnel Google Drive (BYOC)
+================================================================================
+Nouveauté majeure de cette version v13.2.0 :
+1. Synchronisation optionnelle sur votre Google Drive personnel (gdrive_sync.js) :
+   - 100 % privé et sans serveur central (architecture Bring Your Own Cloud) :
+     PatriFlow utilise uniquement l'autorisation minimale « drive.file » et
+     ne voit que le dossier « PatriFlow/ » qu'elle crée dans votre Drive.
+   - Sauvegarde Local-First conservée : localStorage, IndexedDB et le dossier
+     disque local « data/ » restent toujours actifs et 100 % hors-ligne.
+   - Synchronisation automatique (debounce 2 s) après chaque modification dès
+     que Google Drive est connecté, avec synchronisation PC <-> Mobile.
+   - Restauration 1-clic depuis l'écran d'accueil d'un nouvel appareil
+     (« Restaurer depuis Google Drive »).
+   - Détection et modale de résolution de conflits (Appareil vs Drive + copie
+     de secours JSON) pour garantir zéro perte de données.
+   - Bandeau 1-tap « Reconnecter Google Drive » lorsque la session OAuth (1h)
+     expire ou au retour d'une utilisation hors-ligne.
+
+================================================================================
+PatriFlow v13.1.1 (Mobile & PC) — Patch Compteur Total des Actifs par Enveloppe
+================================================================================
+Ajustement de cette version v13.1.1 :
+- Le montant total de chaque enveloppe (et du patrimoine global) reste
+  strictement calculé sur les comptes inclus dans le patrimoine (hors comptes
+  cochés « Hors patrimoine » et à 50 % sur les comptes joints).
+- En revanche, les compteurs d'actifs/lignes de chaque enveloppe affichent
+  désormais le nombre total réel de comptes présents dans l'enveloppe
+  (sur la carte CB recto/verso, l'en-tête sous la CB, la pastille de
+  « Mes enveloppes » et les en-têtes du tableau Patrimoine PC).
+
+================================================================================
+PatriFlow v13.1.0 (Mobile & PC) — Extension aux Comptes Épargne & Livrets Joints
+================================================================================
+Nouveautés de cette version v13.1.0 :
+1. Extension des boutons « + » et « Historique » à tous les comptes d'épargne :
+   - Livrets Épargne (Livret A, LDDS, PEL, CSL…) et toute enveloppe de type
+     Précaution / Sécurisé / Liquidités disposent désormais des boutons rapides
+     « + » et « Historique » (Mobile sous les CB & PC dans le tableau).
+   - Pop-in « + Opération » adaptée aux comptes épargne :
+     • Boutons « + Versement / Intérêts » (par défaut) et « − Retrait »
+     • Catégories dédiées (Versement épargne, Intérêts annuels, Retrait…)
+     • Bouton ✨ Import IA Gemini ciblé directement sur le livret choisi.
+   - L'Historique d'un livret affiche également automatiquement (avec badge
+     « ⚡ Depuis Budget ») les virements d'épargne réalisés depuis l'onglet
+     Budget et liés à ce compte.
+2. Compte joint d'épargne (50 % retenus) :
+   - La case « Compte joint / co-détenu (50 % retenus) » + identité du
+     co-détenteur est désormais disponible sur tous les livrets et comptes
+     d'épargne (ex. CSL commun).
+   - Seule votre part (50 % du solde et 50 % des intérêts annuels attendus)
+     entre dans le total de l'enveloppe, le patrimoine global, le Treemap,
+     les graphiques, la 3D et le PDF, tout en gardant le solde réel 100 %
+     dans la fiche et l'historique.
+3. Lisibilité renforcée : le badge « 🚫 Hors patrimoine » est affiché en
+   premier dans le sous-titre pour rester toujours visible même sur un compte
+   également co-détenu.
+
+================================================================================
+PatriFlow v13.0.0 (Mobile & PC) — Multi-Comptes Courants, Co-détention 50 %
+                                  & Exclusion Patrimoine
+================================================================================
+Nouveautés majeures de cette version v13.0.0 :
+1. Historique & opérations dédiées sur chaque Compte courant / Liquidités :
+   - Sur chaque ligne de compte courant/liquidité (Mobile sous les CB et PC
+     dans le tableau Patrimoine), deux boutons icônes rapides :
+     • « + » : ouvre la pop-in Nouvelle opération (Dépense / Revenu / Épargne,
+       catégories Budget, Intitulé, Note, Nature, Neutre) + bouton ✨ Import IA
+       Gemini ciblé uniquement sur ce compte. Mise à jour incrémentale
+       automatique du solde réel.
+     • « Historique » : ouvre l'historique filtrable par mois et recherche,
+       avec bandeau Entrées / Sorties / Solde réel, et édition/suppression
+       ajustant automatiquement le solde.
+   - Compte synchronisé Budget : seul le bouton « Historique » est affiché
+     (relié en direct aux opérations de l'onglet Budget).
+   - Mode Consultation : bouton « + » et Import IA masqués ; « Historique »
+     accessible en lecture seule sans boutons d'édition ni de suppression.
+2. Option « Compte co-détenu (50 %) » (Comptes courants / Liquidités) :
+   - Dans la pop-in de gestion d'un compte courant/liquidité, cochez « Compte
+     co-détenu » pour saisir l'identité du co-détenteur.
+   - Seule votre part (50 %) est prise en compte dans le total de l'enveloppe,
+     le patrimoine global (si option Avec C. Courant activée), les graphiques,
+     la 3D et le PDF, tout en gardant le solde réel 100 % dans l'historique.
+3. Option « Compte à ne pas prendre en compte dans le patrimoine » (Tous comptes) :
+   - Disponible sur chaque actif/compte dans sa pop-in de gestion.
+   - Exclut totalement le compte de son enveloppe, du patrimoine global, des
+     compteurs d'actifs, du Treemap, des Top/Flop, de la 3D et de l'export PDF
+     (badge visuel « 🚫 Hors patrimoine » sur la ligne).
+
+================================================================================
 PatriFlow v12.5.4 (Mobile & PC) — Patch Budget, Calculatrice Revenus & Fête Foraine
 ================================================================================
 Correctifs & améliorations de cette version v12.5.4 :

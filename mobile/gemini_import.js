@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.5.4 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
+ * PatriFlow v13.2.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
  * - Clé API stockée dans le profil utilisateur (state.meta.geminiApiKey -> JSON)
  * - Détection automatique des modèles Flash actifs sur la clé (zéro obsolescence)
  * - Mode Asynchrone : la modale se ferme pendant l'analyse, un bandeau flottant
@@ -27,6 +27,7 @@
   let giMode = 'budget';        // 'budget' | 'patrimoine'
   let giActiveTab = 'direct';   // 'direct' | 'bridge'
   let giTargetPoche = 'auto';   // 'auto' | pocheKey (for patrimoine mode)
+  let giTargetAccount = null;   // null | { pocheKey, assetId } (for specific checking/liquidity account)
   let giSelectedImages = [];    // [{ id, name, mimeType, base64, previewUrl }]
   let giPendingRows = [];       // Budget rows
   let giPendingAssets = [];     // Patrimoine rows
@@ -231,7 +232,13 @@
       ? b.categoriesDepenses
       : ['Loyer & Charges', 'Courses', 'Shopping', 'Abonnements', 'Transport', 'Loisirs & Sorties', 'Santé', 'Épargne', 'Autres'];
     const passiveCats = Array.isArray(b.passiveCategories) ? b.passiveCategories : [];
-    const txs = Array.isArray(b.transactions) ? b.transactions : [];
+    let txs = Array.isArray(b.transactions) ? b.transactions : [];
+    if (giTargetAccount && typeof findAssetByKeys === 'function') {
+      const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
+      if (found && found.asset) {
+        txs = Array.isArray(found.asset.operations) ? found.asset.operations : [];
+      }
+    }
     const curMonth = (typeof selectedMonth === 'string' && /^\d{4}-\d{2}$/.test(selectedMonth))
       ? selectedMonth
       : new Date().toISOString().slice(0, 7);
@@ -926,6 +933,59 @@ FORMAT JSON ATTENDU :
     }
 
     const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : [];
+
+    // v13.2.0 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
+    if (giTargetAccount && typeof findAssetByKeys === 'function') {
+      const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
+      if (found && found.asset) {
+        const tAsset = found.asset;
+        if (!Array.isArray(tAsset.operations)) tAsset.operations = [];
+        const baseIdAcc = Date.now();
+        let netDelta = 0;
+        toAdd.forEach((r, idx) => {
+          const op = {
+            id: 'op_' + (baseIdAcc + idx),
+            date: r.date,
+            type: r.type,
+            categorie: r.categorie,
+            montant: Number(Math.abs(Number(r.montant || 0)).toFixed(2)),
+            note: String(r.note || '').trim(),
+            extraNote: '',
+            isPassive: r.type === 'revenu' && passiveCats.includes(r.categorie),
+            isNeutral: Boolean(r.isNeutral)
+          };
+          if (r.type === 'depense') op.depenseTag = r.depenseTag || 'variable';
+          tAsset.operations.push(op);
+          netDelta += (op.type === 'revenu' ? op.montant : -op.montant);
+        });
+        if (targetBalance !== null) {
+          tAsset.actuel = targetBalance;
+          tAsset.prixActuel = targetBalance;
+          tAsset.investi = targetBalance;
+        } else if (toAdd.length > 0) {
+          const nextBal = Number(((Number(tAsset.actuel || 0)) + netDelta).toFixed(2));
+          tAsset.actuel = nextBal;
+          tAsset.prixActuel = nextBal;
+          tAsset.investi = nextBal;
+        }
+        giSelectedImages = [];
+        if (typeof saveState === 'function') saveState();
+        if (typeof playFX === 'function') playFX('revenu');
+        if (typeof renderCurrentView === 'function') renderCurrentView();
+        if (typeof window._pfRefreshAccHist === 'function') {
+          const hm = document.getElementById('pf-acc-hist-modal');
+          if (hm && !hm.classList.contains('hidden')) window._pfRefreshAccHist();
+        }
+        const accMsg = [];
+        if (toAdd.length) accMsg.push(`${toAdd.length} opération(s) ajoutée(s) sur « ${tAsset.nom} »`);
+        if (targetBalance !== null) accMsg.push(`Solde mis à jour (${targetBalance.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €)`);
+        if (typeof showToast === 'function') showToast('✨ ' + accMsg.join(' · '), 'success');
+        giTargetAccount = null;
+        closeGeminiImportModal();
+        return;
+      }
+    }
+
     if (!Array.isArray(state.budget.transactions)) state.budget.transactions = [];
 
     const baseId = Date.now();
@@ -1127,6 +1187,11 @@ FORMAT JSON ATTENDU :
     if (giMode === 'patrimoine') {
       if (t) t.textContent = 'Import Gemini · Patrimoine';
       if (s) s.textContent = 'Trade Republic, Maclear, Crypto, Livrets → Actifs';
+    } else if (giTargetAccount && typeof findAssetByKeys === 'function') {
+      const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
+      const accNom = (found && found.asset && found.asset.nom) ? found.asset.nom : 'Compte';
+      if (t) t.textContent = `Import Gemini · ${accNom}`;
+      if (s) s.textContent = 'Captures bancaires → Historique & Solde de ce compte';
     } else {
       if (t) t.textContent = 'Import Gemini · Budget';
       if (s) s.textContent = 'Captures bancaires → Opérations & Solde';
@@ -1322,14 +1387,19 @@ FORMAT JSON ATTENDU :
     const checkedCount = giPendingRows.filter(r => r.checked).length;
     const dupCount = giPendingRows.filter(r => r.isDup).length;
 
+    const targetAccInfo = (giTargetAccount && typeof findAssetByKeys === 'function')
+      ? findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId)
+      : null;
+    const targetAccName = (targetAccInfo && targetAccInfo.asset) ? targetAccInfo.asset.nom : null;
+
     const balHtml = giDetectedBalance !== null
       ? `
         <div class="pf-gi-balance-box">
           <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
             <input type="checkbox" ${giApplyBalance ? 'checked' : ''} onchange="window._pfGiToggleBalance(this.checked)" class="w-4 h-4 accent-sky-500 rounded" />
             <div class="min-w-0">
-              <div class="text-xs font-extrabold">Synchroniser le Compte courant</div>
-              <div class="text-[10.5px] opacity-75 truncate">${escHtml(giDetectedBalanceNote || 'Solde détecté')} (ajuste aussi le solde début de mois)</div>
+              <div class="text-xs font-extrabold">${targetAccName ? 'Mettre à jour le solde : ' + escHtml(targetAccName) : 'Synchroniser le Compte courant'}</div>
+              <div class="text-[10.5px] opacity-75 truncate">${escHtml(giDetectedBalanceNote || 'Solde détecté')}${targetAccName ? ' (solde réel 100 %)' : ' (ajuste aussi le solde début de mois)'}</div>
             </div>
           </label>
           <div class="flex items-center gap-1 shrink-0">
@@ -1491,7 +1561,7 @@ FORMAT JSON ATTENDU :
   }
 
   // --- Global Public API ---
-  window.openGeminiImportModal = function (modeOrTab, optPocheKey) {
+  window.openGeminiImportModal = function (modeOrTab, optPocheKey, optTargetAccount) {
     if (modeOrTab === 'patrimoine' || modeOrTab === 'budget') {
       giMode = modeOrTab;
     } else if (modeOrTab === 'direct' || modeOrTab === 'bridge') {
@@ -1499,6 +1569,7 @@ FORMAT JSON ATTENDU :
     } else {
       giMode = (typeof currentView === 'string' && currentView === 'patrimoine') ? 'patrimoine' : 'budget';
     }
+    giTargetAccount = (optTargetAccount && optTargetAccount.pocheKey && optTargetAccount.assetId) ? optTargetAccount : null;
     if (optPocheKey) giTargetPoche = optPocheKey;
     else if (giMode === 'patrimoine') giTargetPoche = 'auto';
 
@@ -1520,6 +1591,7 @@ FORMAT JSON ATTENDU :
   window._pfGiSetMode = function (m) {
     if (m !== 'budget' && m !== 'patrimoine') return;
     giMode = m;
+    if (m === 'patrimoine') giTargetAccount = null;
     giStep = 'input';
     renderModalBody();
   };
@@ -1688,7 +1760,7 @@ FORMAT JSON ATTENDU :
 
 
 /* ============================================================================
-   PatriFlow v12.5.4 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
+   PatriFlow v13.2.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
    ============================================================================ */
 (function () {
   'use strict';

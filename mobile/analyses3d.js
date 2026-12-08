@@ -791,9 +791,10 @@
       .filter(p => Number(p.actuel || 0) > 0)
       .map((p, idx) => {
         const rawP = rawPoches[p.key] || {};
-        const assets = Array.isArray(rawP.actifs) ? rawP.actifs.map(a => {
-          const val = (Number(a.positions) || 0) * (Number(a.prixActuel) || 0) || Number(a.valeurActuelle || a.solde || 0);
-          return { nom: a.nom || 'Actif', val };
+        const assets = Array.isArray(rawP.actifs) ? rawP.actifs.filter(a => !a.excludeFromPatrimoine).map(a => {
+          const factor = typeof getAssetPatrimoineFactor === 'function' ? getAssetPatrimoineFactor(p.key, a, rawP) : 1;
+          const rawVal = Number(a.actuel || 0) || ((Number(a.positions) || 0) * (Number(a.prixActuel) || 0)) || Number(a.valeurActuelle || a.solde || 0);
+          return { nom: a.nom || 'Actif', val: rawVal * factor };
         }).filter(a => a.val > 0).sort((a, b) => b.val - a.val) : [];
         return {
           key: p.key,
@@ -1622,6 +1623,7 @@
         if (isAv && Array.isArray(p.actifs) && p.actifs.length > 0) {
           let feSum = 0, ucSum = 0;
           p.actifs.forEach(a => {
+            if (a.excludeFromPatrimoine) return;
             const av = Number(a.actuel || 0);
             if (av <= 0) return;
             if (a.supportType === 'fonds_euros' || a.nature === 'precaution') feSum += av;

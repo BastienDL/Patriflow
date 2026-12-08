@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v12.5.4 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v13.2.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -700,6 +700,7 @@ function syncMinimalDrawerUI() {
   });
 
   syncMinimalDiskUI();
+  if (typeof window.pfGDriveUpdateUI === 'function') window.pfGDriveUpdateUI();
 }
 
 function openMinimalDrawer() {
@@ -1045,7 +1046,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
   const pvPct = effPStats ? effPStats.totalPerfPct : 0;
   const isPos = pv >= 0;
   const finEnvCount = effPStats ? Object.values(effPStats.poches).length : 0;
-  const finAssetsCount = effPStats ? Object.values(effPStats.poches).reduce((s, p) => s + (p.actifs || []).length, 0) : 0;
+  const finAssetsCount = effPStats ? Object.values(effPStats.poches).reduce((s, p) => s + (Array.isArray(p.includedActifs) ? p.includedActifs.length : (p.actifs || []).filter(a => !a.excludeFromPatrimoine).length), 0) : 0;
   const activePochesCount = finEnvCount + (hasImmo ? 1 : 0);
   const totalAssetsCount = finAssetsCount + (hasImmo ? (immoStats.count || 0) : 0);
 
@@ -1182,6 +1183,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${buildMinimalReconnectDiskBannerHtml()}
+    <div id="min-gdrive-banner-slot">${typeof window.buildMinimalGDriveBannerHtml === 'function' ? window.buildMinimalGDriveBannerHtml() : ''}</div>
     ${alertHtml}
 
     <!-- Mois en cours : Grille 2x2 Attendu / Réalisé -->
@@ -1205,7 +1207,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v12.5.4 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v13.2.0 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1217,7 +1219,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       </button>
     </div>
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v12.5.4) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v13.2.0) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1802,7 +1804,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v12.5.4)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v13.2.0)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2081,7 +2083,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v12.5.4) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v13.2.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2382,11 +2384,18 @@ function toggleMinimalEnvelope(key) {
 }
 
 function buildMobileAssetRowHtml(p, a, editable) {
+  const isLiq = typeof isLiquidityPoche === 'function' && isLiquidityPoche(p.key, p);
+  const isExcluded = Boolean(a.excludeFromPatrimoine);
+  const isCoOwned = Boolean(a.coOwned && isLiq);
   const aAct = Number(a.actuel || 0);
   const aInv = Number(a.investi || 0);
+  const effAct = isExcluded ? 0 : (isCoOwned ? Number((aAct * 0.5).toFixed(2)) : aAct);
   const aPv = aAct - aInv;
   const aPct = aInv > 0 ? (aPv / aInv) * 100 : 0;
-  const showPerf = p.isInvestment && aInv > 0;
+  const showPerf = !isExcluded && p.isInvestment && aInv > 0;
+  const safePKey = escMinHtml(p.key);
+  const safeAId = escMinHtml(a.id);
+
   const syncDot = a.lastSyncStatus === 'ok'
     ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Cours synchronisé (${escMinHtml(a.lastSyncAt || '')})"></span>`
     : (a.lastSyncStatus === 'error'
@@ -2396,7 +2405,29 @@ function buildMobileAssetRowHtml(p, a, editable) {
   if (a.ticker) subParts.push(escMinHtml(a.ticker));
   if (Number(a.positions) > 0 && p.isInvestment) subParts.push(`Qté ${formatQty(a.positions)}`);
   if (a.syncWithBudget) subParts.push('⚡ Synchro Budget');
+  if (isExcluded) subParts.push('🚫 Hors patrimoine');
+  if (isCoOwned) subParts.push(`👥 50 %${a.coOwnerName ? ' · ' + escMinHtml(a.coOwnerName) : ''} (solde ${formatEuro(aAct)})`);
   const subText = subParts.join(' · ');
+
+  const liqBtnsHtml = isLiq
+    ? `<div class="pf-acc-inline-actions" onclick="event.stopPropagation()">
+         ${(editable && !a.syncWithBudget)
+           ? `<button type="button" onclick="event.stopPropagation(); window.openAccountOpModal && window.openAccountOpModal('${safePKey}', '${safeAId}')" class="pf-acc-ico-btn" title="Ajouter une opération" aria-label="Ajouter une opération">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              </button>`
+           : ''
+         }
+         <button type="button" onclick="event.stopPropagation(); window.openAccountHistoryModal && window.openAccountHistoryModal('${safePKey}', '${safeAId}')" class="pf-acc-ico-btn" title="Historique des opérations" aria-label="Historique des opérations">
+           <i data-lucide="history" class="w-3.5 h-3.5"></i>
+         </button>
+       </div>`
+    : '';
+
+  const amountHtml = isExcluded
+    ? `<div class="text-xs font-extrabold min-text-main pf-secret line-through opacity-75">${formatEuro(aAct)}</div>`
+    : `<div class="text-xs font-extrabold min-text-main pf-secret">${formatEuro(effAct)}</div>`;
+
+  const rowDimCls = isExcluded ? ' pf-asset-excluded-row' : '';
 
   const inner = `
     <div class="min-w-0 flex-1 text-left">
@@ -2406,9 +2437,10 @@ function buildMobileAssetRowHtml(p, a, editable) {
       </div>
       ${subText ? `<div class="text-[10px] min-text-muted truncate mt-0.5">${subText}</div>` : ''}
     </div>
+    ${liqBtnsHtml}
     <div class="flex items-center gap-1.5 shrink-0">
       <div class="text-right">
-        <div class="text-xs font-extrabold min-text-main pf-secret">${formatEuro(aAct)}</div>
+        ${amountHtml}
         ${showPerf
           ? `<div class="text-[10px] font-bold pf-secret ${aPv >= 0 ? 'text-emerald-500' : 'text-rose-500'}">${formatPct(aPct)}</div>`
           : ''
@@ -2419,18 +2451,16 @@ function buildMobileAssetRowHtml(p, a, editable) {
   `;
 
   if (editable) {
-    const safePKey = escMinHtml(p.key);
-    const safeAId = escMinHtml(a.id);
     return `
-      <div data-drag-row="asset" data-drag-key="${safeAId}" class="flex items-center gap-1.5 py-2.5">
+      <div data-drag-row="asset" data-drag-key="${safeAId}" class="flex items-center gap-1.5 py-2.5${rowDimCls}">
         <span class="min-drag-handle shrink-0" title="Glisser verticalement pour réordonner"
           ontouchstart="initMobileVerticalDrag(event, 'asset', '${safeAId}', '${safePKey}')"
           onmousedown="initMobileVerticalDrag(event, 'asset', '${safeAId}', '${safePKey}')">⠿</span>
-        <button type="button" onclick="editAsset('${safePKey}', '${safeAId}')" class="flex-1 min-w-0 flex items-center justify-between gap-3 hover:opacity-80 active:opacity-65 transition">${inner}</button>
+        <div role="button" tabindex="0" onclick="editAsset('${safePKey}', '${safeAId}')" class="flex-1 min-w-0 flex items-center justify-between gap-2 cursor-pointer hover:opacity-85 active:opacity-70 transition">${inner}</div>
       </div>
     `;
   }
-  return `<div class="py-2.5 flex items-center justify-between gap-3">${inner}</div>`;
+  return `<div class="py-2.5 flex items-center justify-between gap-2${rowDimCls}">${inner}</div>`;
 }
 
 function renderWalletFilteredBody() {
@@ -2438,6 +2468,7 @@ function renderWalletFilteredBody() {
   if (!bodyEl) return;
 
   const pStats = getPatrimoineStats();
+  const isReadOnly = typeof isMinimalMode === 'function' && isMinimalMode();
   const orderedAllPoches = getOrderedPocheKeys(pStats.poches).map(k => pStats.poches[k]).filter(Boolean);
   const scope = (typeof immoScope !== 'undefined' && immoScope === 'total') ? 'total' : 'part';
 
@@ -2572,22 +2603,22 @@ function renderWalletFilteredBody() {
     bodyEl.innerHTML = `
       <div class="flex items-center justify-between px-1">
         <span class="text-[11px] font-bold uppercase tracking-wider min-text-muted">${escMinHtml(p.nom)} · ${assets.length} actif${assets.length > 1 ? 's' : ''}</span>
-        <button type="button" onclick="openPocheModal('${safeKey}')" class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-500">
+        ${!isReadOnly ? `<button type="button" onclick="openPocheModal('${safeKey}')" class="inline-flex items-center gap-1 text-[11px] font-bold text-blue-500">
           <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
           <span>Gérer</span>
-        </button>
+        </button>` : ''}
       </div>
       <div class="pf-card min-card pf-colored-detail-panel px-4 py-2.5" style="background: linear-gradient(155deg, ${pDarkHex} 0%, ${pMidHex} 55%, ${pBaseHex} 100%);">
         ${assets.length > 0
-          ? `<div class="divide-y min-divide">${assets.map(a => buildMobileAssetRowHtml(p, a, true)).join('')}</div>`
+          ? `<div class="divide-y min-divide">${assets.map(a => buildMobileAssetRowHtml(p, a, !isReadOnly)).join('')}</div>`
           : `<p class="py-5 text-center text-xs min-text-muted">Aucun actif dans cette enveloppe pour l'instant.</p>`
         }
-        <div class="py-2">
+        ${!isReadOnly ? `<div class="py-2">
           <button type="button" onclick="openAssetModal('${safeKey}')" class="min-poste-add-btn">
             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
             <span>Ajouter dans ${escMinHtml(p.nom)}</span>
           </button>
-        </div>
+        </div>` : ''}
       </div>
     `;
     return;
@@ -2605,10 +2636,10 @@ function renderWalletFilteredBody() {
         const rowsHtml = isExpanded
           ? `<div class="divide-y min-divide pt-1.5 mt-1.5 border-t min-border">
                ${assets.length > 0
-                 ? assets.map(a => buildMobileAssetRowHtml(p, a, true)).join('')
+                 ? assets.map(a => buildMobileAssetRowHtml(p, a, !isReadOnly)).join('')
                  : `<p class="py-2.5 text-center text-[11px] min-text-muted">Aucun actif enregistré.</p>`
                }
-               <div class="pt-2 flex items-center gap-2">
+               ${!isReadOnly ? `<div class="pt-2 flex items-center gap-2">
                  <button type="button" onclick="openGeminiImportModal('patrimoine', '${safeKey}')" title="Scanner des captures pour cette enveloppe via Gemini" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl text-[11px] font-extrabold !mt-1.5 shrink-0">
                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
                    <span>IA</span>
@@ -2620,16 +2651,16 @@ function renderWalletFilteredBody() {
                  <button type="button" onclick="openPocheModal('${safeKey}')" title="Modifier ou supprimer l'enveloppe" class="min-poste-add-btn !w-auto px-3 !mt-1.5">
                    <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
                  </button>
-               </div>
+               </div>` : ''}
              </div>`
           : '';
 
         return `
           <div data-drag-row="poche" data-drag-key="${safeKey}" class="pf-card min-card px-3.5 py-3">
             <div class="w-full flex items-center gap-1.5">
-              <span class="min-drag-handle shrink-0" title="Glisser verticalement pour réordonner l'enveloppe et sa carte"
+              ${!isReadOnly ? `<span class="min-drag-handle shrink-0" title="Glisser verticalement pour réordonner l'enveloppe et sa carte"
                 ontouchstart="initMobileVerticalDrag(event, 'poche', '${safeKey}')"
-                onmousedown="initMobileVerticalDrag(event, 'poche', '${safeKey}')">⠿</span>
+                onmousedown="initMobileVerticalDrag(event, 'poche', '${safeKey}')">⠿</span>` : ''}
               <button type="button" onclick="toggleMinimalEnvelope('${safeKey}')" class="flex-1 min-w-0 flex items-center justify-between gap-2 text-left" aria-expanded="${isExpanded ? 'true' : 'false'}">
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escMinHtml(p.couleur || '#3B82F6')}"></span>
@@ -2915,7 +2946,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v12.5.4) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v13.2.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3959,7 +3990,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v12.5.4 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v13.2.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -3971,7 +4002,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v12.5.4 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v13.2.0 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {

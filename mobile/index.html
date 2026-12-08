@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=12.5.4" />
-  <title>PatriFlow v12.5.4 — Gestion de Patrimoine & Quartier 3D</title>
-  <link rel="icon" type="image/png" href="./icons/icon-192.png?v=12.5.4" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=13.2.0" />
+  <title>PatriFlow v13.2.0 — Gestion de Patrimoine & Quartier 3D</title>
+  <link rel="icon" type="image/png" href="./icons/icon-192.png?v=13.2.0" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -33,7 +33,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 
   <!-- Styles personnalisés PatriFlow -->
-  <link rel="stylesheet" href="style.css?v=12.5.4" />
+  <link rel="stylesheet" href="style.css?v=13.2.0" />
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
@@ -42,12 +42,12 @@
     <div>
       <div class="px-6 py-5 flex items-center justify-between border-b border-slate-200/70 dark:border-slate-700/60">
         <div class="flex items-center gap-3">
-<img src="./icons/icon-192.png?v=12.5.4" alt="Logo PatriFlow" class="w-11 h-11 rounded-2xl border border-slate-200/20 shadow-md object-cover shrink-0" />
+<img src="./icons/icon-192.png?v=13.2.0" alt="Logo PatriFlow" class="w-11 h-11 rounded-2xl border border-slate-200/20 shadow-md object-cover shrink-0" />
           <div>
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v12.5.4 · Mobile & PC</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v13.2.0 · Mobile & PC</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -88,6 +88,29 @@
     </div>
 
     <div id="sidebar-footer" class="hidden lg:block p-4 border-t border-slate-200/70 dark:border-slate-700/60 space-y-2.5">
+      <!-- Cloud Personnel Google Drive (BYOC · v13.2.0) -->
+      <div class="pf-soft-panel p-2.5 rounded-xl bg-sky-50/70 dark:bg-sky-500/10 border border-sky-200/80 dark:border-sky-500/30 space-y-2">
+        <div class="flex items-center justify-between text-[11px]">
+          <span class="font-semibold text-sky-700 dark:text-sky-300">Google Drive</span>
+          <span id="gdrive-sync-badge" class="inline-flex items-center gap-1.5 text-slate-400 font-bold text-[11px]">
+            <span id="gdrive-sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="gdrive-sync-label">Désactivé</span>
+          </span>
+        </div>
+        <div id="gdrive-sync-account" class="text-[10px] text-slate-500 dark:text-slate-400 truncate" title="Synchronisation privée dans votre Google Drive (dossier PatriFlow/)">
+          Dossier privé PatriFlow/ (optionnel)
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btn-gdrive-sync" onclick="window.pfGDriveConnectOrSync && window.pfGDriveConnectOrSync()" class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold bg-gradient-to-r from-sky-500 to-blue-600 text-white rounded-xl hover:opacity-95 shadow-sm transition">
+            <i data-lucide="cloud" class="w-3.5 h-3.5 shrink-0"></i>
+            <span id="btn-gdrive-sync-label" class="truncate">Connecter Google Drive</span>
+          </button>
+          <button type="button" id="btn-gdrive-disconnect" onclick="window.pfGDriveDisconnect && window.pfGDriveDisconnect()" class="hidden p-2 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-500 hover:text-rose-500 transition shrink-0" title="Déconnecter Google Drive">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
       <!-- Statut de synchronisation disque (1 fichier JSON par utilisateur) -->
       <div class="pf-soft-panel p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/70 space-y-2">
         <div class="flex items-center justify-between text-[11px]">
@@ -1929,7 +1952,7 @@
           <!-- Aide commandes PC & Mobile -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
             <span id="q-controls-help-text"><strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un panneau « À vendre » · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.</span>
-            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V12.5.4 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
+            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V13.2.0 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
           </div>
         </div>
       </section>
@@ -2067,6 +2090,36 @@
           </div>
           <p class="text-[11px] text-slate-500 dark:text-slate-400">
             Si activé, le solde de ce compte courant se synchronise automatiquement avec le <strong>Solde compte courant actuel</strong> du mois en cours dans l'onglet Budget.
+          </p>
+        </div>
+
+        <!-- Option Compte co-détenu (50 % · Comptes courants / Liquidités · v13.2.0) -->
+        <div id="asset-coowned-wrap" class="hidden p-3 rounded-xl bg-violet-50/70 dark:bg-violet-500/10 border border-violet-200/80 dark:border-violet-500/30 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="asset-coowned" class="text-xs font-bold text-violet-700 dark:text-violet-300 cursor-pointer flex items-center gap-1.5">
+              <i data-lucide="users" class="w-3.5 h-3.5"></i> Compte joint / co-détenu (50 % retenus)
+            </label>
+            <input type="checkbox" id="asset-coowned" class="accent-violet-500 w-4 h-4 rounded cursor-pointer" />
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            Si activé, seule la moitié (<strong>50 %</strong>) du solde est comptée dans l'enveloppe et le patrimoine global (le solde réel reste à 100 % dans l'historique).
+          </p>
+          <div id="asset-coowner-name-wrap" class="hidden pt-1">
+            <label for="asset-coowner-name" class="block text-[11px] font-bold text-violet-700 dark:text-violet-300 mb-1">Identité du co-détenteur</label>
+            <input type="text" id="asset-coowner-name" placeholder="Ex: Angélique, Conjoint..." class="pf-input w-full px-3 py-1.5 text-xs font-semibold rounded-lg" />
+          </div>
+        </div>
+
+        <!-- Option Exclusion totale du patrimoine (Tous actifs/comptes · v13.2.0) -->
+        <div id="asset-exclude-wrap" class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <label for="asset-exclude-patrimoine" class="text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer flex items-center gap-1.5">
+              <i data-lucide="eye-off" class="w-3.5 h-3.5 text-slate-500"></i> Compte à ne pas prendre en compte dans le patrimoine
+            </label>
+            <input type="checkbox" id="asset-exclude-patrimoine" class="accent-slate-600 w-4 h-4 rounded cursor-pointer" />
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            Si activé, ce compte est totalement exclu des calculs (enveloppe, patrimoine global, graphiques, 3D et PDF).
           </p>
         </div>
 
@@ -2425,11 +2478,17 @@
         <p class="text-sm text-slate-600 dark:text-slate-300">
           Comment souhaitez-vous démarrer aujourd'hui ?
         </p>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button type="button" id="btn-ob-start-zero" class="p-4 rounded-2xl border-2 border-blue-500/40 bg-blue-50/50 dark:bg-blue-500/10 hover:border-blue-500 text-left transition space-y-2">
             <span class="inline-flex p-2 rounded-xl bg-blue-600 text-white"><i data-lucide="wand-2" class="w-4 h-4"></i></span>
             <div class="font-display font-bold text-sm">Partir de zéro</div>
             <p class="text-[11px] text-slate-500 dark:text-slate-400">Assistant guidé en 3 étapes pour créer votre patrimoine et votre budget.</p>
+          </button>
+
+          <button type="button" id="btn-ob-gdrive-restore" onclick="window.pfGDriveConnectOrSync && window.pfGDriveConnectOrSync({ fromOnboarding: true })" class="p-4 rounded-2xl border-2 border-sky-500/40 bg-sky-50/50 dark:bg-sky-500/10 hover:border-sky-500 text-left transition space-y-2">
+            <span class="inline-flex p-2 rounded-xl bg-sky-600 text-white"><i data-lucide="cloud" class="w-4 h-4"></i></span>
+            <div class="font-display font-bold text-sm">Restaurer depuis Google Drive</div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Retrouvez instantanément vos profils synchronisés sur votre Drive personnel.</p>
           </button>
 
           <label class="p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-emerald-500 bg-slate-50/50 dark:bg-slate-800/50 text-left transition space-y-2 cursor-pointer">
@@ -3269,7 +3328,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p id="demo-end-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v12.5.4. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v13.2.0. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -3328,7 +3387,7 @@
     <div class="pf-card w-full max-w-md p-6 space-y-4">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <img src="./icons/icon-192.png?v=12.5.4" alt="Icône PatriFlow" class="w-10 h-10 rounded-xl shadow-md object-cover" />
+          <img src="./icons/icon-192.png?v=13.2.0" alt="Icône PatriFlow" class="w-10 h-10 rounded-xl shadow-md object-cover" />
           <div>
             <h3 class="text-base font-display font-extrabold">Installer PatriFlow</h3>
             <p class="text-[11px] text-slate-500 dark:text-slate-400">Accès plein écran & hors-ligne</p>
@@ -3441,9 +3500,9 @@
       <div class="min-sheet-handle"></div>
       <div class="flex items-center justify-between pb-3 border-b min-border">
         <div class="flex items-center gap-2">
-          <img src="./icons/icon-192.png?v=12.5.4" alt="Logo PatriFlow" class="w-7 h-7 rounded-lg shadow-xs object-cover shrink-0" />
+          <img src="./icons/icon-192.png?v=13.2.0" alt="Logo PatriFlow" class="w-7 h-7 rounded-lg shadow-xs object-cover shrink-0" />
           <span class="font-display font-extrabold text-sm min-text-main">PatriFlow</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v12.5.4</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v13.2.0</span>
         </div>
         <button type="button" onclick="closeMinimalDrawer()" class="min-icon-btn" aria-label="Fermer le menu">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -3468,7 +3527,28 @@
           </span>
         </button>
 
-        <!-- 2. VITAL : Synchronisation Disque local / dossier data/ -->
+        <!-- 2a. Cloud Personnel Google Drive (BYOC · v13.2.0) -->
+        <div class="p-3 rounded-2xl min-soft-box border border-sky-500/30 space-y-2">
+          <div class="flex items-center justify-between gap-2 text-[11px]">
+            <span class="font-bold text-sky-500">Cloud · Google Drive</span>
+            <span id="min-gdrive-sync-badge" class="inline-flex items-center gap-1.5 text-slate-400 font-bold text-[11px]">
+              <span id="min-gdrive-sync-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span id="min-gdrive-sync-label">Désactivé</span>
+            </span>
+          </div>
+          <div id="min-gdrive-sync-account" class="text-[10px] min-text-muted truncate">Dossier privé PatriFlow/ (optionnel)</div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="min-btn-gdrive-sync" onclick="closeMinimalDrawer(); window.pfGDriveConnectOrSync && window.pfGDriveConnectOrSync();" class="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-extrabold bg-gradient-to-r from-sky-500 to-blue-600 text-white rounded-xl hover:opacity-95 shadow-sm transition active:scale-[0.99]">
+              <i data-lucide="cloud" class="w-3.5 h-3.5 shrink-0"></i>
+              <span id="min-btn-gdrive-sync-label" class="truncate">Connecter Google Drive</span>
+            </button>
+            <button type="button" id="min-btn-gdrive-disconnect" onclick="window.pfGDriveDisconnect && window.pfGDriveDisconnect();" class="hidden p-2 rounded-xl min-soft-box min-text-muted hover:text-rose-500 transition shrink-0" title="Déconnecter Google Drive">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2b. Synchronisation Disque local / dossier data/ -->
         <div class="p-3 rounded-2xl min-soft-box space-y-2">
           <div class="flex items-center justify-between gap-2 text-[11px]">
             <span class="font-bold min-text-muted">Disque local (data/)</span>
@@ -3615,7 +3695,7 @@
           </label>
         </div>
 
-        <!-- Nature de la dépense (Fixe / Variable / Exceptionnelle · v12.5.4) -->
+        <!-- Nature de la dépense (Fixe / Variable / Exceptionnelle · v13.2.0) -->
         <div id="min-sheet-sav-target-wrap" class="hidden p-2.5 rounded-xl min-soft-box space-y-2">
           <label for="min-sheet-sav-link-chk" class="flex items-center justify-between gap-2 cursor-pointer">
             <span class="text-[11px] font-extrabold text-violet-500 flex items-center gap-1.5">
@@ -3665,18 +3745,20 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="app.js?v=12.5.4"></script>
-  <script src="minimal_v10.js?v=12.5.4"></script>
-  <script src="assets_loader_v8.js?v=12.5.4"></script>
-  <script src="visuals_v8.js?v=12.5.4"></script>
-  <script src="quartier3d.js?v=12.5.4"></script>
-  <script src="quartier_life.js?v=12.5.4"></script>
-  <script src="gamification.js?v=12.5.4"></script>
-  <script src="analyses3d.js?v=12.5.4"></script>
-  <script src="ambient_fx.js?v=12.5.4"></script>
-  <script src="gemini_import.js?v=12.5.4"></script>
+  <script src="app.js?v=13.2.0"></script>
+  <script src="minimal_v10.js?v=13.2.0"></script>
+  <script src="assets_loader_v8.js?v=13.2.0"></script>
+  <script src="visuals_v8.js?v=13.2.0"></script>
+  <script src="quartier3d.js?v=13.2.0"></script>
+  <script src="quartier_life.js?v=13.2.0"></script>
+  <script src="gamification.js?v=13.2.0"></script>
+  <script src="analyses3d.js?v=13.2.0"></script>
+  <script src="ambient_fx.js?v=13.2.0"></script>
+  <script src="gemini_import.js?v=13.2.0"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="gdrive_sync.js?v=13.2.0"></script>
 
-  <!-- MODALE STYLE CATÉGORIE DE DÉPENSE (Couleur + Emoji filigrane · V12.5.4) -->
+  <!-- MODALE STYLE CATÉGORIE DE DÉPENSE (Couleur + Emoji filigrane · V13.2.0) -->
   <div id="cat-style-modal" class="pf-mobile-sheet-modal fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
     <div class="pf-card w-full max-w-md p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2">
@@ -3740,7 +3822,7 @@
   </div>
 
 
-  <!-- POPIN DÉTAIL KPI (Revenus / Dépenses / Épargne du mois · V12.5.4) -->
+  <!-- POPIN DÉTAIL KPI (Revenus / Dépenses / Épargne du mois · V13.2.0) -->
   <div id="kpi-detail-modal" class="pf-mobile-sheet-modal fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
     <div class="pf-card w-full max-w-md p-5 max-h-[82vh] flex flex-col gap-3 shadow-2xl">
       <div class="flex items-center justify-between gap-2 shrink-0">

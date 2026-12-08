@@ -333,7 +333,7 @@
     const avPoche = findAssuranceViePoche(pFin.poches || {});
     const avVal = avPoche ? Number(avPoche.actuel || 0) : 0;
     const avRawPoche = (typeof state !== 'undefined' && state && state.patrimoine) ? findAssuranceViePoche(state.patrimoine) : null;
-    const avActifs = (avRawPoche && Array.isArray(avRawPoche.actifs)) ? avRawPoche.actifs : [];
+    const avActifs = (avRawPoche && Array.isArray(avRawPoche.actifs)) ? avRawPoche.actifs.filter(a => a && !a.excludeFromPatrimoine) : [];
     const avDates = [];
     if (avRawPoche && avRawPoche.dateOuverture) avDates.push(avRawPoche.dateOuverture);
     avActifs.forEach(a => { if (a && a.dateOuverture) avDates.push(a.dateOuverture); });
