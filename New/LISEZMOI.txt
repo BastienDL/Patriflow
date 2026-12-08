@@ -1,4 +1,28 @@
 ================================================================================
+PatriFlow v13.3.0 (Mobile & PC) — Correctif MacLear & Estimation Immobilière IA
+================================================================================
+Correctifs & nouveautés de cette version v13.3.0 :
+1. Correctif blocage Enregistrer sur certains actifs (ex. MacLear / Crowdlending) :
+   - Les champs numériques masqués dans la modale Actif (notamment le taux
+     annuel hérité d'un import Gemini avec décimales) ne bloquent plus
+     silencieusement la validation HTML5 du formulaire : passage en step="any"
+     et désactivation automatique des champs masqués + comparaison d'IDs
+     sécurisée (String).
+2. Estimation Immobilière par IA (Gemini + Google Search Grounding) :
+   - Nouveau bouton « ✨ Estimer par IA » au-dessus de « Valeur actuelle (€) »
+     dans la modale d'ajout/modification d'un bien immobilier (et en Simulation).
+   - Pop-in dédiée complète : Localisation (CP, Ville, Quartier), Type & Usage,
+     Surface, Pièces, Chambres, Étage/Ascenseur ou Terrain, Période, État
+     général, DPE (A–G), Atouts & Points d'attention, et zone libre en langage
+     naturel, le tout pré-rempli et mémorisé sur le bien.
+   - Reprise automatique du contexte financier (prix d'achat, loyers, copro,
+     taxe foncière) + recherche Web en direct sur les prix au m² locaux (avec
+     repli analytique automatique si indisponible).
+   - Résultat en 3 fourchettes (Prudente / Recommandée / Optimiste), €/m²,
+     points clés et application en 1 clic dans « Valeur actuelle (€) », avec
+     rappel discret de la dernière estimation IA et sa date.
+
+================================================================================
 PatriFlow v13.2.0 (Mobile & PC) — Cloud Personnel Google Drive (BYOC)
 ================================================================================
 Nouveauté majeure de cette version v13.2.0 :

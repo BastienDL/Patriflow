@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.2.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
+ * PatriFlow v13.3.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
  * - Clé API stockée dans le profil utilisateur (state.meta.geminiApiKey -> JSON)
  * - Détection automatique des modèles Flash actifs sur la clé (zéro obsolescence)
  * - Mode Asynchrone : la modale se ferme pendant l'analyse, un bandeau flottant
@@ -934,7 +934,7 @@ FORMAT JSON ATTENDU :
 
     const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : [];
 
-    // v13.2.0 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
+    // v13.3.0 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
     if (giTargetAccount && typeof findAssetByKeys === 'function') {
       const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
       if (found && found.asset) {
@@ -1760,7 +1760,7 @@ FORMAT JSON ATTENDU :
 
 
 /* ============================================================================
-   PatriFlow v13.2.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
+   PatriFlow v13.3.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
    ============================================================================ */
 (function () {
   'use strict';
@@ -2066,5 +2066,792 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
     if (!modal) return;
     modal.classList.remove('is-open');
     setTimeout(() => modal.classList.add('hidden'), 180);
+  };
+})();
+
+
+/* ============================================================================
+ * PatriFlow v13.3.0 — Estimation Immobilière par IA (Gemini + Web Grounding)
+ * - Pop-in dédiée accessible depuis #immo-modal (Création, Édition & Simulation)
+ * - Pré-remplissage intelligent depuis la fiche du bien + estimationMeta sauvé
+ * - Appel API Gemini avec Google Search Grounding (repli auto sans grounding)
+ * - Retourne 3 fourchettes (prudente / recommandée / haute), €/m², justification
+ *   et sources web vérifiées, avec application en 1 clic dans Valeur actuelle (€).
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  const FALLBACK_FLASH_MODELS = [
+    'gemini-2.5-flash',
+    'gemini-flash-latest',
+    'gemini-2.5-flash-lite',
+    'gemini-3.0-flash',
+    'gemini-3.0-flash-preview'
+  ];
+
+  const TYPE_OPTIONS = [
+    { id: 'appartement', label: '🏢 Appartement' },
+    { id: 'maison', label: '🏠 Maison' },
+    { id: 'immeuble', label: '🏬 Immeuble' },
+    { id: 'parking', label: '🅿️ Parking / Box' }
+  ];
+
+  const USAGE_OPTIONS = [
+    { id: 'residence_principale', label: '🔑 Résidence princ.' },
+    { id: 'locatif_nu', label: '📄 Locatif nu' },
+    { id: 'locatif_meuble', label: '🛋️ Locatif meublé' },
+    { id: 'colocation', label: '👥 Colocation' }
+  ];
+
+  const ETAT_OPTIONS = [
+    { id: 'a_renover', label: '🔨 À rénover' },
+    { id: 'a_rafraichir', label: '🎨 À rafraîchir' },
+    { id: 'bon_etat', label: '✅ Bon état' },
+    { id: 'refait_neuf', label: '✨ Refait à neuf' }
+  ];
+
+  const DPE_OPTIONS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'inconnu'];
+
+  const ATOUTS_OPTIONS = [
+    { id: 'balcon', label: '🌿 Balcon / Terrasse' },
+    { id: 'jardin', label: '🌳 Jardin' },
+    { id: 'parking', label: '🚗 Garage / Parking' },
+    { id: 'cave', label: '📦 Cave / Cellier' },
+    { id: 'vue_piscine', label: '🏊 Piscine / Vue dégagée' },
+    { id: 'meuble', label: '🛋️ Meublé / Équipé' },
+    { id: 'travaux_copro', label: '⚠️ Travaux copro prévus', warn: true }
+  ];
+
+  const PERIOD_OPTIONS = [
+    { id: 'inconnue', label: 'Inconnue' },
+    { id: 'avant_1950', label: 'Avant 1950 (Ancien)' },
+    { id: '1950_1980', label: '1950 – 1980' },
+    { id: '1980_2010', label: '1980 – 2010' },
+    { id: 'apres_2010', label: 'Récent / Neuf (> 2010)' }
+  ];
+
+  let immoAiDraft = null;
+  let immoAiResult = null;
+  let immoAiBusy = false;
+  let immoAiError = '';
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmtEur(v) {
+    const n = Math.round(Number(v) || 0);
+    return n.toLocaleString('fr-FR') + ' €';
+  }
+
+  function getSavedGeminiKey() {
+    const k1 = (typeof state !== 'undefined' && state && state.meta && typeof state.meta.geminiApiKey === 'string')
+      ? state.meta.geminiApiKey.trim() : '';
+    if (k1) return k1;
+    try { return (localStorage.getItem('patriflow_gemini_api_key_v1') || '').trim(); } catch (_) { return ''; }
+  }
+
+  function readLiveImmoFormContext() {
+    const nom = (document.getElementById('immo-nom')?.value || '').trim();
+    const surface = parseFloat(document.getElementById('immo-surface')?.value) || 0;
+    const prixAchat = parseFloat(document.getElementById('immo-prix-achat')?.value) || 0;
+    const valeurActuelle = parseFloat(document.getElementById('immo-valeur-actuelle')?.value) || 0;
+    const rawLoyers = (document.getElementById('immo-loyers-text')?.value || '')
+      .split('\n').map(l => l.trim()).filter(Boolean);
+    let totalLoyers = 0;
+    rawLoyers.forEach(line => {
+      const parts = line.split(':');
+      const v = parts.length >= 2 ? parseFloat(parts[1].replace(',', '.')) : parseFloat(line.replace(',', '.'));
+      if (!isNaN(v) && v > 0) totalLoyers += v;
+    });
+
+    const toM = (amt, per) => {
+      const n = parseFloat(amt) || 0;
+      if (per === 'quarterly') return n / 3;
+      if (per === 'yearly') return n / 12;
+      return n;
+    };
+    const coproM = toM(document.getElementById('immo-copro')?.value, document.getElementById('immo-copro-period')?.value || 'monthly');
+    const impotsAn = toM(document.getElementById('immo-impots')?.value, document.getElementById('immo-impots-period')?.value || 'yearly') * 12;
+
+    return {
+      nom,
+      surface,
+      prixAchat,
+      valeurActuelle,
+      loyersCount: rawLoyers.length,
+      loyersMensuels: Math.round(totalLoyers),
+      coproMensuel: Math.round(coproM),
+      taxeFonciereAn: Math.round(impotsAn)
+    };
+  }
+
+  function inferDefaultsFromContext(ctx, saved) {
+    const base = (saved && typeof saved === 'object') ? saved : {};
+    const nomLower = (ctx.nom || '').toLowerCase();
+
+    let defaultType = 'appartement';
+    if (/maison|villa|pavillon/i.test(nomLower)) defaultType = 'maison';
+    else if (/immeuble/i.test(nomLower)) defaultType = 'immeuble';
+    else if (/parking|garage|box/i.test(nomLower)) defaultType = 'parking';
+
+    let defaultUsage = 'residence_principale';
+    if (/coloc/i.test(nomLower) || ctx.loyersCount >= 2) defaultUsage = 'colocation';
+    else if (ctx.loyersCount === 1) defaultUsage = 'locatif_meuble';
+
+    const cpMatch = (ctx.nom || '').match(/\b(\d{5})\b/);
+    const defaultCp = cpMatch ? cpMatch[1] : '';
+
+    return {
+      codePostal: base.codePostal !== undefined ? String(base.codePostal) : defaultCp,
+      ville: base.ville !== undefined ? String(base.ville) : '',
+      quartier: base.quartier !== undefined ? String(base.quartier) : '',
+      typeBien: base.typeBien || defaultType,
+      usage: base.usage || defaultUsage,
+      surface: ctx.surface > 0 ? ctx.surface : (Number(base.surface) || ''),
+      pieces: base.pieces !== undefined ? String(base.pieces) : '',
+      chambres: base.chambres !== undefined ? String(base.chambres) : '',
+      terrain: base.terrain !== undefined ? String(base.terrain) : '',
+      etage: base.etage !== undefined ? String(base.etage) : '',
+      ascenseur: Boolean(base.ascenseur),
+      periode: base.periode || 'inconnue',
+      etat: base.etat || 'bon_etat',
+      dpe: base.dpe || 'inconnu',
+      atouts: Array.isArray(base.atouts) ? [...base.atouts] : [],
+      notes: base.notes !== undefined ? String(base.notes) : '',
+      useWebSearch: base.useWebSearch !== false,
+      lastEstimate: base.lastEstimate || null
+    };
+  }
+
+  function extractJsonObject(rawText) {
+    if (!rawText || typeof rawText !== 'string') return null;
+    let txt = rawText.trim();
+    const fence = txt.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence && fence[1]) txt = fence[1].trim();
+    const first = txt.indexOf('{');
+    const last = txt.lastIndexOf('}');
+    if (first === -1 || last === -1 || last <= first) return null;
+    const candidate = txt.slice(first, last + 1);
+    try {
+      return JSON.parse(candidate);
+    } catch (_) {
+      // Nettoyage virgules traînantes éventuelles
+      try {
+        return JSON.parse(candidate.replace(/,\s*([}\]])/g, '$1'));
+      } catch (__) {
+        return null;
+      }
+    }
+  }
+
+  function buildEstimationPrompt(draft, ctx) {
+    const typeLbl = (TYPE_OPTIONS.find(x => x.id === draft.typeBien)?.label || draft.typeBien).replace(/^[^\wÀ-ÿ]+\s*/, '');
+    const usageLbl = (USAGE_OPTIONS.find(x => x.id === draft.usage)?.label || draft.usage).replace(/^[^\wÀ-ÿ]+\s*/, '');
+    const etatLbl = (ETAT_OPTIONS.find(x => x.id === draft.etat)?.label || draft.etat).replace(/^[^\wÀ-ÿ]+\s*/, '');
+    const periodLbl = PERIOD_OPTIONS.find(x => x.id === draft.periode)?.label || 'Inconnue';
+    const atoutsList = (draft.atouts || [])
+      .map(id => (ATOUTS_OPTIONS.find(o => o.id === id)?.label || id).replace(/^[^\wÀ-ÿ]+\s*/, ''));
+    const surfaceVal = Number(draft.surface) || Number(ctx.surface) || 0;
+    const todayIso = typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : new Date().toISOString().slice(0, 10);
+
+    const lines = [
+      `Tu es un expert en estimation immobilière française (marché actuel à la date du ${todayIso}).`,
+      `Estime la valeur vénale actuelle réaliste du bien décrit ci-dessous en croisant les prix récents au m² de la commune/quartier (type DVF, MeilleursAgents, Notaires de France) et, si le bien est loué, son rendement locatif.`,
+      '',
+      '=== FICHE DU BIEN ===',
+      `- Intitulé : ${ctx.nom || 'Bien immobilier'}`,
+      `- Localisation : ${[draft.codePostal, draft.ville, draft.quartier].filter(Boolean).join(' · ') || 'Non précisée'}`,
+      `- Type de bien : ${typeLbl}`,
+      `- Usage : ${usageLbl}`,
+      `- Surface habitable : ${surfaceVal > 0 ? surfaceVal + ' m²' : 'Non renseignée'}`,
+      draft.pieces ? `- Nombre de pièces : ${draft.pieces}` : null,
+      draft.chambres !== '' ? `- Nombre de chambres : ${draft.chambres}` : null,
+      (draft.typeBien === 'maison' || draft.typeBien === 'immeuble') && draft.terrain ? `- Surface terrain : ${draft.terrain} m²` : null,
+      draft.typeBien === 'appartement' && draft.etage !== '' ? `- Étage : ${draft.etage} (${draft.ascenseur ? 'avec ascenseur' : 'sans ascenseur'})` : null,
+      `- Période de construction : ${periodLbl}`,
+      `- État général : ${etatLbl}`,
+      `- DPE : ${draft.dpe === 'inconnu' ? 'Inconnu' : 'Classe ' + draft.dpe}`,
+      `- Atouts / points d'attention : ${atoutsList.length ? atoutsList.join(', ') : 'Aucun précisé'}`,
+      ctx.prixAchat > 0 ? `- Repère prix d'achat initial : ${fmtEur(ctx.prixAchat)}` : null,
+      ctx.loyersMensuels > 0 ? `- Loyers mensuels constatés : ${fmtEur(ctx.loyersMensuels)}/mois (${ctx.loyersCount} locataire${ctx.loyersCount > 1 ? 's' : ''})` : null,
+      ctx.coproMensuel > 0 ? `- Charges de copropriété : ~${fmtEur(ctx.coproMensuel)}/mois` : null,
+      ctx.taxeFonciereAn > 0 ? `- Taxe foncière : ~${fmtEur(ctx.taxeFonciereAn)}/an` : null,
+      draft.notes ? `- Informations supplémentaires du propriétaire : ${draft.notes}` : null,
+      '',
+      '=== FORMAT DE RÉPONSE OBLIGATOIRE ===',
+      'Réponds UNIQUEMENT par un objet JSON valide (aucun texte avant ou après), au format exact suivant :',
+      '{',
+      '  "estimation_basse": 165000,',
+      '  "estimation_centrale": 178000,',
+      '  "estimation_haute": 192000,',
+      '  "prix_m2": 2405,',
+      '  "confiance": "élevée",',
+      '  "resume": "Synthèse en 1 phrase claire situant le prix au m² local et l\'état du bien.",',
+      '  "points": [',
+      '    { "type": "plus", "texte": "Facteur qui valorise le bien (1 phrase concise)" },',
+      '    { "type": "minus", "texte": "Point de vigilance ou décote potentielle (1 phrase concise)" }',
+      '  ]',
+      '}',
+      'Contraintes : tous les montants doivent être des entiers en euros arrondis à la centaine, avec estimation_basse <= estimation_centrale <= estimation_haute. "confiance" vaut "élevée", "moyenne" ou "indicative". 3 à 4 éléments maximum dans "points" ("type" = "plus", "minus" ou "info").'
+    ];
+
+    return lines.filter(x => x !== null).join('\n');
+  }
+
+  async function discoverBestFlashModels(apiKey) {
+    const candidates = [];
+    try {
+      const mRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      if (mRes.ok) {
+        const md = await mRes.json();
+        const found = (md.models || [])
+          .filter(m => m.name && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => m.name.replace(/^models\//, ''))
+          .filter(id => /gemini.*flash/i.test(id) && !/audio|tts|image|live|embedding|lite-preview/i.test(id));
+        const rank = (id) => {
+          if (/gemini-2\.5-flash$/i.test(id)) return 100;
+          if (/gemini-3.*flash/i.test(id)) return 95;
+          if (/gemini-flash-latest/i.test(id)) return 90;
+          if (/2\.5-flash/i.test(id)) return 80;
+          return 50;
+        };
+        found.sort((a, b) => rank(b) - rank(a));
+        found.slice(0, 4).forEach(id => { if (!candidates.includes(id)) candidates.push(id); });
+      }
+    } catch (_) {}
+    FALLBACK_FLASH_MODELS.forEach(id => { if (!candidates.includes(id)) candidates.push(id); });
+    return candidates;
+  }
+
+  async function callGeminiEstimation(apiKey, prompt, wantWebSearch) {
+    const models = await discoverBestFlashModels(apiKey);
+    let lastError = 'Réponse Gemini indisponible';
+
+    for (const model of models.slice(0, 4)) {
+      const attempts = wantWebSearch ? [true, false] : [false];
+      for (const useGrounding of attempts) {
+        try {
+          const payload = {
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.25 }
+          };
+          if (useGrounding) {
+            payload.tools = [{ google_search: {} }];
+          } else {
+            payload.generationConfig.responseMimeType = 'application/json';
+          }
+
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            }
+          );
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            lastError = (data && data.error && data.error.message) ? data.error.message : `HTTP ${res.status}`;
+            // Si grounding refusé (400 / quota), on retente immédiatement sans grounding sur le même modèle
+            continue;
+          }
+
+          const cand = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
+          const parts = cand && cand.content && Array.isArray(cand.content.parts) ? cand.content.parts : [];
+          const fullText = parts.map(p => p && p.text ? p.text : '').join('\n').trim();
+          const parsed = extractJsonObject(fullText);
+          if (!parsed) {
+            lastError = 'Réponse JSON invalide reçue de Gemini.';
+            continue;
+          }
+
+          const low = Math.round(Number(parsed.estimation_basse || parsed.low || 0));
+          const mid = Math.round(Number(parsed.estimation_centrale || parsed.mid || parsed.estimation || 0));
+          const high = Math.round(Number(parsed.estimation_haute || parsed.high || 0));
+          if (mid <= 0) {
+            lastError = 'Estimation chiffrée manquante dans la réponse.';
+            continue;
+          }
+
+          const gm = cand && cand.groundingMetadata ? cand.groundingMetadata : null;
+          const chunks = (gm && Array.isArray(gm.groundingChunks)) ? gm.groundingChunks : [];
+          const sources = [];
+          chunks.forEach(c => {
+            if (c && c.web && c.web.uri && sources.length < 4) {
+              if (!sources.some(s => s.uri === c.web.uri)) {
+                sources.push({ title: c.web.title || c.web.uri, uri: c.web.uri });
+              }
+            }
+          });
+          const actuallyUsedWeb = Boolean(useGrounding && (sources.length > 0 || (gm && Array.isArray(gm.webSearchQueries) && gm.webSearchQueries.length > 0)));
+
+          const safeLow = low > 0 ? Math.min(low, mid) : Math.round(mid * 0.92);
+          const safeHigh = high > 0 ? Math.max(high, mid) : Math.round(mid * 1.08);
+          const surfaceRef = Number(immoAiDraft && immoAiDraft.surface) || 0;
+          const pricePerSqm = Math.round(Number(parsed.prix_m2 || 0)) || (surfaceRef > 0 ? Math.round(mid / surfaceRef) : 0);
+
+          return {
+            low: safeLow,
+            mid,
+            high: safeHigh,
+            pricePerSqm,
+            confiance: String(parsed.confiance || 'moyenne'),
+            resume: String(parsed.resume || '').trim(),
+            points: Array.isArray(parsed.points) ? parsed.points.slice(0, 4) : [],
+            usedWebSearch: actuallyUsedWeb,
+            sources,
+            model,
+            date: typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : new Date().toISOString().slice(0, 10)
+          };
+        } catch (err) {
+          lastError = (err && err.message) ? err.message : String(err);
+        }
+      }
+    }
+    throw new Error(lastError);
+  }
+
+  function syncDraftFromDom() {
+    if (!immoAiDraft) return;
+    const g = (id) => document.getElementById(id);
+    if (g('pf-immo-ai-cp')) immoAiDraft.codePostal = g('pf-immo-ai-cp').value.trim();
+    if (g('pf-immo-ai-ville')) immoAiDraft.ville = g('pf-immo-ai-ville').value.trim();
+    if (g('pf-immo-ai-quartier')) immoAiDraft.quartier = g('pf-immo-ai-quartier').value.trim();
+    if (g('pf-immo-ai-surface')) immoAiDraft.surface = g('pf-immo-ai-surface').value.trim();
+    if (g('pf-immo-ai-pieces')) immoAiDraft.pieces = g('pf-immo-ai-pieces').value.trim();
+    if (g('pf-immo-ai-chambres')) immoAiDraft.chambres = g('pf-immo-ai-chambres').value.trim();
+    if (g('pf-immo-ai-terrain')) immoAiDraft.terrain = g('pf-immo-ai-terrain').value.trim();
+    if (g('pf-immo-ai-etage')) immoAiDraft.etage = g('pf-immo-ai-etage').value.trim();
+    if (g('pf-immo-ai-ascenseur')) immoAiDraft.ascenseur = Boolean(g('pf-immo-ai-ascenseur').checked);
+    if (g('pf-immo-ai-periode')) immoAiDraft.periode = g('pf-immo-ai-periode').value;
+    if (g('pf-immo-ai-notes')) immoAiDraft.notes = g('pf-immo-ai-notes').value;
+    if (g('pf-immo-ai-websearch')) immoAiDraft.useWebSearch = Boolean(g('pf-immo-ai-websearch').checked);
+  }
+
+  function persistDraftToPendingMeta() {
+    if (!immoAiDraft) return;
+    window._pfImmoPendingEstimationMeta = {
+      ...immoAiDraft,
+      lastEstimate: immoAiDraft.lastEstimate || null
+    };
+  }
+
+  function renderImmoAiModalBody() {
+    const body = document.getElementById('pf-immo-ai-body');
+    if (!body || !immoAiDraft) return;
+
+    const ctx = readLiveImmoFormContext();
+    const hasKey = Boolean(getSavedGeminiKey());
+    const isAppart = immoAiDraft.typeBien === 'appartement';
+    const hasTerrain = immoAiDraft.typeBien === 'maison' || immoAiDraft.typeBien === 'immeuble';
+
+    const repereParts = [];
+    if (ctx.prixAchat > 0) repereParts.push(`Achat : <strong>${fmtEur(ctx.prixAchat)}</strong>`);
+    if (ctx.loyersMensuels > 0) repereParts.push(`Loyers : <strong>${fmtEur(ctx.loyersMensuels)}/mois</strong>`);
+    if (ctx.coproMensuel > 0) repereParts.push(`Copro : <strong>${fmtEur(ctx.coproMensuel)}/mois</strong>`);
+    if (ctx.taxeFonciereAn > 0) repereParts.push(`Taxe fonc. : <strong>${fmtEur(ctx.taxeFonciereAn)}/an</strong>`);
+
+    const repereHtml = repereParts.length > 0
+      ? `<div class="px-3 py-2 rounded-xl bg-sky-500/12 border border-sky-400/30 text-[10.5px] text-sky-200 flex flex-wrap items-center gap-x-3 gap-y-1">
+           <span class="font-extrabold text-sky-300">📎 Contexte repris automatiquement :</span>
+           ${repereParts.map(p => `<span>${p}</span>`).join('')}
+         </div>`
+      : '';
+
+    let resultHtml = '';
+    if (immoAiBusy) {
+      resultHtml = `
+        <div id="pf-immo-ai-result-anchor" class="pf-immo-ai-result-card py-6 text-center space-y-2.5">
+          <div class="inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-indigo-500/25 border border-indigo-400/40">
+            <span class="pf-gi-spinner"></span>
+          </div>
+          <div class="text-xs font-extrabold">Estimation Gemini en cours…</div>
+          <div class="text-[10.5px] opacity-75">${immoAiDraft.useWebSearch ? 'Analyse du marché local (prix au m² & rendement) avec recherche Web…' : 'Analyse analytique des caractéristiques du bien…'}</div>
+        </div>
+      `;
+    } else if (immoAiError) {
+      resultHtml = `
+        <div id="pf-immo-ai-result-anchor" class="p-3 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs text-rose-200 space-y-1">
+          <div class="font-extrabold">⚠️ Estimation impossible</div>
+          <div class="text-[11px] opacity-90">${esc(immoAiError)}</div>
+        </div>
+      `;
+    } else if (immoAiResult) {
+      const r = immoAiResult;
+      const confColor = /élev/i.test(r.confiance) ? 'text-emerald-300 bg-emerald-500/20' : (/moy/i.test(r.confiance) ? 'text-amber-300 bg-amber-500/20' : 'text-slate-300 bg-slate-500/20');
+      const webBadge = r.usedWebSearch
+        ? '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">🌐 Marché vérifié en direct</span>'
+        : '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-indigo-500/25 text-indigo-200 border border-indigo-400/35">🧠 Estimation analytique Gemini</span>';
+
+      const rdtBrut = (ctx.loyersMensuels > 0 && r.mid > 0)
+        ? ` · Rdt brut ~${(((ctx.loyersMensuels * 12) / r.mid) * 100).toFixed(1).replace('.', ',')} %`
+        : '';
+
+      const pointsHtml = (r.points || []).map(pt => {
+        const ico = pt.type === 'plus' ? '✅' : (pt.type === 'minus' ? '⚠️' : 'ℹ️');
+        return `<li class="flex items-start gap-1.5 text-[11px] leading-snug"><span class="shrink-0">${ico}</span><span>${esc(pt.texte || '')}</span></li>`;
+      }).join('');
+
+      const sourcesHtml = (r.sources && r.sources.length)
+        ? `<div class="pt-1.5 border-t border-white/10 text-[9.5px] opacity-75 flex flex-wrap items-center gap-x-2 gap-y-1">
+             <span class="font-bold">Sources :</span>
+             ${r.sources.map(s => `<a href="${esc(s.uri)}" target="_blank" rel="noopener" class="underline hover:text-sky-300 truncate max-w-[180px]">${esc(s.title)}</a>`).join(' · ')}
+           </div>`
+        : '';
+
+      resultHtml = `
+        <div id="pf-immo-ai-result-anchor" class="pf-immo-ai-result-card space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            ${webBadge}
+            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${confColor}">Confiance : ${esc(r.confiance)}</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2 rounded-xl bg-slate-950/45 border border-white/10">
+              <div class="text-[9.5px] uppercase font-bold opacity-70">Prudente</div>
+              <div class="text-xs sm:text-sm font-extrabold text-amber-300">${fmtEur(r.low)}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-indigo-500/30 border border-indigo-300/60 shadow-sm">
+              <div class="text-[9.5px] uppercase font-extrabold text-indigo-200">Recommandée</div>
+              <div class="text-sm sm:text-base font-display font-extrabold text-white">${fmtEur(r.mid)}</div>
+            </div>
+            <div class="p-2 rounded-xl bg-slate-950/45 border border-white/10">
+              <div class="text-[9.5px] uppercase font-bold opacity-70">Optimiste</div>
+              <div class="text-xs sm:text-sm font-extrabold text-emerald-300">${fmtEur(r.high)}</div>
+            </div>
+          </div>
+
+          <div class="text-[11px] font-bold text-sky-200 text-center">
+            ${r.pricePerSqm > 0 ? `≈ ${fmtEur(r.pricePerSqm)} / m²` : ''}${rdtBrut}
+          </div>
+
+          ${r.resume ? `<p class="text-[11.5px] leading-relaxed text-slate-100">${esc(r.resume)}</p>` : ''}
+          ${pointsHtml ? `<ul class="space-y-1 text-slate-200">${pointsHtml}</ul>` : ''}
+          ${sourcesHtml}
+
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button type="button" onclick="window._pfImmoAiApply('low')" class="py-2 px-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[10.5px] font-extrabold transition active:scale-95">
+              Appliquer prudente
+            </button>
+            <button type="button" onclick="window._pfImmoAiApply('mid')" class="py-2 px-2 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 text-white text-[10.5px] font-extrabold shadow-md transition active:scale-95">
+              ✓ Appliquer centrale
+            </button>
+            <button type="button" onclick="window._pfImmoAiApply('high')" class="py-2 px-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-[10.5px] font-extrabold transition active:scale-95">
+              Appliquer haute
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    body.innerHTML = `
+      <div class="space-y-3">
+        ${repereHtml}
+
+        <!-- 1. Localisation -->
+        <div class="pf-immo-ai-section space-y-2">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">1. Localisation</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold opacity-75 mb-1">Code postal</label>
+              <input type="text" id="pf-immo-ai-cp" maxlength="10" value="${esc(immoAiDraft.codePostal)}" placeholder="45100" class="pf-immo-ai-input" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[10px] font-bold opacity-75 mb-1">Ville *</label>
+              <input type="text" id="pf-immo-ai-ville" value="${esc(immoAiDraft.ville)}" placeholder="Ex: Orléans, Lyon 6e..." class="pf-immo-ai-input" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold opacity-75 mb-1">Quartier / Secteur / Proximité</label>
+            <input type="text" id="pf-immo-ai-quartier" value="${esc(immoAiDraft.quartier)}" placeholder="Ex: La Source, proche tram/fac, centre historique..." class="pf-immo-ai-input" />
+          </div>
+        </div>
+
+        <!-- 2. Type & Usage -->
+        <div class="pf-immo-ai-section space-y-2.5">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">2. Type de bien & Usage</div>
+          <div class="pf-immo-ai-chip-grid">
+            ${TYPE_OPTIONS.map(o => `<button type="button" onclick="window._pfImmoAiSetField('typeBien','${o.id}')" class="pf-immo-ai-chip ${immoAiDraft.typeBien === o.id ? 'is-on' : ''}">${o.label}</button>`).join('')}
+          </div>
+          <div class="pf-immo-ai-chip-grid">
+            ${USAGE_OPTIONS.map(o => `<button type="button" onclick="window._pfImmoAiSetField('usage','${o.id}')" class="pf-immo-ai-chip ${immoAiDraft.usage === o.id ? 'is-on' : ''}">${o.label}</button>`).join('')}
+          </div>
+        </div>
+
+        <!-- 3. Caractéristiques -->
+        <div class="pf-immo-ai-section space-y-2">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">3. Caractéristiques</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold opacity-75 mb-1">Surface (m²) *</label>
+              <input type="number" step="any" min="1" id="pf-immo-ai-surface" value="${esc(immoAiDraft.surface)}" placeholder="74" class="pf-immo-ai-input" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold opacity-75 mb-1">Pièces (T1..)</label>
+              <input type="number" step="1" min="1" max="30" id="pf-immo-ai-pieces" value="${esc(immoAiDraft.pieces)}" placeholder="4" class="pf-immo-ai-input" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold opacity-75 mb-1">Chambres</label>
+              <input type="number" step="1" min="0" max="20" id="pf-immo-ai-chambres" value="${esc(immoAiDraft.chambres)}" placeholder="3" class="pf-immo-ai-input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold opacity-75 mb-1">Période construction</label>
+              <select id="pf-immo-ai-periode" class="pf-immo-ai-input">
+                ${PERIOD_OPTIONS.map(p => `<option value="${p.id}" ${immoAiDraft.periode === p.id ? 'selected' : ''}>${p.label}</option>`).join('')}
+              </select>
+            </div>
+            ${isAppart
+              ? `<div>
+                   <label class="block text-[10px] font-bold opacity-75 mb-1">Étage</label>
+                   <div class="flex items-center gap-2">
+                     <input type="text" id="pf-immo-ai-etage" value="${esc(immoAiDraft.etage)}" placeholder="Ex: RDC, 2e, 5e..." class="pf-immo-ai-input flex-1" />
+                     <label class="inline-flex items-center gap-1 text-[10.5px] font-bold shrink-0 cursor-pointer">
+                       <input type="checkbox" id="pf-immo-ai-ascenseur" ${immoAiDraft.ascenseur ? 'checked' : ''} class="accent-sky-500 w-3.5 h-3.5" />
+                       <span>Asc.</span>
+                     </label>
+                   </div>
+                 </div>`
+              : (hasTerrain
+                ? `<div>
+                     <label class="block text-[10px] font-bold opacity-75 mb-1">Surface terrain (m²)</label>
+                     <input type="number" step="any" min="0" id="pf-immo-ai-terrain" value="${esc(immoAiDraft.terrain)}" placeholder="450" class="pf-immo-ai-input" />
+                   </div>`
+                : '<div></div>')
+            }
+          </div>
+        </div>
+
+        <!-- 4. État & DPE -->
+        <div class="pf-immo-ai-section space-y-2.5">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">4. État général & DPE</div>
+          <div class="pf-immo-ai-chip-grid">
+            ${ETAT_OPTIONS.map(o => `<button type="button" onclick="window._pfImmoAiSetField('etat','${o.id}')" class="pf-immo-ai-chip ${immoAiDraft.etat === o.id ? 'is-on' : ''}">${o.label}</button>`).join('')}
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[10.5px] font-bold opacity-75 mr-1">DPE :</span>
+            ${DPE_OPTIONS.map(d => `<button type="button" onclick="window._pfImmoAiSetField('dpe','${d}')" class="pf-immo-ai-dpe-btn pf-immo-ai-dpe-${d} ${immoAiDraft.dpe === d ? 'is-on' : ''}">${d === 'inconnu' ? '?' : d}</button>`).join('')}
+          </div>
+        </div>
+
+        <!-- 5. Atouts & Points d'attention -->
+        <div class="pf-immo-ai-section space-y-2">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">5. Atouts & Points d'attention</div>
+          <div class="pf-immo-ai-chip-grid">
+            ${ATOUTS_OPTIONS.map(o => {
+              const on = (immoAiDraft.atouts || []).includes(o.id);
+              return `<button type="button" onclick="window._pfImmoAiToggleAtout('${o.id}')" class="pf-immo-ai-chip ${o.warn ? 'is-warn' : ''} ${on ? 'is-on' : ''}">${o.label}</button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- 6. Description libre -->
+        <div class="pf-immo-ai-section space-y-1.5">
+          <label for="pf-immo-ai-notes" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">6. Informations supplémentaires à transmettre</label>
+          <textarea id="pf-immo-ai-notes" rows="3" placeholder="Décrivez librement les points précis : rénovations récentes, cuisine équipée, exposition sud, rue calme, ravalement effectué, tension locative..." class="pf-immo-ai-input">${esc(immoAiDraft.notes)}</textarea>
+          <label class="flex items-center gap-2 pt-1 text-[11px] font-semibold text-slate-200 cursor-pointer">
+            <input type="checkbox" id="pf-immo-ai-websearch" ${immoAiDraft.useWebSearch ? 'checked' : ''} class="accent-emerald-500 w-3.5 h-3.5 rounded" />
+            <span>🌐 Croiser avec les prix au m² récents sur le Web (Google Search)</span>
+          </label>
+        </div>
+
+        <!-- Résultat estimation -->
+        ${resultHtml}
+
+        <!-- Actions -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button type="button" onclick="window._pfImmoAiCopyPrompt()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-[11px] font-bold text-slate-200 transition">
+            📋 Copier le prompt
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            ${hasKey
+              ? `<button type="button" ${immoAiBusy ? 'disabled' : ''} onclick="window._pfImmoAiRun()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 via-blue-500 to-sky-500 text-white text-xs font-extrabold shadow-lg active:scale-95 transition disabled:opacity-60">
+                   ${immoAiBusy ? '⏳ Analyse en cours…' : (immoAiResult ? '🔄 Relancer l\'estimation IA' : '✨ Estimer avec Gemini')}
+                 </button>`
+              : `<button type="button" onclick="window.closeImmoAiEstimateModal(); window.openGeminiImportModal && window.openGeminiImportModal('patrimoine');" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-extrabold shadow-md active:scale-95 transition">
+                   🔑 Configurer ma clé Gemini
+                 </button>`
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  window.openImmoAiEstimateModal = function () {
+    const ctx = readLiveImmoFormContext();
+    const saved = window._pfImmoPendingEstimationMeta || null;
+    immoAiDraft = inferDefaultsFromContext(ctx, saved);
+    immoAiResult = (saved && saved.lastEstimate && saved.lastEstimate.mid) ? saved.lastEstimate : null;
+    immoAiBusy = false;
+    immoAiError = '';
+
+    let modal = document.getElementById('pf-immo-ai-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pf-immo-ai-modal';
+      modal.className = 'pf-gi-overlay hidden';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.innerHTML = `
+        <div class="pf-gi-dialog" style="max-width: 600px;" onclick="event.stopPropagation()">
+          <div class="pf-gi-header">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="pf-gi-logo-badge">🏡</span>
+              <div class="min-w-0">
+                <h3 class="font-display font-extrabold text-sm sm:text-base leading-tight truncate">Estimation Immobilière · IA</h3>
+                <p class="text-[11px] opacity-75 truncate">Fourchette de marché Gemini + prix au m² local</p>
+              </div>
+            </div>
+            <button type="button" onclick="window.closeImmoAiEstimateModal()" class="pf-gi-close-btn" aria-label="Fermer">✕</button>
+          </div>
+          <div id="pf-immo-ai-body" class="pf-gi-body"></div>
+        </div>
+      `;
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) window.closeImmoAiEstimateModal();
+      });
+      document.body.appendChild(modal);
+    }
+
+    renderImmoAiModalBody();
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+    if (typeof playFX === 'function') playFX('tab');
+  };
+
+  window.closeImmoAiEstimateModal = function () {
+    syncDraftFromDom();
+    persistDraftToPendingMeta();
+    const modal = document.getElementById('pf-immo-ai-modal');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    setTimeout(() => modal.classList.add('hidden'), 180);
+  };
+
+  window._pfImmoAiSetField = function (field, value) {
+    syncDraftFromDom();
+    if (!immoAiDraft) return;
+    immoAiDraft[field] = value;
+    persistDraftToPendingMeta();
+    renderImmoAiModalBody();
+  };
+
+  window._pfImmoAiToggleAtout = function (atoutId) {
+    syncDraftFromDom();
+    if (!immoAiDraft) return;
+    if (!Array.isArray(immoAiDraft.atouts)) immoAiDraft.atouts = [];
+    const idx = immoAiDraft.atouts.indexOf(atoutId);
+    if (idx >= 0) immoAiDraft.atouts.splice(idx, 1);
+    else immoAiDraft.atouts.push(atoutId);
+    persistDraftToPendingMeta();
+    renderImmoAiModalBody();
+  };
+
+  window._pfImmoAiCopyPrompt = async function () {
+    syncDraftFromDom();
+    persistDraftToPendingMeta();
+    const ctx = readLiveImmoFormContext();
+    const promptText = buildEstimationPrompt(immoAiDraft, ctx);
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(promptText);
+        copied = true;
+      }
+    } catch (_) {}
+    if (!copied) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = promptText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        copied = true;
+      } catch (_) {}
+    }
+    if (typeof showToast === 'function') {
+      showToast(copied ? '📋 Prompt d\'estimation copié ! Collez-le dans Gemini.' : 'Impossible de copier automatiquement.', copied ? 'success' : 'warning');
+    }
+  };
+
+  window._pfImmoAiRun = async function () {
+    syncDraftFromDom();
+    if (!immoAiDraft) return;
+    if (!immoAiDraft.ville && !immoAiDraft.codePostal) {
+      if (typeof showToast === 'function') showToast('Renseignez au moins la ville ou le code postal pour une estimation fiable.', 'warning');
+      const vInp = document.getElementById('pf-immo-ai-ville');
+      if (vInp) vInp.focus();
+      return;
+    }
+    const apiKey = getSavedGeminiKey();
+    if (!apiKey) {
+      if (typeof showToast === 'function') showToast('Aucune clé API Gemini configurée.', 'warning');
+      return;
+    }
+
+    persistDraftToPendingMeta();
+    const ctx = readLiveImmoFormContext();
+    const prompt = buildEstimationPrompt(immoAiDraft, ctx);
+
+    immoAiBusy = true;
+    immoAiError = '';
+    renderImmoAiModalBody();
+    const anc = document.getElementById('pf-immo-ai-result-anchor');
+    if (anc && anc.scrollIntoView) { try { anc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {} }
+
+    try {
+      const res = await callGeminiEstimation(apiKey, prompt, Boolean(immoAiDraft.useWebSearch));
+      immoAiResult = res;
+      immoAiDraft.lastEstimate = res;
+      persistDraftToPendingMeta();
+      if (typeof playFX === 'function') playFX('success');
+    } catch (err) {
+      immoAiError = (err && err.message) ? err.message : 'Erreur lors de l\'appel Gemini.';
+    } finally {
+      immoAiBusy = false;
+      renderImmoAiModalBody();
+      const anc2 = document.getElementById('pf-immo-ai-result-anchor');
+      if (anc2 && anc2.scrollIntoView) { try { anc2.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {} }
+    }
+  };
+
+  window._pfImmoAiApply = function (tier) {
+    if (!immoAiResult || !immoAiDraft) return;
+    syncDraftFromDom();
+    const chosen = tier === 'low' ? immoAiResult.low : (tier === 'high' ? immoAiResult.high : immoAiResult.mid);
+    const valInput = document.getElementById('immo-valeur-actuelle');
+    if (valInput) {
+      valInput.value = Math.round(Number(chosen) || 0);
+      valInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const surfInput = document.getElementById('immo-surface');
+    if (surfInput && Number(immoAiDraft.surface) > 0) {
+      surfInput.value = Number(immoAiDraft.surface);
+    }
+
+    immoAiDraft.lastEstimate = {
+      ...immoAiResult,
+      appliedValue: Math.round(Number(chosen) || 0),
+      appliedTier: tier
+    };
+    persistDraftToPendingMeta();
+    if (typeof updateImmoLastEstimateHint === 'function') updateImmoLastEstimateHint();
+
+    window.closeImmoAiEstimateModal();
+    if (typeof playFX === 'function') playFX('revenu');
+    if (typeof showToast === 'function') {
+      showToast(`✨ Valeur actuelle mise à jour : ${fmtEur(chosen)} (pensez à enregistrer le bien)`, 'success');
+    }
   };
 })();
