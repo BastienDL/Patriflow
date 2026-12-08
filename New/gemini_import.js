@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.4.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
+ * PatriFlow v13.5.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
  * - Clé API stockée dans le profil utilisateur (state.meta.geminiApiKey -> JSON)
  * - Détection automatique des modèles Flash actifs sur la clé (zéro obsolescence)
  * - Mode Asynchrone : la modale se ferme pendant l'analyse, un bandeau flottant
@@ -934,7 +934,7 @@ FORMAT JSON ATTENDU :
 
     const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : [];
 
-    // v13.4.0 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
+    // v13.5.0 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
     if (giTargetAccount && typeof findAssetByKeys === 'function') {
       const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
       if (found && found.asset) {
@@ -1760,7 +1760,7 @@ FORMAT JSON ATTENDU :
 
 
 /* ============================================================================
-   PatriFlow v13.4.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
+   PatriFlow v13.5.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
    ============================================================================ */
 (function () {
   'use strict';
@@ -2071,7 +2071,7 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
 
 
 /* ============================================================================
- * PatriFlow v13.4.0 — Estimation Immobilière par IA (Gemini + Web Grounding)
+ * PatriFlow v13.5.0 — Estimation Immobilière par IA (Gemini + Web Grounding)
  * - Pop-in dédiée accessible depuis #immo-modal (Création, Édition & Simulation)
  * - Pré-remplissage intelligent depuis la fiche du bien + estimationMeta sauvé
  * - Appel API Gemini avec Google Search Grounding (repli auto sans grounding)
@@ -2858,7 +2858,7 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
 
 
 /* ============================================================================
- * PatriFlow v13.4.0 — Assistant IA Tickers, ISIN & CoinGecko (Avec & Sans API)
+ * PatriFlow v13.5.0 — Assistant IA Tickers, ISIN & CoinGecko (Avec & Sans API)
  * - Mode Global : audit & complétion de tout le portefeuille en 1 seul appel
  *   (ou en 1 copier-coller via le Pont Gemini sans clé API).
  * - Mode Actif unique : déclenché depuis le bouton "✨ Trouver via IA" dans la

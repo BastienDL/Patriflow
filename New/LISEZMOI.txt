@@ -1,4 +1,24 @@
 ================================================================================
+PatriFlow v13.5.0 (Mobile & PC) — Moteur Bourse & ETF Haute Fiabilité
+                                  (Relais Cloudflare Worker + Devises temps réel)
+================================================================================
+Amélioration majeure de cette version v13.5.0 :
+1. Synchronisation Bourse & ETF groupée en 1 seul appel via votre relais
+   Cloudflare Worker dédié (patriflow-quotes.bastienlaurent10.workers.dev) :
+   - Fini les erreurs 429 sur les ETF PEA / CTO (ESE.PA, WPEA.PA, PUST.PA,
+     PAASI.PA, MWRD.PA, VUAA.DE…) : toutes les lignes Bourse et UC Assurance-Vie
+     sont actualisées en un seul appel rapide (Yahoo query1/query2 + résolution
+     ISIN + secours Stooq + cache 5 min).
+   - Conversion automatique multi-devises au taux du jour : EUR, USD, GBP,
+     GBp/GBX (pence de Londres divisés par 100 — ex. JEDG.L), CHF et CAD.
+   - Précision conservée jusqu'à 4 décimales sur les ETF à faible valeur
+     unitaire (ex. WPEA.PA ~6,989 €).
+2. Filet de sécurité navigateur cadencé (lots de 2 requêtes) + conversion
+   multi-devises si le relais est momentanément indisponible.
+3. Extension de la synchro CoinGecko à toutes les enveloppes de type Crypto +
+   mise à jour immédiate de la pastille « 🔎 Tickers » après synchronisation.
+
+================================================================================
 PatriFlow v13.4.0 (Mobile & PC) — Assistant IA Tickers, ISIN & CoinGecko
                                   (Mode API directe + Mode sans clé API)
 ================================================================================
