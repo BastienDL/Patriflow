@@ -1,4 +1,23 @@
 ================================================================================
+PatriFlow v13.2.0 (Mobile & PC) — Cloud Personnel Google Drive (BYOC)
+================================================================================
+Nouveauté majeure de cette version v13.2.0 :
+1. Synchronisation optionnelle sur votre Google Drive personnel (gdrive_sync.js) :
+   - 100 % privé et sans serveur central (architecture Bring Your Own Cloud) :
+     PatriFlow utilise uniquement l'autorisation minimale « drive.file » et
+     ne voit que le dossier « PatriFlow/ » qu'elle crée dans votre Drive.
+   - Sauvegarde Local-First conservée : localStorage, IndexedDB et le dossier
+     disque local « data/ » restent toujours actifs et 100 % hors-ligne.
+   - Synchronisation automatique (debounce 2 s) après chaque modification dès
+     que Google Drive est connecté, avec synchronisation PC <-> Mobile.
+   - Restauration 1-clic depuis l'écran d'accueil d'un nouvel appareil
+     (« Restaurer depuis Google Drive »).
+   - Détection et modale de résolution de conflits (Appareil vs Drive + copie
+     de secours JSON) pour garantir zéro perte de données.
+   - Bandeau 1-tap « Reconnecter Google Drive » lorsque la session OAuth (1h)
+     expire ou au retour d'une utilisation hors-ligne.
+
+================================================================================
 PatriFlow v13.1.1 (Mobile & PC) — Patch Compteur Total des Actifs par Enveloppe
 ================================================================================
 Ajustement de cette version v13.1.1 :
