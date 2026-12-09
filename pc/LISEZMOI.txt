@@ -1,4 +1,118 @@
 ================================================================================
+PatriFlow v13.5.2 (Mobile & PC) — « Ton Coach IA » (Budget + Coach Patrimonial)
+================================================================================
+Évolution embarquée dans ce patch v13.5.2 :
+- Le bouton « 🧠 Coach IA du mois » devient « 🧠 Ton Coach IA » (sur l'Accueil
+  Mobile, dans Budget PC et désormais aussi dans Patrimoine PC).
+- Un clic ouvre une fenêtre de choix claire entre 2 coachs 100 % anonymisés,
+  asynchrones (bandeau flottant + chrono temps réel + annulation) et dotés
+  chacun du chrono discret sur le bilan ainsi que d'un bouton 📋 Prompt pour
+  un usage gratuit sans clé API :
+    1. 💳 Coach IA · Budget du mois : analyse vos revenus, dépenses, postes en
+       dérive, solde prévisionnel et taux d'épargne du mois sélectionné.
+    2. 🏛️ Coach Patrimonial : réalise un audit global façon CGP (patrimoine
+       brut/net, allocation & diversification, concentration max, matelas de
+       sécurité en mois de dépenses, enveloppes fiscales, immobilier & levier,
+       rendement visé + profil de risque + priorité d'action n°1).
+- Mémorisation sur la session : bouton « 👁️ Revoir » pour relire instantanément
+  le dernier bilan sans relancer d'appel API.
+
+================================================================================
+PatriFlow v13.5.1 (Mobile & PC) — Patch Asynchrone & Chrono sur toutes les IA
+================================================================================
+Améliorations ergonomiques de ce patch v13.5.1 :
+1. Exécution 100 % asynchrone en arrière-plan pour TOUS les écrans IA :
+   - Coach PatriFlow IA, Estimation Immobilière IA, Audit Tickers / ISIN IA
+     (global & fiche actif) et Import IA (Budget & Patrimoine) partagent
+     désormais le même bandeau flottant non bloquant en haut d'écran avec
+     chrono temps réel (0:00) et bouton d'annulation instantanée (AbortController).
+   - La pop-in de résultat se rouvre automatiquement quel que soit l'onglet
+     consulté pendant l'attente (et rouvre la fiche Immo/Actif si besoin au
+     clic sur Appliquer).
+2. Chrono discret sur toutes les pop-ins de résultat IA :
+   - Pastille « ⏱️ XX s » (ou « 1 min 14 s ») affichée discrètement dans les
+     résultats Import Budget, Import Patrimoine, Coach IA, Estimation Immo IA
+     et Audit Tickers / ISIN IA (avec infobulle du modèle Gemini utilisé).
+
+================================================================================
+PatriFlow v13.5.0 (Mobile & PC) — Moteur Bourse & ETF Haute Fiabilité
+                                  (Relais Cloudflare Worker + Devises temps réel)
+================================================================================
+Amélioration majeure de cette version v13.5.0 :
+1. Synchronisation Bourse & ETF groupée en 1 seul appel via votre relais
+   Cloudflare Worker dédié (patriflow-quotes.bastienlaurent10.workers.dev) :
+   - Fini les erreurs 429 sur les ETF PEA / CTO (ESE.PA, WPEA.PA, PUST.PA,
+     PAASI.PA, MWRD.PA, VUAA.DE…) : toutes les lignes Bourse et UC Assurance-Vie
+     sont actualisées en un seul appel rapide (Yahoo query1/query2 + résolution
+     ISIN + secours Stooq + cache 5 min).
+   - Conversion automatique multi-devises au taux du jour : EUR, USD, GBP,
+     GBp/GBX (pence de Londres divisés par 100 — ex. JEDG.L), CHF et CAD.
+   - Précision conservée jusqu'à 4 décimales sur les ETF à faible valeur
+     unitaire (ex. WPEA.PA ~6,989 €).
+2. Filet de sécurité navigateur cadencé (lots de 2 requêtes) + conversion
+   multi-devises si le relais est momentanément indisponible.
+3. Extension de la synchro CoinGecko à toutes les enveloppes de type Crypto +
+   mise à jour immédiate de la pastille « 🔎 Tickers » après synchronisation.
+
+================================================================================
+PatriFlow v13.4.0 (Mobile & PC) — Assistant IA Tickers, ISIN & CoinGecko
+                                  (Mode API directe + Mode sans clé API)
+================================================================================
+Nouveauté majeure de cette version v13.4.0 :
+1. Assistant IA global « 🔎 Tickers / ISIN IA » (près du bouton Cours) :
+   - Audite tout votre portefeuille coté (PEA, CTO, CryptoMonnaies, AV UC…) en
+     1 seul appel API Gemini — ou 100 % gratuitement sans clé API grâce à
+     l'onglet « 📋 Mode sans clé API (Pont Gemini) » (Copier le prompt -> Coller
+     la réponse JSON).
+   - Pastille compteur discrète indiquant le nombre d'actifs cotés sans
+     identifiant ou en erreur de synchro (🔴), + bouton « ✨ Corriger avec l'IA »
+     sur la bannière après une actualisation de cours.
+   - Envoie l'enveloppe + le prix unitaire constaté à Gemini pour distinguer
+     sans ambiguïté deux variantes d'un même ETF (ex. CW8.PA vs WPEA.PA) ou
+     l'ID exact CoinGecko.
+   - Écran de validation Avant -> Proposition IA avec 3 statuts (🆕 À compléter,
+     ⚠️ Correction, ✅ Cohérent), champs éditables et bouton « ✓ Appliquer &
+     actualiser les cours ».
+2. Raccourci « ✨ Trouver via IA » dans la fiche d'un actif (#asset-modal) :
+   - Au-dessus des champs Ticker / ISIN / CoinGecko : permet de renseigner un
+     nouvel actif en 1 clic (avec ou sans clé API) sans quitter la modale.
+
+================================================================================
+PatriFlow v13.3.1 (Mobile & PC) — Hotfix enregistrement actifs d'investissement
+================================================================================
+Correctif critique de cette version v13.3.1 :
+- Correction d'une erreur d'ordre de déclaration (`existingSync` lu avant sa
+  déclaration `const`) introduite en v13.3.0 lors de la préservation du taux
+  annuel sur les actifs d'investissement (ex. MacLear / Crowdlending), qui
+  interrompait l'enregistrement du formulaire `#asset-form`.
+- Sécurisation complémentaire de la comparaison d'IDs en `String(...)` dans
+  `deleteAsset()`.
+
+================================================================================
+PatriFlow v13.3.0 (Mobile & PC) — Correctif MacLear & Estimation Immobilière IA
+================================================================================
+Correctifs & nouveautés de cette version v13.3.0 :
+1. Correctif blocage Enregistrer sur certains actifs (ex. MacLear / Crowdlending) :
+   - Les champs numériques masqués dans la modale Actif (notamment le taux
+     annuel hérité d'un import Gemini avec décimales) ne bloquent plus
+     silencieusement la validation HTML5 du formulaire : passage en step="any"
+     et désactivation automatique des champs masqués + comparaison d'IDs
+     sécurisée (String).
+2. Estimation Immobilière par IA (Gemini + Google Search Grounding) :
+   - Nouveau bouton « ✨ Estimer par IA » au-dessus de « Valeur actuelle (€) »
+     dans la modale d'ajout/modification d'un bien immobilier (et en Simulation).
+   - Pop-in dédiée complète : Localisation (CP, Ville, Quartier), Type & Usage,
+     Surface, Pièces, Chambres, Étage/Ascenseur ou Terrain, Période, État
+     général, DPE (A–G), Atouts & Points d'attention, et zone libre en langage
+     naturel, le tout pré-rempli et mémorisé sur le bien.
+   - Reprise automatique du contexte financier (prix d'achat, loyers, copro,
+     taxe foncière) + recherche Web en direct sur les prix au m² locaux (avec
+     repli analytique automatique si indisponible).
+   - Résultat en 3 fourchettes (Prudente / Recommandée / Optimiste), €/m²,
+     points clés et application en 1 clic dans « Valeur actuelle (€) », avec
+     rappel discret de la dernière estimation IA et sa date.
+
+================================================================================
 PatriFlow v13.2.0 (Mobile & PC) — Cloud Personnel Google Drive (BYOC)
 ================================================================================
 Nouveauté majeure de cette version v13.2.0 :

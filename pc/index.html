@@ -8,9 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="PatriFlow" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=13.2.0" />
-  <title>PatriFlow v13.2.0 — Gestion de Patrimoine & Quartier 3D</title>
-  <link rel="icon" type="image/png" href="./icons/icon-192.png?v=13.2.0" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=13.5.2" />
+  <title>PatriFlow v13.5.2 — Gestion de Patrimoine & Quartier 3D</title>
+  <link rel="icon" type="image/png" href="./icons/icon-192.png?v=13.5.2" />
 
   <!-- Tailwind CSS CDN : configuration darkMode='class' APRÈS chargement du script -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -33,7 +33,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
 
   <!-- Styles personnalisés PatriFlow -->
-  <link rel="stylesheet" href="style.css?v=13.2.0" />
+  <link rel="stylesheet" href="style.css?v=13.5.2" />
 </head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
@@ -42,12 +42,12 @@
     <div>
       <div class="px-6 py-5 flex items-center justify-between border-b border-slate-200/70 dark:border-slate-700/60">
         <div class="flex items-center gap-3">
-<img src="./icons/icon-192.png?v=13.2.0" alt="Logo PatriFlow" class="w-11 h-11 rounded-2xl border border-slate-200/20 shadow-md object-cover shrink-0" />
+<img src="./icons/icon-192.png?v=13.5.2" alt="Logo PatriFlow" class="w-11 h-11 rounded-2xl border border-slate-200/20 shadow-md object-cover shrink-0" />
           <div>
             <span class="font-display font-extrabold text-lg tracking-tight bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400 bg-clip-text text-transparent">
               PatriFlow
             </span>
-            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v13.2.0 · Mobile & PC</span>
+            <span class="block text-[11px] font-medium text-slate-400 -mt-1">v13.5.2 · Mobile & PC</span>
           </div>
         </div>
         <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -88,7 +88,7 @@
     </div>
 
     <div id="sidebar-footer" class="hidden lg:block p-4 border-t border-slate-200/70 dark:border-slate-700/60 space-y-2.5">
-      <!-- Cloud Personnel Google Drive (BYOC · v13.2.0) -->
+      <!-- Cloud Personnel Google Drive (BYOC · v13.5.2) -->
       <div class="pf-soft-panel p-2.5 rounded-xl bg-sky-50/70 dark:bg-sky-500/10 border border-sky-200/80 dark:border-sky-500/30 space-y-2">
         <div class="flex items-center justify-between text-[11px]">
           <span class="font-semibold text-sky-700 dark:text-sky-300">Google Drive</span>
@@ -670,6 +670,15 @@
               <i id="sync-icon" data-lucide="refresh-cw" class="w-4 h-4"></i>
               <span>Mettre à jour les valeurs</span>
             </button>
+            <button type="button" id="btn-ticker-ai-audit" onclick="window.openTickerAiModal && window.openTickerAiModal()" title="Vérifier et compléter vos Tickers, ISIN et IDs CoinGecko avec l'IA (avec ou sans clé API)" class="pf-ticker-ai-pill px-3.5 py-2.5 text-xs font-bold rounded-xl shadow-xs transition">
+              <span>✨</span>
+              <span>Tickers / ISIN IA</span>
+              <span id="pc-ticker-ai-badge" class="pf-ticker-ai-count-badge hidden">0</span>
+            </button>
+            <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" title="Ton Coach IA : Budget du mois & Audit Patrimonial global" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 text-xs font-bold rounded-xl shadow-xs transition">
+              <span>🧠</span>
+              <span>Ton Coach IA</span>
+            </button>
             <button id="btn-open-poche-modal" class="pf-expert-only inline-flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-400 text-xs font-bold rounded-xl shadow-xs transition">
               <i data-lucide="folder-plus" class="w-4 h-4 text-violet-500"></i>
               <span>Nouvelle enveloppe</span>
@@ -687,7 +696,13 @@
 
         <div id="sync-status-banner" class="hidden pf-card px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 border-l-4 border-l-emerald-500">
           <span id="sync-status-text" class="font-medium"></span>
-          <span class="text-slate-400">Sources : CoinGecko (Crypto) & Yahoo Finance (ETF/Actions)</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="btn-sync-banner-fix-ai" onclick="window.openTickerAiModal && window.openTickerAiModal({ onlyProblems: true })" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[11px] font-extrabold shadow-xs hover:opacity-95 transition">
+              <span>✨</span>
+              <span>Corriger les introuvables avec l'IA</span>
+            </button>
+            <span class="text-slate-400">Sources : CoinGecko (Crypto) & Relais PatriFlow · Yahoo/Stooq (ETF/Actions)</span>
+          </div>
         </div>
 
         <div id="patrimoine-yield-banner" class="pf-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs bg-gradient-to-r from-indigo-50/60 via-white to-emerald-50/60 dark:from-indigo-500/10 dark:via-slate-900/40 dark:to-emerald-500/10 border border-indigo-200/50 dark:border-indigo-500/20">
@@ -798,7 +813,7 @@
               <i data-lucide="sliders-horizontal" class="w-4 h-4 text-violet-500"></i>
               <span>Catégories & plafonds</span>
             </button>
-            <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" title="Résumé IA mensuel anonymisé (Coach PatriFlow)" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-xs font-bold rounded-xl shadow-xs transition"><span>🧠</span><span>Coach IA</span></button>
+            <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" title="Ton Coach IA : Budget du mois & Audit Patrimonial global" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-xs font-bold rounded-xl shadow-xs transition"><span>🧠</span><span>Ton Coach IA</span></button>
             <button type="button" onclick="window.openPassiveCalendarModal && window.openPassiveCalendarModal()" title="Calendrier prévisionnel des revenus passifs sur 12 mois" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-emerald-400 text-xs font-bold rounded-xl shadow-xs transition"><span>📅</span><span>Passifs 12m</span></button>
             <button type="button" id="btn-open-gemini-import" onclick="openGeminiImportModal('budget')" title="Importer vos captures bancaires via Gemini (Scan direct API ou Pont sans clé)" class="pf-gi-trigger-btn inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl transition">
               <i data-lucide="sparkles" class="w-4 h-4"></i>
@@ -1952,7 +1967,7 @@
           <!-- Aide commandes PC & Mobile -->
           <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 px-1">
             <span id="q-controls-help-text"><strong>Mode Architecte :</strong> cliquez sur une parcelle, un bien ou un panneau « À vendre » · Glissez pour pivoter · Molette / pincement pour zoomer · Clic droit (PC) pour déplacer.</span>
-            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V13.2.0 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
+            <span class="text-indigo-500 dark:text-indigo-300 font-semibold">V13.5.2 · 3 Mondes (Classique · Kenney 3D · Réaliste), Statue Transmission, Badges ×10 & Mini-jeux ×2</span>
           </div>
         </div>
       </section>
@@ -2006,16 +2021,26 @@
           <p id="asset-av-support-hint" class="text-[10px] text-slate-500 dark:text-slate-400">Fonds Euros : classé côté Sécurité dans la Balance 3D avec taux annuel estimé.</p>
         </div>
 
-        <div id="asset-market-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Ticker Bourse / Sigle Crypto</label>
-            <input type="text" id="asset-ticker" placeholder="Ex: ESE.PA, BTC, SOL..." class="pf-input w-full px-3.5 py-2 text-sm rounded-xl" />
-            <span class="text-[10px] text-slate-400">Utilisé pour la mise à jour temps réel</span>
+        <div id="asset-market-fields" class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">Identifiants cours temps réel</span>
+            <button type="button" id="btn-asset-ticker-ai" onclick="window.openTickerAiSingleFromAssetModal && window.openTickerAiSingleFromAssetModal()" title="Trouver automatiquement le Ticker et le code ISIN / CoinGecko via Gemini (avec ou sans clé API)"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold bg-gradient-to-r from-emerald-500 to-sky-500 text-white shadow-xs hover:opacity-95 active:scale-95 transition">
+              <span>✨</span>
+              <span>Trouver via IA</span>
+            </button>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Code ISIN ou ID CoinGecko</label>
-            <input type="text" id="asset-isin" placeholder="Ex: FR0011550185 ou bitcoin" class="pf-input w-full px-3.5 py-2 text-sm rounded-xl" />
-            <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">ISIN (résolution auto du cours !) ou ID CoinGecko</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Ticker Bourse / Sigle Crypto</label>
+              <input type="text" id="asset-ticker" placeholder="Ex: ESE.PA, BTC, SOL..." class="pf-input w-full px-3.5 py-2 text-sm rounded-xl" />
+              <span class="text-[10px] text-slate-400">Utilisé pour la mise à jour temps réel</span>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Code ISIN ou ID CoinGecko</label>
+              <input type="text" id="asset-isin" placeholder="Ex: FR0011550185 ou bitcoin" class="pf-input w-full px-3.5 py-2 text-sm rounded-xl" />
+              <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-medium">ISIN (résolution auto du cours !) ou ID CoinGecko</span>
+            </div>
           </div>
         </div>
 
@@ -2034,7 +2059,7 @@
             </div>
             <div id="asset-investi-wrap">
               <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Total investi (€)</label>
-              <input type="number" step="0.01" min="0" id="asset-investi" class="pf-input w-full px-3 py-2 text-sm rounded-xl" />
+              <input type="number" step="any" min="0" id="asset-investi" class="pf-input w-full px-3 py-2 text-sm rounded-xl" />
             </div>
             <div id="asset-pru-wrap" class="hidden">
               <label class="block text-xs font-semibold text-blue-600 dark:text-blue-400 mb-1">PRU (€ / unité)</label>
@@ -2042,11 +2067,11 @@
             </div>
             <div>
               <label id="asset-actuel-label" class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Valeur actuelle (€)</label>
-              <input type="number" step="0.01" min="0" id="asset-actuel" required class="pf-input w-full px-3 py-2 text-sm rounded-xl" />
+              <input type="number" step="any" min="0" id="asset-actuel" required class="pf-input w-full px-3 py-2 text-sm rounded-xl" />
             </div>
             <div id="asset-rate-wrap" class="hidden">
               <label class="block text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-1">Taux annuel d'intérêts attendus (%)</label>
-              <input type="number" step="0.05" min="0" max="50" id="asset-expected-rate" placeholder="Ex: 2.5" class="pf-input w-full px-3 py-2 text-sm rounded-xl" />
+              <input type="number" step="any" min="0" max="100" id="asset-expected-rate" placeholder="Ex: 2.5" class="pf-input w-full px-3 py-2 text-sm rounded-xl" />
               <span id="asset-rate-hint" class="text-[10px] text-slate-400">Optionnel — hérite du taux de l'enveloppe si vide</span>
             </div>
           </div>
@@ -2093,7 +2118,7 @@
           </p>
         </div>
 
-        <!-- Option Compte co-détenu (50 % · Comptes courants / Liquidités · v13.2.0) -->
+        <!-- Option Compte co-détenu (50 % · Comptes courants / Liquidités · v13.5.2) -->
         <div id="asset-coowned-wrap" class="hidden p-3 rounded-xl bg-violet-50/70 dark:bg-violet-500/10 border border-violet-200/80 dark:border-violet-500/30 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <label for="asset-coowned" class="text-xs font-bold text-violet-700 dark:text-violet-300 cursor-pointer flex items-center gap-1.5">
@@ -2110,7 +2135,7 @@
           </div>
         </div>
 
-        <!-- Option Exclusion totale du patrimoine (Tous actifs/comptes · v13.2.0) -->
+        <!-- Option Exclusion totale du patrimoine (Tous actifs/comptes · v13.5.2) -->
         <div id="asset-exclude-wrap" class="p-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 space-y-1">
           <div class="flex items-center justify-between gap-2">
             <label for="asset-exclude-patrimoine" class="text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer flex items-center gap-1.5">
@@ -2729,25 +2754,33 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Surface (m²)</label>
-            <input type="number" id="immo-surface" min="1" step="1" placeholder="74" class="pf-input w-full px-3.5 py-2 text-sm rounded-xl" />
+            <input type="number" id="immo-surface" min="1" step="any" placeholder="74" class="pf-input w-full px-3.5 py-2 text-sm rounded-xl" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Prix d'achat (€)</label>
-            <input type="number" id="immo-prix-achat" required min="0" step="100" class="pf-input w-full px-3 py-2 text-sm rounded-xl" />
+            <input type="number" id="immo-prix-achat" required min="0" step="any" class="pf-input w-full px-3 py-2 text-sm rounded-xl" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Valeur actuelle (€)</label>
-            <input type="number" id="immo-valeur-actuelle" required min="0" step="100" class="pf-input w-full px-3 py-2 text-sm rounded-xl" />
+            <div class="flex items-center justify-between gap-1 mb-1">
+              <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400">Valeur actuelle (€)</label>
+              <button type="button" id="btn-immo-ai-estimate" onclick="window.openImmoAiEstimateModal && window.openImmoAiEstimateModal()" title="Estimer la valeur actuelle du bien via Gemini IA"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-gradient-to-r from-indigo-500 to-sky-500 text-white shadow-xs hover:opacity-95 active:scale-95 transition">
+                <span>✨</span>
+                <span>Estimer par IA</span>
+              </button>
+            </div>
+            <input type="number" id="immo-valeur-actuelle" required min="0" step="any" class="pf-input w-full px-3 py-2 text-sm rounded-xl" />
+            <div id="immo-ai-last-estimate-hint" class="hidden text-[10px] font-semibold text-indigo-600 dark:text-indigo-300 mt-1"></div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Mon apport personnel (€)</label>
-            <input type="number" id="immo-apport" min="0" step="100" value="0" oninput="updateImmoModalSplitPreview()" class="pf-input w-full px-3 py-1.5 text-xs font-bold rounded-xl" />
+            <input type="number" id="immo-apport" min="0" step="any" value="0" oninput="updateImmoModalSplitPreview()" class="pf-input w-full px-3 py-1.5 text-xs font-bold rounded-xl" />
           </div>
           <div>
             <div class="flex items-center justify-between gap-1 mb-1">
@@ -2757,11 +2790,11 @@
                 <button type="button" onclick="estimateImmoNotaryFees(2.5)" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-500/20 text-[9px] font-bold text-slate-500 dark:text-slate-300" title="Estimer 2,5 % (neuf)">2,5%</button>
               </span>
             </div>
-            <input type="number" id="immo-notaire" min="0" step="10" value="0" class="pf-input w-full px-3 py-1.5 text-xs rounded-xl" />
+            <input type="number" id="immo-notaire" min="0" step="any" value="0" class="pf-input w-full px-3 py-1.5 text-xs rounded-xl" />
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Garantie / Banque (€)</label>
-            <input type="number" id="immo-banque-frais" min="0" step="10" value="0" class="pf-input w-full px-3 py-1.5 text-xs rounded-xl" />
+            <input type="number" id="immo-banque-frais" min="0" step="any" value="0" class="pf-input w-full px-3 py-1.5 text-xs rounded-xl" />
           </div>
         </div>
 
@@ -2783,11 +2816,11 @@
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Ma quote-part de propriété (%)</label>
-                <input type="number" id="immo-quotepart" min="1" max="100" step="0.5" value="50" oninput="updateImmoModalSplitPreview()" class="pf-input w-full px-3 py-1.5 text-xs font-bold rounded-xl" />
+                <input type="number" id="immo-quotepart" min="1" max="100" step="any" value="50" oninput="updateImmoModalSplitPreview()" class="pf-input w-full px-3 py-1.5 text-xs font-bold rounded-xl" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-indigo-600 dark:text-indigo-300 mb-1">Apport global total (€)</label>
-                <input type="number" id="immo-apport-global" min="0" step="100" value="0" oninput="updateImmoModalSplitPreview()" class="pf-input w-full px-3 py-1.5 text-xs font-bold rounded-xl" />
+                <input type="number" id="immo-apport-global" min="0" step="any" value="0" oninput="updateImmoModalSplitPreview()" class="pf-input w-full px-3 py-1.5 text-xs font-bold rounded-xl" />
                 <span id="immo-apport-coprop-hint" class="text-[10px] text-slate-400">Apport co-prop. déduit : 0 €</span>
               </div>
             </div>
@@ -3328,7 +3361,7 @@
       <div>
         <h3 class="text-lg font-display font-extrabold">Visite terminée !</h3>
         <p id="demo-end-desc" class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          Vous avez fait le tour de PatriFlow v13.2.0. Vos données personnelles sont restées intactes.
+          Vous avez fait le tour de PatriFlow v13.5.2. Vos données personnelles sont restées intactes.
         </p>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
@@ -3387,7 +3420,7 @@
     <div class="pf-card w-full max-w-md p-6 space-y-4">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2.5">
-          <img src="./icons/icon-192.png?v=13.2.0" alt="Icône PatriFlow" class="w-10 h-10 rounded-xl shadow-md object-cover" />
+          <img src="./icons/icon-192.png?v=13.5.2" alt="Icône PatriFlow" class="w-10 h-10 rounded-xl shadow-md object-cover" />
           <div>
             <h3 class="text-base font-display font-extrabold">Installer PatriFlow</h3>
             <p class="text-[11px] text-slate-500 dark:text-slate-400">Accès plein écran & hors-ligne</p>
@@ -3500,9 +3533,9 @@
       <div class="min-sheet-handle"></div>
       <div class="flex items-center justify-between pb-3 border-b min-border">
         <div class="flex items-center gap-2">
-          <img src="./icons/icon-192.png?v=13.2.0" alt="Logo PatriFlow" class="w-7 h-7 rounded-lg shadow-xs object-cover shrink-0" />
+          <img src="./icons/icon-192.png?v=13.5.2" alt="Logo PatriFlow" class="w-7 h-7 rounded-lg shadow-xs object-cover shrink-0" />
           <span class="font-display font-extrabold text-sm min-text-main">PatriFlow</span>
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v13.2.0</span>
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full min-badge-soft">v13.5.2</span>
         </div>
         <button type="button" onclick="closeMinimalDrawer()" class="min-icon-btn" aria-label="Fermer le menu">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -3527,7 +3560,7 @@
           </span>
         </button>
 
-        <!-- 2a. Cloud Personnel Google Drive (BYOC · v13.2.0) -->
+        <!-- 2a. Cloud Personnel Google Drive (BYOC · v13.5.2) -->
         <div class="p-3 rounded-2xl min-soft-box border border-sky-500/30 space-y-2">
           <div class="flex items-center justify-between gap-2 text-[11px]">
             <span class="font-bold text-sky-500">Cloud · Google Drive</span>
@@ -3695,7 +3728,7 @@
           </label>
         </div>
 
-        <!-- Nature de la dépense (Fixe / Variable / Exceptionnelle · v13.2.0) -->
+        <!-- Nature de la dépense (Fixe / Variable / Exceptionnelle · v13.5.2) -->
         <div id="min-sheet-sav-target-wrap" class="hidden p-2.5 rounded-xl min-soft-box space-y-2">
           <label for="min-sheet-sav-link-chk" class="flex items-center justify-between gap-2 cursor-pointer">
             <span class="text-[11px] font-extrabold text-violet-500 flex items-center gap-1.5">
@@ -3745,20 +3778,20 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="app.js?v=13.2.0"></script>
-  <script src="minimal_v10.js?v=13.2.0"></script>
-  <script src="assets_loader_v8.js?v=13.2.0"></script>
-  <script src="visuals_v8.js?v=13.2.0"></script>
-  <script src="quartier3d.js?v=13.2.0"></script>
-  <script src="quartier_life.js?v=13.2.0"></script>
-  <script src="gamification.js?v=13.2.0"></script>
-  <script src="analyses3d.js?v=13.2.0"></script>
-  <script src="ambient_fx.js?v=13.2.0"></script>
-  <script src="gemini_import.js?v=13.2.0"></script>
+  <script src="app.js?v=13.5.2"></script>
+  <script src="minimal_v10.js?v=13.5.2"></script>
+  <script src="assets_loader_v8.js?v=13.5.2"></script>
+  <script src="visuals_v8.js?v=13.5.2"></script>
+  <script src="quartier3d.js?v=13.5.2"></script>
+  <script src="quartier_life.js?v=13.5.2"></script>
+  <script src="gamification.js?v=13.5.2"></script>
+  <script src="analyses3d.js?v=13.5.2"></script>
+  <script src="ambient_fx.js?v=13.5.2"></script>
+  <script src="gemini_import.js?v=13.5.2"></script>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="gdrive_sync.js?v=13.2.0"></script>
+  <script src="gdrive_sync.js?v=13.5.2"></script>
 
-  <!-- MODALE STYLE CATÉGORIE DE DÉPENSE (Couleur + Emoji filigrane · V13.2.0) -->
+  <!-- MODALE STYLE CATÉGORIE DE DÉPENSE (Couleur + Emoji filigrane · V13.5.2) -->
   <div id="cat-style-modal" class="pf-mobile-sheet-modal fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
     <div class="pf-card w-full max-w-md p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between gap-2">
@@ -3822,7 +3855,7 @@
   </div>
 
 
-  <!-- POPIN DÉTAIL KPI (Revenus / Dépenses / Épargne du mois · V13.2.0) -->
+  <!-- POPIN DÉTAIL KPI (Revenus / Dépenses / Épargne du mois · V13.5.2) -->
   <div id="kpi-detail-modal" class="pf-mobile-sheet-modal fixed inset-0 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center z-[70] p-4">
     <div class="pf-card w-full max-w-md p-5 max-h-[82vh] flex flex-col gap-3 shadow-2xl">
       <div class="flex items-center justify-between gap-2 shrink-0">

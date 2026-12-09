@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.2.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v13.5.2 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "13.2.0",
+    "version": "13.5.2",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -458,7 +458,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (typeof parsed.meta.geminiApiKey !== 'string') parsed.meta.geminiApiKey = '';
   if (typeof parsed.meta.geminiModel !== 'string' || !parsed.meta.geminiModel) parsed.meta.geminiModel = 'auto';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '13.2.0';
+  parsed.meta.version = '13.5.2';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -1909,7 +1909,7 @@ function getBudgetStats(monthStr) {
   const totalDepensesAttendues = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne').reduce((s, c) => s + (Number(expected.depenses[c]) || 0), 0);
   const epargneAttendue = Number(expected.epargne) || 0;
 
-  // v13.2.0 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
+  // v13.5.2 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
   const revenusBaseCalcul = totalRevenusAttendus > 0 ? totalRevenusAttendus : revenus;
 
   const fluxNetActuel = revenus - depenses - epargne;
@@ -1999,23 +1999,75 @@ function resizeAllCharts() {
 // 4. SYNCHRONISATION TEMPS RÉEL DES COURS (CoinGecko & Yahoo Finance)
 // ============================================================================
 
-async function fetchYahooPriceEur(ticker) {
-  const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=1d`;
-  const proxies = [
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`,
-    `https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`
-  ];
+const PATRIFLOW_QUOTES_WORKER_URL = 'https://patriflow-quotes.bastienlaurent10.workers.dev';
 
-  for (const proxyUrl of proxies) {
+function convertMarketPriceToEur(price, currency, fxRates) {
+  const raw = Number(price) || 0;
+  if (raw <= 0) return 0;
+  const cur = String(currency || 'EUR').trim();
+  const fx = fxRates || { EUR: 1, USD: 1.08, GBP: 0.85, CHF: 0.94, CAD: 1.50 };
+  if (cur === 'EUR') return raw;
+  if (cur === 'GBp' || cur === 'GBX') return (raw / 100) / (fx.GBP || 0.85);
+  if (cur === 'USc' || cur === 'USX') return (raw / 100) / (fx.USD || 1.08);
+  const rate = fx[cur.toUpperCase()];
+  return rate > 0 ? (raw / rate) : raw;
+}
+
+async function fetchBatchFromQuotesWorker(items) {
+  if (!PATRIFLOW_QUOTES_WORKER_URL || !Array.isArray(items) || items.length === 0) return null;
+  const allResults = {};
+  let lastFx = null;
+  const CHUNK = 50;
+
+  for (let i = 0; i < items.length; i += CHUNK) {
+    const slice = items.slice(i, i + CHUNK);
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 16000) : null;
     try {
-      const resp = await fetch(proxyUrl);
-      if (!resp.ok) continue;
-      const json = await resp.json();
-      const meta = json?.chart?.result?.[0]?.meta;
-      if (meta && typeof meta.regularMarketPrice === 'number') {
-        return { price: meta.regularMarketPrice, currency: meta.currency || 'EUR' };
-      }
-    } catch (e) {}
+      const resp = await fetch(PATRIFLOW_QUOTES_WORKER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: slice }),
+        signal: controller ? controller.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+      if (!resp.ok) return null;
+      const data = await resp.json();
+      if (!data || !data.ok || !data.results || typeof data.results !== 'object') return null;
+      Object.assign(allResults, data.results);
+      if (data.fx && typeof data.fx === 'object') lastFx = data.fx;
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      return null;
+    }
+  }
+  return { results: allResults, fx: lastFx };
+}
+
+async function fetchYahooPriceEur(ticker) {
+  const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
+  for (const host of hosts) {
+    const yahooUrl = `https://${host}/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=5d`;
+    const proxies = [
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(yahooUrl)}`,
+      `https://corsproxy.io/?${encodeURIComponent(yahooUrl)}`
+    ];
+    for (const proxyUrl of proxies) {
+      try {
+        const resp = await fetch(proxyUrl);
+        if (!resp.ok) continue;
+        const json = await resp.json();
+        const result = json?.chart?.result?.[0];
+        const meta = result?.meta;
+        if (!meta) continue;
+        const price = (typeof meta.regularMarketPrice === 'number' && meta.regularMarketPrice > 0)
+          ? meta.regularMarketPrice
+          : (typeof meta.chartPreviousClose === 'number' ? meta.chartPreviousClose : 0);
+        if (price > 0) {
+          return { price, currency: meta.currency || 'EUR', symbol: meta.symbol || ticker };
+        }
+      } catch (e) {}
+    }
   }
   return null;
 }
@@ -2028,7 +2080,7 @@ async function resolveYahooTickerByQuery(query) {
     `https://api.allorigins.win/raw?url=${encodeURIComponent(searchUrl)}`,
     `https://corsproxy.io/?${encodeURIComponent(searchUrl)}`
   ];
-  const preferredSuffixes = ['.PA', '.DE', '.AS', '.MI', '.BR', '.F', '.SW'];
+  const preferredSuffixes = ['.PA', '.DE', '.AS', '.MI', '.BR', '.F', '.SW', '.L'];
 
   for (const proxyUrl of proxies) {
     try {
@@ -2038,7 +2090,6 @@ async function resolveYahooTickerByQuery(query) {
       const quotes = (json && Array.isArray(json.quotes)) ? json.quotes.filter(x => x && x.symbol) : [];
       if (quotes.length === 0) continue;
 
-      // Priorité aux places européennes en EUR (Paris, Xetra, Amsterdam...)
       for (const suf of preferredSuffixes) {
         const match = quotes.find(x => String(x.symbol).toUpperCase().endsWith(suf));
         if (match) return match.symbol;
@@ -2062,12 +2113,19 @@ async function syncMarketPrices() {
 
   let updatedCount = 0;
   let failedAssets = [];
+  const syncStamp = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-  // A. Cryptos via CoinGecko
-  const cryptoAssets = (state.patrimoine.crypto && Array.isArray(state.patrimoine.crypto.actifs))
-    ? state.patrimoine.crypto.actifs.filter(a => Number(a.positions) > 0 && (a.coingeckoId || a.isin || a.ticker))
-    : [];
-  const cgIds = cryptoAssets.map(a => (a.coingeckoId || a.isin || a.nom).toLowerCase().trim()).filter(Boolean);
+  // A. Cryptos via CoinGecko (toutes les enveloppes de type crypto)
+  const cryptoAssets = [];
+  for (const [pocheKey, pocheObj] of Object.entries(state.patrimoine)) {
+    if (!pocheObj || (pocheObj.typeMarche !== 'crypto' && pocheKey !== 'crypto')) continue;
+    (pocheObj.actifs || []).forEach(a => {
+      if (a && Number(a.positions) > 0 && (a.coingeckoId || a.isin || a.ticker)) {
+        cryptoAssets.push(a);
+      }
+    });
+  }
+  const cgIds = [...new Set(cryptoAssets.map(a => (a.coingeckoId || a.isin || a.nom).toLowerCase().trim()).filter(Boolean))];
 
   if (cgIds.length > 0) {
     try {
@@ -2075,7 +2133,6 @@ async function syncMarketPrices() {
       const resp = await fetch(cgUrl);
       if (resp.ok) {
         const prices = await resp.json();
-        const syncStamp = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         cryptoAssets.forEach(asset => {
           const id = (asset.coingeckoId || asset.isin || asset.nom).toLowerCase().trim();
           if (prices[id] && typeof prices[id].eur === 'number') {
@@ -2091,58 +2148,105 @@ async function syncMarketPrices() {
           }
         });
       } else {
-        const syncStamp = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
         cryptoAssets.forEach(a => { a.lastSyncStatus = 'error'; a.lastSyncAt = syncStamp; failedAssets.push(a.nom); });
       }
     } catch (e) {
-      const syncStamp = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
       cryptoAssets.forEach(a => { a.lastSyncStatus = 'error'; a.lastSyncAt = syncStamp; failedAssets.push(a.nom); });
     }
   }
 
-  // B. Actions & ETF via Yahoo Finance (avec résolution automatique par code ISIN)
-  const eurUsdRate = 1.08;
+  // B. Actions & ETF (PEA, CTO, et supports UC d'Assurance-Vie) — 1 appel groupé via Relais PatriFlow
+  const bourseEntries = [];
   for (const [pocheKey, pocheObj] of Object.entries(state.patrimoine)) {
-    if (pocheObj.typeMarche !== 'bourse') continue;
-    const assets = state.patrimoine[pocheKey].actifs.filter(a => Number(a.positions) > 0 && (a.ticker || a.isin));
-    const results = await Promise.all(assets.map(async asset => {
-      let res = null;
-      const rawTicker = (asset.ticker || '').trim();
-      const rawIsin = (asset.isin || '').trim();
-
-      // 1. Essai direct avec le ticker s'il est renseigné
-      if (rawTicker) {
-        res = await fetchYahooPriceEur(rawTicker);
-      }
-
-      // 2. Fallback / résolution automatique via ISIN (ou ticker brut Trade Republic sans suffixe)
-      if (!res && (rawIsin || rawTicker)) {
-        const resolved = await resolveYahooTickerByQuery(rawIsin || rawTicker);
-        if (resolved) {
-          res = await fetchYahooPriceEur(resolved);
-          if (res && res.price > 0) {
-            asset.ticker = resolved; // Mémorisation automatique du bon ticker Yahoo
-          }
-        }
-      }
-      return { asset, res };
-    }));
-
-    const yhStamp = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-    results.forEach(({ asset, res }) => {
-      if (res && res.price > 0) {
-        const priceEur = res.currency === 'USD' ? (res.price / eurUsdRate) : res.price;
-        asset.prixActuel = Number(priceEur.toFixed(2));
-        asset.actuel = Number((Number(asset.positions) * priceEur).toFixed(2));
-        asset.lastSyncStatus = 'ok';
-        asset.lastSyncAt = yhStamp;
-        updatedCount++;
-      } else {
-        asset.lastSyncStatus = 'error';
-        asset.lastSyncAt = yhStamp;
-        failedAssets.push(`${asset.nom} (${asset.ticker || asset.isin})`);
+    if (!pocheObj || !Array.isArray(pocheObj.actifs)) continue;
+    const isBourse = pocheObj.typeMarche === 'bourse';
+    const isAv = typeof isAssuranceViePocheKey === 'function' && isAssuranceViePocheKey(pocheKey);
+    if (!isBourse && !isAv) continue;
+    pocheObj.actifs.forEach((asset, idx) => {
+      if (!asset) return;
+      if (isAv && asset.supportType === 'fonds_euros') return;
+      if (Number(asset.positions) > 0 && ((asset.ticker || '').trim() || (asset.isin || '').trim())) {
+        bourseEntries.push({
+          key: `${pocheKey}__${asset.id || idx}`,
+          asset,
+          ticker: (asset.ticker || '').trim(),
+          isin: (asset.isin || '').trim()
+        });
       }
     });
+  }
+
+  let usedWorker = false;
+  if (bourseEntries.length > 0) {
+    const workerPayload = bourseEntries.map(e => ({ key: e.key, ticker: e.ticker, isin: e.isin }));
+    const workerData = await fetchBatchFromQuotesWorker(workerPayload);
+
+    if (workerData && workerData.results) {
+      usedWorker = true;
+      bourseEntries.forEach(entry => {
+        const r = workerData.results[entry.key];
+        const asset = entry.asset;
+        if (r && r.ok && Number(r.priceEur) > 0) {
+          const priceEur = Number(r.priceEur);
+          asset.prixActuel = Number(priceEur.toFixed(priceEur < 20 ? 4 : 2));
+          asset.actuel = Number((Number(asset.positions) * priceEur).toFixed(2));
+          if (r.resolvedTicker && (!asset.ticker || asset.ticker.trim() === '')) {
+            asset.ticker = r.resolvedTicker;
+          }
+          asset.lastSyncStatus = 'ok';
+          asset.lastSyncAt = syncStamp;
+          updatedCount++;
+        } else {
+          asset.lastSyncStatus = 'error';
+          asset.lastSyncAt = syncStamp;
+          failedAssets.push(`${asset.nom} (${entry.ticker || entry.isin})`);
+        }
+      });
+    } else {
+      // Filet de sécurité navigateur : requêtes cadencées par lots de 2 + conversion multi-devises
+      const fxRates = { EUR: 1, USD: 1.08, GBP: 0.85, CHF: 0.94, CAD: 1.50 };
+      const usdFx = await fetchYahooPriceEur('EURUSD=X');
+      if (usdFx && usdFx.price > 0) fxRates.USD = usdFx.price;
+      const gbpFx = await fetchYahooPriceEur('EURGBP=X');
+      if (gbpFx && gbpFx.price > 0) fxRates.GBP = gbpFx.price;
+
+      const BATCH = 2;
+      for (let i = 0; i < bourseEntries.length; i += BATCH) {
+        const slice = bourseEntries.slice(i, i + BATCH);
+        const batchRes = await Promise.all(slice.map(async entry => {
+          let res = null;
+          if (entry.ticker) res = await fetchYahooPriceEur(entry.ticker);
+          if (!res && (entry.isin || entry.ticker)) {
+            const resolved = await resolveYahooTickerByQuery(entry.isin || entry.ticker);
+            if (resolved) {
+              res = await fetchYahooPriceEur(resolved);
+              if (res && res.price > 0) entry.asset.ticker = resolved;
+            }
+          }
+          return { entry, res };
+        }));
+
+        batchRes.forEach(({ entry, res }) => {
+          const asset = entry.asset;
+          if (res && res.price > 0) {
+            const priceEur = convertMarketPriceToEur(res.price, res.currency, fxRates);
+            asset.prixActuel = Number(priceEur.toFixed(priceEur < 20 ? 4 : 2));
+            asset.actuel = Number((Number(asset.positions) * priceEur).toFixed(2));
+            asset.lastSyncStatus = 'ok';
+            asset.lastSyncAt = syncStamp;
+            updatedCount++;
+          } else {
+            asset.lastSyncStatus = 'error';
+            asset.lastSyncAt = syncStamp;
+            failedAssets.push(`${asset.nom} (${entry.ticker || entry.isin})`);
+          }
+        });
+
+        if (i + BATCH < bourseEntries.length) {
+          await new Promise(r => setTimeout(r, 320));
+        }
+      }
+    }
   }
 
   const nowStr = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
@@ -2153,18 +2257,25 @@ async function syncMarketPrices() {
   if (icon) icon.classList.remove('spin-anim');
   document.querySelectorAll('.sync-spin-target').forEach(el => el.classList.remove('spin-anim'));
 
-  banner.classList.remove('hidden');
+  if (banner) banner.classList.remove('hidden');
+  const fixAiBtn = document.getElementById('btn-sync-banner-fix-ai');
+  if (fixAiBtn) fixAiBtn.classList.toggle('hidden', failedAssets.length === 0 && (typeof window.getTickerAiAlertCount === 'function' ? window.getTickerAiAlertCount() === 0 : true));
   if (updatedCount > 0) {
     const failNote = failedAssets.length > 0 ? ` · Non trouvés : ${failedAssets.slice(0, 3).join(', ')}${failedAssets.length > 3 ? '...' : ''}` : '';
-    bannerText.textContent = `✓ ${updatedCount} actif(s) actualisé(s) le ${state.meta.derniereSyncMarche}${failNote}`;
-    showToast(`${updatedCount} cours mis à jour en temps réel !`, 'success');
+    const relayNote = usedWorker ? ' · Relais PatriFlow ⚡' : '';
+    if (bannerText) bannerText.textContent = `✓ ${updatedCount} actif(s) actualisé(s) le ${state.meta.derniereSyncMarche}${relayNote}${failNote}`;
+    showToast(failedAssets.length === 0
+      ? `${updatedCount} cours mis à jour en temps réel (100 %) !`
+      : `${updatedCount} cours mis à jour · ${failedAssets.length} non trouvé(s)`,
+      failedAssets.length === 0 ? 'success' : 'info');
     triggerThemeEffect('major');
   } else {
-    bannerText.textContent = `Aucun cours récupéré (vérifiez votre connexion internet ou les tickers).`;
+    if (bannerText) bannerText.textContent = `Aucun cours récupéré (vérifiez votre connexion internet ou les tickers).`;
     showToast('Impossible de joindre les APIs de marché', 'error');
   }
 
   renderCurrentView();
+  if (typeof window.updateTickerAiBadges === 'function') window.updateTickerAiBadges();
 }
 
 // ============================================================================
@@ -2222,7 +2333,7 @@ function switchView(viewName) {
 
 function renderCurrentView() {
   if (currentView === 'dashboard') renderDashboard();
-  if (currentView === 'patrimoine') renderPatrimoine();
+  if (currentView === 'patrimoine') { renderPatrimoine(); if (typeof window.updateTickerAiBadges === 'function') window.updateTickerAiBadges(); }
   if (currentView === 'budget') renderBudget();
   if (currentView === 'analyses') renderAnalyses();
   if (currentView === 'immobilier') renderImmobilier();
@@ -4689,7 +4800,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v13.2.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v13.5.2</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6430,6 +6541,8 @@ function openImmoModal(prop = null) {
   document.getElementById('immo-credit-taux').value = prop?.credit?.tauxAnnuel || 3.22;
   initImmoDebutPicker(prop?.credit?.dateDebutAmort || '2026-09');
 
+  window._pfImmoPendingEstimationMeta = (prop && prop.estimationMeta) ? structuredClone(prop.estimationMeta) : null;
+  updateImmoLastEstimateHint();
   toggleImmoCopropFields();
   updateImmoChargeHints();
   updateImmoModalSplitPreview();
@@ -6438,6 +6551,23 @@ function openImmoModal(prop = null) {
   modal.classList.remove('hidden');
   modal.classList.add('flex');
   lucide.createIcons();
+}
+
+function updateImmoLastEstimateHint() {
+  const el = document.getElementById('immo-ai-last-estimate-hint');
+  if (!el) return;
+  const est = window._pfImmoPendingEstimationMeta && window._pfImmoPendingEstimationMeta.lastEstimate;
+  if (!est || !(Number(est.appliedValue || est.mid) > 0)) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  const val = Math.round(Number(est.appliedValue || est.mid));
+  const dt = est.date && est.date.length >= 10
+    ? `${est.date.slice(8, 10)}/${est.date.slice(5, 7)}/${est.date.slice(0, 4)}`
+    : '';
+  el.textContent = `✨ Dernière estimation IA : ${val.toLocaleString('fr-FR')} €${dt ? ' le ' + dt : ''}`;
+  el.classList.remove('hidden');
 }
 
 function closeImmoModal() {
@@ -6482,7 +6612,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V13.2.0 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V13.5.2 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6765,7 +6895,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V13.2.0 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V13.5.2 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -6955,6 +7085,10 @@ function setAssetCostMode(mode) {
   if (btnPru) btnPru.classList.toggle('active', assetCostMode === 'pru');
   if (invWrap) invWrap.classList.toggle('hidden', assetCostMode === 'pru');
   if (pruWrap) pruWrap.classList.toggle('hidden', assetCostMode !== 'pru');
+  const invInp = document.getElementById('asset-investi');
+  const pruInp = document.getElementById('asset-pru');
+  if (invInp) invInp.disabled = (invWrap && invWrap.classList.contains('hidden'));
+  if (pruInp) pruInp.disabled = (pruWrap && pruWrap.classList.contains('hidden'));
   updateAssetCostPreview();
 }
 
@@ -7091,6 +7225,15 @@ function updateAssetModalContext() {
   if (pruWrap) pruWrap.classList.toggle('hidden', !isInvFields || assetCostMode !== 'pru');
   if (costPreview) costPreview.classList.toggle('hidden', !isInvFields);
   if (rateWrap) rateWrap.classList.toggle('hidden', isInvFields);
+
+  // v13.5.2 : Désactiver les champs numériques masqués afin qu'ils ne bloquent jamais la validation HTML5
+  const posInp = document.getElementById('asset-positions');
+  const invInp = document.getElementById('asset-investi');
+  const pruInp = document.getElementById('asset-pru');
+  if (posInp) posInp.disabled = !isInvFields;
+  if (invInp) invInp.disabled = !isInvFields || assetCostMode === 'pru';
+  if (pruInp) pruInp.disabled = !isInvFields || assetCostMode !== 'pru';
+  if (rateInput) rateInput.disabled = isInvFields;
   if (natureWrap) natureWrap.classList.toggle('hidden', !isInvFields || isAv);
 
   if (amountsGrid) {
@@ -7167,7 +7310,7 @@ function editAsset(pocheKey, assetId) {
 
 function deleteAsset(pocheKey, assetId) {
   if (!confirm('Supprimer définitivement cet actif ?')) return;
-  state.patrimoine[pocheKey].actifs = state.patrimoine[pocheKey].actifs.filter(a => a.id !== assetId);
+  state.patrimoine[pocheKey].actifs = state.patrimoine[pocheKey].actifs.filter(a => String(a.id) !== String(assetId));
   saveState();
   renderCurrentView();
   showToast('Actif supprimé');
@@ -7627,7 +7770,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V13.2.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V13.5.2 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -8409,7 +8552,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '13.2.0',
+      version: '13.5.2',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9717,7 +9860,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v13.2.0). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v13.5.2). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9796,7 +9939,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=13.2.0', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=13.5.2', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -10116,18 +10259,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const positions = isInv ? (parseFloat(document.getElementById('asset-positions').value) || 0) : 0;
     const investi = isInv ? (parseFloat(document.getElementById('asset-investi').value) || 0) : actuel;
     const prixActuel = (isInv && positions > 0) ? Number((actuel / positions).toFixed(2)) : 0;
+    const existingSync = editId && oldPoche && state.patrimoine[oldPoche]
+      ? (state.patrimoine[oldPoche].actifs.find(a => String(a.id) === String(editId)) || {})
+      : {};
+
     const rateRawStr = (document.getElementById('asset-expected-rate')?.value || '').trim();
-    const tauxAttendu = (!isInv && rateRawStr !== '' && !isNaN(parseFloat(rateRawStr))) ? parseFloat(rateRawStr) : null;
+    const tauxAttendu = (!isInv && rateRawStr !== '' && !isNaN(parseFloat(rateRawStr))) ? parseFloat(rateRawStr) : (isInv && existingSync.tauxAttendu !== undefined ? existingSync.tauxAttendu : null);
     const dateOuverture = (isAv || (poche === 'livrets' && isPelAccountName(nom)))
       ? (getSelectedYMFromPair('asset-open-month', 'asset-open-year') || '')
       : '';
 
-    const existingSync = editId && oldPoche && state.patrimoine[oldPoche]
-      ? (state.patrimoine[oldPoche].actifs.find(a => a.id === editId) || {})
-      : {};
-
     if (editId && oldPoche && state.patrimoine[oldPoche]) {
-      state.patrimoine[oldPoche].actifs = state.patrimoine[oldPoche].actifs.filter(a => a.id !== editId);
+      state.patrimoine[oldPoche].actifs = state.patrimoine[oldPoche].actifs.filter(a => String(a.id) !== String(editId));
     }
 
     const nature = isAv
@@ -10290,7 +10433,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }).filter(l => l.montant > 0);
 
     const immoSource = immoSimMode ? immoSimList : (state.immobilier || []);
-    const existing = editId ? immoSource.find(p => p.id === editId) : null;
+    const existing = editId ? immoSource.find(p => String(p.id) === String(editId)) : null;
     const isCoprop = Boolean(document.getElementById('immo-is-coprop')?.checked);
     const apportPersonnel = parseFloat(document.getElementById('immo-apport').value) || 0;
     const apportGlobalRaw = parseFloat(document.getElementById('immo-apport-global')?.value) || 0;
@@ -10348,7 +10491,10 @@ document.addEventListener('DOMContentLoaded', () => {
         mensualite: parseFloat(document.getElementById('immo-credit-mens').value) || 0,
         tauxAnnuel: parseFloat(document.getElementById('immo-credit-taux').value) || 0,
         dateDebutAmort: document.getElementById('immo-credit-debut').value || '2026-09'
-      }
+      },
+      estimationMeta: window._pfImmoPendingEstimationMeta
+        ? structuredClone(window._pfImmoPendingEstimationMeta)
+        : (existing?.estimationMeta ? structuredClone(existing.estimationMeta) : undefined)
     };
 
     if (immoSimMode) {
@@ -10859,7 +11005,7 @@ function dailyWelcomeSyncAndClose() {
 }
 
 // ============================================================================
-// PatriFlow v13.2.0 — Modale Loupe Plein Écran (Évolution du patrimoine)
+// PatriFlow v13.5.2 — Modale Loupe Plein Écran (Évolution du patrimoine)
 // ============================================================================
 window.openEvoZoomModal = function () {
   let modal = document.getElementById('pf-evo-zoom-modal');
@@ -10959,7 +11105,7 @@ window._pfSetEvoZoomRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v13.2.0 — Modale Grand Format « Analyses Immobilières » (Gestion)
+// PatriFlow v13.5.2 — Modale Grand Format « Analyses Immobilières » (Gestion)
 // ============================================================================
 window.openImmoAnalysesModal = function (propId) {
   const list = typeof getActiveImmoList === 'function' ? getActiveImmoList() : (state.immobilier || []);
@@ -11301,7 +11447,7 @@ window.closeImmoAnalysesModal = function () {
 
 
 // ============================================================================
-// PatriFlow v13.2.0 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
+// PatriFlow v13.5.2 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
 // & Exclusion Patrimoine : Helpers + Pop-ins Opérations & Historique
 // ============================================================================
 function isLiquidityPoche(pocheKey, pocheObj = null) {
