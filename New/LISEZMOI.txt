@@ -1,4 +1,40 @@
 ================================================================================
+PatriFlow v13.5.2 (Mobile & PC) — « Ton Coach IA » (Budget + Coach Patrimonial)
+================================================================================
+Évolution embarquée dans ce patch v13.5.2 :
+- Le bouton « 🧠 Coach IA du mois » devient « 🧠 Ton Coach IA » (sur l'Accueil
+  Mobile, dans Budget PC et désormais aussi dans Patrimoine PC).
+- Un clic ouvre une fenêtre de choix claire entre 2 coachs 100 % anonymisés,
+  asynchrones (bandeau flottant + chrono temps réel + annulation) et dotés
+  chacun du chrono discret sur le bilan ainsi que d'un bouton 📋 Prompt pour
+  un usage gratuit sans clé API :
+    1. 💳 Coach IA · Budget du mois : analyse vos revenus, dépenses, postes en
+       dérive, solde prévisionnel et taux d'épargne du mois sélectionné.
+    2. 🏛️ Coach Patrimonial : réalise un audit global façon CGP (patrimoine
+       brut/net, allocation & diversification, concentration max, matelas de
+       sécurité en mois de dépenses, enveloppes fiscales, immobilier & levier,
+       rendement visé + profil de risque + priorité d'action n°1).
+- Mémorisation sur la session : bouton « 👁️ Revoir » pour relire instantanément
+  le dernier bilan sans relancer d'appel API.
+
+================================================================================
+PatriFlow v13.5.1 (Mobile & PC) — Patch Asynchrone & Chrono sur toutes les IA
+================================================================================
+Améliorations ergonomiques de ce patch v13.5.1 :
+1. Exécution 100 % asynchrone en arrière-plan pour TOUS les écrans IA :
+   - Coach PatriFlow IA, Estimation Immobilière IA, Audit Tickers / ISIN IA
+     (global & fiche actif) et Import IA (Budget & Patrimoine) partagent
+     désormais le même bandeau flottant non bloquant en haut d'écran avec
+     chrono temps réel (0:00) et bouton d'annulation instantanée (AbortController).
+   - La pop-in de résultat se rouvre automatiquement quel que soit l'onglet
+     consulté pendant l'attente (et rouvre la fiche Immo/Actif si besoin au
+     clic sur Appliquer).
+2. Chrono discret sur toutes les pop-ins de résultat IA :
+   - Pastille « ⏱️ XX s » (ou « 1 min 14 s ») affichée discrètement dans les
+     résultats Import Budget, Import Patrimoine, Coach IA, Estimation Immo IA
+     et Audit Tickers / ISIN IA (avec infobulle du modèle Gemini utilisé).
+
+================================================================================
 PatriFlow v13.5.0 (Mobile & PC) — Moteur Bourse & ETF Haute Fiabilité
                                   (Relais Cloudflare Worker + Devises temps réel)
 ================================================================================

@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.5.0 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v13.5.2 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "13.5.0",
+    "version": "13.5.2",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -458,7 +458,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (typeof parsed.meta.geminiApiKey !== 'string') parsed.meta.geminiApiKey = '';
   if (typeof parsed.meta.geminiModel !== 'string' || !parsed.meta.geminiModel) parsed.meta.geminiModel = 'auto';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '13.5.0';
+  parsed.meta.version = '13.5.2';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -1909,7 +1909,7 @@ function getBudgetStats(monthStr) {
   const totalDepensesAttendues = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne').reduce((s, c) => s + (Number(expected.depenses[c]) || 0), 0);
   const epargneAttendue = Number(expected.epargne) || 0;
 
-  // v13.5.0 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
+  // v13.5.2 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
   const revenusBaseCalcul = totalRevenusAttendus > 0 ? totalRevenusAttendus : revenus;
 
   const fluxNetActuel = revenus - depenses - epargne;
@@ -4800,7 +4800,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v13.5.0</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v13.5.2</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6612,7 +6612,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V13.5.0 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V13.5.2 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6895,7 +6895,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V13.5.0 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V13.5.2 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7226,7 +7226,7 @@ function updateAssetModalContext() {
   if (costPreview) costPreview.classList.toggle('hidden', !isInvFields);
   if (rateWrap) rateWrap.classList.toggle('hidden', isInvFields);
 
-  // v13.5.0 : Désactiver les champs numériques masqués afin qu'ils ne bloquent jamais la validation HTML5
+  // v13.5.2 : Désactiver les champs numériques masqués afin qu'ils ne bloquent jamais la validation HTML5
   const posInp = document.getElementById('asset-positions');
   const invInp = document.getElementById('asset-investi');
   const pruInp = document.getElementById('asset-pru');
@@ -7770,7 +7770,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V13.5.0 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V13.5.2 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -8552,7 +8552,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '13.5.0',
+      version: '13.5.2',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -9860,7 +9860,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v13.5.0). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v13.5.2). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9939,7 +9939,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=13.5.0', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=13.5.2', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -11006,7 +11006,7 @@ function dailyWelcomeSyncAndClose() {
 
 
 // ============================================================================
-// PatriFlow v13.5.0 — Modale Loupe Plein Écran (Évolution du patrimoine)
+// PatriFlow v13.5.2 — Modale Loupe Plein Écran (Évolution du patrimoine)
 // ============================================================================
 window.openEvoZoomModal = function () {
   let modal = document.getElementById('pf-evo-zoom-modal');
@@ -11106,7 +11106,7 @@ window._pfSetEvoZoomRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v13.5.0 — Modale Grand Format « Analyses Immobilières » (Gestion)
+// PatriFlow v13.5.2 — Modale Grand Format « Analyses Immobilières » (Gestion)
 // ============================================================================
 window.openImmoAnalysesModal = function (propId) {
   const list = typeof getActiveImmoList === 'function' ? getActiveImmoList() : (state.immobilier || []);
@@ -11448,7 +11448,7 @@ window.closeImmoAnalysesModal = function () {
 
 
 // ============================================================================
-// PatriFlow v13.5.0 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
+// PatriFlow v13.5.2 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
 // & Exclusion Patrimoine : Helpers + Pop-ins Opérations & Historique
 // ============================================================================
 function isLiquidityPoche(pocheKey, pocheObj = null) {

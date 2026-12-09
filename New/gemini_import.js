@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.5.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
+ * PatriFlow v13.5.2 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
  * - Clé API stockée dans le profil utilisateur (state.meta.geminiApiKey -> JSON)
  * - Détection automatique des modèles Flash actifs sur la clé (zéro obsolescence)
  * - Mode Asynchrone : la modale se ferme pendant l'analyse, un bandeau flottant
@@ -41,6 +41,9 @@
   // Async background state
   let giAbortController = null;
   let giBannerTimer = null;
+  let giLastDurationMs = 0;
+  let giLastModel = '';
+  let pfAiActiveJob = null;
   let giStartedAt = 0;
   let giJobMode = 'budget';
   let giJobImgCount = 0;
@@ -140,14 +143,34 @@
     return el;
   }
 
-  function showAsyncBanner(modeLabel, imgCount) {
+  function formatAiDuration(ms) {
+    const val = Math.max(0, Number(ms) || 0);
+    if (val < 1000) return '< 1 s';
+    if (val < 10000) return `${(val / 1000).toFixed(1).replace('.', ',')} s`;
+    const totalSec = Math.round(val / 1000);
+    if (totalSec < 60) return `${totalSec} s`;
+    const m = Math.floor(totalSec / 60);
+    const s = totalSec % 60;
+    return s > 0 ? `${m} min ${String(s).padStart(2, '0')} s` : `${m} min`;
+  }
+
+  function startSharedAsyncJob(title, sub, onCancel) {
     const el = ensureAsyncBanner();
-    giStartedAt = Date.now();
+    const startedAt = Date.now();
+    giStartedAt = startedAt;
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    pfAiActiveJob = {
+      title: String(title || '✨ Analyse IA en cours…'),
+      startedAt,
+      controller,
+      onCancel: typeof onCancel === 'function' ? onCancel : null
+    };
+
     const titleEl = document.getElementById('pf-gi-async-title');
     const subEl = document.getElementById('pf-gi-async-sub');
     const timerEl = document.getElementById('pf-gi-async-timer');
-    if (titleEl) titleEl.textContent = `✨ Analyse IA en cours (${modeLabel} · ${imgCount} capture${imgCount > 1 ? 's' : ''})`;
-    if (subEl) subEl.textContent = 'La fenêtre se rouvrira automatiquement dès que c’est prêt';
+    if (titleEl) titleEl.textContent = pfAiActiveJob.title;
+    if (subEl) subEl.textContent = sub || 'La fenêtre se rouvrira automatiquement dès que c’est prêt';
     if (timerEl) timerEl.textContent = '0:00';
 
     el.classList.remove('hidden');
@@ -155,25 +178,63 @@
 
     if (giBannerTimer) clearInterval(giBannerTimer);
     giBannerTimer = setInterval(() => {
-      const secs = Math.floor((Date.now() - giStartedAt) / 1000);
+      if (!pfAiActiveJob) return;
+      const secs = Math.floor((Date.now() - pfAiActiveJob.startedAt) / 1000);
       const m = Math.floor(secs / 60);
       const s = String(secs % 60).padStart(2, '0');
       const tEl = document.getElementById('pf-gi-async-timer');
       if (tEl) tEl.textContent = `${m}:${s}`;
     }, 500);
+
+    return {
+      signal: controller ? controller.signal : undefined,
+      startedAt
+    };
   }
 
-  function hideAsyncBanner() {
+  function stopSharedAsyncJob() {
+    const elapsedMs = pfAiActiveJob ? Math.max(0, Date.now() - pfAiActiveJob.startedAt) : 0;
+    pfAiActiveJob = null;
     if (giBannerTimer) {
       clearInterval(giBannerTimer);
       giBannerTimer = null;
     }
     const el = document.getElementById('pf-gi-async-banner');
-    if (!el) return;
-    el.classList.remove('is-visible');
-    setTimeout(() => {
-      if (!giBusy) el.classList.add('hidden');
-    }, 220);
+    if (el) {
+      el.classList.remove('is-visible');
+      setTimeout(() => {
+        if (!pfAiActiveJob && !giBusy) el.classList.add('hidden');
+      }, 220);
+    }
+    return elapsedMs;
+  }
+
+  window.pfAiAsync = {
+    isBusy: () => Boolean(pfAiActiveJob || giBusy),
+    currentLabel: () => (pfAiActiveJob && pfAiActiveJob.title) ? pfAiActiveJob.title : 'Analyse IA en cours',
+    start: startSharedAsyncJob,
+    stop: stopSharedAsyncJob,
+    formatDuration: formatAiDuration,
+    renderChronoBadge: (ms, model) => {
+      if (!ms || !(Number(ms) > 0)) return '';
+      const tip = model ? ` title="Temps de réponse Gemini (${escHtml(model)})"` : ' title="Temps de réponse Gemini"';
+      return `<span class="pf-ai-chrono-badge"${tip}>⏱️ ${escHtml(formatAiDuration(ms))}</span>`;
+    }
+  };
+
+  function showAsyncBanner(modeLabel, imgCount) {
+    return startSharedAsyncJob(
+      `✨ Analyse IA en cours (${modeLabel} · ${imgCount} capture${imgCount > 1 ? 's' : ''})`,
+      'La fenêtre se rouvrira automatiquement dès que c’est prêt',
+      () => {
+        giBusy = false;
+        giAbortController = null;
+      }
+    );
+  }
+
+  function hideAsyncBanner() {
+    return stopSharedAsyncJob();
   }
 
   // --- Découverte dynamique des modèles disponibles pour cette clé API ---
@@ -696,8 +757,8 @@ FORMAT JSON ATTENDU :
       if (typeof showToast === 'function') showToast('Sélectionnez au moins une capture d’écran.', 'warning');
       return;
     }
-    if (giBusy) {
-      if (typeof showToast === 'function') showToast('Une analyse Gemini est déjà en cours en arrière-plan.', 'info');
+    if (window.pfAiAsync && window.pfAiAsync.isBusy()) {
+      if (typeof showToast === 'function') showToast('Une analyse IA est déjà en cours en arrière-plan.', 'info');
       return;
     }
 
@@ -708,12 +769,14 @@ FORMAT JSON ATTENDU :
     giJobImgCount = jobImages.length;
 
     giBusy = true;
-    giAbortController = new AbortController();
-    const signal = giAbortController.signal;
+    giLastDurationMs = 0;
+    giLastModel = '';
 
     // 1. Fermer immédiatement la modale + afficher le bandeau asynchrone en haut
     closeGeminiImportModal();
-    showAsyncBanner(jobMode === 'patrimoine' ? 'Patrimoine' : 'Budget', jobImages.length);
+    const asyncJob = showAsyncBanner(jobMode === 'patrimoine' ? 'Patrimoine' : 'Budget', jobImages.length);
+    const signal = asyncJob.signal;
+    const jobStartedAt = asyncJob.startedAt;
 
     const promptText = buildActivePrompt(false);
     const parts = [{ text: promptText }];
@@ -804,6 +867,8 @@ FORMAT JSON ATTENDU :
       }
 
       // 2. Rouvrir automatiquement la modale sur l'écran de validation, quel que soit l'onglet actif !
+      giLastDurationMs = Math.max(0, Date.now() - jobStartedAt);
+      giLastModel = usedModel || '';
       giBusy = false;
       giAbortController = null;
       hideAsyncBanner();
@@ -873,6 +938,8 @@ FORMAT JSON ATTENDU :
     const raw = ta ? ta.value : '';
     try {
       const parsed = extractJsonPayload(raw);
+      giLastDurationMs = 0;
+      giLastModel = '';
       if (giMode === 'patrimoine') {
         const assetRows = normalizePatrimoinePayload(parsed);
         if (!assetRows.length) throw new Error('Aucun actif trouvé dans le JSON collé.');
@@ -934,7 +1001,7 @@ FORMAT JSON ATTENDU :
 
     const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : [];
 
-    // v13.5.0 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
+    // v13.5.2 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
     if (giTargetAccount && typeof findAssetByKeys === 'function') {
       const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
       if (found && found.asset) {
@@ -1458,7 +1525,8 @@ FORMAT JSON ATTENDU :
           <button type="button" onclick="window._pfGiBackToInput()" class="pf-gi-btn-soft text-xs px-2.5 py-1.5 font-bold">
             ← Retour
           </button>
-          <div class="flex items-center gap-1.5 text-[11px]">
+          <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+            ${window.pfAiAsync.renderChronoBadge(giLastDurationMs, giLastModel)}
             <span class="font-bold">${checkedCount}/${giPendingRows.length} cochée(s)</span>
             ${dupCount ? `<span class="pf-gi-badge-warn">${dupCount} doublon(s)</span>` : ''}
             <button type="button" onclick="window._pfGiSelectAll(true)" class="pf-gi-btn-soft px-2 py-1 text-[10.5px]">Tout</button>
@@ -1542,7 +1610,8 @@ FORMAT JSON ATTENDU :
           <button type="button" onclick="window._pfGiBackToInput()" class="pf-gi-btn-soft text-xs px-2.5 py-1.5 font-bold">
             ← Retour
           </button>
-          <div class="flex items-center gap-1.5 text-[11px]">
+          <div class="flex items-center gap-1.5 flex-wrap text-[11px]">
+            ${window.pfAiAsync.renderChronoBadge(giLastDurationMs, giLastModel)}
             <span class="font-bold">${updCount} MAJ · ${newCount} nouveau(x)</span>
             <button type="button" onclick="window._pfGiSelectAll(true)" class="pf-gi-btn-soft px-2 py-1 text-[10.5px]">Tout</button>
             <button type="button" onclick="window._pfGiSelectAll(false)" class="pf-gi-btn-soft px-2 py-1 text-[10.5px]">Aucun</button>
@@ -1607,11 +1676,19 @@ FORMAT JSON ATTENDU :
   };
 
   window._pfGiCancelAsync = function () {
+    const job = pfAiActiveJob;
+    if (job && job.controller) {
+      try { job.controller.abort(); } catch (_) {}
+    }
     if (giAbortController) {
       try { giAbortController.abort(); } catch (_) {}
     }
+    if (job && typeof job.onCancel === 'function') {
+      try { job.onCancel(); } catch (_) {}
+    }
     giBusy = false;
-    hideAsyncBanner();
+    giAbortController = null;
+    stopSharedAsyncJob();
   };
 
   window._pfGiSaveKey = function () {
@@ -1760,7 +1837,7 @@ FORMAT JSON ATTENDU :
 
 
 /* ============================================================================
-   PatriFlow v13.5.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
+   PatriFlow v13.5.2 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
    ============================================================================ */
 (function () {
   'use strict';
@@ -1777,31 +1854,31 @@ FORMAT JSON ATTENDU :
     try { return (localStorage.getItem('patriflow_gemini_api_key_v1') || '').trim(); } catch (_) { return ''; }
   }
 
-  // --- A. COACH PATRIFLOW IA (Résumé mensuel anonymisé) ---
-  window.openGeminiCoachModal = async function () {
-    const apiKey = getSavedKey();
-    if (!apiKey) {
-      if (typeof showToast === 'function') showToast('Renseignez d’abord votre clé API dans Import Gemini.', 'warning');
-      if (typeof openGeminiImportModal === 'function') openGeminiImportModal('budget');
-      return;
-    }
+  // --- A. TON COACH IA (Budget du mois + Coach Patrimonial · Asynchrone + Chrono + Sans API) ---
+  const pfCoachSessionCache = {
+    budget: null,      // { parsed, elapsedMs, usedModel, monthLabel }
+    patrimoine: null   // { parsed, elapsedMs, usedModel }
+  };
 
+  function ensureCoachModalDom() {
     let modal = document.getElementById('pf-coach-modal');
     if (!modal) {
       modal = document.createElement('div');
       modal.id = 'pf-coach-modal';
       modal.className = 'pf-gi-overlay hidden';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
       modal.innerHTML = `
-        <div class="pf-gi-dialog" onclick="event.stopPropagation()">
+        <div class="pf-gi-dialog" style="max-width: 580px;" onclick="event.stopPropagation()">
           <div class="pf-gi-header">
             <div class="flex items-center gap-2.5 min-w-0">
-              <span class="pf-gi-logo-badge">🧠</span>
+              <span id="pf-coach-logo" class="pf-gi-logo-badge">🧠</span>
               <div class="min-w-0">
-                <h3 class="font-display font-extrabold text-sm sm:text-base leading-tight truncate">Coach PatriFlow IA</h3>
-                <p class="text-[11px] opacity-75 truncate">3 constats concrets · Données 100 % anonymisées</p>
+                <h3 id="pf-coach-title" class="font-display font-extrabold text-sm sm:text-base leading-tight truncate">Ton Coach IA</h3>
+                <p id="pf-coach-sub" class="text-[11px] opacity-75 truncate">Données 100 % anonymisées · Exécution en arrière-plan</p>
               </div>
             </div>
-            <button type="button" onclick="window.closeGeminiCoachModal()" class="pf-gi-close-btn">✕</button>
+            <button type="button" onclick="window.closeGeminiCoachModal()" class="pf-gi-close-btn" aria-label="Fermer">✕</button>
           </div>
           <div id="pf-coach-body" class="pf-gi-body"></div>
         </div>
@@ -1809,116 +1886,472 @@ FORMAT JSON ATTENDU :
       modal.addEventListener('click', (e) => { if (e.target === modal) window.closeGeminiCoachModal(); });
       document.body.appendChild(modal);
     }
+    return modal;
+  }
 
-    const body = document.getElementById('pf-coach-body');
-    modal.classList.remove('hidden');
-    requestAnimationFrame(() => modal.classList.add('is-open'));
-    body.innerHTML = `
-      <div class="py-10 text-center space-y-3">
-        <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-indigo-500/20 border border-indigo-400/40">
-          <span class="pf-gi-spinner"></span>
-        </div>
-        <div class="text-xs font-extrabold">Analyse de votre mois en cours...</div>
-        <div class="text-[11px] opacity-70">Seuls vos totaux agrégés (sans nom ni compte) sont envoyés.</div>
-      </div>
-    `;
+  function buildBudgetCoachPrompt() {
+    const ym = typeof selectedMonth === 'string' ? selectedMonth : new Date().toISOString().slice(0, 7);
+    const monthLabel = typeof formatMonthLabel === 'function' ? formatMonthLabel(ym) : ym;
+    const b = typeof getBudgetStats === 'function' ? getBudgetStats(ym) : {};
+    const p = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: false }) : {};
+    const expMap = (b.expected && b.expected.depenses) ? b.expected.depenses : (b.attendusDepenses || {});
+    const depMap = b.parCatDepense || b.depensesParCat || {};
+    const catSummary = Object.entries(depMap)
+      .filter(([, v]) => Number(v) > 0 || Number(expMap[v]) > 0)
+      .map(([k, v]) => `${k}: ${Math.round(v)}€ (prévu ${Math.round(Number(expMap[k]) || 0)}€)`)
+      .join(', ');
 
-    try {
-      const ym = typeof selectedMonth === 'string' ? selectedMonth : new Date().toISOString().slice(0, 7);
-      const b = typeof getBudgetStats === 'function' ? getBudgetStats(ym) : {};
-      const p = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: false }) : {};
-      const catSummary = Object.entries(b.depensesParCat || {})
-        .filter(([, v]) => Number(v) > 0)
-        .map(([k, v]) => `${k}: ${Math.round(v)}€ (prévu ${Math.round((b.attendusDepenses && b.attendusDepenses[k]) || 0)}€)`)
-        .join(', ');
-
-      const prompt = `Tu es Coach PatriFlow, un conseiller financier personnel bienveillant et direct.
-Voici les totaux ANONYMISÉS du mois ${ym} :
-- Revenus réalisés : ${Math.round(b.revenus || 0)} € (attendus : ${Math.round(b.revenusAttendus || 0)} €)
-- Dépenses réalisées : ${Math.round(b.depenses || 0)} € (attendues : ${Math.round(b.depensesAttendues || 0)} €)
+    const prompt = `Tu es Coach PatriFlow, un conseiller financier personnel bienveillant et direct.
+Voici les totaux ANONYMISÉS du mois ${monthLabel} (${ym}) :
+- Revenus réalisés : ${Math.round(b.revenus || 0)} € (attendus : ${Math.round(b.totalRevenusAttendus || b.revenusAttendus || 0)} €)
+- Dépenses réalisées : ${Math.round(b.depenses || 0)} € (attendues : ${Math.round(b.totalDepensesAttendues || b.depensesAttendues || 0)} €)
 - Épargne réalisée : ${Math.round(b.epargne || 0)} € (objectif : ${Math.round(b.epargneAttendue || 0)} €)
+- Solde fin de mois prévisionnel : ${Math.round(b.soldePrevisionnelFinMois || 0)} € (solde actuel : ${Math.round(b.soldeActuel || 0)} €)
 - Taux d'épargne en cours : ${Number(b.tauxEpargneEnCours || 0).toFixed(1)} % (objectif : ${Number(b.tauxEpargneAttendu || 0).toFixed(1)} %)
 - Dépenses par poste : ${catSummary || 'aucune'}
-- Patrimoine financier total : ${Math.round(p.totalActuel || 0)} € (perf. globale : ${Number(p.totalPerfPct || 0).toFixed(1)} %)
+- Patrimoine financier total (hors compte courant) : ${Math.round(p.totalActuel || 0)} € (perf. globale : ${Number(p.totalPerfPct || 0).toFixed(1)} %)
 
 Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnables :
 {
   "score": "8/10",
-  "resume": "Une phrase courte de synthèse globale.",
+  "resume": "Une phrase courte de synthèse globale du mois.",
   "constats": [
     { "emoji": "🎯", "titre": "Titre court", "texte": "Analyse concrète en 1-2 phrases.", "niveau": "good" }
   ]
 }
 ("niveau" vaut "good", "warn" ou "info").`;
 
-      // Trouver un modèle Flash actif
-      let model = 'gemini-flash-latest';
+    return { prompt, ym, monthLabel };
+  }
+
+  function buildPatrimoineCoachPrompt() {
+    const ym = typeof selectedMonth === 'string' ? selectedMonth : new Date().toISOString().slice(0, 7);
+    const p = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: false }) : {};
+    const pWithChk = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: true }) : p;
+    const b = typeof getBudgetStats === 'function' ? getBudgetStats(ym) : {};
+    const immo = typeof getImmoTotals === 'function' ? getImmoTotals(ym, 'part') : { count: 0, valeur: 0, dette: 0, net: 0, loyers: 0, cashflow: 0, rendementBrut: 0, rendementNet: 0 };
+    const avgExp = (typeof getAverageMonthlyRegularExpenses === 'function' ? getAverageMonthlyRegularExpenses() : 0)
+      || Number(b.totalDepensesAttendues || 0);
+
+    const totalFin = Number(p.totalActuel || 0);
+    const liq = Number(p.liquiditesActuel || 0);
+    const inv = Number(p.investedOnlyActuel || 0);
+    const checkingBal = Math.max(0, Number(pWithChk.totalActuel || 0) - totalFin);
+    const totalBrutGlobal = totalFin + Number(immo.valeur || 0);
+    const totalNetGlobal = totalBrutGlobal - Number(immo.dette || 0);
+    const safetyMonths = avgExp > 0 ? (liq / avgExp) : 0;
+
+    // Détail anonymisé par enveloppe + concentration max sur 1 seule ligne
+    let maxSingleAssetPct = 0;
+    const envLines = Object.values(p.poches || {})
+      .filter(po => Number(po.actuel || 0) > 0)
+      .sort((a, b2) => b2.actuel - a.actuel)
+      .map(po => {
+        const w = totalFin > 0 ? (po.actuel / totalFin) * 100 : 0;
+        const activeAssets = (po.actifs || []).filter(a => a && !a.excludeFromPatrimoine && Number(a.actuel || 0) > 0);
+        activeAssets.forEach(a => {
+          const f = (a.coOwned && (po.key === 'compte_courant' || po.key === 'livrets' || po.isInvestment === false)) ? 0.5 : 1;
+          const pct = totalFin > 0 ? ((Number(a.actuel || 0) * f) / totalFin) * 100 : 0;
+          if (pct > maxSingleAssetPct) maxSingleAssetPct = pct;
+        });
+        return `- ${po.nom} (${po.categorieRisque || (po.isInvestment ? 'Investissement' : 'Précaution')}) : ${Math.round(po.actuel)} € (${w.toFixed(1)} % du fin.), ${activeAssets.length} ligne(s), perf ${Number(po.perfPct || 0).toFixed(1)} %, rdt visé ${Number(po.effectiveExpectedRate || 0).toFixed(1)} %/an`;
+      });
+
+    const age = (typeof state !== 'undefined' && state && state.meta && state.meta.age) ? `${state.meta.age} ans` : 'Non renseigné';
+    const goalsList = (typeof state !== 'undefined' && state && Array.isArray(state.objectifs) ? state.objectifs : []);
+    const goalsSummary = goalsList.length
+      ? `${goalsList.length} objectif(s) configuré(s)`
+      : 'Aucun objectif défini';
+
+    const immoLines = immo.count > 0
+      ? [
+          `- Biens détenus (quote-part utilisateur) : ${immo.count} bien(s)`,
+          `- Valeur brute immo (ma part) : ${Math.round(immo.valeur)} € · Capital restant dû : ${Math.round(immo.dette)} € · Immo net : ${Math.round(immo.net)} €`,
+          `- Loyers mensuels (ma part) : ${Math.round(immo.loyers)} €/mois · Cash-flow net : ${Math.round(immo.cashflow)} €/mois · Rendement brut : ${Number(immo.rendementBrut || 0).toFixed(1)} %`
+        ].join('\n')
+      : '- Aucun bien immobilier renseigné.';
+
+    const prompt = `Tu es un conseiller en gestion de patrimoine (CGP) indépendant, pédagogique, lucide et pragmatique (cadre fiscal français : PEA, CTO, Assurance-Vie, Livrets réglementés, Immobilier, Crypto, Crowdlending).
+Voici le bilan patrimonial 100 % ANONYMISÉ de l'utilisateur :
+- Âge : ${age}
+- Patrimoine global BRUT (Financier hors compte courant + Immo) : ${Math.round(totalBrutGlobal)} €
+- Patrimoine global NET (après déduction des dettes immo) : ${Math.round(totalNetGlobal)} €
+- Patrimoine financier (hors compte courant) : ${Math.round(totalFin)} € (Investi : ${Math.round(inv)} € à ${Number(p.investedOnlyPerfPct || 0).toFixed(1)} % · Précaution/Livrets : ${Math.round(liq)} € · Compte courant : ${Math.round(checkingBal)} €)
+- Matelas de sécurité (Précaution / dépenses moyennes mensuelles ~${Math.round(avgExp)} €) : ${avgExp > 0 ? safetyMonths.toFixed(1) + ' mois' : 'non calculable'}
+- Concentration maximale sur une seule ligne financière : ${maxSingleAssetPct.toFixed(1)} % du financier
+- Rendement annuel pondéré visé (financier) : ${Number(p.globalExpectedRate || 0).toFixed(2)} %/an (~${Math.round(p.globalExpectedAnnualGain || 0)} €/an)
+- Capacité d'épargne mensuelle attendue : ${Math.round(b.epargneAttendue || 0)} €/mois (taux d'épargne visé : ${Number(b.tauxEpargneAttendu || 0).toFixed(1)} %)
+- Objectifs : ${goalsSummary}
+
+RÉPARTITION PAR ENVELOPPE FINANCIÈRE :
+${envLines.length ? envLines.join('\n') : '- Aucune enveloppe financière renseignée.'}
+
+IMMOBILIER (QUOTE-PART) :
+${immoLines}
+
+Mission : réalise un audit patrimonial clair, équilibré et concret (points forts, risques/déséquilibres éventuels, enveloppes fiscales, matelas de sécurité, diversification, effet de levier immo).
+Renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) au format exact :
+{
+  "score": "8,1/10",
+  "profil_risque": "Dynamique maîtrisé",
+  "resume": "Synthèse patrimoniale percutante en 1-2 phrases.",
+  "constats": [
+    { "emoji": "⚖️", "titre": "Allocation & Diversification", "texte": "Constat chiffré et conseil concret en 1-2 phrases.", "niveau": "good" },
+    { "emoji": "🛡️", "titre": "Matelas de sécurité", "texte": "Analyse de la liquidité en mois de dépenses.", "niveau": "info" },
+    { "emoji": "🏛️", "titre": "Enveloppes & Fiscalité / Immo", "texte": "Analyse PEA/CTO/AV/Immobilier & levier.", "niveau": "warn" },
+    { "emoji": "📈", "titre": "Couple Rendement / Risque", "texte": "Analyse de la concentration et du rendement visé.", "niveau": "good" }
+  ],
+  "prochaine_etape": "L'action concrète n°1 recommandée pour les 3 à 6 prochains mois (1-2 phrases)."
+}
+("niveau" vaut "good", "warn" ou "info").`;
+
+    return { prompt };
+  }
+
+  function renderCoachHubView() {
+    const modal = ensureCoachModalDom();
+    const logoEl = document.getElementById('pf-coach-logo');
+    const titleEl = document.getElementById('pf-coach-title');
+    const subEl = document.getElementById('pf-coach-sub');
+    const body = document.getElementById('pf-coach-body');
+    if (!body) return;
+
+    if (logoEl) logoEl.textContent = '🧠';
+    if (titleEl) titleEl.textContent = 'Ton Coach IA';
+    if (subEl) subEl.textContent = 'Choisissez votre analyse · 100 % anonymisée & asynchrone';
+
+    const hasKey = Boolean(getSavedKey());
+    const ym = typeof selectedMonth === 'string' ? selectedMonth : new Date().toISOString().slice(0, 7);
+    const monthLabel = typeof formatMonthLabel === 'function' ? formatMonthLabel(ym) : ym;
+    const p = typeof getPatrimoineStats === 'function' ? getPatrimoineStats({ includeChecking: false }) : {};
+    const immo = typeof getImmoTotals === 'function' ? getImmoTotals(ym, 'part') : { count: 0, net: 0 };
+    const envCount = Object.values(p.poches || {}).filter(po => Number(po.actuel || 0) > 0).length;
+
+    const cachedBudget = pfCoachSessionCache.budget;
+    const cachedPat = pfCoachSessionCache.patrimoine;
+
+    body.innerHTML = `
+      <div class="space-y-3">
+        <!-- Carte 1 : Coach IA Budget du mois -->
+        <div class="pf-coach-choice-card is-budget space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-indigo-500/25 border border-indigo-400/40 flex items-center justify-center text-lg shrink-0">💳</span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-display font-extrabold text-white truncate">Coach IA · Budget du mois</div>
+                <div class="text-[10.5px] text-indigo-200/85 truncate">${escH(monthLabel)} · Revenus, dépenses & taux d'épargne</div>
+              </div>
+            </div>
+            ${cachedBudget ? `<button type="button" onclick="window._pfCoachShowCached('budget')" class="px-2 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-[10px] font-extrabold text-sky-200 shrink-0 transition">👁️ Revoir</button>` : ''}
+          </div>
+          <p class="text-[11px] text-slate-200/90 leading-relaxed">
+            Identifie vos postes en dérive, évalue votre rythme d'épargne du mois et dégage <strong>3 constats concrets</strong> à partir de vos totaux anonymisés.
+          </p>
+          <div class="flex items-center gap-2 pt-0.5">
+            ${hasKey
+              ? `<button type="button" onclick="window._pfCoachRun('budget')" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 text-white text-xs font-extrabold shadow-sm active:scale-[0.98] transition">
+                   ⚡ Analyser mon budget
+                 </button>`
+              : `<button type="button" onclick="window._pfCoachCopyPrompt('budget', true)" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-indigo-500 to-sky-500 text-white text-xs font-extrabold shadow-sm active:scale-[0.98] transition">
+                   🚀 Copier & ouvrir Gemini
+                 </button>`
+            }
+            <button type="button" onclick="window._pfCoachCopyPrompt('budget', false)" title="Copier le prompt anonymisé (mode sans clé API)" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/18 text-[11px] font-bold text-slate-200 shrink-0 transition">
+              📋 Prompt
+            </button>
+          </div>
+        </div>
+
+        <!-- Carte 2 : Coach Patrimonial -->
+        <div class="pf-coach-choice-card is-patrimoine space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-emerald-500/25 border border-emerald-400/40 flex items-center justify-center text-lg shrink-0">🏛️</span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-display font-extrabold text-white truncate">Coach Patrimonial</div>
+                <div class="text-[10.5px] text-emerald-200/85 truncate">${envCount} enveloppe${envCount > 1 ? 's' : ''}${immo.count > 0 ? ` · ${immo.count} bien${immo.count > 1 ? 's' : ''} immo` : ''} · Audit CGP complet</div>
+              </div>
+            </div>
+            ${cachedPat ? `<button type="button" onclick="window._pfCoachShowCached('patrimoine')" class="px-2 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-[10px] font-extrabold text-emerald-200 shrink-0 transition">👁️ Revoir</button>` : ''}
+          </div>
+          <p class="text-[11px] text-slate-200/90 leading-relaxed">
+            Analyse votre patrimoine global : <strong>allocation & diversification</strong>, matelas de sécurité, enveloppes fiscales (PEA/CTO/AV), immobilier & levier, plus votre <strong>priorité d'action n°1</strong>.
+          </p>
+          <div class="flex items-center gap-2 pt-0.5">
+            ${hasKey
+              ? `<button type="button" onclick="window._pfCoachRun('patrimoine')" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-extrabold shadow-sm active:scale-[0.98] transition">
+                   ⚡ Auditer mon patrimoine
+                 </button>`
+              : `<button type="button" onclick="window._pfCoachCopyPrompt('patrimoine', true)" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-extrabold shadow-sm active:scale-[0.98] transition">
+                   🚀 Copier & ouvrir Gemini
+                 </button>`
+            }
+            <button type="button" onclick="window._pfCoachCopyPrompt('patrimoine', false)" title="Copier le prompt anonymisé (mode sans clé API)" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/18 text-[11px] font-bold text-slate-200 shrink-0 transition">
+              📋 Prompt
+            </button>
+          </div>
+        </div>
+
+        ${!hasKey
+          ? `<div class="px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-400/30 text-[10.5px] text-amber-200 flex items-center justify-between gap-2">
+               <span>🔑 Ajoutez votre clé gratuite Gemini pour lancer en 1 clic en arrière-plan.</span>
+               <button type="button" onclick="window.closeGeminiCoachModal(); window.openGeminiImportModal && window.openGeminiImportModal('budget');" class="px-2.5 py-1 rounded-lg bg-amber-500 text-white font-extrabold shrink-0">Configurer</button>
+             </div>`
+          : `<div class="text-[10.5px] text-center opacity-70">🔒 Seuls vos totaux agrégés (sans nom, banque ni numéro de compte) sont transmis.</div>`
+        }
+      </div>
+    `;
+
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+  }
+
+  function renderCoachResultView(mode, payload) {
+    const modal = ensureCoachModalDom();
+    const logoEl = document.getElementById('pf-coach-logo');
+    const titleEl = document.getElementById('pf-coach-title');
+    const subEl = document.getElementById('pf-coach-sub');
+    const body = document.getElementById('pf-coach-body');
+    if (!body || !payload || !payload.parsed) return;
+
+    const isPat = mode === 'patrimoine';
+    const parsed = payload.parsed;
+    const constats = Array.isArray(parsed.constats) ? parsed.constats : [];
+
+    if (logoEl) logoEl.textContent = isPat ? '🏛️' : '💳';
+    if (titleEl) titleEl.textContent = isPat ? 'Coach Patrimonial · IA' : 'Coach Budget · IA';
+    if (subEl) subEl.textContent = isPat
+      ? 'Audit patrimonial global · Données 100 % anonymisées'
+      : `Bilan ${payload.monthLabel || ''} · Données 100 % anonymisées`;
+
+    const profilBadge = isPat && parsed.profil_risque
+      ? `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-400/35">${escH(parsed.profil_risque)}</span>`
+      : '';
+
+    const nextStepHtml = isPat && parsed.prochaine_etape
+      ? `
+        <div class="p-3 rounded-2xl border border-indigo-400/45 bg-gradient-to-r from-indigo-500/18 to-sky-500/14 space-y-1">
+          <div class="text-[11px] font-extrabold text-sky-200 flex items-center gap-1.5">
+            <span>🎯</span>
+            <span>Priorité d'action recommandée</span>
+          </div>
+          <p class="text-[11.5px] text-white/95 leading-relaxed">${escH(parsed.prochaine_etape)}</p>
+        </div>
+      `
+      : '';
+
+    body.innerHTML = `
+      <div class="space-y-3">
+        <div class="pf-gi-balance-box">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10.5px] font-bold uppercase tracking-wider opacity-75">${isPat ? 'Bilan Patrimonial Global' : 'Bilan ' + escH(payload.monthLabel || '')}</span>
+              ${profilBadge}
+              ${window.pfAiAsync.renderChronoBadge(payload.elapsedMs, payload.usedModel)}
+            </div>
+            <div class="text-xs font-extrabold mt-1 leading-snug">${escH(parsed.resume || (isPat ? 'Synthèse de votre patrimoine' : 'Synthèse de votre mois'))}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl bg-white/15 text-sm font-black shrink-0">${escH(parsed.score || '✨')}</span>
+        </div>
+
+        <div class="space-y-2">
+          ${constats.map(c => {
+            const cls = c.niveau === 'warn'
+              ? 'border-amber-400/45 bg-amber-500/10'
+              : (c.niveau === 'good' ? 'border-emerald-400/45 bg-emerald-500/10' : 'border-sky-400/35 bg-sky-500/10');
+            return `
+              <div class="p-3 rounded-2xl border ${cls} space-y-1">
+                <div class="text-xs font-extrabold flex items-center gap-1.5">
+                  <span>${escH(c.emoji || '💡')}</span>
+                  <span>${escH(c.titre || 'Constat')}</span>
+                </div>
+                <p class="text-[11.5px] opacity-90 leading-relaxed">${escH(c.texte || '')}</p>
+              </div>
+            `;
+          }).join('')}
+        </div>
+
+        ${nextStepHtml}
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="window._pfCoachBackToHub()" class="pf-gi-btn-soft px-3 py-2.5 text-xs font-bold shrink-0">← Coachs</button>
+          <button type="button" onclick="window._pfCoachRun('${isPat ? 'patrimoine' : 'budget'}')" class="pf-gi-btn-soft px-3 py-2.5 text-xs font-bold shrink-0" title="Relancer une nouvelle analyse">🔄</button>
+          <button type="button" onclick="window.closeGeminiCoachModal()" class="flex-1 py-2.5 px-4 rounded-xl bg-white/14 hover:bg-white/20 text-white text-xs font-extrabold transition">Fermer</button>
+        </div>
+      </div>
+    `;
+
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+  }
+
+  window.openGeminiCoachModal = function (directMode = null) {
+    if (directMode === 'budget' || directMode === 'patrimoine') {
+      window._pfCoachRun(directMode);
+      return;
+    }
+    renderCoachHubView();
+    if (typeof playFX === 'function') playFX('tab');
+  };
+
+  window._pfCoachBackToHub = function () {
+    renderCoachHubView();
+  };
+
+  window._pfCoachShowCached = function (mode) {
+    const key = mode === 'patrimoine' ? 'patrimoine' : 'budget';
+    if (pfCoachSessionCache[key]) {
+      renderCoachResultView(key, pfCoachSessionCache[key]);
+      if (typeof playFX === 'function') playFX('tab');
+    } else {
+      window._pfCoachRun(key);
+    }
+  };
+
+  window._pfCoachCopyPrompt = async function (mode, openGemini) {
+    const isPat = mode === 'patrimoine';
+    const built = isPat ? buildPatrimoineCoachPrompt() : buildBudgetCoachPrompt();
+    const promptText = built.prompt;
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(promptText);
+        copied = true;
+      }
+    } catch (_) {}
+    if (!copied) {
       try {
-        const mRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+        const ta = document.createElement('textarea');
+        ta.value = promptText;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        copied = true;
+      } catch (_) {}
+    }
+    if (typeof showToast === 'function') {
+      showToast(
+        copied
+          ? `📋 Prompt ${isPat ? 'Coach Patrimonial' : 'Coach Budget'} copié ! Collez-le dans Gemini.`
+          : 'Impossible de copier automatiquement.',
+        copied ? 'success' : 'warning'
+      );
+    }
+    if (openGemini) {
+      try { window.open('https://gemini.google.com/app', '_blank', 'noopener'); } catch (_) {}
+    }
+  };
+
+  window._pfCoachRun = async function (mode) {
+    const isPat = mode === 'patrimoine';
+    const apiKey = getSavedKey();
+    if (!apiKey) {
+      if (typeof showToast === 'function') showToast('Renseignez votre clé API dans Import Gemini ou utilisez le bouton 📋 Prompt.', 'warning');
+      renderCoachHubView();
+      return;
+    }
+    if (window.pfAiAsync && window.pfAiAsync.isBusy()) {
+      if (typeof showToast === 'function') showToast('Une analyse IA est déjà en cours en arrière-plan.', 'info');
+      return;
+    }
+
+    // Fermer la fenêtre sélecteur immédiatement et passer en mode asynchrone
+    window.closeGeminiCoachModal();
+
+    const built = isPat ? buildPatrimoineCoachPrompt() : buildBudgetCoachPrompt();
+    const asyncJob = window.pfAiAsync.start(
+      isPat ? '🏛️ Coach Patrimonial IA en cours…' : '💳 Coach IA Budget en cours…',
+      isPat
+        ? 'Audit anonymisé du patrimoine global · réouverture automatique'
+        : 'Analyse anonymisée du mois · réouverture automatique'
+    );
+    const signal = asyncJob.signal;
+    const startedAt = asyncJob.startedAt;
+
+    try {
+      const candidates = [];
+      try {
+        const mRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, { signal });
         if (mRes.ok) {
           const md = await mRes.json();
-          const flash = (md.models || [])
+          const flashes = (md.models || [])
             .filter(m => m.name && Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
             .map(m => m.name.replace(/^models\//, ''))
-            .find(id => /gemini.*flash/i.test(id) && !/audio|tts|image|live|embedding/i.test(id));
-          if (flash) model = flash;
+            .filter(id => /gemini.*flash/i.test(id) && !/audio|tts|image|live|embedding|lite-preview/i.test(id));
+          flashes.slice(0, 3).forEach(id => { if (!candidates.includes(id)) candidates.push(id); });
         }
-      } catch (_) {}
-
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
-        })
+      } catch (e) {
+        if (signal && signal.aborted) throw new Error('ABORTED');
+      }
+      ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'].forEach(id => {
+        if (!candidates.includes(id)) candidates.push(id);
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error((data.error && data.error.message) || `Erreur HTTP ${res.status}`);
 
-      const txt = (((data.candidates || [])[0] || {}).content?.parts || []).map(x => x.text || '').join('\n');
-      const mJson = txt.match(/\{[\s\S]*\}/);
-      const parsed = JSON.parse(mJson ? mJson[0] : txt);
-      const constats = Array.isArray(parsed.constats) ? parsed.constats : [];
+      let parsed = null;
+      let usedModel = '';
+      let lastErr = 'Réponse Gemini indisponible';
 
-      body.innerHTML = `
-        <div class="space-y-3">
-          <div class="pf-gi-balance-box">
-            <div class="min-w-0">
-              <div class="text-[10.5px] font-bold uppercase tracking-wider opacity-75">Bilan ${escH(typeof formatMonthLabel === 'function' ? formatMonthLabel(ym) : ym)}</div>
-              <div class="text-xs font-extrabold mt-0.5">${escH(parsed.resume || 'Synthèse de votre mois')}</div>
-            </div>
-            <span class="px-2.5 py-1 rounded-xl bg-white/15 text-sm font-black shrink-0">${escH(parsed.score || '✨')}</span>
-          </div>
+      for (const model of candidates.slice(0, 4)) {
+        if (signal && signal.aborted) throw new Error('ABORTED');
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal,
+          body: JSON.stringify({
+            contents: [{ role: 'user', parts: [{ text: built.prompt }] }],
+            generationConfig: { temperature: 0.3, responseMimeType: 'application/json' }
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          lastErr = (data.error && data.error.message) || `Erreur HTTP ${res.status}`;
+          if (res.status === 401 || res.status === 403) break;
+          continue;
+        }
+        const txt = (((data.candidates || [])[0] || {}).content?.parts || []).map(x => x.text || '').join('\n');
+        const mJson = txt.match(/\{[\s\S]*\}/);
+        try {
+          parsed = JSON.parse(mJson ? mJson[0] : txt);
+          usedModel = model;
+          break;
+        } catch (_) {
+          lastErr = 'JSON Coach IA invalide';
+        }
+      }
 
-          <div class="space-y-2">
-            ${constats.map(c => {
-              const cls = c.niveau === 'warn'
-                ? 'border-amber-400/45 bg-amber-500/10'
-                : (c.niveau === 'good' ? 'border-emerald-400/45 bg-emerald-500/10' : 'border-sky-400/35 bg-sky-500/10');
-              return `
-                <div class="p-3 rounded-2xl border ${cls} space-y-1">
-                  <div class="text-xs font-extrabold flex items-center gap-1.5">
-                    <span>${escH(c.emoji || '💡')}</span>
-                    <span>${escH(c.titre || 'Constat')}</span>
-                  </div>
-                  <p class="text-[11.5px] opacity-90 leading-relaxed">${escH(c.texte || '')}</p>
-                </div>
-              `;
-            }).join('')}
-          </div>
+      if (signal && signal.aborted) return;
+      if (!parsed) throw new Error(lastErr);
 
-          <button type="button" onclick="window.closeGeminiCoachModal()" class="pf-gi-btn-soft w-full py-2.5 text-xs font-extrabold">Fermer</button>
-        </div>
-      `;
+      const elapsedMs = window.pfAiAsync.stop() || Math.max(0, Date.now() - startedAt);
+      const resultPayload = {
+        parsed,
+        elapsedMs,
+        usedModel,
+        monthLabel: built.monthLabel || ''
+      };
+      pfCoachSessionCache[isPat ? 'patrimoine' : 'budget'] = resultPayload;
+
+      renderCoachResultView(isPat ? 'patrimoine' : 'budget', resultPayload);
       if (typeof playFX === 'function') playFX('revenu');
+      if (typeof showToast === 'function') {
+        showToast(
+          `${isPat ? '🏛️ Bilan Coach Patrimonial' : '💳 Bilan Coach Budget'} prêt (${window.pfAiAsync.formatDuration(elapsedMs)}) !`,
+          'success'
+        );
+      }
     } catch (err) {
-      body.innerHTML = `
-        <div class="py-6 text-center space-y-3">
-          <div class="text-xs font-bold text-rose-300">Erreur Coach IA : ${escH(err && err.message ? err.message : String(err))}</div>
-          <button type="button" onclick="window.closeGeminiCoachModal()" class="pf-gi-btn-soft px-4 py-2 text-xs font-bold">Fermer</button>
-        </div>
-      `;
+      const wasAborted = (err && (err.name === 'AbortError' || err.message === 'ABORTED')) || (signal && signal.aborted);
+      window.pfAiAsync.stop();
+      if (wasAborted) {
+        if (typeof showToast === 'function') showToast('Analyse Coach IA annulée.', 'info');
+      } else {
+        if (typeof showToast === 'function') {
+          showToast('Erreur Coach IA : ' + (err && err.message ? err.message : String(err)), 'error');
+        }
+      }
     }
   };
 
@@ -2071,7 +2504,7 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
 
 
 /* ============================================================================
- * PatriFlow v13.5.0 — Estimation Immobilière par IA (Gemini + Web Grounding)
+ * PatriFlow v13.5.2 — Estimation Immobilière par IA (Gemini + Web Grounding)
  * - Pop-in dédiée accessible depuis #immo-modal (Création, Édition & Simulation)
  * - Pré-remplissage intelligent depuis la fiche du bien + estimationMeta sauvé
  * - Appel API Gemini avec Google Search Grounding (repli auto sans grounding)
@@ -2303,10 +2736,10 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
     return lines.filter(x => x !== null).join('\n');
   }
 
-  async function discoverBestFlashModels(apiKey) {
+  async function discoverBestFlashModels(apiKey, signal) {
     const candidates = [];
     try {
-      const mRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      const mRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, { signal });
       if (mRes.ok) {
         const md = await mRes.json();
         const found = (md.models || [])
@@ -2328,13 +2761,15 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
     return candidates;
   }
 
-  async function callGeminiEstimation(apiKey, prompt, wantWebSearch) {
-    const models = await discoverBestFlashModels(apiKey);
+  async function callGeminiEstimation(apiKey, prompt, wantWebSearch, signal) {
+    const models = await discoverBestFlashModels(apiKey, signal);
     let lastError = 'Réponse Gemini indisponible';
 
     for (const model of models.slice(0, 4)) {
+      if (signal && signal.aborted) throw new Error('ABORTED');
       const attempts = wantWebSearch ? [true, false] : [false];
       for (const useGrounding of attempts) {
+        if (signal && signal.aborted) throw new Error('ABORTED');
         try {
           const payload = {
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -2351,6 +2786,7 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
+              signal,
               body: JSON.stringify(payload)
             }
           );
@@ -2409,6 +2845,9 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
             date: typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : new Date().toISOString().slice(0, 10)
           };
         } catch (err) {
+          if ((err && (err.name === 'AbortError' || err.message === 'ABORTED')) || (signal && signal.aborted)) {
+            throw new Error('ABORTED');
+          }
           lastError = (err && err.message) ? err.message : String(err);
         }
       }
@@ -2508,7 +2947,10 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
         <div id="pf-immo-ai-result-anchor" class="pf-immo-ai-result-card space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             ${webBadge}
-            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${confColor}">Confiance : ${esc(r.confiance)}</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${(window.pfAiAsync && r.durationMs) ? window.pfAiAsync.renderChronoBadge(r.durationMs, r.model) : ''}
+              <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${confColor}">Confiance : ${esc(r.confiance)}</span>
+            </div>
           </div>
 
           <div class="grid grid-cols-3 gap-2 text-center">
@@ -2785,6 +3227,21 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
     }
   };
 
+  function reopenImmoAiModalOnResult() {
+    const modal = document.getElementById('pf-immo-ai-modal');
+    if (!modal) {
+      window.openImmoAiEstimateModal();
+    } else {
+      renderImmoAiModalBody();
+      modal.classList.remove('hidden');
+      requestAnimationFrame(() => modal.classList.add('is-open'));
+    }
+    setTimeout(() => {
+      const anc = document.getElementById('pf-immo-ai-result-anchor');
+      if (anc && anc.scrollIntoView) { try { anc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {} }
+    }, 120);
+  }
+
   window._pfImmoAiRun = async function () {
     syncDraftFromDom();
     if (!immoAiDraft) return;
@@ -2799,30 +3256,59 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
       if (typeof showToast === 'function') showToast('Aucune clé API Gemini configurée.', 'warning');
       return;
     }
+    if (window.pfAiAsync && window.pfAiAsync.isBusy()) {
+      if (typeof showToast === 'function') showToast('Une analyse IA est déjà en cours en arrière-plan.', 'info');
+      return;
+    }
 
     persistDraftToPendingMeta();
     const ctx = readLiveImmoFormContext();
     const prompt = buildEstimationPrompt(immoAiDraft, ctx);
+    const placeLabel = [immoAiDraft.ville, immoAiDraft.codePostal].filter(Boolean).join(' ') || 'Bien immobilier';
 
     immoAiBusy = true;
     immoAiError = '';
-    renderImmoAiModalBody();
-    const anc = document.getElementById('pf-immo-ai-result-anchor');
-    if (anc && anc.scrollIntoView) { try { anc.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {} }
+
+    // 1. Fermer immédiatement la pop-in IA + afficher la bande asynchrone en haut
+    const modalEl = document.getElementById('pf-immo-ai-modal');
+    if (modalEl) {
+      modalEl.classList.remove('is-open');
+      setTimeout(() => modalEl.classList.add('hidden'), 180);
+    }
+
+    const asyncJob = window.pfAiAsync.start(
+      `🏡 Estimation IA · ${placeLabel}`,
+      'Vous pouvez naviguer librement · réouverture automatique dès que c’est prêt',
+      () => { immoAiBusy = false; }
+    );
+    const signal = asyncJob.signal;
+    const startedAt = asyncJob.startedAt;
 
     try {
-      const res = await callGeminiEstimation(apiKey, prompt, Boolean(immoAiDraft.useWebSearch));
+      const res = await callGeminiEstimation(apiKey, prompt, Boolean(immoAiDraft.useWebSearch), signal);
+      if (signal && signal.aborted) return;
+      const elapsedMs = window.pfAiAsync.stop() || Math.max(0, Date.now() - startedAt);
+      res.durationMs = elapsedMs;
       immoAiResult = res;
       immoAiDraft.lastEstimate = res;
       persistDraftToPendingMeta();
-      if (typeof playFX === 'function') playFX('success');
-    } catch (err) {
-      immoAiError = (err && err.message) ? err.message : 'Erreur lors de l\'appel Gemini.';
-    } finally {
       immoAiBusy = false;
-      renderImmoAiModalBody();
-      const anc2 = document.getElementById('pf-immo-ai-result-anchor');
-      if (anc2 && anc2.scrollIntoView) { try { anc2.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) {} }
+      if (typeof playFX === 'function') playFX('success');
+      if (typeof showToast === 'function') {
+        showToast(`🏡 Estimation IA prête : ${fmtEur(res.mid)} (${window.pfAiAsync.formatDuration(elapsedMs)}) !`, 'success');
+      }
+      reopenImmoAiModalOnResult();
+    } catch (err) {
+      const wasAborted = (err && (err.name === 'AbortError' || err.message === 'ABORTED')) || (signal && signal.aborted);
+      immoAiBusy = false;
+      window.pfAiAsync.stop();
+      if (wasAborted) {
+        if (typeof showToast === 'function') showToast('Estimation immobilière IA annulée.', 'info');
+      } else {
+        immoAiError = (err && err.message) ? err.message : 'Erreur lors de l\'appel Gemini.';
+        if (typeof showToast === 'function') showToast('Erreur Estimation IA : ' + immoAiError, 'error');
+        reopenImmoAiModalOnResult();
+      }
     }
   };
 
@@ -2849,6 +3335,12 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
     if (typeof updateImmoLastEstimateHint === 'function') updateImmoLastEstimateHint();
 
     window.closeImmoAiEstimateModal();
+    // Si l'utilisateur avait fermé la modale Immobilier pendant le calcul en fond, on la rouvre prête à enregistrer
+    const parentImmoModal = document.getElementById('immo-modal');
+    if (parentImmoModal && parentImmoModal.classList.contains('hidden')) {
+      parentImmoModal.classList.remove('hidden');
+      parentImmoModal.classList.add('flex');
+    }
     if (typeof playFX === 'function') playFX('revenu');
     if (typeof showToast === 'function') {
       showToast(`✨ Valeur actuelle mise à jour : ${fmtEur(chosen)} (pensez à enregistrer le bien)`, 'success');
@@ -2858,7 +3350,7 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
 
 
 /* ============================================================================
- * PatriFlow v13.5.0 — Assistant IA Tickers, ISIN & CoinGecko (Avec & Sans API)
+ * PatriFlow v13.5.2 — Assistant IA Tickers, ISIN & CoinGecko (Avec & Sans API)
  * - Mode Global : audit & complétion de tout le portefeuille en 1 seul appel
  *   (ou en 1 copier-coller via le Pont Gemini sans clé API).
  * - Mode Actif unique : déclenché depuis le bouton "✨ Trouver via IA" dans la
@@ -2888,6 +3380,8 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
   let taBusy = false;
   let taError = '';
   let taUsedWeb = false;
+  let taLastDurationMs = 0;
+  let taLastModel = '';
   let taResults = [];             // [{ id, pocheKey, pocheNom, typeMarche, nom, curTicker, curId, propTicker, propId, status, reason, checked }]
   let taShowOkRows = false;
   let taBridgeText = '';
@@ -3122,10 +3616,10 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
     });
   }
 
-  async function discoverBestFlashModels(apiKey) {
+  async function discoverBestFlashModels(apiKey, signal) {
     const candidates = [];
     try {
-      const mRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      const mRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`, { signal });
       if (mRes.ok) {
         const md = await mRes.json();
         const found = (md.models || [])
@@ -3146,13 +3640,15 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
     return candidates;
   }
 
-  async function callGeminiTickerApi(apiKey, prompt, wantWeb) {
-    const models = await discoverBestFlashModels(apiKey);
+  async function callGeminiTickerApi(apiKey, prompt, wantWeb, signal) {
+    const models = await discoverBestFlashModels(apiKey, signal);
     let lastError = 'Réponse Gemini indisponible';
 
     for (const model of models.slice(0, 4)) {
+      if (signal && signal.aborted) throw new Error('ABORTED');
       const attempts = wantWeb ? [true, false] : [false];
       for (const useGrounding of attempts) {
+        if (signal && signal.aborted) throw new Error('ABORTED');
         try {
           const payload = {
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -3169,6 +3665,7 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
+              signal,
               body: JSON.stringify(payload)
             }
           );
@@ -3189,6 +3686,9 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
           const actuallyWeb = Boolean(useGrounding && gm && ((Array.isArray(gm.groundingChunks) && gm.groundingChunks.length > 0) || (Array.isArray(gm.webSearchQueries) && gm.webSearchQueries.length > 0)));
           return { parsed, usedWeb: actuallyWeb, model };
         } catch (err) {
+          if ((err && (err.name === 'AbortError' || err.message === 'ABORTED')) || (signal && signal.aborted)) {
+            throw new Error('ABORTED');
+          }
           lastError = (err && err.message) ? err.message : String(err);
         }
       }
@@ -3452,6 +3952,7 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
             <span class="text-xs font-extrabold text-white">${actionable.length} proposition${actionable.length > 1 ? 's' : ''}</span>
             <span class="text-[11px] text-slate-300">· ${okRows.length} déjà cohérent${okRows.length > 1 ? 's' : ''}</span>
             ${webPill}
+            ${window.pfAiAsync ? window.pfAiAsync.renderChronoBadge(taLastDurationMs, taLastModel) : ''}
           </div>
           ${(okRows.length > 0 && actionable.length > 0)
             ? `<button type="button" onclick="window._pfTaToggleOkRows()" class="text-[10.5px] font-bold text-sky-300 hover:underline">
@@ -3594,6 +4095,13 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
     if (!taResults[idx].checked) taResults[idx].checked = true;
   };
 
+  function reopenTickerModalOnCurrentStep() {
+    const modal = ensureTickerModalDom();
+    renderTickerModalBody();
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+  }
+
   window._pfTaRunDirect = async function () {
     const apiKey = getSavedKey();
     if (!apiKey) {
@@ -3606,25 +4114,63 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
       if (typeof showToast === 'function') showToast('Aucun actif coté dans ce périmètre.', 'info');
       return;
     }
+    if (window.pfAiAsync && window.pfAiAsync.isBusy()) {
+      if (typeof showToast === 'function') showToast('Une analyse IA est déjà en cours en arrière-plan.', 'info');
+      return;
+    }
+
+    const jobMode = taMode;
+    const jobSingleCtx = taSingleContext ? { ...taSingleContext } : null;
+    const jobTitle = jobMode === 'single' && jobSingleCtx
+      ? `🔎 Recherche Ticker IA · ${jobSingleCtx.nom}`
+      : `🔎 Audit IA · Tickers & ISIN (${items.length} actif${items.length > 1 ? 's' : ''})`;
 
     taBusy = true;
     taError = '';
-    renderTickerModalBody();
+    taLastDurationMs = 0;
+    taLastModel = '';
+
+    // 1. Fermer immédiatement la pop-in + afficher le bandeau asynchrone en haut
+    window.closeTickerAiModal();
+    const asyncJob = window.pfAiAsync.start(
+      jobTitle,
+      'Contrôle Yahoo Finance / CoinGecko · réouverture automatique',
+      () => { taBusy = false; }
+    );
+    const signal = asyncJob.signal;
+    const startedAt = asyncJob.startedAt;
 
     try {
       const prompt = buildTickerPrompt(items);
-      const { parsed, usedWeb } = await callGeminiTickerApi(apiKey, prompt, taUseWebSearch);
+      const { parsed, usedWeb, model } = await callGeminiTickerApi(apiKey, prompt, taUseWebSearch, signal);
+      if (signal && signal.aborted) return;
+      const elapsedMs = window.pfAiAsync.stop() || Math.max(0, Date.now() - startedAt);
+      taMode = jobMode;
+      taSingleContext = jobSingleCtx;
       taUsedWeb = usedWeb;
+      taLastDurationMs = elapsedMs;
+      taLastModel = model || '';
       taResults = normalizeAiResponse(parsed, items);
       if (!taResults.length) throw new Error("Gemini n'a renvoyé aucun actif exploitable.");
       if (taMode === 'single' && taResults[0]) taResults[0].checked = true;
       taStep = 'review';
-      if (typeof playFX === 'function') playFX('success');
-    } catch (err) {
-      taError = (err && err.message) ? err.message : 'Erreur lors de la vérification IA.';
-    } finally {
       taBusy = false;
-      renderTickerModalBody();
+      if (typeof playFX === 'function') playFX('success');
+      if (typeof showToast === 'function') {
+        showToast(`🔎 Audit Tickers IA terminé (${window.pfAiAsync.formatDuration(elapsedMs)}) !`, 'success');
+      }
+      reopenTickerModalOnCurrentStep();
+    } catch (err) {
+      const wasAborted = (err && (err.name === 'AbortError' || err.message === 'ABORTED')) || (signal && signal.aborted);
+      taBusy = false;
+      window.pfAiAsync.stop();
+      if (wasAborted) {
+        if (typeof showToast === 'function') showToast('Vérification Tickers IA annulée.', 'info');
+      } else {
+        taError = (err && err.message) ? err.message : 'Erreur lors de la vérification IA.';
+        if (typeof showToast === 'function') showToast('Erreur Tickers IA : ' + taError, 'error');
+        reopenTickerModalOnCurrentStep();
+      }
     }
   };
 
@@ -3689,6 +4235,8 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
     }
     const items = getActiveTargetItems();
     taUsedWeb = false;
+    taLastDurationMs = 0;
+    taLastModel = '';
     taResults = normalizeAiResponse(parsed, items);
     if (!taResults.length) {
       taError = 'Aucun actif reconnu dans le JSON collé.';
@@ -3715,6 +4263,12 @@ Renvoie UNIQUEMENT un JSON valide avec exactement 3 constats courts et actionnab
           : r.propId.trim().toUpperCase();
       }
       window.closeTickerAiModal();
+      // Si l'utilisateur avait fermé la modale Actif pendant le calcul en fond, on la rouvre prête à enregistrer
+      const parentAssetModal = document.getElementById('asset-modal');
+      if (parentAssetModal && parentAssetModal.classList.contains('hidden')) {
+        parentAssetModal.classList.remove('hidden');
+        parentAssetModal.classList.add('flex');
+      }
       if (typeof playFX === 'function') playFX('revenu');
       if (typeof showToast === 'function') showToast('✨ Ticker & identifiant pré-remplis ! Pensez à enregistrer l\'actif.', 'success');
       return;
