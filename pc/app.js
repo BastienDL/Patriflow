@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.5.5 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v14.1.1 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "13.5.5",
+    "version": "14.1.1",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -458,7 +458,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (typeof parsed.meta.geminiApiKey !== 'string') parsed.meta.geminiApiKey = '';
   if (typeof parsed.meta.geminiModel !== 'string' || !parsed.meta.geminiModel) parsed.meta.geminiModel = 'auto';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '13.5.5';
+  parsed.meta.version = '14.1.1';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -635,6 +635,10 @@ function autoRecordPatrimoineSnapshot() {
 
 function saveState() {
   if (isDemoTourActive) return;
+  if (typeof window.pfFoyerIsActive === 'function' && window.pfFoyerIsActive()) {
+    if (typeof window.pfFoyerPersistQuartierOnly === 'function') window.pfFoyerPersistQuartierOnly();
+    return;
+  }
   if (!state || !state.meta) return;
   if (!isValidUserId10(state.meta.uid)) {
     state.meta.uid = generateUserId10();
@@ -1896,7 +1900,7 @@ function getTxBudgetMonth(t) {
 function getBudgetStats(monthStr) {
   const txs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === monthStr);
   const activeTxs = txs.filter(t => !t.isNeutral && !t.isHidden);
-  // v13.5.5 : Les opérations masquées restent exclues du budget & des enveloppes,
+  // v14.1.1 : Les opérations masquées restent exclues du budget & des enveloppes,
   // mais leur impact réel sur le compte courant est conservé (masquer/démasquer = 0 € d'écart de solde).
   const hiddenTxs = txs.filter(t => !t.isNeutral && t.isHidden);
   const soldeDebut = Number((state.budget.soldesDebutMois && state.budget.soldesDebutMois[monthStr]) || 0);
@@ -1916,7 +1920,7 @@ function getBudgetStats(monthStr) {
   const totalDepensesAttendues = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne').reduce((s, c) => s + (Number(expected.depenses[c]) || 0), 0);
   const epargneAttendue = Number(expected.epargne) || 0;
 
-  // v13.5.5 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
+  // v14.1.1 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
   const revenusBaseCalcul = totalRevenusAttendus > 0 ? totalRevenusAttendus : revenus;
 
   const parSourceRevenu = {};
@@ -1937,7 +1941,7 @@ function getBudgetStats(monthStr) {
   const fluxNetActuel = fluxNetBudget + fluxNetHidden;
   const soldeActuel = soldeDebut + fluxNetActuel;
 
-  // v13.5.5 : Projection glissante poste par poste (et source par source)
+  // v14.1.1 : Projection glissante poste par poste (et source par source)
   // Tout dépassement sur une enveloppe (ex. +40 € en Loisirs) réduit immédiatement le solde fin de mois de 40 €,
   // et tout surplus sur une source de revenu l'augmente immédiatement sans rogner les autres revenus attendus.
   const resteRevenusAttendus = (state.budget.categoriesRevenus || []).reduce((sum, c) => {
@@ -3583,9 +3587,12 @@ function renderPatrimoine() {
       const excludedPill = a.isExcluded
         ? '<span class="pf-asset-excluded-badge" title="Exclu de tous les calculs du patrimoine">🚫 Hors patrimoine</span>'
         : '';
-      const coOwnedPill = a.isCo
-        ? `<span class="pf-asset-coowned-badge" title="Compte co-détenu : 50 % pris en compte">👥 50 %${a.coOwnerName ? ' · ' + _pfEscAcc(a.coOwnerName) : ''}</span>`
+      const foyerOwnerPill = a._foyerOwnerName
+        ? `<span class="pf-foyer-owner-pill ${a._foyerShared ? 'is-shared' : ''}">${typeof window.pfBuildInlineOwnerHtml === 'function' ? window.pfBuildInlineOwnerHtml(a._foyerOwnerMeta, a._foyerOwnerName, a._foyerShared) : ((a._foyerShared ? '🏡 ' : '👤 ') + _pfEscAcc(a._foyerOwnerName))}</span>`
         : '';
+      const coOwnedPill = (a.isCo
+        ? `<span class="pf-asset-coowned-badge" title="Compte co-détenu : 50 % pris en compte">👥 50 %${a.coOwnerName ? ' · ' + _pfEscAcc(a.coOwnerName) : ''}</span>`
+        : '') + (foyerOwnerPill ? ' ' + foyerOwnerPill : '');
       const rowDimCls = a.isExcluded ? ' pf-asset-excluded-row' : '';
       const dispValHtml = a.isExcluded
         ? `<span class="line-through opacity-70">${formatEuro(a.actuel)}</span>`
@@ -4829,7 +4836,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v13.5.5</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v14.1.1</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6518,6 +6525,7 @@ function applyImmoAnnexesToField() {
 
 // --- MODALE CRUD BIEN IMMOBILIER ---
 function openImmoModal(prop = null) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   const simHint = document.getElementById('immo-modal-sim-hint');
   if (simHint) simHint.classList.toggle('hidden', !immoSimMode);
   document.getElementById('immo-modal-title').textContent = immoSimMode
@@ -6540,6 +6548,9 @@ function openImmoModal(prop = null) {
   const copChk = document.getElementById('immo-is-coprop');
   if (copChk) copChk.checked = isCop;
   document.getElementById('immo-coprop').value = prop ? (prop.coProprietaire || '') : '';
+  if (typeof window.pfPopulateCoOwnerSelect === 'function') {
+    window.pfPopulateCoOwnerSelect('immo-coprop-select', 'immo-coprop', prop ? prop.coProprietaireUid : '', prop ? prop.coProprietaire : '');
+  }
   document.getElementById('immo-quotepart').value = prop ? (prop.quotePartPct || (isCop ? 50 : 100)) : 50;
   const apPerso = prop ? Number(prop.apportPersonnel || 0) : 0;
   const apGlob = prop
@@ -6612,6 +6623,7 @@ function editImmoProperty(id) {
 }
 
 function deleteImmoProperty(id) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   if (immoSimMode) {
     immoSimList = immoSimList.filter(p => String(p.id) !== String(id));
     if (currentView === 'immobilier') renderImmobilier();
@@ -6641,7 +6653,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V13.5.5 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V14.1.1 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6860,6 +6872,7 @@ function renderMobileBudgetBreakdownChart(bStats) {
 }
 
 function openPocheModal(editKey = null) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   const existing = editKey ? state.patrimoine[editKey] : null;
   document.getElementById('poche-edit-key').value = existing ? editKey : '';
   const delPocheBtn = document.getElementById('btn-delete-poche-modal');
@@ -6867,6 +6880,8 @@ function openPocheModal(editKey = null) {
   document.getElementById('poche-modal-title').textContent = existing ? "Modifier l'enveloppe" : 'Nouvelle enveloppe';
   document.getElementById('btn-submit-poche').textContent = existing ? 'Enregistrer' : "Créer l'enveloppe";
   document.getElementById('poche-nom').value = existing ? existing.nom : '';
+  const pEtabEl = document.getElementById('poche-etablissement');
+  if (pEtabEl) pEtabEl.value = existing ? (existing.etablissement || '') : '';
   const pIconEl = document.getElementById('poche-icon');
   if (pIconEl) pIconEl.value = existing ? getPocheIcon({ ...existing, key: editKey }) : '📊';
   const pAnimEl = document.getElementById('poche-card-anim');
@@ -6924,7 +6939,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V13.5.5 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V14.1.1 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7148,6 +7163,7 @@ function togglePassiveCategory(catName) {
 }
 
 function openAssetModal(pocheKey = null, asset = null) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   populateAssetPocheSelect();
   const orderedKeys = getOrderedPocheKeys(state.patrimoine);
   const resolvedKey = (pocheKey && state.patrimoine[pocheKey]) ? pocheKey : (orderedKeys[0] || 'compte_courant');
@@ -7181,6 +7197,9 @@ function openAssetModal(pocheKey = null, asset = null) {
   if (coChk) coChk.checked = Boolean(asset && asset.coOwned);
   const coNameInp = document.getElementById('asset-coowner-name');
   if (coNameInp) coNameInp.value = asset && asset.coOwnerName ? asset.coOwnerName : '';
+  if (typeof window.pfPopulateCoOwnerSelect === 'function') {
+    window.pfPopulateCoOwnerSelect('asset-coowner-select', 'asset-coowner-name', asset ? asset.coOwnerUid : '', asset ? asset.coOwnerName : '');
+  }
   const supportEl = document.getElementById('asset-support-type');
   const initSupport = (asset && asset.supportType) ? asset.supportType : 'fonds_euros';
   if (supportEl) supportEl.value = initSupport;
@@ -7255,7 +7274,7 @@ function updateAssetModalContext() {
   if (costPreview) costPreview.classList.toggle('hidden', !isInvFields);
   if (rateWrap) rateWrap.classList.toggle('hidden', isInvFields);
 
-  // v13.5.5 : Désactiver les champs numériques masqués afin qu'ils ne bloquent jamais la validation HTML5
+  // v14.1.1 : Désactiver les champs numériques masqués afin qu'ils ne bloquent jamais la validation HTML5
   const posInp = document.getElementById('asset-positions');
   const invInp = document.getElementById('asset-investi');
   const pruInp = document.getElementById('asset-pru');
@@ -7338,6 +7357,7 @@ function editAsset(pocheKey, assetId) {
 }
 
 function deleteAsset(pocheKey, assetId) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   if (!confirm('Supprimer définitivement cet actif ?')) return;
   state.patrimoine[pocheKey].actifs = state.patrimoine[pocheKey].actifs.filter(a => String(a.id) !== String(assetId));
   saveState();
@@ -7438,6 +7458,7 @@ function setTxModalBudgetOffset(offset) {
 }
 
 function openTxModal(defaultType = 'depense', tx = null) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   const modal = document.getElementById('tx-modal');
   document.getElementById('tx-modal-title').textContent = tx ? "Modifier l'opération" : "Nouvelle opération";
   document.getElementById('tx-edit-id').value = tx ? tx.id : '';
@@ -7570,6 +7591,7 @@ function editTransaction(id) {
 }
 
 function toggleTransactionHidden(id) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   const tx = (state.budget.transactions || []).find(t => String(t.id) === String(id));
   if (!tx) return;
   tx.isHidden = !tx.isHidden;
@@ -7582,6 +7604,7 @@ function toggleTransactionHidden(id) {
 }
 
 function deleteTransaction(id) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   if (!confirm('Supprimer cette opération ?')) return;
   const targetTx = state.budget.transactions.find(t => String(t.id) === String(id));
   if (targetTx && targetTx.linkedSavings) {
@@ -7799,7 +7822,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V13.5.5 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V14.1.1 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -8137,6 +8160,7 @@ function applySubchargesToExpected() {
  * comme solde de début du mois affiché.
  */
 function carryOverPreviousBalance() {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   const [y, m] = selectedMonth.split('-').map(Number);
   const prevDate = new Date(y, m - 2, 1);
   const prevMonthStr = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
@@ -8177,6 +8201,7 @@ function getPreviousMonthStr(monthStr) {
 }
 
 function openDuplicateMonthModal() {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   const prevMonthStr = getPreviousMonthStr(selectedMonth);
   const prevTxs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === prevMonthStr);
   const fixedTxs = prevTxs.filter(t => !t.isNeutral && !t.isHidden && (t.type === 'revenu' || isSavingsTx(t) || (t.type === 'depense' && t.depenseTag === 'fixe')));
@@ -8505,6 +8530,9 @@ function finishOnboarding() {
   const nom = (document.getElementById('ob-profil-nom').value || '').trim();
   const ageRaw = parseInt(document.getElementById('ob-profil-age').value, 10);
   const age = (!isNaN(ageRaw) && ageRaw > 0 && ageRaw <= 125) ? ageRaw : null;
+  const obGenderEl = document.querySelector('input[name="ob-gender"]:checked');
+  const obGender = obGenderEl ? obGenderEl.value : '';
+  const obPhoto = (typeof window.pfGetPendingProfilePhoto === 'function') ? window.pfGetPendingProfilePhoto('ob') : { avatarPhoto: '', avatarSource: '', avatarCrop: { x: 0, y: 0, zoom: 1 } };
   const profilNom = `${prenom} ${nom}`.trim() || `Profil ${Object.keys(profilesStore.profiles).length + 1}`;
   const profilPassword = (document.getElementById('ob-profil-password').value || '').trim();
   const uid10 = generateUserId10();
@@ -8581,7 +8609,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '13.5.5',
+      version: '14.1.1',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -8592,6 +8620,10 @@ function finishOnboarding() {
       prenom,
       nom,
       age,
+      gender: obGender,
+      avatarPhoto: obPhoto.avatarPhoto,
+      avatarSource: obPhoto.avatarSource,
+      avatarCrop: obPhoto.avatarCrop,
       profilNom,
       password: profilPassword,
       fileName: buildProfileFileName(uid10),
@@ -8642,6 +8674,7 @@ function finishOnboarding() {
 }
 
 function openCatModal() {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   renderCategoriesModalLists();
   const modal = document.getElementById('cat-modal');
   modal.classList.remove('hidden');
@@ -8686,6 +8719,17 @@ function updateHeaderProfileBadge() {
   if (nameEl) {
     nameEl.textContent = displayName;
   }
+  const hdrAv = document.getElementById('header-profile-avatar');
+  if (hdrAv && typeof window.pfBuildAvatarHtml === 'function') {
+    const metaRef = state && state.meta ? state.meta : {};
+    if (metaRef.isFoyerView) {
+      hdrAv.innerHTML = '<span class="text-sm leading-none">🏡</span>';
+    } else if (metaRef.avatarPhoto && metaRef.avatarPhoto.startsWith('data:image/')) {
+      hdrAv.innerHTML = `<img src="${metaRef.avatarPhoto}" alt="" class="w-full h-full object-cover" />`;
+    } else {
+      hdrAv.innerHTML = `<span class="text-sm leading-none">${window.pfGetProfileIcon(metaRef)}</span>`;
+    }
+  }
   if (lockEl) {
     const hasPwd = Boolean(state && state.meta && state.meta.password);
     lockEl.setAttribute('data-lucide', hasPwd ? 'lock' : 'unlock');
@@ -8729,9 +8773,10 @@ function renderProfilesList() {
     return `
       <div class="p-3.5 rounded-xl border ${isActive ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-500/15' : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/60'} flex items-center justify-between gap-2">
         <div class="flex items-center gap-3 min-w-0">
-          <span class="w-9 h-9 rounded-full ${isActive ? 'bg-gradient-to-br from-blue-600 to-violet-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200'} flex items-center justify-center font-bold text-xs shrink-0">
-            ${(name || 'PF').slice(0, 2).toUpperCase()}
-          </span>
+          ${typeof window.pfBuildAvatarHtml === 'function'
+            ? window.pfBuildAvatarHtml(prof.meta, { sizeCls: 'w-10 h-10', textCls: 'text-lg', active: isActive })
+            : `<span class="w-9 h-9 rounded-full ${isActive ? 'bg-gradient-to-br from-blue-600 to-violet-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200'} flex items-center justify-center font-bold text-xs shrink-0">${(name || 'PF').slice(0, 2).toUpperCase()}</span>`
+          }
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-sm font-bold truncate">${name}</span>
@@ -8769,6 +8814,12 @@ function openEditProfileModal() {
   document.getElementById('ep-prenom').value = state.meta.prenom || '';
   document.getElementById('ep-nom').value = state.meta.nom || '';
   document.getElementById('ep-age').value = state.meta.age || '';
+  document.querySelectorAll('input[name="ep-gender"]').forEach(r => {
+    r.checked = (r.value === (state.meta.gender || ''));
+  });
+  if (typeof window.pfSetPendingProfilePhoto === 'function') {
+    window.pfSetPendingProfilePhoto('edit', state.meta);
+  }
   const hasPwd = Boolean(state.meta.password);
   document.getElementById('ep-pwd-status').textContent = hasPwd ? 'Mot de passe : activé (modifiable)' : 'Mot de passe : non défini';
 
@@ -8883,6 +8934,7 @@ function requestSwitchProfile(targetId) {
 }
 
 function activateProfile(targetId) {
+  if (typeof window.pfFoyerExitSilent === 'function') window.pfFoyerExitSilent();
   const target = profilesStore.profiles[targetId];
   if (!target) return;
   const normalized = normalizeProfileData(target, false);
@@ -8897,6 +8949,7 @@ function activateProfile(targetId) {
   updateHeaderProfileBadge();
   updateDiskSyncUI();
   if (typeof window.pfGDriveUpdateUI === 'function') window.pfGDriveUpdateUI();
+  if (typeof window.pfFoyerUpdateUI === 'function') window.pfFoyerUpdateUI();
   currentPatrimoineFilter = 'all';
   collapsedPoches = {};
   if (typeof minimalExpandedEnvelopes !== 'undefined' && minimalExpandedEnvelopes && minimalExpandedEnvelopes.clear) minimalExpandedEnvelopes.clear();
@@ -9889,7 +9942,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v13.5.5). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v14.1.1). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -9968,7 +10021,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=13.5.5', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=14.1.1', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -10160,6 +10213,7 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const editKey = document.getElementById('poche-edit-key').value;
     const nom = document.getElementById('poche-nom').value.trim();
+    const etablissement = (document.getElementById('poche-etablissement')?.value || '').trim();
     const categorieRisque = document.getElementById('poche-risque').value;
     const typeMarche = document.getElementById('poche-type').value;
     const couleur = document.getElementById('poche-couleur').value || '#3B82F6';
@@ -10181,6 +10235,7 @@ document.addEventListener('DOMContentLoaded', () => {
       state.patrimoine[editKey].isInvestment = isInvestment;
       state.patrimoine[editKey].tauxAttendu = tauxAttendu;
       state.patrimoine[editKey].dateOuverture = dateOuverture;
+      state.patrimoine[editKey].etablissement = etablissement;
       saveState();
       closePocheModal();
       renderCurrentView();
@@ -10199,6 +10254,7 @@ document.addEventListener('DOMContentLoaded', () => {
       isInvestment,
       tauxAttendu,
       dateOuverture,
+      etablissement,
       actifs: []
     };
     saveState();
@@ -10309,7 +10365,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const excludeFromPatrimoine = Boolean(document.getElementById('asset-exclude-patrimoine')?.checked);
     const isLiqTarget = isLiquidityPoche(poche);
     const coOwned = isLiqTarget && Boolean(document.getElementById('asset-coowned')?.checked);
-    const coOwnerName = coOwned ? (document.getElementById('asset-coowner-name')?.value || '').trim() : '';
+    const coSel = (coOwned && typeof window.pfReadCoOwnerSelection === 'function')
+      ? window.pfReadCoOwnerSelection('asset-coowner-select', 'asset-coowner-name')
+      : { uid: '', name: coOwned ? (document.getElementById('asset-coowner-name')?.value || '').trim() : '' };
+    const coOwnerUid = coOwned ? coSel.uid : '';
+    const coOwnerName = coOwned ? coSel.name : '';
     if (syncWithBudget && state.patrimoine.compte_courant) {
       (state.patrimoine.compte_courant.actifs || []).forEach(a => { a.syncWithBudget = false; });
     }
@@ -10330,6 +10390,7 @@ document.addEventListener('DOMContentLoaded', () => {
       syncWithBudget,
       excludeFromPatrimoine,
       coOwned,
+      coOwnerUid,
       coOwnerName,
       operations: Array.isArray(existingSync.operations) ? existingSync.operations : [],
       lastSyncStatus: isInv ? (existingSync.lastSyncStatus || undefined) : undefined,
@@ -10488,7 +10549,8 @@ document.addEventListener('DOMContentLoaded', () => {
       valeurActuelle: parseFloat(document.getElementById('immo-valeur-actuelle').value) || 0,
       isCoprop,
       quotePartPct,
-      coProprietaire: isCoprop ? document.getElementById('immo-coprop').value.trim() : '',
+      coProprietaireUid: isCoprop && typeof window.pfReadCoOwnerSelection === 'function' ? window.pfReadCoOwnerSelection('immo-coprop-select', 'immo-coprop').uid : '',
+      coProprietaire: isCoprop ? (typeof window.pfReadCoOwnerSelection === 'function' ? window.pfReadCoOwnerSelection('immo-coprop-select', 'immo-coprop').name : document.getElementById('immo-coprop').value.trim()) : '',
       apportPersonnel,
       apportGlobal,
       apportCoProprietaire,
@@ -10652,6 +10714,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Bouton Liaison Disque Directe + Cloud personnel Google Drive
   updateDiskSyncUI();
   if (typeof window.pfGDriveInit === 'function') window.pfGDriveInit();
+  if (typeof window.pfFoyerInit === 'function') window.pfFoyerInit();
   document.getElementById('btn-link-disk').addEventListener('click', linkDiskFolder);
   // Hydratation résiliente au démarrage (IndexedDB + dossier disque data/) — évite tout retour à zéro après rafraîchissement !
   (async () => {
@@ -10743,9 +10806,17 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    const epGenderEl = document.querySelector('input[name="ep-gender"]:checked');
     state.meta.prenom = prenom;
     state.meta.nom = nom;
     state.meta.age = age;
+    state.meta.gender = epGenderEl ? epGenderEl.value : '';
+    if (typeof window.pfGetPendingProfilePhoto === 'function') {
+      const ph = window.pfGetPendingProfilePhoto('edit');
+      state.meta.avatarPhoto = ph.avatarPhoto;
+      state.meta.avatarSource = ph.avatarSource;
+      state.meta.avatarCrop = ph.avatarCrop;
+    }
     state.meta.profilNom = formatDisplayFullName(state.meta);
     if (!isValidUserId10(state.meta.uid)) {
       state.meta.uid = generateUserId10();
@@ -11034,7 +11105,7 @@ function dailyWelcomeSyncAndClose() {
 }
 
 // ============================================================================
-// PatriFlow v13.5.5 — Modale Loupe Plein Écran (Évolution du patrimoine)
+// PatriFlow v14.1.1 — Modale Loupe Plein Écran (Évolution du patrimoine)
 // ============================================================================
 window.openEvoZoomModal = function () {
   let modal = document.getElementById('pf-evo-zoom-modal');
@@ -11134,7 +11205,7 @@ window._pfSetEvoZoomRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v13.5.5 — Modale Grand Format « Analyses Immobilières » (Gestion)
+// PatriFlow v14.1.1 — Modale Grand Format « Analyses Immobilières » (Gestion)
 // ============================================================================
 window.openImmoAnalysesModal = function (propId) {
   const list = typeof getActiveImmoList === 'function' ? getActiveImmoList() : (state.immobilier || []);
@@ -11476,7 +11547,7 @@ window.closeImmoAnalysesModal = function () {
 
 
 // ============================================================================
-// PatriFlow v13.5.5 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
+// PatriFlow v14.1.1 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
 // & Exclusion Patrimoine : Helpers + Pop-ins Opérations & Historique
 // ============================================================================
 function isLiquidityPoche(pocheKey, pocheObj = null) {
@@ -11531,6 +11602,7 @@ let pfAccOpCtx = null;   // { pocheKey, assetId, editOpId, isSynced, type, depen
 let pfAccHistCtx = null; // { pocheKey, assetId, monthFilter, searchQuery }
 
 window.openAccountOpModal = function (pocheKey, assetId, editOpId = null) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   if (typeof isMinimalMode === 'function' && isMinimalMode()) return;
   const { poche, asset } = findAssetByKeys(pocheKey, assetId);
   if (!poche || !asset) return;
@@ -12083,3 +12155,395 @@ window._pfDeleteAccOp = function (opId) {
   if (typeof playFX === 'function') playFX('depense');
   showToast('Opération supprimée et solde mis à jour.', 'info');
 };
+
+
+// ============================================================================
+// PatriFlow v14.1.1 — Avatars de profil (Homme/Femme, Enfant <18, Photo recadrable)
+// ============================================================================
+(function () {
+  'use strict';
+
+  function escAv(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  window.pfGetProfileIcon = function (meta) {
+    const m = meta || {};
+    const g = String(m.gender || '').toLowerCase();
+    const ageNum = Number(m.age);
+    const isChild = !isNaN(ageNum) && ageNum > 0 && ageNum < 18;
+    if (isChild) {
+      if (g === 'femme') return '👧';
+      if (g === 'homme') return '👦';
+      return '🧒';
+    }
+    if (g === 'femme') return '👩';
+    if (g === 'homme') return '👨';
+    return '👤';
+  };
+
+  window.pfBuildAvatarHtml = function (meta, opts) {
+    const m = meta || {};
+    const o = opts || {};
+    const sizeCls = o.sizeCls || 'w-9 h-9';
+    const textCls = o.textCls || 'text-base';
+    const photo = (typeof m.avatarPhoto === 'string' && m.avatarPhoto.startsWith('data:image/')) ? m.avatarPhoto : '';
+    const icon = window.pfGetProfileIcon(m);
+    const ringCls = o.active
+      ? 'bg-gradient-to-br from-blue-600 to-violet-600 text-white'
+      : (o.bgCls || 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-100');
+
+    if (photo) {
+      return `<span class="pf-avatar-bubble ${sizeCls} rounded-full overflow-hidden shrink-0 inline-flex items-center justify-center ring-2 ring-white/30 shadow-xs"><img src="${escAv(photo)}" alt="Avatar" class="w-full h-full object-cover" /></span>`;
+    }
+    return `<span class="pf-avatar-bubble ${sizeCls} rounded-full ${ringCls} ${textCls} shrink-0 inline-flex items-center justify-center shadow-xs leading-none select-none" aria-hidden="true">${icon}</span>`;
+  };
+
+  window.pfBuildInlineOwnerHtml = function (meta, fallbackName, isShared) {
+    if (isShared) {
+      return `<span class="inline-flex items-center gap-1"><span>🏡</span><span>${escAv(fallbackName || 'Commun · 100 %')}</span></span>`;
+    }
+    const m = meta || {};
+    const label = fallbackName || (m.prenom || m.profilNom || 'Membre');
+    const photo = (typeof m.avatarPhoto === 'string' && m.avatarPhoto.startsWith('data:image/')) ? m.avatarPhoto : '';
+    if (photo) {
+      return `<span class="inline-flex items-center gap-1"><img src="${escAv(photo)}" alt="" class="w-3.5 h-3.5 rounded-full object-cover inline-block shrink-0 ring-1 ring-white/40" /><span>${escAv(label)}</span></span>`;
+    }
+    const ico = window.pfGetProfileIcon(m);
+    return `<span class="inline-flex items-center gap-1"><span>${ico}</span><span>${escAv(label)}</span></span>`;
+  };
+
+  // --- État temporaire d'édition / onboarding photo ---
+  const pendingDraft = {
+    edit: { avatarPhoto: '', avatarSource: '', avatarCrop: { x: 0, y: 0, zoom: 1 } },
+    ob: { avatarPhoto: '', avatarSource: '', avatarCrop: { x: 0, y: 0, zoom: 1 } }
+  };
+
+  window.pfGetPendingProfilePhoto = function (scope) {
+    const d = pendingDraft[scope === 'ob' ? 'ob' : 'edit'];
+    return {
+      avatarPhoto: d.avatarPhoto || '',
+      avatarSource: d.avatarSource || '',
+      avatarCrop: d.avatarCrop ? { ...d.avatarCrop } : { x: 0, y: 0, zoom: 1 }
+    };
+  };
+
+  window.pfSetPendingProfilePhoto = function (scope, meta) {
+    const key = scope === 'ob' ? 'ob' : 'edit';
+    const m = meta || {};
+    pendingDraft[key] = {
+      avatarPhoto: typeof m.avatarPhoto === 'string' ? m.avatarPhoto : '',
+      avatarSource: typeof m.avatarSource === 'string' ? m.avatarSource : (typeof m.avatarPhoto === 'string' ? m.avatarPhoto : ''),
+      avatarCrop: (m.avatarCrop && typeof m.avatarCrop === 'object')
+        ? { x: Number(m.avatarCrop.x) || 0, y: Number(m.avatarCrop.y) || 0, zoom: Number(m.avatarCrop.zoom) || 1 }
+        : { x: 0, y: 0, zoom: 1 }
+    };
+    window.pfRefreshProfileAvatarPreview(key);
+  };
+
+  window.pfRefreshProfileAvatarPreview = function (scope) {
+    const key = scope === 'ob' ? 'ob' : 'edit';
+    const d = pendingDraft[key];
+    const prevEl = document.getElementById(key === 'ob' ? 'ob-avatar-preview' : 'ep-avatar-preview');
+    const cropBtn = document.getElementById(key === 'ob' ? 'ob-avatar-crop-btn' : 'ep-avatar-crop-btn');
+    const delBtn = document.getElementById(key === 'ob' ? 'ob-avatar-del-btn' : 'ep-avatar-del-btn');
+    const genderInput = document.querySelector(`input[name="${key === 'ob' ? 'ob-gender' : 'ep-gender'}"]:checked`);
+    const ageInput = document.getElementById(key === 'ob' ? 'ob-profil-age' : 'ep-age');
+    const previewMeta = {
+      gender: genderInput ? genderInput.value : '',
+      age: ageInput ? parseInt(ageInput.value, 10) : null,
+      avatarPhoto: d.avatarPhoto
+    };
+    if (prevEl) {
+      prevEl.innerHTML = window.pfBuildAvatarHtml(previewMeta, { sizeCls: 'w-14 h-14', textCls: 'text-2xl', active: true });
+    }
+    const hasPhoto = Boolean(d.avatarPhoto);
+    if (cropBtn) cropBtn.classList.toggle('hidden', !hasPhoto);
+    if (delBtn) delBtn.classList.toggle('hidden', !hasPhoto);
+  };
+
+  window.pfClearPendingProfilePhoto = function (scope) {
+    const key = scope === 'ob' ? 'ob' : 'edit';
+    pendingDraft[key] = { avatarPhoto: '', avatarSource: '', avatarCrop: { x: 0, y: 0, zoom: 1 } };
+    window.pfRefreshProfileAvatarPreview(key);
+  };
+
+  function compressImageToDataUrl(img, maxDim, quality) {
+    const w = img.naturalWidth || img.width || 1;
+    const h = img.naturalHeight || img.height || 1;
+    const scale = Math.min(1, maxDim / Math.max(w, h));
+    const cw = Math.max(1, Math.round(w * scale));
+    const ch = Math.max(1, Math.round(h * scale));
+    const c = document.createElement('canvas');
+    c.width = cw;
+    c.height = ch;
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, cw, ch);
+    return c.toDataURL('image/jpeg', quality);
+  }
+
+  window.pfHandleAvatarFilePick = function (scope, inputEl) {
+    const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const srcDataUrl = compressImageToDataUrl(img, 600, 0.80);
+        window.pfOpenAvatarCropper(scope, srcDataUrl, { x: 0, y: 0, zoom: 1 });
+      };
+      img.onerror = () => {
+        if (typeof showToast === 'function') showToast('Impossible de lire cette image.', 'error');
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+    inputEl.value = '';
+  };
+
+  // --- CROPPER INTERACTIF CIRCULAIRE (Tactile Mobile + Souris PC) ---
+  let cropCtx = null; // { scope, srcDataUrl, img, x, y, zoom, dragging, lastX, lastY }
+
+  function ensureCropperModalDom() {
+    let modal = document.getElementById('pf-avatar-crop-modal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'pf-avatar-crop-modal';
+    modal.className = 'pf-gi-overlay hidden';
+    modal.style.zIndex = '90';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.innerHTML = `
+      <div class="pf-gi-dialog" style="max-width: 380px;" onclick="event.stopPropagation()">
+        <div class="pf-gi-header">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="pf-gi-logo-badge">✂️</span>
+            <div class="min-w-0">
+              <h3 class="font-display font-extrabold text-sm leading-tight truncate">Recadrer la photo de profil</h3>
+              <p class="text-[11px] opacity-75 truncate">Glissez l'image et ajustez le zoom</p>
+            </div>
+          </div>
+          <button type="button" onclick="window.pfCloseAvatarCropper()" class="pf-gi-close-btn" aria-label="Fermer">✕</button>
+        </div>
+        <div class="pf-gi-body space-y-3.5">
+          <div class="flex justify-center">
+            <div class="pf-crop-stage-wrap">
+              <canvas id="pf-avatar-crop-canvas" width="240" height="240" class="pf-crop-canvas"></canvas>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] font-bold text-slate-200">
+              <span>🔍 Zoom</span>
+              <span id="pf-crop-zoom-val" class="font-mono">100 %</span>
+            </div>
+            <input type="range" id="pf-crop-zoom-slider" min="1" max="3" step="0.02" value="1" class="w-full accent-sky-400 cursor-pointer" />
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <button type="button" onclick="window.pfResetAvatarCrop()" class="pf-gi-btn-soft px-3 py-2 text-xs font-bold">↺ Centrer</button>
+            <button type="button" onclick="window.pfConfirmAvatarCrop()" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-sky-500 text-white text-xs font-extrabold shadow-md active:scale-95 transition">✓ Valider</button>
+          </div>
+        </div>
+      </div>
+    `;
+    modal.addEventListener('click', (e) => { if (e.target === modal) window.pfCloseAvatarCropper(); });
+    document.body.appendChild(modal);
+
+    const canvas = document.getElementById('pf-avatar-crop-canvas');
+    const slider = document.getElementById('pf-crop-zoom-slider');
+
+    const onStart = (clientX, clientY) => {
+      if (!cropCtx) return;
+      cropCtx.dragging = true;
+      cropCtx.lastX = clientX;
+      cropCtx.lastY = clientY;
+    };
+    const onMove = (clientX, clientY) => {
+      if (!cropCtx || !cropCtx.dragging) return;
+      cropCtx.x += (clientX - cropCtx.lastX);
+      cropCtx.y += (clientY - cropCtx.lastY);
+      cropCtx.lastX = clientX;
+      cropCtx.lastY = clientY;
+      clampCropOffsets();
+      drawCropCanvas();
+    };
+    const onEnd = () => {
+      if (cropCtx) cropCtx.dragging = false;
+    };
+
+    canvas.addEventListener('mousedown', (e) => { e.preventDefault(); onStart(e.clientX, e.clientY); });
+    window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', onEnd);
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) {
+        e.preventDefault();
+        onStart(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 1 && cropCtx && cropCtx.dragging) {
+        e.preventDefault();
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    }, { passive: false });
+    canvas.addEventListener('touchend', onEnd);
+
+    canvas.addEventListener('wheel', (e) => {
+      if (!cropCtx) return;
+      e.preventDefault();
+      const nextZ = Math.max(1, Math.min(3, cropCtx.zoom + (e.deltaY < 0 ? 0.12 : -0.12)));
+      cropCtx.zoom = Number(nextZ.toFixed(2));
+      if (slider) slider.value = String(cropCtx.zoom);
+      clampCropOffsets();
+      drawCropCanvas();
+    }, { passive: false });
+
+    if (slider) {
+      slider.addEventListener('input', () => {
+        if (!cropCtx) return;
+        cropCtx.zoom = parseFloat(slider.value) || 1;
+        clampCropOffsets();
+        drawCropCanvas();
+      });
+    }
+    return modal;
+  }
+
+  function getCropDrawMetrics(size) {
+    const img = cropCtx.img;
+    const iw = img.naturalWidth || img.width || 1;
+    const ih = img.naturalHeight || img.height || 1;
+    const baseScale = Math.max(size / iw, size / ih);
+    const drawW = iw * baseScale * cropCtx.zoom;
+    const drawH = ih * baseScale * cropCtx.zoom;
+    return { drawW, drawH };
+  }
+
+  function clampCropOffsets() {
+    if (!cropCtx || !cropCtx.img) return;
+    const size = 240;
+    const { drawW, drawH } = getCropDrawMetrics(size);
+    const maxX = Math.max(0, (drawW - size) / 2);
+    const maxY = Math.max(0, (drawH - size) / 2);
+    cropCtx.x = Math.max(-maxX, Math.min(maxX, cropCtx.x));
+    cropCtx.y = Math.max(-maxY, Math.min(maxY, cropCtx.y));
+  }
+
+  function drawCropCanvas() {
+    if (!cropCtx || !cropCtx.img) return;
+    const canvas = document.getElementById('pf-avatar-crop-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const size = canvas.width;
+    const { drawW, drawH } = getCropDrawMetrics(size);
+    const dx = (size - drawW) / 2 + cropCtx.x;
+    const dy = (size - drawH) / 2 + cropCtx.y;
+
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = '#0F172A';
+    ctx.fillRect(0, 0, size, size);
+    ctx.drawImage(cropCtx.img, dx, dy, drawW, drawH);
+
+    // Masque circulaire sombre autour du cadre
+    ctx.save();
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.58)';
+    ctx.beginPath();
+    ctx.rect(0, 0, size, size);
+    ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2, true);
+    ctx.fill();
+
+    // Cercle guide net
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, size / 2 - 4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    const zLbl = document.getElementById('pf-crop-zoom-val');
+    if (zLbl) zLbl.textContent = `${Math.round(cropCtx.zoom * 100)} %`;
+  }
+
+  window.pfOpenAvatarCropper = function (scope, optSrcDataUrl, optCrop) {
+    const key = scope === 'ob' ? 'ob' : 'edit';
+    const d = pendingDraft[key];
+    const srcUrl = optSrcDataUrl || d.avatarSource || d.avatarPhoto;
+    if (!srcUrl) {
+      if (typeof showToast === 'function') showToast('Importez d’abord une photo.', 'info');
+      return;
+    }
+    const modal = ensureCropperModalDom();
+    const img = new Image();
+    img.onload = () => {
+      const initCrop = optCrop || d.avatarCrop || { x: 0, y: 0, zoom: 1 };
+      cropCtx = {
+        scope: key,
+        srcDataUrl: srcUrl,
+        img,
+        x: Number(initCrop.x) || 0,
+        y: Number(initCrop.y) || 0,
+        zoom: Math.max(1, Math.min(3, Number(initCrop.zoom) || 1)),
+        dragging: false,
+        lastX: 0,
+        lastY: 0
+      };
+      const slider = document.getElementById('pf-crop-zoom-slider');
+      if (slider) slider.value = String(cropCtx.zoom);
+      clampCropOffsets();
+      drawCropCanvas();
+      modal.classList.remove('hidden');
+      requestAnimationFrame(() => modal.classList.add('is-open'));
+    };
+    img.src = srcUrl;
+  };
+
+  window.pfResetAvatarCrop = function () {
+    if (!cropCtx) return;
+    cropCtx.x = 0;
+    cropCtx.y = 0;
+    cropCtx.zoom = 1;
+    const slider = document.getElementById('pf-crop-zoom-slider');
+    if (slider) slider.value = '1';
+    drawCropCanvas();
+  };
+
+  window.pfCloseAvatarCropper = function () {
+    const modal = document.getElementById('pf-avatar-crop-modal');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    setTimeout(() => modal.classList.add('hidden'), 180);
+  };
+
+  window.pfConfirmAvatarCrop = function () {
+    if (!cropCtx || !cropCtx.img) return;
+    const outSize = 192;
+    const scaleRatio = outSize / 240;
+    const { drawW, drawH } = getCropDrawMetrics(240);
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = outSize;
+    outCanvas.height = outSize;
+    const octx = outCanvas.getContext('2d');
+    octx.fillStyle = '#0F172A';
+    octx.fillRect(0, 0, outSize, outSize);
+    octx.drawImage(
+      cropCtx.img,
+      ((240 - drawW) / 2 + cropCtx.x) * scaleRatio,
+      ((240 - drawH) / 2 + cropCtx.y) * scaleRatio,
+      drawW * scaleRatio,
+      drawH * scaleRatio
+    );
+    const croppedDataUrl = outCanvas.toDataURL('image/jpeg', 0.84);
+    pendingDraft[cropCtx.scope] = {
+      avatarPhoto: croppedDataUrl,
+      avatarSource: cropCtx.srcDataUrl,
+      avatarCrop: { x: Math.round(cropCtx.x), y: Math.round(cropCtx.y), zoom: Number(cropCtx.zoom.toFixed(2)) }
+    };
+    window.pfRefreshProfileAvatarPreview(cropCtx.scope);
+    window.pfCloseAvatarCropper();
+    if (typeof playFX === 'function') playFX('tab');
+  };
+})();

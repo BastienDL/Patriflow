@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.5.5 — Cloud Personnel Google Drive (BYOC · Scope drive.file)
+ * PatriFlow v14.1.1 — Cloud Personnel Google Drive (BYOC · Scope drive.file)
  * - 100 % sans serveur central : chaque utilisateur synchronise ses fichiers
  *   data-<uid>.json dans son propre dossier Google Drive "PatriFlow/".
  * - Architecture Local-First : localStorage + IndexedDB restent instantanés et
@@ -20,6 +20,7 @@
   let accessToken = null;
   let tokenExpiresAt = 0;
   let isSyncing = false;
+  let remoteProfilesCache = [];
   let pushDebounceTimer = null;
   let pendingConflict = null;
   let gsiLoadingPromise = null;
@@ -532,6 +533,16 @@
       await fetchDriveUserInfo();
       const folderId = await ensurePatriFlowFolderId();
       const remoteFiles = await listProfileFilesInFolder(folderId);
+      remoteProfilesCache = remoteFiles.map(rf => {
+        const mUid = String(rf.name || '').match(/^data-([a-zA-Z0-9_-]+)\.json$/i);
+        return {
+          fileId: rf.id,
+          fileName: rf.name,
+          uid: mUid ? mUid[1] : '',
+          name: mUid ? `Profil Drive (${mUid[1].slice(0, 6)}…)` : rf.name,
+          modifiedTime: rf.modifiedTime || ''
+        };
+      }).filter(x => x.uid);
 
       const activeHasValidProfile = Boolean(
         !isFreshInstall &&
@@ -869,6 +880,32 @@
       bannerSlot.innerHTML = window.buildMinimalGDriveBannerHtml();
       if (typeof lucide !== 'undefined') lucide.createIcons();
     }
+  };
+
+  window.pfGDriveGetRemoteProfiles = function () {
+    return Array.isArray(remoteProfilesCache) ? remoteProfilesCache : [];
+  };
+
+  window.pfGDriveRefreshRemoteList = async function () {
+    if (!hasValidToken()) throw new Error('Google Drive non connecté');
+    const folderId = await ensurePatriFlowFolderId();
+    const remoteFiles = await listProfileFilesInFolder(folderId);
+    remoteProfilesCache = remoteFiles.map(rf => {
+      const mUid = String(rf.name || '').match(/^data-([a-zA-Z0-9_-]+)\.json$/i);
+      return {
+        fileId: rf.id,
+        fileName: rf.name,
+        uid: mUid ? mUid[1] : '',
+        name: mUid ? `Profil Drive (${mUid[1].slice(0, 6)}…)` : rf.name,
+        modifiedTime: rf.modifiedTime || ''
+      };
+    }).filter(x => x.uid);
+    return remoteProfilesCache;
+  };
+
+  window.pfGDriveDownloadProfileById = async function (fileId) {
+    if (!fileId) return null;
+    return await downloadJsonFile(fileId);
   };
 
   window.pfGDriveInit = function () {
