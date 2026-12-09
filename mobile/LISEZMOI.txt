@@ -1,4 +1,23 @@
 ================================================================================
+PatriFlow v13.5.3 (Mobile & PC) — Correctif Masquage d'opérations & Solde réel
+================================================================================
+Correctif de cohérence bancaire de cette version v13.5.3 :
+- Séparation propre entre le flux Budget/Enveloppes et le flux réel du Compte
+  courant dans `getBudgetStats()` :
+  * Les opérations masquées (`isHidden`) restent totalement exclues du budget
+    (revenus, dépenses, épargne, catégories, taux d'épargne, bilan annuel et
+    Coach IA).
+  * Leur flux net réel (`fluxNetHidden`) est conservé dans `fluxNetActuel`,
+    `soldeActuel` et `soldePrevisionnelFinMois` : masquer ou démasquer une
+    opération existante ne fait donc plus varier le solde du compte courant
+    (écart strict de 0,00 €), tandis qu'une opération créée masquée d'entrée
+    impacte bien le solde réel du compte sans apparaître dans le budget.
+- Alignement identique sur Import Gemini (`commitBudgetMerge` recalé sur
+  `fluxNetActuel`), sur les comptes secondaires (`getAccountOpBalanceDelta`) et
+  sur l'historique des virements d'épargne liés.
+- Libellés et notifications clarifiés (« Masquer du budget · solde conservé »).
+
+================================================================================
 PatriFlow v13.5.2 (Mobile & PC) — « Ton Coach IA » (Budget + Coach Patrimonial)
 ================================================================================
 Évolution embarquée dans ce patch v13.5.2 :
