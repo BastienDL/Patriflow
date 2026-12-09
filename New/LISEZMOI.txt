@@ -1,4 +1,26 @@
 ================================================================================
+PatriFlow v14.0.1 (Mobile & PC) — Avatars (H/F, Enfant <18, Photo recadrable)
+                                   & Polish Vue Foyer Mobile
+================================================================================
+Évolutions & finitions de cette version v14.0.1 :
+1. Identité & Avatars de profil enrichis :
+   - Sélecteur radio Homme / Femme dans « Modifier mon profil » et « Nouveau
+     profil » pour afficher automatiquement des icônes différenciées (👨 / 👩),
+     et une icône enfant (👦 / 👧 / 🧒) dès que l'âge est inférieur à 18 ans.
+   - Import de photo de profil avec recadrage circulaire interactif (glisser +
+     zoom souris/tactile) et conservation de l'image source compressée pour
+     pouvoir recadrer à nouveau sa photo à tout moment.
+   - Affichage automatique des photos/icônes dans l'en-tête PC, le tiroir
+     Mobile, la liste « Utilisateurs & Profils », la configuration « Mon Foyer »,
+     la listbox des co-détenteurs et chaque ligne d'actif/opération en Vue Foyer.
+2. Finitions visuelles Vue Foyer & Fête Foraine :
+   - Masquage propre des boutons d'édition Mobile en Vue Foyer (seul
+     l'Historique 🕒 reste actif).
+   - Barre haute mobile optimisée quand le switch Moi|Foyer est présent pour
+     conserver le titre (Accueil / Actifs / Budget) bien lisible.
+   - Contraste corrigé sur le bouton « 🔑 Mot de passe » en thème Fête Foraine.
+
+================================================================================
 PatriFlow v14.0.0 (Mobile & PC) — VUE FOYER MULTI-MEMBRES & QUARTIER 3D COMMUN
 ================================================================================
 Nouveauté majeure de cette version v14.0.0 :

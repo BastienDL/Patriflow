@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.0.0 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
+ * PatriFlow v14.0.1 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
  * - Foyer à N membres (2, 3, 4+ profils) : local, Google Drive ou import .json
  * - Listbox dynamique des co-détenteurs (Comptes joints 50 % & Copropriété Immo)
  * - Consolidation & dédoublonnage intelligent :
@@ -170,7 +170,8 @@
     let html = '<option value="">— Sélectionner un profil —</option>';
     others.forEach(p => {
       const srcTag = p.source === 'drive' ? '☁️ Drive' : (p.source === 'import' ? '📥 Foyer' : (p.onDrive ? '💻 Local · ☁️' : '💻 Local'));
-      html += `<option value="uid:${escF(p.uid)}" data-name="${escF(p.name)}">👤 ${escF(p.name)} (${srcTag})</option>`;
+      const ico = (p.profile && p.profile.meta && typeof window.pfGetProfileIcon === 'function') ? window.pfGetProfileIcon(p.profile.meta) : '👤';
+      html += `<option value="uid:${escF(p.uid)}" data-name="${escF(p.name)}">${ico} ${escF(p.name)} (${srcTag})</option>`;
     });
     html += '<option value="__other__">✏️ Autre personne (hors PatriFlow)…</option>';
     sel.innerHTML = html;
@@ -375,6 +376,11 @@
             a.id = `${m.uid}__${a.id}`;
             a._foyerOwnerName = m.firstName;
             a._foyerOwnerUid = m.uid;
+            a._foyerOwnerMeta = {
+              gender: (m.data.meta && m.data.meta.gender) || '',
+              age: (m.data.meta && m.data.meta.age) || null,
+              avatarPhoto: (m.data.meta && m.data.meta.avatarPhoto) || ''
+            };
             mergedPat[pocheKey].actifs.push(a);
           }
         });
@@ -478,6 +484,11 @@
         tx.id = `${m.uid}__${tx.id}`;
         tx._foyerOwnerName = m.firstName;
         tx._foyerOwnerUid = m.uid;
+        tx._foyerOwnerMeta = {
+          gender: (m.data.meta && m.data.meta.gender) || '',
+          age: (m.data.meta && m.data.meta.age) || null,
+          avatarPhoto: (m.data.meta && m.data.meta.avatarPhoto) || ''
+        };
         mergedTxs.push(tx);
       });
     });
@@ -739,7 +750,11 @@
               <div class="flex items-center justify-between gap-2">
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-xs font-extrabold text-white truncate">👤 ${escF(p.name)}</span>
+                    ${(p.profile && p.profile.meta && typeof window.pfBuildAvatarHtml === 'function')
+                      ? window.pfBuildAvatarHtml(p.profile.meta, { sizeCls: 'w-7 h-7', textCls: 'text-sm', active: isMember })
+                      : `<span class="text-sm">${(p.profile && p.profile.meta && typeof window.pfGetProfileIcon === 'function') ? window.pfGetProfileIcon(p.profile.meta) : '👤'}</span>`
+                    }
+                    <span class="text-xs font-extrabold text-white truncate">${escF(p.name)}</span>
                     ${srcPill}
                     ${pwdBadge}
                   </div>
@@ -786,7 +801,10 @@
           <div class="pf-foyer-member-card is-selected">
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-white truncate">⭐ ${escF(myName)} <span class="opacity-75 font-semibold">(Vous)</span></div>
+                <div class="flex items-center gap-2">
+                  ${typeof window.pfBuildAvatarHtml === 'function' ? window.pfBuildAvatarHtml(host.meta, { sizeCls: 'w-7 h-7', textCls: 'text-sm', active: true }) : ''}
+                  <div class="text-xs font-extrabold text-white truncate">⭐ ${escF(myName)} <span class="opacity-75 font-semibold">(Vous)</span></div>
+                </div>
                 <div class="text-[10px] text-emerald-200/80">Profil principal hôte du Foyer</div>
               </div>
               <span class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[10px] font-extrabold shrink-0">Inclus</span>
