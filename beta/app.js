@@ -41,8 +41,8 @@ const DEFAULT_DATA = {
     "password": "",
     "fileName": "",
     "soundEnabled": true,
-    "simplifiedMode": false,
-    "uiMode": "expert",
+    "simplifiedMode": true,
+    "uiMode": "simplified",
     "minimalTheme": "dark",
     "includePrecautionInterestInPassive": false,
     "geminiApiKey": "",
@@ -470,10 +470,10 @@ function normalizeProfileData(parsed, isPrimary = false) {
     parsed.meta.soundEnabled = true;
   }
   if (typeof parsed.meta.simplifiedMode !== 'boolean') {
-    parsed.meta.simplifiedMode = false;
+    parsed.meta.simplifiedMode = true;
   }
   if (!['minimal', 'simplified', 'expert'].includes(parsed.meta.uiMode)) {
-    parsed.meta.uiMode = parsed.meta.simplifiedMode === true ? 'simplified' : 'expert';
+    parsed.meta.uiMode = parsed.meta.simplifiedMode === false ? 'expert' : 'simplified';
   }
   if (!['dark', 'lagoon', 'girly'].includes(parsed.meta.minimalTheme)) {
     parsed.meta.minimalTheme = ['dark', 'lagoon', 'girly'].includes(parsed.meta.theme) ? parsed.meta.theme : 'dark';
@@ -1335,7 +1335,7 @@ function resolveProfileUiMode(meta) {
   if (meta && ['minimal', 'simplified', 'expert'].includes(meta.uiMode)) {
     return meta.uiMode;
   }
-  return (meta && meta.simplifiedMode === true) ? 'simplified' : 'expert';
+  return (meta && meta.simplifiedMode === false) ? 'expert' : 'simplified';
 }
 
 function applyComplexityMode(modeOrBool) {
@@ -8626,8 +8626,8 @@ function finishOnboarding() {
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
-      simplifiedMode: false,
-      uiMode: 'expert',
+      simplifiedMode: true,
+      uiMode: 'simplified',
       minimalTheme: ['dark', 'lagoon', 'girly'].includes(obSelectedTheme) ? obSelectedTheme : 'dark',
       uid: uid10,
       prenom,
@@ -11116,6 +11116,7 @@ function dailyWelcomeSyncAndClose() {
   closeDailyWelcomeModal();
   syncMarketPrices();
 }
+
 
 // ============================================================================
 // PatriFlow v14.1.3 — Modale Loupe Plein Écran (Évolution du patrimoine)
