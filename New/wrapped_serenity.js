@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.1.0 — Module PatriFlow Wrapped (Gold & Silver Stories)
+ * PatriFlow v14.1.1 — Module PatriFlow Wrapped (Gold & Silver Stories)
  *                     + Passeport de Sérénité PDF (Coffre-fort d'urgence)
  * ============================================================================ */
 (function () {
@@ -49,6 +49,25 @@
   };
 
   const SLIDE_DURATION_MS = 6800;
+
+  window.pfIsWrappedSeasonActive = function (optDate) {
+    const d = optDate instanceof Date ? optDate : new Date();
+    const m = d.getMonth(); // 11 = Décembre, 0 = Janvier
+    return m === 11 || m === 0;
+  };
+
+  window.pfGetWrappedDefaultYear = function (optDate) {
+    const d = optDate instanceof Date ? optDate : new Date();
+    return String(d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear());
+  };
+
+  window.pfSyncWrappedSeasonVisibility = function () {
+    const active = window.pfIsWrappedSeasonActive();
+    ['pf-wrapped-drawer-btn', 'pf-wrapped-sidebar-btn'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden', !active);
+    });
+  };
 
   function detectAvailableYears() {
     const years = new Set();
@@ -246,7 +265,7 @@
     if (idx === 0) {
       return `
         <div class="pf-wrap-card is-gold">
-          <div class="pf-wrap-foil"></div>
+          <div class="pf-wrap-foil"></div><div class="pf-wrap-holo-prism"></div><div class="pf-wrap-glare"></div><div class="pf-wrap-sparkles"></div>
           <div class="pf-wrap-content text-center space-y-5">
             <span class="pf-wrap-kicker">PATRIFLOW WRAPPED · ÉDITION ${escW(s.year)}</span>
             ${avatarHtml}
@@ -277,7 +296,7 @@
         : 'Aucune épargne enregistrée sur cette année';
       return `
         <div class="pf-wrap-card is-silver">
-          <div class="pf-wrap-foil"></div>
+          <div class="pf-wrap-foil"></div><div class="pf-wrap-holo-prism"></div><div class="pf-wrap-glare"></div><div class="pf-wrap-sparkles"></div>
           <div class="pf-wrap-content text-center space-y-5">
             <span class="pf-wrap-kicker is-silver">DISCIPLINE & ÉPARGNE · SILVER</span>
             <div class="space-y-1">
@@ -319,7 +338,7 @@
 
       return `
         <div class="pf-wrap-card is-silver">
-          <div class="pf-wrap-foil"></div>
+          <div class="pf-wrap-foil"></div><div class="pf-wrap-holo-prism"></div><div class="pf-wrap-glare"></div><div class="pf-wrap-sparkles"></div>
           <div class="pf-wrap-content text-center space-y-4">
             <span class="pf-wrap-kicker is-silver">TES HABITUDES BUDGET · SILVER</span>
             <div class="space-y-1">
@@ -338,7 +357,7 @@
       const dSign = s.patDelta >= 0 ? '+' : '';
       return `
         <div class="pf-wrap-card is-gold">
-          <div class="pf-wrap-foil"></div>
+          <div class="pf-wrap-foil"></div><div class="pf-wrap-holo-prism"></div><div class="pf-wrap-glare"></div><div class="pf-wrap-sparkles"></div>
           <div class="pf-wrap-content text-center space-y-5">
             <span class="pf-wrap-kicker">L'ASCENSION PATRIMOINE · GOLD</span>
             <div class="space-y-1">
@@ -371,7 +390,7 @@
     if (idx === 4) {
       return `
         <div class="pf-wrap-card is-gold">
-          <div class="pf-wrap-foil"></div>
+          <div class="pf-wrap-foil"></div><div class="pf-wrap-holo-prism"></div><div class="pf-wrap-glare"></div><div class="pf-wrap-sparkles"></div>
           <div class="pf-wrap-content text-center space-y-5">
             <span class="pf-wrap-kicker">MON QUARTIER 3D · ${s.isFoyer ? 'VILLE DU FOYER' : 'TA VILLE CÔTIÈRE'}</span>
             <div class="text-5xl leading-none">🏙️</div>
@@ -407,7 +426,7 @@
     const txtCls = fin === 'silver' ? 'pf-wrap-metal-text-silver' : 'pf-wrap-metal-text-gold';
     return `
       <div class="pf-wrap-card ${finCls}">
-        <div class="pf-wrap-foil"></div>
+        <div class="pf-wrap-foil"></div><div class="pf-wrap-holo-prism"></div><div class="pf-wrap-glare"></div><div class="pf-wrap-sparkles"></div>
         <div class="pf-wrap-content text-center space-y-4">
           <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-widest opacity-85">
             <span>PATRIFLOW ${escW(s.year)}</span>
@@ -476,9 +495,9 @@
         </div>
         <div id="pf-wrap-slide-slot" class="pf-wrap-slide-slot"></div>
         <div class="pf-wrap-nav-hints" onclick="event.stopPropagation()">
-          <button type="button" onclick="window._pfWrapStep(-1)" class="pf-wrap-nav-pill">← Préc.</button>
+          <button type="button" id="pf-wrap-prev-btn" onclick="window._pfWrapStep(-1)" class="pf-wrap-nav-pill">← Préc.</button>
           <span id="pf-wrap-counter" class="text-[11px] font-bold text-slate-300/80">1 / 6</span>
-          <button type="button" onclick="window._pfWrapStep(1)" class="pf-wrap-nav-pill">Suiv. →</button>
+          <button type="button" id="pf-wrap-next-btn" onclick="window._pfWrapStep(1)" class="pf-wrap-nav-pill">Suiv. →</button>
         </div>
       </div>
     `;
@@ -514,19 +533,55 @@
       const dx = e.changedTouches[0].clientX - wrapState.touchStartX;
       const dy = e.changedTouches[0].clientY - wrapState.touchStartY;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-        window._pfWrapStep(dx < 0 ? 1 : -1);
+        if (dx < 0 && wrapState.slide >= wrapState.totalSlides - 1) {
+          window.closePatriFlowWrapped();
+        } else {
+          window._pfWrapStep(dx < 0 ? 1 : -1);
+        }
       }
     }, { passive: true });
 
+    let wrapHoloManualUntil = 0;
+    let wrapHoloPhase = 0;
+    function applyWrappedHoloTilt(px, py) {
+      const stage = document.getElementById('pf-wrapped-stage');
+      const card = stage ? stage.querySelector('.pf-wrap-card') : null;
+      if (!stage) return;
+      const angle = 95 + (px - 50) * 1.1;
+      stage.style.setProperty('--wrap-x', px.toFixed(1) + '%');
+      stage.style.setProperty('--wrap-y', py.toFixed(1) + '%');
+      stage.style.setProperty('--wrap-angle', angle.toFixed(1) + 'deg');
+      if (card) {
+        const ry = ((px - 50) / 50) * 9.5;
+        const rx = -((py - 50) / 50) * 7.5;
+        card.style.transform = `perspective(1000px) rotateX(${rx.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`;
+      }
+    }
     ov.addEventListener('mousemove', (e) => {
       const stage = document.getElementById('pf-wrapped-stage');
       if (!stage) return;
       const r = stage.getBoundingClientRect();
       const px = Math.max(0, Math.min(100, ((e.clientX - r.left) / Math.max(1, r.width)) * 100));
       const py = Math.max(0, Math.min(100, ((e.clientY - r.top) / Math.max(1, r.height)) * 100));
-      stage.style.setProperty('--wrap-x', px.toFixed(1) + '%');
-      stage.style.setProperty('--wrap-y', py.toFixed(1) + '%');
+      wrapHoloManualUntil = Date.now() + 2000;
+      applyWrappedHoloTilt(px, py);
     });
+    window.addEventListener('deviceorientation', (e) => {
+      if (!wrapState.open) return;
+      if (typeof e.gamma === 'number' && typeof e.beta === 'number') {
+        const px = Math.max(5, Math.min(95, 50 + e.gamma * 1.6));
+        const py = Math.max(5, Math.min(95, 50 + (e.beta - 45) * 1.3));
+        wrapHoloManualUntil = Date.now() + 1800;
+        applyWrappedHoloTilt(px, py);
+      }
+    }, { passive: true });
+    setInterval(() => {
+      if (!wrapState.open || Date.now() < wrapHoloManualUntil) return;
+      wrapHoloPhase += 0.08;
+      const px = 50 + Math.sin(wrapHoloPhase) * 34;
+      const py = 46 + Math.cos(wrapHoloPhase * 0.72) * 26;
+      applyWrappedHoloTilt(px, py);
+    }, 55);
 
     window.addEventListener('keydown', (e) => {
       if (!wrapState.open) return;
@@ -562,6 +617,10 @@
       slot.innerHTML = buildSlideHtml(wrapState.slide, wrapState.stats);
     }
     if (ctr) ctr.textContent = `${wrapState.slide + 1} / ${wrapState.totalSlides}`;
+    const prevBtn = document.getElementById('pf-wrap-prev-btn');
+    const nextBtn = document.getElementById('pf-wrap-next-btn');
+    if (prevBtn) prevBtn.classList.toggle('is-invisible', wrapState.slide <= 0);
+    if (nextBtn) nextBtn.classList.toggle('is-invisible', wrapState.slide >= wrapState.totalSlides - 1);
     renderWrappedProgressBars();
     updatePauseBtn();
   }
@@ -602,9 +661,10 @@
   window.openPatriFlowWrapped = function (optYear) {
     const ov = ensureWrappedOverlayDom();
     wrapState.years = detectAvailableYears();
+    const defYear = window.pfGetWrappedDefaultYear();
     wrapState.year = (optYear && wrapState.years.includes(String(optYear)))
       ? String(optYear)
-      : wrapState.years[0];
+      : (wrapState.years.includes(defYear) ? defYear : wrapState.years[0]);
     wrapState.stats = computeWrappedStats(wrapState.year);
     wrapState.cardFinish = wrapState.stats.tier || 'gold';
     wrapState.slide = 0;
@@ -639,8 +699,8 @@
       wrapState.slide = 0;
       wrapState.progressMs = 0;
     } else if (next >= wrapState.totalSlides) {
-      wrapState.slide = wrapState.totalSlides - 1;
-      wrapState.progressMs = SLIDE_DURATION_MS;
+      window.closePatriFlowWrapped();
+      return;
     } else {
       wrapState.slide = next;
       wrapState.progressMs = 0;
@@ -709,6 +769,46 @@
     }
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, W, H);
+
+    // Bandes diagonales holographiques façon carte collector
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const holoBand = ctx.createLinearGradient(0, 260, W, H - 260);
+    if (fin === 'silver') {
+      holoBand.addColorStop(0.0, 'rgba(255,255,255,0)');
+      holoBand.addColorStop(0.28, 'rgba(226,232,240,0.16)');
+      holoBand.addColorStop(0.45, 'rgba(56,189,248,0.18)');
+      holoBand.addColorStop(0.60, 'rgba(192,132,252,0.16)');
+      holoBand.addColorStop(0.75, 'rgba(248,250,252,0.14)');
+      holoBand.addColorStop(1.0, 'rgba(255,255,255,0)');
+    } else if (fin === 'holo') {
+      holoBand.addColorStop(0.0, 'rgba(34,211,238,0)');
+      holoBand.addColorStop(0.22, 'rgba(34,211,238,0.28)');
+      holoBand.addColorStop(0.42, 'rgba(168,85,247,0.28)');
+      holoBand.addColorStop(0.60, 'rgba(236,72,153,0.26)');
+      holoBand.addColorStop(0.78, 'rgba(250,204,21,0.24)');
+      holoBand.addColorStop(1.0, 'rgba(52,211,153,0)');
+    } else {
+      holoBand.addColorStop(0.0, 'rgba(254,240,138,0)');
+      holoBand.addColorStop(0.28, 'rgba(251,191,36,0.24)');
+      holoBand.addColorStop(0.46, 'rgba(244,114,182,0.16)');
+      holoBand.addColorStop(0.60, 'rgba(56,189,248,0.14)');
+      holoBand.addColorStop(0.76, 'rgba(253,224,71,0.22)');
+      holoBand.addColorStop(1.0, 'rgba(254,240,138,0)');
+    }
+    ctx.fillStyle = holoBand;
+    ctx.fillRect(72, 110, W - 144, H - 220);
+    [[190, 340, 4], [890, 390, 5], [240, 1460, 4], [860, 1380, 5], [540, 310, 3.5]].forEach(([sx, sy, sr]) => {
+      const sp = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 5);
+      sp.addColorStop(0, 'rgba(255,255,255,0.95)');
+      sp.addColorStop(0.35, 'rgba(254,240,138,0.45)');
+      sp.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sp;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr * 5, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
 
     const strokeGrad = ctx.createLinearGradient(80, 120, W - 80, H - 120);
     if (fin === 'silver') {
@@ -1085,7 +1185,7 @@
         <div class="subtitle">${membersLine ? escW(membersLine) + ' · ' : ''}Établi le ${escW(todayFr)}</div>
       </div>
       <div style="text-align:right;font-size:10.5px;color:#475569;">
-        <strong>PatriFlow v14.1.0</strong><br/>0 montant en €<br/>0 mot de passe
+        <strong>PatriFlow v14.1.1</strong><br/>0 montant en €<br/>0 mot de passe
       </div>
     </div>
 
@@ -1152,5 +1252,10 @@
     win.document.write(htmlDoc);
     win.document.close();
     if (typeof playFX === 'function') playFX('success');
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => window.pfSyncWrappedSeasonVisibility());
+  } else {
+    window.pfSyncWrappedSeasonVisibility();
   }
 })();

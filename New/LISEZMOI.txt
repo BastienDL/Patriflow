@@ -1,4 +1,28 @@
 ================================================================================
+PatriFlow v14.1.1 (Mobile & PC) — Wrapped Ultra-Holographique, Saisonnalité
+                                   Déc/Janv & Animations + Cartes Folles ON
+================================================================================
+Améliorations & correctifs de cette version v14.1.1 :
+1. Cartes PatriFlow Wrapped vraiment holographiques (Gold / Silver / Holo) :
+   - Double couche prismatique irisée (`mix-blend-mode: color-dodge`) avec
+     balayage lumineux continu, micro-éclats scintillants et inclinaison 3D
+     réactive (gyroscope sur mobile, souris sur PC, balayage doux auto).
+   - Export PNG haute définition (1080×1920) enrichi de bandes diagonales
+     holographiques et d'éclats lumineux.
+2. Navigation de fin de Stories corrigée :
+   - Le bouton « Suiv. → » disparaît sur la dernière slide (6/6) et « ← Préc. »
+     disparaît sur la première slide (1/6).
+   - Glisser vers la gauche (swipe) ou avancer sur la dernière slide ferme
+     proprement PatriFlow Wrapped.
+3. Fenêtre saisonnière stricte (1er décembre → 31 janvier) :
+   - Les boutons PatriFlow Wrapped (Accueil Mobile, Tiroir Mobile, Sidebar PC)
+     ne sont affichés que du 1er décembre au 31 janvier inclus (invisibles le
+     reste de l'année), avec sélection automatique de l'année écoulée en janvier.
+4. Mode Mobile — Animations ✨ ON & « 🃏 Cartes Folles » par défaut :
+   - Les animations d'ambiance ET le mode Cartes Folles sont désormais activés
+     par défaut sur tout profil (et mémorisés dans `localStorage` si modifiés).
+
+================================================================================
 PatriFlow v14.1.0 (Mobile & PC) — PatriFlow Wrapped (Gold & Silver Stories)
                                    & Passeport de Sérénité PDF
 ================================================================================
