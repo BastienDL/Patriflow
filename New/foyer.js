@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.0.1 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
+ * PatriFlow v14.1.0 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
  * - Foyer à N membres (2, 3, 4+ profils) : local, Google Drive ou import .json
  * - Listbox dynamique des co-détenteurs (Comptes joints 50 % & Copropriété Immo)
  * - Consolidation & dédoublonnage intelligent :

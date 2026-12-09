@@ -1,4 +1,51 @@
 ================================================================================
+PatriFlow v14.1.0 (Mobile & PC) — PatriFlow Wrapped (Gold & Silver Stories)
+                                   & Passeport de Sérénité PDF
+================================================================================
+Nouveautés majeures de cette version v14.1.0 (`wrapped_serenity.js`) :
+1. 🎉 PatriFlow Wrapped — Rétrospective annuelle façon Stories (Moi & Foyer) :
+   - 6 cartes plein écran en finition métallique Gold & Silver (avec reflets
+     réactifs, barres de progression, navigation tactile/clavier, pause au
+     maintien et sélecteur d'année) :
+       1. Ouverture & avatar(s) de l'année
+       2. Discipline & Épargne (taux moyen, cumul, mois record, mois verts)
+       3. Habitudes Budget (podium des 3 postes, mois le plus sobre)
+       4. Ascension Patrimoine (progression %, enveloppe championne, passifs)
+       5. Mon Quartier 3D (rang de la ville, éléments bâtis, Patri€uros)
+       6. Carte Collector Trophée 100 % Anonyme (0 € affichés) avec archétype,
+          sélecteur de finition 🥇 Gold · 🥈 Silver · 🌈 Holo et export PNG
+          haute définition (1080×1920).
+2. 🛡️ Passeport de Sérénité PDF (Coffre-fort d'urgence familial) :
+   - Accessible depuis la pop-in « Exporter le Dossier PDF » (PC & Mobile),
+     compatible Vue Moi & Vue Foyer.
+   - 80 % pré-rempli automatiquement (enveloppes, comptes joints, biens immo,
+     banques prêteuses, n° de prêts, locataires, contrats annexes) sans aucun
+     montant en € ni mot de passe.
+   - Fenêtre de préparation optionnelle (banques/courtiers par enveloppe,
+     4 contacts clés, emplacement des documents papier & note numérique)
+     mémorisée dans le profil JSON et synchronisée sur Google Drive.
+
+================================================================================
+PatriFlow v14.0.2 (Mobile & PC) — Correctif Contraste Fête Foraine &
+                                   Verrouillage intégral Vue Foyer (Budget)
+================================================================================
+Correctifs de cette version v14.0.2 :
+1. Thème Fête Foraine — Fin des boutons et blocs blancs illisibles :
+   - Règles globales `html.fairground` sur toutes les modales et cartes
+     (`.bg-slate-50`, `.bg-slate-100`, `.bg-white`, boutons « Annuler », bloc
+     « Photo de profil », « Modifier mot de passe », etc.) pour un contraste
+     net et cohérent partout.
+2. Vue Foyer — Lecture seule hermétique sur Budget & appui long :
+   - Masquage des boutons « + Opération », « Import IA », « Dupliquer »,
+     « Catégories » et verrouillage du champ « Solde début de mois » en Vue Foyer.
+   - Blocage du menu magnétique d'appui long (`openTxMagneticMenu` /
+     `performTxMagneticAction`) en Vue Foyer : impossible de supprimer,
+     masquer, décaler ou dupliquer une opération par erreur.
+   - Verrouillage de `openCatModal`, `openDuplicateMonthModal`,
+     `carryOverPreviousBalance`, `openAccountOpModal` et `openGeminiImportModal`
+     en Vue Foyer (seul **Mon Quartier 3D du Foyer** reste interactif).
+
+================================================================================
 PatriFlow v14.0.1 (Mobile & PC) — Avatars (H/F, Enfant <18, Photo recadrable)
                                    & Polish Vue Foyer Mobile
 ================================================================================

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   PatriFlow v14.0.1 — Feuille de styles personnalisée (Clair & Sombre)
+   PatriFlow v14.1.0 — Feuille de styles personnalisée (Clair & Sombre)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap');
 
@@ -2694,7 +2694,7 @@ html, body {
 
 
 /* ==========================================================================
-   V14.0.1 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
+   V14.1.0 : CARTE PETITE MAISON EN MODE SIMULATION (Teinte violette/indigo)
    ========================================================================== */
 .min-wallet-card-house-sim {
   background: linear-gradient(155deg, #4C1D95 0%, #7C3AED 50%, #6366F1 100%) !important;
@@ -2704,7 +2704,7 @@ html, body {
 
 
 /* ==========================================================================
-   V14.0.1 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
+   V14.1.0 : FONDU DE DÉFILEMENT HORIZONTAL & SIMULATEURS COMPACTS SUR MOBILE
    ========================================================================== */
 
 .pf-scroll-fade-r {
@@ -2731,7 +2731,7 @@ html, body {
 
 
 /* ==========================================================================
-   V14.0.1 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
+   V14.1.0 : VUE PILE 3D (EFFET WALLET) & MINI-LECTEUR DÉMO COMPACT SUR MOBILE
    ========================================================================== */
 
 /* 1. Empilement 3D des cartes (Actifs — Mode Gestion) */
@@ -2829,7 +2829,7 @@ html, body {
 
 
 /* ==========================================================================
-   V14.0.1 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
+   V14.1.0 : PILE 3D ENVELOPPES BUDGET & CARTES À JOUER 3D (ANALYSES LUDIQUES)
    ========================================================================== */
 
 /* 1. Pile 3D d'Enveloppes Budgétaires (Onglet Budget · Poste par poste) */
@@ -2914,7 +2914,7 @@ html, body {
 
 
 /* ==========================================================================
-   V14.0.1 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
+   V14.1.0 : SWITCHS ACCUEIL, TAGS DÉPENSES & FILIGRANES CATÉGORIES
    ========================================================================== */
 .min-hero-switch {
   display: inline-flex;
@@ -2989,7 +2989,7 @@ html, body {
 
 
 /* ==========================================================================
-   V14.0.1 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
+   V14.1.0 : NUANCIER TACTILE CONTINU (APERÇU EN DIRECT + CURSEURS HSL)
    ========================================================================== */
 .pf-nuancier-preview {
   position: relative;
@@ -3051,7 +3051,7 @@ html, body {
 }
 
 
-/* === PatriFlow v14.0.1 — Animations Ambiantes & Bouton ON/OFF === */
+/* === PatriFlow v14.1.0 — Animations Ambiantes & Bouton ON/OFF === */
 #pf-ambient-bg-canvas {
   position: fixed;
   inset: 0;
@@ -3121,7 +3121,7 @@ html.jungle.pf-ambient-active body::before {
 }
 
 
-/* === PatriFlow v14.0.1 — Portefeuille Accueil Ultra-Holographique === */
+/* === PatriFlow v14.1.0 — Portefeuille Accueil Ultra-Holographique === */
 .pf-home-holo-wallet {
   position: relative;
   overflow: hidden;
@@ -3189,7 +3189,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v14.0.1 — Pack Tactile & Ultra-Immersif === */
+/* === PatriFlow v14.1.0 — Pack Tactile & Ultra-Immersif === */
 
 /* 1. Ouverture 3D du Portefeuille Global (Accueil -> Actifs) */
 .pf-wallet-3d-stage {
@@ -3390,7 +3390,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v14.0.1 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
+/* === PatriFlow v14.1.0 — Couverture Portefeuille Actifs & Inspection 3D Holographique === */
 .pf-pat-wallet-stage {
   position: relative;
   perspective: 1300px;
@@ -3521,7 +3521,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v14.0.1 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
+/* === PatriFlow v14.1.0 — Pack Hold & Peek (Miroir M-1, Rayons X Immo, Ligne Magnétique, Roue Thèmes) === */
 
 /* #4 Rayons X Patrimoine Net sur la carte Immobilier */
 .pf-immo-xray-hud {
@@ -3775,7 +3775,7 @@ html.pf-ambient-active .pf-home-holo-wallet .min-wallet-clasp {
 }
 
 
-/* === PatriFlow v14.0.1 — Coup d'oeil furtif, Roue Radiale + Opération & Cartes Folles === */
+/* === PatriFlow v14.1.0 — Coup d'oeil furtif, Roue Radiale + Opération & Cartes Folles === */
 .pf-peek-banner {
   position: fixed;
   top: 62px;
@@ -3922,7 +3922,7 @@ html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-ke
 }
 
 
-/* === PatriFlow v14.0.1 — Correctifs Lisibilité, Canvas Arrière-Plan & Swipe Graph Budget === */
+/* === PatriFlow v14.1.0 — Correctifs Lisibilité, Canvas Arrière-Plan & Swipe Graph Budget === */
 #pf-ambient-bg-canvas {
   z-index: 0 !important;
 }
@@ -3951,7 +3951,7 @@ html.pf-crazy-cards-active .min-wallet-card[data-wallet-key]:not([data-wallet-ke
 }
 
 
-/* === PatriFlow v14.0.1 — Canvas strict arrière-plan, Panneaux couleur CB/Budget & Carte Ultra-Folle === */
+/* === PatriFlow v14.1.0 — Canvas strict arrière-plan, Panneaux couleur CB/Budget & Carte Ultra-Folle === */
 body::before {
   z-index: -2 !important;
 }
@@ -4016,7 +4016,7 @@ html.pf-crazy-cards-active .min-stack-card.pf-crazy-target::before {
 }
 
 
-/* === PatriFlow v14.0.1 — Module Import Gemini (Scan direct + Pont Gemini) === */
+/* === PatriFlow v14.1.0 — Module Import Gemini (Scan direct + Pont Gemini) === */
 .pf-gi-trigger-btn {
   background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 52%, #0EA5E9 100%);
   color: #FFFFFF;
@@ -4302,7 +4302,7 @@ html.girly .pf-gi-dialog { background: #2D1225; border-color: rgba(244, 114, 182
 }
 
 
-/* === PatriFlow v14.0.1 — Bandeau IA Asynchrone + Switch Mode + Barre Mobile 2 lignes === */
+/* === PatriFlow v14.1.0 — Bandeau IA Asynchrone + Switch Mode + Barre Mobile 2 lignes === */
 .pf-gi-async-banner {
   position: fixed;
   top: max(10px, env(safe-area-inset-top));
@@ -4382,7 +4382,7 @@ html.girly .pf-gi-dialog { background: #2D1225; border-color: rgba(244, 114, 182
 }
 
 
-/* === PatriFlow v14.0.1 — Switch Mode Express & Outils Accueil === */
+/* === PatriFlow v14.1.0 — Switch Mode Express & Outils Accueil === */
 .pf-mode-wheel-bar {
   position: fixed;
   padding: 8px;
@@ -4435,7 +4435,7 @@ html.girly .pf-gi-dialog { background: #2D1225; border-color: rgba(244, 114, 182
 .pf-card-gi-mini-btn:active { transform: scale(0.9); }
 
 
-/* === PatriFlow v14.0.1 — Contraste Clair/Lagon Import IA + Masquer Opération + Menu Appui Long 2 lignes === */
+/* === PatriFlow v14.1.0 — Contraste Clair/Lagon Import IA + Masquer Opération + Menu Appui Long 2 lignes === */
 html:not(.dark):not(.fairground) .pf-gi-mobile-pill,
 html.lagoon .pf-gi-mobile-pill,
 html.girly .pf-gi-mobile-pill {
@@ -4471,7 +4471,7 @@ html.dark .pf-gi-mobile-pill {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Thèmes (Girly / Fête Foraine), Loupe Évolution,
+   PatriFlow v14.1.0 — Thèmes (Girly / Fête Foraine), Loupe Évolution,
    Pile 3D Budget Holographique & Portefeuille 3D Cuir Épais + Fermoir
    ========================================================================== */
 
@@ -4640,7 +4640,7 @@ html.fairground .pf-evo-zoom-btn {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Coffre-Fort Épargne 3D (Fermé / Déverrouillage / Ouvert)
+   PatriFlow v14.1.0 — Coffre-Fort Épargne 3D (Fermé / Déverrouillage / Ouvert)
    ========================================================================== */
 .pf-vault-stage {
   position: relative;
@@ -4865,7 +4865,7 @@ html.fairground .pf-vault-door {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Brique 3D Terre Cuite (Immobilier) & Bouton Analyses
+   PatriFlow v14.1.0 — Brique 3D Terre Cuite (Immobilier) & Bouton Analyses
    ========================================================================== */
 .min-wallet-card-house {
   border-radius: 0.75rem !important;
@@ -4939,7 +4939,7 @@ html.fairground .pf-immo-analyses-pill {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Correctifs : Espacement Coffre/Pile & Brique 3D
+   PatriFlow v14.1.0 — Correctifs : Espacement Coffre/Pile & Brique 3D
    préservée en mode Cartes Folles et Sélection Appuyée (Rayons X)
    ========================================================================== */
 
@@ -5002,7 +5002,7 @@ html.pf-crazy-cards-active .min-stack-card.min-wallet-card-house.pf-crazy-target
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Lisibilité Haute Qualité Thème Fête Foraine
+   PatriFlow v14.1.0 — Lisibilité Haute Qualité Thème Fête Foraine
    Modale Catégories (#cat-modal) & Calculatrice Détail Attendu (#subcharges-modal)
    ========================================================================== */
 html.fairground #cat-modal > .pf-card,
@@ -5090,7 +5090,7 @@ html.fairground #subcharges-modal button.bg-slate-100 {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Multi-Comptes Courants (Opérations, Historique,
+   PatriFlow v14.1.0 — Multi-Comptes Courants (Opérations, Historique,
    Co-détention 50 % & Exclusion Patrimoine)
    ========================================================================== */
 .pf-acc-inline-actions {
@@ -5236,7 +5236,7 @@ html.fairground #asset-modal #asset-exclude-wrap {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Cloud Personnel Google Drive (UI & Modale Conflit)
+   PatriFlow v14.1.0 — Cloud Personnel Google Drive (UI & Modale Conflit)
    ========================================================================== */
 html.fairground #pf-gdrive-conflict-modal .pf-evo-zoom-dialog {
   background: linear-gradient(180deg, #2A134C 0%, #1D0C36 100%) !important;
@@ -5246,7 +5246,7 @@ html.fairground #pf-gdrive-conflict-modal .pf-evo-zoom-dialog {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Estimation Immobilière par IA (Gemini + Grounding)
+   PatriFlow v14.1.0 — Estimation Immobilière par IA (Gemini + Grounding)
    ========================================================================== */
 html.fairground .pf-gi-dialog {
   background: linear-gradient(180deg, #2A134C 0%, #1D0C36 100%);
@@ -5345,7 +5345,7 @@ html.fairground .pf-gi-dialog {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Assistant IA Tickers, ISIN & CoinGecko (Avec & Sans API)
+   PatriFlow v14.1.0 — Assistant IA Tickers, ISIN & CoinGecko (Avec & Sans API)
    ========================================================================== */
 .pf-ticker-ai-pill {
   position: relative;
@@ -5421,7 +5421,7 @@ html.fairground .pf-ticker-ai-pill {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Chrono discret sur toutes les pop-ins de résultat IA
+   PatriFlow v14.1.0 — Chrono discret sur toutes les pop-ins de résultat IA
    ========================================================================== */
 .pf-ai-chrono-badge {
   display: inline-flex;
@@ -5440,7 +5440,7 @@ html.fairground .pf-ticker-ai-pill {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Hub « Ton Coach IA » (Budget du mois + Patrimonial)
+   PatriFlow v14.1.0 — Hub « Ton Coach IA » (Budget du mois + Patrimonial)
    ========================================================================== */
 .pf-coach-choice-card {
   padding: 13px 14px;
@@ -5470,7 +5470,7 @@ html.fairground .pf-ticker-ai-pill {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Vue Foyer (Multi-Membres, Switch Moi|Foyer, Lecture seule)
+   PatriFlow v14.1.0 — Vue Foyer (Multi-Membres, Switch Moi|Foyer, Lecture seule)
    ========================================================================== */
 .pf-foyer-switch {
   display: inline-flex;
@@ -5570,7 +5570,7 @@ html.pf-foyer-active .pf-foyer-hide {
 
 
 /* ==========================================================================
-   PatriFlow v14.0.1 — Avatars / Cropper + Polish Mobile Vue Foyer & Fête Foraine
+   PatriFlow v14.1.0 — Avatars / Cropper + Polish Mobile Vue Foyer & Fête Foraine
    ========================================================================== */
 .pf-crop-stage-wrap {
   width: 240px;
@@ -5668,4 +5668,274 @@ html.fairground #btn-profiles-edit-current {
   background: rgba(129, 140, 248, 0.25) !important;
   color: #FFF7FB !important;
   border: 1px solid rgba(165, 180, 252, 0.45);
+}
+
+
+/* ==========================================================================
+   PatriFlow v14.1.0 — Contraste global Fête Foraine + Verrouillage Vue Foyer
+   ========================================================================== */
+
+/* 1. Fête Foraine : fin définitive des fonds blancs / texte blanc dans les modales & cartes */
+html.fairground .pf-card .bg-slate-50,
+html.fairground .pf-card .bg-slate-50\/60,
+html.fairground .pf-card .bg-slate-50\/80,
+html.fairground .pf-card .bg-slate-100,
+html.fairground .pf-card .bg-slate-200,
+html.fairground .pf-card .bg-white {
+  background-color: rgba(53, 24, 94, 0.88) !important;
+  color: #FFF7FB !important;
+  border-color: rgba(244, 114, 182, 0.35) !important;
+}
+html.fairground .pf-card button.bg-slate-100,
+html.fairground .pf-card button.bg-slate-200,
+html.fairground .pf-card button.bg-white,
+html.fairground .pf-card button.bg-slate-50 {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  color: #FFF7FB !important;
+  border: 1px solid rgba(244, 114, 182, 0.42) !important;
+}
+html.fairground .pf-card button.bg-slate-100:hover,
+html.fairground .pf-card button.bg-slate-200:hover,
+html.fairground .pf-card button.bg-white:hover {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
+html.fairground .pf-card .bg-amber-50,
+html.fairground .pf-card .bg-indigo-50,
+html.fairground .pf-card .bg-blue-50\/60,
+html.fairground .pf-card .bg-violet-50\/70 {
+  background-color: rgba(76, 29, 149, 0.65) !important;
+  border-color: rgba(244, 114, 182, 0.42) !important;
+}
+html.fairground .pf-card .text-amber-700 {
+  color: #FDE047 !important;
+}
+html.fairground .pf-card .text-indigo-700,
+html.fairground .pf-card .text-violet-700 {
+  color: #E9D5FF !important;
+}
+html.fairground .pf-card .text-slate-600,
+html.fairground .pf-card .text-slate-700,
+html.fairground .pf-card .text-slate-800 {
+  color: #FFF7FB !important;
+}
+
+/* 2. Vue Foyer : masquage strict de tous les boutons d'ajout / édition budgétaires & financiers */
+html.pf-foyer-active .min-inline-add-btn,
+html.pf-foyer-active [data-pf-op-radial="1"],
+html.pf-foyer-active .pf-foyer-budget-tools,
+html.pf-foyer-active #btn-duplicate-prev-month,
+html.pf-foyer-active #btn-carry-prev-balance {
+  display: none !important;
+}
+
+
+/* ==========================================================================
+   PatriFlow v14.1.0 — PatriFlow Wrapped (Stories Gold / Silver / Holo)
+   ========================================================================== */
+.pf-wrapped-cta-btn {
+  background: linear-gradient(135deg, #1E1B4B 0%, #451A03 48%, #0F172A 100%);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #FEF3C7;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.20), inset 0 1px 0 rgba(254, 240, 138, 0.35);
+}
+.pf-wrapped-cta-btn:hover {
+  border-color: rgba(253, 224, 71, 0.85);
+  filter: brightness(1.08);
+}
+
+.pf-wrapped-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: radial-gradient(circle at 50% 25%, rgba(30, 41, 59, 0.94), rgba(2, 6, 23, 0.98));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+.pf-wrapped-overlay.hidden {
+  display: none !important;
+}
+.pf-wrapped-overlay.is-open {
+  opacity: 1;
+}
+.pf-wrapped-stage {
+  --wrap-x: 50%;
+  --wrap-y: 35%;
+  width: 100%;
+  max-width: 420px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pf-wrap-progress-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+.pf-wrap-prog-track {
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+.pf-wrap-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #FDE047, #F59E0B);
+  transition: width 0.08s linear;
+}
+.pf-wrap-top-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pf-wrap-year-select {
+  background: rgba(255, 255, 255, 0.10);
+  color: #FEF3C7;
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 11.5px;
+  font-weight: 800;
+  outline: none;
+  cursor: pointer;
+}
+.pf-wrap-year-select option {
+  background: #0F172A;
+  color: #F8FAFC;
+}
+.pf-wrap-ctrl-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.pf-wrap-slide-slot {
+  flex: 1;
+  min-height: 460px;
+  display: flex;
+  cursor: pointer;
+  user-select: none;
+}
+.pf-wrap-card {
+  position: relative;
+  width: 100%;
+  border-radius: 1.6rem;
+  padding: 24px 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  animation: pfWrapSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes pfWrapSlideIn {
+  from { opacity: 0; transform: scale(0.97) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.pf-wrap-card.is-gold {
+  background: linear-gradient(145deg, #0B1120 0%, #2B1C08 52%, #0F172A 100%);
+  border: 1.5px solid rgba(251, 191, 36, 0.58);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), 0 0 28px rgba(245, 158, 11, 0.22), inset 0 1px 0 rgba(254, 240, 138, 0.45);
+}
+.pf-wrap-card.is-silver {
+  background: linear-gradient(145deg, #0B1120 0%, #1E293B 50%, #0F172A 100%);
+  border: 1.5px solid rgba(226, 232, 240, 0.52);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), 0 0 24px rgba(148, 163, 184, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.40);
+}
+.pf-wrap-card.is-holo {
+  background: linear-gradient(145deg, #0F172A 0%, #312E81 48%, #064E3B 100%);
+  border: 1.5px solid rgba(56, 189, 248, 0.65);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), 0 0 32px rgba(168, 85, 247, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.pf-wrap-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background: radial-gradient(circle at var(--wrap-x) var(--wrap-y), rgba(255, 255, 255, 0.20), transparent 58%);
+}
+.pf-wrap-card.is-gold .pf-wrap-foil {
+  background:
+    radial-gradient(circle at var(--wrap-x) var(--wrap-y), rgba(254, 240, 138, 0.26), transparent 56%),
+    linear-gradient(125deg, transparent 22%, rgba(251, 191, 36, 0.14) 48%, transparent 72%);
+}
+.pf-wrap-card.is-silver .pf-wrap-foil {
+  background:
+    radial-gradient(circle at var(--wrap-x) var(--wrap-y), rgba(248, 250, 252, 0.24), transparent 56%),
+    linear-gradient(125deg, transparent 22%, rgba(226, 232, 240, 0.15) 48%, transparent 72%);
+}
+.pf-wrap-card.is-holo .pf-wrap-foil {
+  background:
+    radial-gradient(circle at var(--wrap-x) var(--wrap-y), rgba(56, 189, 248, 0.28), transparent 56%),
+    linear-gradient(125deg, rgba(34, 211, 238, 0.16), rgba(232, 121, 249, 0.16), rgba(251, 191, 36, 0.16));
+}
+.pf-wrap-content {
+  position: relative;
+  z-index: 2;
+  color: #F8FAFC;
+}
+.pf-wrap-kicker {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  background: rgba(251, 191, 36, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #FDE68A;
+}
+.pf-wrap-kicker.is-silver {
+  background: rgba(226, 232, 240, 0.14);
+  border-color: rgba(226, 232, 240, 0.40);
+  color: #E2E8F0;
+}
+.pf-wrap-metal-text-gold {
+  background: linear-gradient(135deg, #FEF9C3 0%, #FBBF24 50%, #FDE047 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pf-wrap-metal-text-silver {
+  background: linear-gradient(135deg, #FFFFFF 0%, #CBD5E1 52%, #F1F5F9 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pf-wrap-stat-box {
+  padding: 11px 12px;
+  border-radius: 0.95rem;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.pf-wrap-nav-hints {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pf-wrap-nav-pill {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #F8FAFC;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
 }
