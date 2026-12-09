@@ -1,4 +1,37 @@
 ================================================================================
+PatriFlow v13.5.5 (Mobile & PC) — Solde fin de mois poste par poste
+================================================================================
+Affinage du calcul budgétaire de cette version v13.5.5 :
+- Le « Solde fin de mois » (`soldePrevisionnelFinMois`) passe en projection
+  glissante **poste par poste** (et source de revenu par source de revenu) :
+    * Reste à dépenser = Somme sur chaque catégorie de max(0, Prévu_cat − Réalisé_cat)
+    * Reste à encaisser = Somme sur chaque source de max(0, Prévu_src − Reçu_src)
+    * Reste à épargner = max(0, Épargne prévue − Épargne réalisée)
+    * Solde fin de mois = Solde actuel + Reste à encaisser − Reste à dépenser − Reste à épargner
+- Conséquence concrète : si un poste précis est dépassé de 40 € (ex. Loisirs),
+  le solde de fin de mois baisse immédiatement de 40 € sans supposer que les
+  autres enveloppes seront rabotées ; de même, un revenu imprévu ou un surplus
+  sur une source augmente immédiatement le solde de fin de mois sans entamer
+  les autres revenus encore attendus.
+
+================================================================================
+PatriFlow v13.5.4 (Mobile & PC) — Solde fin de mois en projection glissante
+================================================================================
+Correctif de calcul budgétaire de cette version v13.5.4 :
+- Le « Solde fin de mois » (`soldePrevisionnelFinMois`) passe d'un prévisionnel
+  figé à une projection glissante réaliste au global à partir du solde actuel :
+    Solde fin mois = Solde actuel
+                   + max(0, Revenus prévus − Revenus reçus)
+                   − max(0, Dépenses prévues − Dépenses réalisées)
+                   − max(0, Épargne prévue − Épargne réalisée)
+- Tout surplus de revenus déjà encaissé augmente immédiatement le solde fin de
+  mois projeté ; tout dépassement global de dépenses ou d'épargne est
+  immédiatement répercuté ; et tant qu'on reste sous les plafonds prévus, le
+  résultat reste strictement identique au budget initial.
+- `fluxNetPrevisionnel` est aligné sur `soldePrevisionnelFinMois - soldeDebut`
+  pour une cohérence parfaite sur le détail « Début · Flux prév. ».
+
+================================================================================
 PatriFlow v13.5.3 (Mobile & PC) — Correctif Masquage d'opérations & Solde réel
 ================================================================================
 Correctif de cohérence bancaire de cette version v13.5.3 :
