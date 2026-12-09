@@ -1,0 +1,989 @@
+/* ============================================================================
+ * PatriFlow v14.0.0 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
+ * - Foyer à N membres (2, 3, 4+ profils) : local, Google Drive ou import .json
+ * - Listbox dynamique des co-détenteurs (Comptes joints 50 % & Copropriété Immo)
+ * - Consolidation & dédoublonnage intelligent :
+ *     * Comptes joints & Immo partagés entre membres du Foyer -> 100 % sans doublon
+ *       (même si saisi par un seul membre du foyer avec un co-détenteur du foyer)
+ *     * Co-détenteur extérieur hors Foyer -> quote-part exacte conservée
+ * - Lecture seule intégrale sur les vues financières + Quartier 3D du Foyer
+ *   persistant (budget P€ = patrimoine financier net consolidé × 500)
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  let foyerActive = false;
+  let hostStateRef = null;      // Référence vers le profil personnel de l'utilisateur
+  let foyerStateRef = null;     // État consolidé actif en Vue Foyer
+
+  function escF(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function normKey(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  function cloneDeep(obj) {
+    try {
+      return structuredClone(obj);
+    } catch (_) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+  }
+
+  function getHostState() {
+    return (foyerActive && hostStateRef) ? hostStateRef : (typeof state !== 'undefined' ? state : null);
+  }
+
+  function ensureFoyerConfig(host) {
+    if (!host || !host.meta) return null;
+    if (!host.meta.foyerConfig || typeof host.meta.foyerConfig !== 'object') {
+      host.meta.foyerConfig = {
+        name: 'Mon Foyer',
+        memberUids: host.meta.uid ? [host.meta.uid] : [],
+        externalSnapshots: {},
+        quartier: null
+      };
+    }
+    const cfg = host.meta.foyerConfig;
+    if (typeof cfg.name !== 'string' || !cfg.name.trim()) cfg.name = 'Mon Foyer';
+    if (!Array.isArray(cfg.memberUids)) cfg.memberUids = [];
+    if (host.meta.uid && !cfg.memberUids.includes(host.meta.uid)) {
+      cfg.memberUids.unshift(host.meta.uid);
+    }
+    if (!cfg.externalSnapshots || typeof cfg.externalSnapshots !== 'object') {
+      cfg.externalSnapshots = {};
+    }
+    return cfg;
+  }
+
+  function getDisplayFirstName(profile) {
+    if (!profile || !profile.meta) return 'Membre';
+    const p = String(profile.meta.prenom || '').trim();
+    if (p) return p;
+    const full = String(profile.meta.profilNom || '').trim();
+    return full ? full.split(/\s+/)[0] : 'Membre';
+  }
+
+  function getDisplayFullName(profile) {
+    if (!profile || !profile.meta) return 'Profil';
+    if (typeof formatDisplayFullName === 'function') {
+      const f = formatDisplayFullName(profile.meta);
+      if (f && f !== 'Nouveau profil') return f;
+    }
+    return String(profile.meta.profilNom || profile.meta.prenom || profile.meta.uid || 'Profil').trim();
+  }
+
+  // --- 1. DÉCOUVERTE DES PROFILS CONNUS (LOCAL + IMPORTS FOYER + GOOGLE DRIVE) ---
+  function getKnownOtherProfiles(excludeUid) {
+    const host = getHostState();
+    const myUid = excludeUid || (host && host.meta ? host.meta.uid : '');
+    const map = new Map();
+
+    // A. Profils locaux (profilesStore)
+    if (typeof profilesStore !== 'undefined' && profilesStore && profilesStore.profiles) {
+      Object.entries(profilesStore.profiles).forEach(([uid, prof]) => {
+        if (!prof || !prof.meta || uid === myUid) return;
+        const name = getDisplayFullName(prof);
+        if (!name || name === 'Nouveau profil') return;
+        map.set(uid, {
+          uid,
+          name,
+          firstName: getDisplayFirstName(prof),
+          source: 'local',
+          hasPassword: Boolean(prof.meta.password),
+          updatedAtMs: Number(prof.meta.updatedAtMs || 0),
+          profile: prof
+        });
+      });
+    }
+
+    // B. Clichés partenaires importés dans foyerConfig.externalSnapshots
+    const cfg = ensureFoyerConfig(host);
+    if (cfg && cfg.externalSnapshots) {
+      Object.entries(cfg.externalSnapshots).forEach(([uid, snap]) => {
+        if (!snap || !snap.meta || uid === myUid) return;
+        const name = getDisplayFullName(snap);
+        if (!map.has(uid)) {
+          map.set(uid, {
+            uid,
+            name,
+            firstName: getDisplayFirstName(snap),
+            source: 'import',
+            hasPassword: false,
+            updatedAtMs: Number(snap.meta.updatedAtMs || 0),
+            profile: snap
+          });
+        }
+      });
+    }
+
+    // C. Profils détectés sur Google Drive (PatriFlow/) non encore en local
+    if (typeof window.pfGDriveGetRemoteProfiles === 'function') {
+      const remotes = window.pfGDriveGetRemoteProfiles() || [];
+      remotes.forEach(rf => {
+        if (!rf || !rf.uid || rf.uid === myUid) return;
+        if (!map.has(rf.uid)) {
+          map.set(rf.uid, {
+            uid: rf.uid,
+            name: rf.name || `Profil Drive (${rf.uid.slice(0, 6)}…)`,
+            firstName: (rf.name || 'Drive').split(/\s+/)[0],
+            source: 'drive',
+            fileId: rf.fileId,
+            hasPassword: false,
+            updatedAtMs: rf.modifiedTime ? Date.parse(rf.modifiedTime) || 0 : 0,
+            profile: null
+          });
+        } else {
+          // Enrichir avec l'info Drive
+          const existing = map.get(rf.uid);
+          existing.onDrive = true;
+          existing.fileId = rf.fileId;
+        }
+      });
+    }
+
+    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  }
+
+  // --- 2. LISTBOX DYNAMIQUE CO-DÉTENTEUR / COPROPRIÉTAIRE ---
+  window.pfPopulateCoOwnerSelect = function (selectId, textInputId, selectedUid, selectedName) {
+    const sel = document.getElementById(selectId);
+    const txt = document.getElementById(textInputId);
+    if (!sel) return;
+
+    const others = getKnownOtherProfiles();
+    const cleanUid = String(selectedUid || '').trim();
+    const cleanName = String(selectedName || '').trim();
+    const normCleanName = normKey(cleanName);
+
+    let html = '<option value="">— Sélectionner un profil —</option>';
+    others.forEach(p => {
+      const srcTag = p.source === 'drive' ? '☁️ Drive' : (p.source === 'import' ? '📥 Foyer' : (p.onDrive ? '💻 Local · ☁️' : '💻 Local'));
+      html += `<option value="uid:${escF(p.uid)}" data-name="${escF(p.name)}">👤 ${escF(p.name)} (${srcTag})</option>`;
+    });
+    html += '<option value="__other__">✏️ Autre personne (hors PatriFlow)…</option>';
+    sel.innerHTML = html;
+
+    // Résolution de la sélection initiale (par UID, puis par nom normalisé pour rétrocompatibilité v13)
+    let matched = null;
+    if (cleanUid) {
+      matched = others.find(p => p.uid === cleanUid) || null;
+    }
+    if (!matched && normCleanName) {
+      matched = others.find(p => normKey(p.name) === normCleanName || normKey(p.firstName) === normCleanName) || null;
+    }
+
+    if (matched) {
+      sel.value = `uid:${matched.uid}`;
+      if (txt) {
+        txt.value = matched.name;
+        txt.dataset.coOwnerUid = matched.uid;
+        txt.classList.add('hidden');
+      }
+    } else if (cleanName) {
+      sel.value = '__other__';
+      if (txt) {
+        txt.value = cleanName;
+        txt.dataset.coOwnerUid = '';
+        txt.classList.remove('hidden');
+      }
+    } else {
+      sel.value = '';
+      if (txt) {
+        txt.value = '';
+        txt.dataset.coOwnerUid = '';
+        txt.classList.add('hidden');
+      }
+    }
+  };
+
+  window.pfOnCoOwnerSelectChange = function (selectId, textInputId, triggerImmoPreview) {
+    const sel = document.getElementById(selectId);
+    const txt = document.getElementById(textInputId);
+    if (!sel || !txt) return;
+
+    const val = sel.value;
+    if (val.startsWith('uid:')) {
+      const uid = val.slice(4);
+      const opt = sel.options[sel.selectedIndex];
+      const name = opt ? (opt.getAttribute('data-name') || '') : '';
+      txt.value = name;
+      txt.dataset.coOwnerUid = uid;
+      txt.classList.add('hidden');
+    } else if (val === '__other__') {
+      txt.dataset.coOwnerUid = '';
+      if (txt.classList.contains('hidden')) {
+        txt.value = '';
+        txt.classList.remove('hidden');
+      }
+      txt.focus();
+    } else {
+      txt.value = '';
+      txt.dataset.coOwnerUid = '';
+      txt.classList.add('hidden');
+    }
+
+    if (triggerImmoPreview && typeof updateImmoModalSplitPreview === 'function') {
+      updateImmoModalSplitPreview();
+    }
+  };
+
+  window.pfReadCoOwnerSelection = function (selectId, textInputId) {
+    const sel = document.getElementById(selectId);
+    const txt = document.getElementById(textInputId);
+    const val = sel ? sel.value : '';
+    if (val.startsWith('uid:')) {
+      const uid = val.slice(4);
+      const opt = sel.options[sel.selectedIndex];
+      const name = (opt && opt.getAttribute('data-name')) ? opt.getAttribute('data-name').trim() : (txt ? txt.value.trim() : '');
+      return { uid, name };
+    }
+    if (val === '__other__' || (!sel && txt)) {
+      return { uid: '', name: txt ? txt.value.trim() : '' };
+    }
+    return { uid: '', name: '' };
+  };
+
+  // --- 3. RÉSOLUTION DES MEMBRES DU FOYER & CONSOLIDATION ---
+  function resolveFoyerMemberStates(host) {
+    const cfg = ensureFoyerConfig(host);
+    if (!cfg) return [];
+    const list = [];
+    const seen = new Set();
+
+    const addIfValid = (uid, prof) => {
+      if (!uid || !prof || !prof.patrimoine || !prof.budget || seen.has(uid)) return;
+      seen.add(uid);
+      list.push({
+        uid,
+        name: getDisplayFullName(prof),
+        firstName: getDisplayFirstName(prof),
+        updatedAtMs: Number((prof.meta && prof.meta.updatedAtMs) || 0),
+        data: prof
+      });
+    };
+
+    // Toujours inclure l'hôte en premier
+    if (host && host.meta && host.meta.uid) {
+      addIfValid(host.meta.uid, host);
+    }
+
+    (cfg.memberUids || []).forEach(uid => {
+      if (seen.has(uid)) return;
+      const localProf = (typeof profilesStore !== 'undefined' && profilesStore && profilesStore.profiles)
+        ? profilesStore.profiles[uid]
+        : null;
+      const snapProf = cfg.externalSnapshots ? cfg.externalSnapshots[uid] : null;
+
+      // Prendre la version la plus récente entre local et snapshot importé
+      let chosen = localProf || snapProf;
+      if (localProf && snapProf) {
+        const tsL = Number((localProf.meta && localProf.meta.updatedAtMs) || 0);
+        const tsS = Number((snapProf.meta && snapProf.meta.updatedAtMs) || 0);
+        chosen = tsS > tsL ? snapProf : localProf;
+      }
+      if (chosen) addIfValid(uid, chosen);
+    });
+
+    return list;
+  }
+
+  function buildFoyerConsolidatedState(host) {
+    const cfg = ensureFoyerConfig(host);
+    const members = resolveFoyerMemberStates(host);
+    if (members.length < 2) return null;
+
+    const memberUidSet = new Set(members.map(m => m.uid));
+    const memberNameSet = new Set();
+    members.forEach(m => {
+      if (m.name) memberNameSet.add(normKey(m.name));
+      if (m.firstName) memberNameSet.add(normKey(m.firstName));
+    });
+
+    function isPersonInFoyer(uid, name, ownerUid) {
+      if (uid && memberUidSet.has(uid) && uid !== ownerUid) return true;
+      const nk = normKey(name);
+      if (!nk) return false;
+      for (const m of members) {
+        if (m.uid === ownerUid) continue;
+        if (normKey(m.name) === nk || normKey(m.firstName) === nk) return true;
+      }
+      return false;
+    }
+
+    // Base clonée depuis l'hôte (thème, préférences UI, clé API Gemini, etc.)
+    const base = typeof DEFAULT_DATA !== 'undefined' ? cloneDeep(DEFAULT_DATA) : {};
+    const foyerName = cfg.name || 'Mon Foyer';
+    base.meta = {
+      ...cloneDeep(host.meta),
+      uid: `foyer_${host.meta.uid}`,
+      prenom: foyerName,
+      nom: '',
+      profilNom: foyerName,
+      isFoyerView: true,
+      foyerMemberCount: members.length,
+      foyerMemberNames: members.map(m => m.firstName)
+    };
+
+    // 1. PATRIMOINE FINANCIER (fusion par enveloppe + dédoublonnage & passage 100 % des comptes joints du Foyer)
+    const mergedPat = {};
+    const sharedLiquidMap = new Map(); // dedupKey -> { pocheKey, asset, updatedAtMs }
+
+    members.forEach(m => {
+      const pat = m.data.patrimoine || {};
+      Object.entries(pat).forEach(([pocheKey, pocheObj]) => {
+        if (!pocheObj) return;
+        if (!mergedPat[pocheKey]) {
+          mergedPat[pocheKey] = {
+            ...cloneDeep(pocheObj),
+            actifs: []
+          };
+        }
+        const isLiq = (typeof isLiquidityPoche === 'function')
+          ? isLiquidityPoche(pocheKey, pocheObj)
+          : (pocheKey === 'compte_courant' || pocheKey === 'livrets' || pocheObj.isInvestment === false);
+
+        (pocheObj.actifs || []).forEach(rawAsset => {
+          if (!rawAsset) return;
+          const a = cloneDeep(rawAsset);
+          a.syncWithBudget = false; // Évite d'écraser un compte courant par la synchro budget en Vue Foyer
+
+          const isCo = Boolean(a.coOwned && isLiq);
+          if (isCo && isPersonInFoyer(a.coOwnerUid, a.coOwnerName, m.uid)) {
+            // Compte joint entre membres du Foyer -> dédoublonné et passé automatiquement à 100 % !
+            const dedupKey = `${pocheKey}::${normKey(a.nom)}`;
+            a.id = `foyer_shared_${dedupKey}`;
+            a.coOwned = false;
+            a._foyerShared = true;
+            a._foyerOwnerName = 'Commun · 100 %';
+            const prev = sharedLiquidMap.get(dedupKey);
+            if (!prev || m.updatedAtMs >= prev.updatedAtMs) {
+              sharedLiquidMap.set(dedupKey, { pocheKey, asset: a, updatedAtMs: m.updatedAtMs });
+            }
+          } else {
+            a.id = `${m.uid}__${a.id}`;
+            a._foyerOwnerName = m.firstName;
+            a._foyerOwnerUid = m.uid;
+            mergedPat[pocheKey].actifs.push(a);
+          }
+        });
+      });
+    });
+
+    sharedLiquidMap.forEach(({ pocheKey, asset }) => {
+      if (mergedPat[pocheKey]) {
+        mergedPat[pocheKey].actifs.unshift(asset);
+      }
+    });
+    base.patrimoine = mergedPat;
+
+    // 2. IMMOBILIER (dédoublonnage & passage 100 % si copropriétaire dans le Foyer)
+    const mergedImmo = [];
+    const sharedImmoMap = new Map();
+
+    members.forEach(m => {
+      (m.data.immobilier || []).forEach(rawProp => {
+        if (!rawProp) return;
+        const prop = cloneDeep(rawProp);
+        const isCop = prop.isCoprop !== undefined
+          ? Boolean(prop.isCoprop)
+          : ((Number(prop.quotePartPct) || 100) < 100 || Boolean((prop.coProprietaire || '').trim()));
+
+        if (isCop && isPersonInFoyer(prop.coProprietaireUid, prop.coProprietaire, m.uid)) {
+          const loanRef = normKey(prop.credit && prop.credit.numeroPret);
+          const dedupKey = loanRef || `${normKey(prop.nom)}_${Math.round(Number(prop.prixAchat || 0))}`;
+          const totalApport = Number(prop.apportGlobal) > 0
+            ? Number(prop.apportGlobal)
+            : (Number(prop.apportPersonnel || 0) + Number(prop.apportCoProprietaire || 0));
+
+          prop.id = `foyer_immo_${dedupKey}`;
+          prop.isCoprop = false;
+          prop.quotePartPct = 100;
+          prop.apportPersonnel = totalApport;
+          prop.apportGlobal = totalApport;
+          prop.apportCoProprietaire = 0;
+          prop.creditByApport = false;
+          prop._foyerShared = true;
+          prop._foyerOwnerName = 'Commun · 100 %';
+
+          const prev = sharedImmoMap.get(dedupKey);
+          if (!prev || m.updatedAtMs >= prev.updatedAtMs) {
+            sharedImmoMap.set(dedupKey, { prop, updatedAtMs: m.updatedAtMs });
+          }
+        } else {
+          prop.id = `${m.uid}__${prop.id}`;
+          prop._foyerOwnerName = m.firstName;
+          prop._foyerOwnerUid = m.uid;
+          mergedImmo.push(prop);
+        }
+      });
+    });
+
+    sharedImmoMap.forEach(({ prop }) => mergedImmo.unshift(prop));
+    base.immobilier = mergedImmo;
+
+    // 3. BUDGET MENSUEL CONSOLIDÉ
+    const catRevSet = new Set();
+    const catDepSet = new Set();
+    const passiveSet = new Set();
+    const catColors = {};
+    const catIcons = {};
+    const mergedTxs = [];
+    const mergedSoldesDebut = {};
+    const mergedAttendus = {};
+    const mergedPlafonds = {};
+
+    members.forEach(m => {
+      const b = m.data.budget || {};
+      (b.categoriesRevenus || []).forEach(c => catRevSet.add(c));
+      (b.categoriesDepenses || []).forEach(c => catDepSet.add(c));
+      (b.passiveCategories || []).forEach(c => passiveSet.add(c));
+      Object.assign(catColors, b.categoryColors || {});
+      Object.assign(catIcons, b.categoryIcons || {});
+
+      Object.entries(b.plafondsDepenses || {}).forEach(([k, v]) => {
+        mergedPlafonds[k] = Number(((mergedPlafonds[k] || 0) + (Number(v) || 0)).toFixed(2));
+      });
+
+      Object.entries(b.soldesDebutMois || {}).forEach(([ym, val]) => {
+        mergedSoldesDebut[ym] = Number(((mergedSoldesDebut[ym] || 0) + (Number(val) || 0)).toFixed(2));
+      });
+
+      Object.entries(b.attendusParMois || {}).forEach(([ym, obj]) => {
+        if (!obj || typeof obj !== 'object') return;
+        if (!mergedAttendus[ym]) mergedAttendus[ym] = { revenus: {}, depenses: {}, epargne: 0 };
+        Object.entries(obj.revenus || {}).forEach(([k, v]) => {
+          mergedAttendus[ym].revenus[k] = Number(((mergedAttendus[ym].revenus[k] || 0) + (Number(v) || 0)).toFixed(2));
+        });
+        Object.entries(obj.depenses || {}).forEach(([k, v]) => {
+          mergedAttendus[ym].depenses[k] = Number(((mergedAttendus[ym].depenses[k] || 0) + (Number(v) || 0)).toFixed(2));
+        });
+        mergedAttendus[ym].epargne = Number(((mergedAttendus[ym].epargne || 0) + (Number(obj.epargne) || 0)).toFixed(2));
+      });
+
+      (b.transactions || []).forEach(rawTx => {
+        if (!rawTx) return;
+        const tx = cloneDeep(rawTx);
+        tx.id = `${m.uid}__${tx.id}`;
+        tx._foyerOwnerName = m.firstName;
+        tx._foyerOwnerUid = m.uid;
+        mergedTxs.push(tx);
+      });
+    });
+
+    base.budget = {
+      ...(cloneDeep(host.budget || {})),
+      categoriesRevenus: Array.from(catRevSet),
+      categoriesDepenses: Array.from(catDepSet),
+      passiveCategories: Array.from(passiveSet),
+      categoryColors: catColors,
+      categoryIcons: catIcons,
+      plafondsDepenses: mergedPlafonds,
+      soldesDebutMois: mergedSoldesDebut,
+      attendusParMois: mergedAttendus,
+      transactions: mergedTxs
+    };
+
+    // 4. HISTORIQUE PATRIMONIAL CONSOLIDÉ (carry-forward par date)
+    const allDatesSet = new Set();
+    const memberHists = members.map(m => {
+      const arr = Array.isArray(m.data.historiquePatrimoine) ? m.data.historiquePatrimoine : [];
+      const sorted = [...arr].filter(h => h && h.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      sorted.forEach(h => allDatesSet.add(h.date));
+      return sorted;
+    });
+    const allDates = Array.from(allDatesSet).sort((a, b) => String(a).localeCompare(String(b)));
+    const mergedHist = [];
+    allDates.forEach(dt => {
+      const point = { date: dt, total: 0 };
+      memberHists.forEach(sorted => {
+        let last = null;
+        for (let i = 0; i < sorted.length; i++) {
+          if (sorted[i].date <= dt) last = sorted[i];
+          else break;
+        }
+        if (last) {
+          point.total = Number((point.total + (Number(last.total) || 0)).toFixed(2));
+          Object.entries(last).forEach(([k, v]) => {
+            if (k === 'date' || k === 'total') return;
+            if (typeof v === 'number' && !isNaN(v)) {
+              point[k] = Number(((point[k] || 0) + v).toFixed(2));
+            }
+          });
+        }
+      });
+      mergedHist.push(point);
+    });
+    base.historiquePatrimoine = mergedHist;
+
+    // 5. OBJECTIFS CONSOLIDÉS
+    const mergedGoals = [];
+    members.forEach(m => {
+      (m.data.objectifs || []).forEach(g => {
+        if (!g) return;
+        const cg = cloneDeep(g);
+        cg.id = `${m.uid}__${cg.id}`;
+        cg.nom = `${cg.nom || 'Objectif'} (${m.firstName})`;
+        mergedGoals.push(cg);
+      });
+    });
+    base.objectifs = mergedGoals;
+
+    // 6. QUARTIER 3D DU FOYER (propre espace persistant à bâtir ensemble !)
+    if (cfg.quartier && typeof cfg.quartier === 'object') {
+      base.quartier = cloneDeep(cfg.quartier);
+    } else {
+      delete base.quartier; // Initialisé proprement à neuf par ensureQuartierState()
+    }
+
+    return base;
+  }
+
+  // --- 4. BASCULE MOI <-> FOYER & PERSISTANCE QUARTIER 3D FOYER ---
+  window.pfFoyerIsActive = function () {
+    return foyerActive;
+  };
+
+  window.pfFoyerGuardWrite = function () {
+    if (!foyerActive) return false;
+    if (typeof showToast === 'function') {
+      showToast('🏡 Vue Foyer en lecture seule — basculez sur « Moi » pour modifier vos finances.', 'info');
+    }
+    return true;
+  };
+
+  window.pfFoyerPersistQuartierOnly = function () {
+    if (!foyerActive || !hostStateRef || !state) return;
+    const cfg = ensureFoyerConfig(hostStateRef);
+    if (!cfg) return;
+    if (state.quartier) {
+      cfg.quartier = cloneDeep(state.quartier);
+    }
+    // Sauvegarde propre du profil hôte SANS jamais écraser ses données financières personnelles
+    hostStateRef.meta.updatedAtMs = Date.now();
+    if (typeof profilesStore !== 'undefined' && profilesStore && hostStateRef.meta.uid) {
+      profilesStore.activeId = hostStateRef.meta.uid;
+      profilesStore.profiles[hostStateRef.meta.uid] = hostStateRef;
+      try {
+        localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(hostStateRef));
+      } catch (_) {}
+      if (typeof saveProfilesStoreToIDB === 'function') {
+        try { saveProfilesStoreToIDB(profilesStore); } catch (_) {}
+      }
+      if (typeof window.pfGDriveSchedulePush === 'function') {
+        try { window.pfGDriveSchedulePush(hostStateRef); } catch (_) {}
+      }
+    }
+  };
+
+  window.pfFoyerExitSilent = function () {
+    if (!foyerActive) return;
+    if (hostStateRef && state && state.quartier) {
+      const cfg = ensureFoyerConfig(hostStateRef);
+      if (cfg) cfg.quartier = cloneDeep(state.quartier);
+    }
+    if (hostStateRef) {
+      state = hostStateRef;
+    }
+    foyerActive = false;
+    foyerStateRef = null;
+    document.documentElement.classList.remove('pf-foyer-active');
+    window.pfFoyerUpdateUI();
+  };
+
+  window.pfFoyerSetMode = function (enableFoyer) {
+    const want = Boolean(enableFoyer);
+    if (want === foyerActive) return;
+
+    if (want) {
+      const host = getHostState();
+      const members = resolveFoyerMemberStates(host);
+      if (members.length < 2) {
+        window.openFoyerConfigModal();
+        return;
+      }
+      const consolidated = buildFoyerConsolidatedState(host);
+      if (!consolidated) {
+        window.openFoyerConfigModal();
+        return;
+      }
+      hostStateRef = host;
+      foyerStateRef = consolidated;
+      state = consolidated;
+      foyerActive = true;
+      document.documentElement.classList.add('pf-foyer-active');
+      if (typeof playFX === 'function') playFX('success');
+      if (typeof showToast === 'function') {
+        showToast(`🏡 Vue Foyer activée · ${consolidated.meta.profilNom} (${members.length} membres)`, 'success');
+      }
+    } else {
+      window.pfFoyerExitSilent();
+      if (typeof playFX === 'function') playFX('tab');
+      if (typeof showToast === 'function') showToast('👤 Retour sur votre profil personnel', 'info');
+    }
+
+    if (typeof updateHeaderProfileBadge === 'function') updateHeaderProfileBadge();
+    window.pfFoyerUpdateUI();
+    if (typeof renderCurrentView === 'function') renderCurrentView();
+    if (typeof currentView === 'string' && currentView === 'quartier' && typeof window.renderQuartierView === 'function') {
+      window.renderQuartierView();
+    }
+  };
+
+  window.pfFoyerUpdateUI = function () {
+    const host = getHostState();
+    const members = resolveFoyerMemberStates(host);
+    const hasFoyer = members.length >= 2;
+    const cfg = ensureFoyerConfig(host);
+
+    // 1. Switchs Moi | Foyer (PC & Mobile)
+    ['pf-foyer-switch-pc', 'pf-foyer-switch-mob'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.toggle('hidden', !hasFoyer);
+      const btnMe = el.querySelector('[data-foyer-btn="me"]');
+      const btnFoy = el.querySelector('[data-foyer-btn="foyer"]');
+      if (btnMe) btnMe.classList.toggle('is-active', !foyerActive);
+      if (btnFoy) btnFoy.classList.toggle('is-active', foyerActive);
+    });
+
+    // 2. Bandeau de contexte Vue Foyer
+    const banner = document.getElementById('pf-foyer-banner');
+    if (banner) {
+      banner.classList.toggle('hidden', !foyerActive);
+      const lbl = document.getElementById('pf-foyer-banner-text');
+      if (lbl && foyerActive) {
+        const names = members.map(m => m.firstName).join(' + ');
+        lbl.textContent = `${cfg ? cfg.name : 'Foyer'} (${members.length} membres : ${names}) · Finances lecture seule · Quartier 3D commun actif`;
+      }
+    }
+
+    // 3. Sous-titre du bouton Mon Foyer dans le tiroir mobile
+    const drawerSub = document.getElementById('min-drawer-foyer-sub');
+    if (drawerSub) {
+      drawerSub.textContent = hasFoyer
+        ? `${cfg.name} · ${members.length} membres`
+        : 'Consolider 2+ profils & Quartier 3D commun';
+    }
+  };
+
+  // --- 5. MODALE « CONFIGURER MON FOYER » (Multi-membres Local + Drive + Import JSON) ---
+  function ensureFoyerModalDom() {
+    let modal = document.getElementById('pf-foyer-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'pf-foyer-modal';
+      modal.className = 'pf-gi-overlay hidden';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.innerHTML = `
+        <div class="pf-gi-dialog" style="max-width: 580px;" onclick="event.stopPropagation()">
+          <div class="pf-gi-header">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="pf-gi-logo-badge">🏡</span>
+              <div class="min-w-0">
+                <h3 class="font-display font-extrabold text-sm sm:text-base leading-tight truncate">Mon Foyer · Multi-Profils</h3>
+                <p class="text-[11px] opacity-75 truncate">Fusion budgétaire, patrimoniale (100 % communs) & Quartier 3D</p>
+              </div>
+            </div>
+            <button type="button" onclick="window.closeFoyerConfigModal()" class="pf-gi-close-btn" aria-label="Fermer">✕</button>
+          </div>
+          <div id="pf-foyer-modal-body" class="pf-gi-body"></div>
+        </div>
+      `;
+      modal.addEventListener('click', (e) => { if (e.target === modal) window.closeFoyerConfigModal(); });
+      document.body.appendChild(modal);
+    }
+    return modal;
+  }
+
+  function renderFoyerConfigModalBody() {
+    const body = document.getElementById('pf-foyer-modal-body');
+    if (!body) return;
+    const host = getHostState();
+    const cfg = ensureFoyerConfig(host);
+    if (!cfg) return;
+
+    const myUid = host.meta.uid;
+    const myName = getDisplayFullName(host);
+    const others = getKnownOtherProfiles(myUid);
+    const activeSet = new Set(cfg.memberUids || []);
+
+    const otherRowsHtml = others.length > 0
+      ? others.map(p => {
+          const isMember = activeSet.has(p.uid);
+          const srcPill = p.source === 'drive'
+            ? '<span class="px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 text-[9.5px] font-bold">☁️ Drive</span>'
+            : (p.source === 'import'
+              ? '<span class="px-1.5 py-0.5 rounded-md bg-violet-500/20 text-violet-300 text-[9.5px] font-bold">📥 Importé</span>'
+              : '<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[9.5px] font-bold">💻 Local</span>');
+          const pwdBadge = p.hasPassword ? '<span class="text-[10px] opacity-75" title="Mot de passe requis à l’ajout">🔒</span>' : '';
+          const delSnapBtn = p.source === 'import'
+            ? `<button type="button" onclick="window._pfFoyerRemoveSnapshot('${escF(p.uid)}')" class="p-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[10px] font-bold" title="Supprimer ce cliché importé">🗑️</button>`
+            : '';
+
+          return `
+            <div class="pf-foyer-member-card ${isMember ? 'is-selected' : ''}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-extrabold text-white truncate">👤 ${escF(p.name)}</span>
+                    ${srcPill}
+                    ${pwdBadge}
+                  </div>
+                  <div class="text-[10px] text-slate-300/80 mt-0.5">
+                    ID : ${escF(p.uid.slice(0, 6))}…${p.updatedAtMs ? ' · Màj ' + new Date(p.updatedAtMs).toLocaleDateString('fr-FR') : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${delSnapBtn}
+                  <button type="button" onclick="window._pfFoyerToggleMember('${escF(p.uid)}', '${escF(p.source)}', '${escF(p.fileId || '')}')"
+                    class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition ${isMember ? 'bg-emerald-500 text-white' : 'bg-white/12 hover:bg-white/20 text-slate-100'}">
+                    ${isMember ? '✓ Membre' : '+ Ajouter'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : `<div class="p-3 rounded-xl bg-white/5 border border-white/10 text-[11px] text-slate-300 text-center">
+           Aucun autre profil détecté en local ou sur Google Drive pour le moment.<br/>
+           Importez un fichier <strong>data-xxxx.json</strong> ci-dessous pour ajouter un membre !
+         </div>`;
+
+    const membersCount = resolveFoyerMemberStates(host).length;
+
+    body.innerHTML = `
+      <div class="space-y-3.5">
+        <!-- 1. Nom du Foyer -->
+        <div class="pf-immo-ai-section space-y-1.5">
+          <label for="pf-foyer-name-input" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">Nom du Foyer</label>
+          <input type="text" id="pf-foyer-name-input" value="${escF(cfg.name)}" oninput="window._pfFoyerRename(this.value)" placeholder="Ex: Foyer Laurent-Baron" class="pf-immo-ai-input text-xs font-bold" />
+        </div>
+
+        <!-- 2. Liste des membres -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-300">Membres du Foyer (${membersCount})</span>
+            ${typeof window.pfGDriveRefreshRemoteList === 'function'
+              ? `<button type="button" onclick="window._pfFoyerScanDrive()" class="text-[10.5px] font-bold text-sky-300 hover:underline">☁️ Actualiser Drive</button>`
+              : ''}
+          </div>
+
+          <!-- Profil hôte (toujours inclus) -->
+          <div class="pf-foyer-member-card is-selected">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-white truncate">⭐ ${escF(myName)} <span class="opacity-75 font-semibold">(Vous)</span></div>
+                <div class="text-[10px] text-emerald-200/80">Profil principal hôte du Foyer</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[10px] font-extrabold shrink-0">Inclus</span>
+            </div>
+          </div>
+
+          ${otherRowsHtml}
+        </div>
+
+        <!-- 3. Importer un profil partenaire (.json) -->
+        <div class="pf-immo-ai-section space-y-2">
+          <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-violet-300">Ajouter / Mettre à jour un proche (autre appareil ou autre Drive)</div>
+          <p class="text-[10.5px] text-slate-300 leading-snug">
+            Importez le fichier <strong>data-xxxx.json</strong> exporté par un proche : il est mémorisé en <strong>lecture seule</strong> dans votre Foyer (et synchronisé sur votre Drive) sans jamais modifier son profil.
+          </p>
+          <input type="file" id="pf-foyer-import-file" accept=".json,application/json" onchange="window._pfFoyerImportFile(this)" class="hidden" />
+          <button type="button" onclick="document.getElementById('pf-foyer-import-file').click()" class="w-full py-2 px-3 rounded-xl bg-white/10 hover:bg-white/18 text-white text-xs font-extrabold transition">
+            📥 Importer un profil membre (.json)
+          </button>
+        </div>
+
+        <!-- 4. Actions finales -->
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" onclick="window.closeFoyerConfigModal()" class="pf-gi-btn-soft px-3.5 py-2.5 text-xs font-bold">Fermer</button>
+          ${membersCount >= 2
+            ? `<button type="button" onclick="window.closeFoyerConfigModal(); window.pfFoyerSetMode(${foyerActive ? 'false' : 'true'});" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-white text-xs font-extrabold shadow-md active:scale-[0.98] transition">
+                 ${foyerActive ? '👤 Revenir sur ma vue personnelle' : `🏡 Activer la Vue Foyer (${membersCount} membres)`}
+               </button>`
+            : `<span class="text-[10.5px] text-amber-200 font-semibold">Ajoutez au moins 1 autre membre pour activer la Vue Foyer.</span>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
+  function persistHostConfig() {
+    const host = getHostState();
+    if (!host) return;
+    if (foyerActive) {
+      // Reconstruire immédiatement l'état consolidé si la config a changé
+      const next = buildFoyerConsolidatedState(host);
+      if (next) {
+        foyerStateRef = next;
+        state = next;
+      } else {
+        window.pfFoyerExitSilent();
+      }
+      window.pfFoyerPersistQuartierOnly();
+    } else if (typeof saveState === 'function') {
+      saveState();
+    }
+    window.pfFoyerUpdateUI();
+    if (typeof renderCurrentView === 'function') renderCurrentView();
+  }
+
+  window.openFoyerConfigModal = function () {
+    const modal = ensureFoyerModalDom();
+    renderFoyerConfigModalBody();
+    modal.classList.remove('hidden');
+    requestAnimationFrame(() => modal.classList.add('is-open'));
+    if (typeof playFX === 'function') playFX('tab');
+  };
+
+  window.closeFoyerConfigModal = function () {
+    const modal = document.getElementById('pf-foyer-modal');
+    if (!modal) return;
+    modal.classList.remove('is-open');
+    setTimeout(() => modal.classList.add('hidden'), 180);
+  };
+
+  window._pfFoyerRename = function (val) {
+    const host = getHostState();
+    const cfg = ensureFoyerConfig(host);
+    if (!cfg) return;
+    cfg.name = String(val || '').trim() || 'Mon Foyer';
+    persistHostConfig();
+  };
+
+  window._pfFoyerToggleMember = async function (uid, source, fileId) {
+    const host = getHostState();
+    const cfg = ensureFoyerConfig(host);
+    if (!cfg || !uid || uid === host.meta.uid) return;
+
+    const idx = cfg.memberUids.indexOf(uid);
+    if (idx >= 0) {
+      cfg.memberUids.splice(idx, 1);
+      persistHostConfig();
+      renderFoyerConfigModalBody();
+      if (typeof showToast === 'function') showToast('Membre retiré du Foyer.', 'info');
+      return;
+    }
+
+    // Si profil Drive distant pas encore téléchargé -> téléchargement en lecture seule dans externalSnapshots
+    if (source === 'drive' && fileId && typeof window.pfGDriveDownloadProfileById === 'function') {
+      try {
+        if (typeof showToast === 'function') showToast('☁️ Chargement du profil depuis Google Drive…', 'info');
+        const remoteProf = await window.pfGDriveDownloadProfileById(fileId);
+        if (!remoteProf || !remoteProf.patrimoine || !remoteProf.budget) {
+          throw new Error('Fichier profil invalide sur Drive.');
+        }
+        const norm = typeof normalizeProfileData === 'function' ? normalizeProfileData(cloneDeep(remoteProf), false) : remoteProf;
+        cfg.externalSnapshots[uid] = norm;
+        cfg.memberUids.push(uid);
+        persistHostConfig();
+        renderFoyerConfigModalBody();
+        if (typeof showToast === 'function') showToast(`🏡 ${getDisplayFullName(norm)} ajouté au Foyer !`, 'success');
+      } catch (err) {
+        if (typeof showToast === 'function') showToast('Erreur Drive : ' + (err && err.message ? err.message : String(err)), 'error');
+      }
+      return;
+    }
+
+    // Si profil local protégé par mot de passe -> validation unique
+    const localProf = (typeof profilesStore !== 'undefined' && profilesStore && profilesStore.profiles)
+      ? profilesStore.profiles[uid]
+      : null;
+    if (localProf && localProf.meta && localProf.meta.password && typeof openPasswordModal === 'function') {
+      openPasswordModal({
+        mode: 'verify',
+        profileId: uid,
+        onSuccess: () => {
+          if (!cfg.memberUids.includes(uid)) cfg.memberUids.push(uid);
+          persistHostConfig();
+          renderFoyerConfigModalBody();
+          if (typeof showToast === 'function') showToast(`🏡 ${getDisplayFullName(localProf)} ajouté au Foyer !`, 'success');
+        }
+      });
+      return;
+    }
+
+    cfg.memberUids.push(uid);
+    persistHostConfig();
+    renderFoyerConfigModalBody();
+    if (typeof showToast === 'function') showToast('🏡 Membre ajouté au Foyer !', 'success');
+  };
+
+  window._pfFoyerImportFile = function (inputEl) {
+    const file = inputEl && inputEl.files ? inputEl.files[0] : null;
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        if (!parsed || !parsed.patrimoine || !parsed.budget) {
+          throw new Error('Ce fichier ne semble pas être un profil PatriFlow valide.');
+        }
+        const norm = typeof normalizeProfileData === 'function' ? normalizeProfileData(parsed, false) : parsed;
+        const host = getHostState();
+        const cfg = ensureFoyerConfig(host);
+        if (!cfg) return;
+        const uid = norm.meta.uid;
+        if (uid === host.meta.uid) {
+          if (typeof showToast === 'function') showToast('Ce fichier correspond déjà à votre propre profil.', 'warning');
+          return;
+        }
+        cfg.externalSnapshots[uid] = norm;
+        if (!cfg.memberUids.includes(uid)) cfg.memberUids.push(uid);
+        persistHostConfig();
+        renderFoyerConfigModalBody();
+        if (typeof playFX === 'function') playFX('success');
+        if (typeof showToast === 'function') {
+          showToast(`📥 Profil « ${getDisplayFullName(norm)} » importé dans votre Foyer !`, 'success');
+        }
+      } catch (err) {
+        if (typeof showToast === 'function') {
+          showToast('Erreur import Foyer : ' + (err && err.message ? err.message : String(err)), 'error');
+        }
+      } finally {
+        if (inputEl) inputEl.value = '';
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  };
+
+  window._pfFoyerRemoveSnapshot = function (uid) {
+    const host = getHostState();
+    const cfg = ensureFoyerConfig(host);
+    if (!cfg || !uid) return;
+    if (cfg.externalSnapshots) delete cfg.externalSnapshots[uid];
+    cfg.memberUids = (cfg.memberUids || []).filter(x => x !== uid);
+    persistHostConfig();
+    renderFoyerConfigModalBody();
+    if (typeof showToast === 'function') showToast('Cliché membre supprimé du Foyer.', 'info');
+  };
+
+  window._pfFoyerScanDrive = async function () {
+    if (typeof window.pfGDriveRefreshRemoteList !== 'function') return;
+    try {
+      await window.pfGDriveRefreshRemoteList();
+      renderFoyerConfigModalBody();
+      if (typeof showToast === 'function') showToast('☁️ Liste des profils Google Drive actualisée.', 'success');
+    } catch (err) {
+      if (typeof showToast === 'function') showToast('Connectez d’abord Google Drive pour lister les profils distants.', 'warning');
+    }
+  };
+
+  window.pfFoyerInit = function () {
+    window.pfFoyerUpdateUI();
+  };
+})();

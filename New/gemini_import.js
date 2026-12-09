@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.5.2 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
+ * PatriFlow v14.0.0 — Module Import Gemini (Budget & Patrimoine · Asynchrone)
  * - Clé API stockée dans le profil utilisateur (state.meta.geminiApiKey -> JSON)
  * - Détection automatique des modèles Flash actifs sur la clé (zéro obsolescence)
  * - Mode Asynchrone : la modale se ferme pendant l'analyse, un bandeau flottant
@@ -1001,7 +1001,7 @@ FORMAT JSON ATTENDU :
 
     const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : [];
 
-    // v13.5.2 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
+    // v14.0.0 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
     if (giTargetAccount && typeof findAssetByKeys === 'function') {
       const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
       if (found && found.asset) {
@@ -1119,7 +1119,10 @@ FORMAT JSON ATTENDU :
 
       if (typeof getBudgetStats === 'function') {
         const bStats = getBudgetStats(curYm);
-        const fluxMois = Number(((bStats.revenus || 0) - (bStats.depenses || 0) - (bStats.epargne || 0)).toFixed(2));
+        const fluxMois = Number((bStats.fluxNetActuel !== undefined
+          ? bStats.fluxNetActuel
+          : ((bStats.revenus || 0) - (bStats.depenses || 0) - (bStats.epargne || 0))
+        ).toFixed(2));
         if (!state.budget.soldesDebutMois) state.budget.soldesDebutMois = {};
         state.budget.soldesDebutMois[curYm] = Number((targetBalance - fluxMois).toFixed(2));
       }
@@ -1837,7 +1840,7 @@ FORMAT JSON ATTENDU :
 
 
 /* ============================================================================
-   PatriFlow v13.5.2 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
+   PatriFlow v14.0.0 — Coach PatriFlow IA + Calendrier Revenus Passifs (12 mois)
    ============================================================================ */
 (function () {
   'use strict';
@@ -2504,7 +2507,7 @@ Renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) au format exact :
 
 
 /* ============================================================================
- * PatriFlow v13.5.2 — Estimation Immobilière par IA (Gemini + Web Grounding)
+ * PatriFlow v14.0.0 — Estimation Immobilière par IA (Gemini + Web Grounding)
  * - Pop-in dédiée accessible depuis #immo-modal (Création, Édition & Simulation)
  * - Pré-remplissage intelligent depuis la fiche du bien + estimationMeta sauvé
  * - Appel API Gemini avec Google Search Grounding (repli auto sans grounding)
@@ -3350,7 +3353,7 @@ Renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) au format exact :
 
 
 /* ============================================================================
- * PatriFlow v13.5.2 — Assistant IA Tickers, ISIN & CoinGecko (Avec & Sans API)
+ * PatriFlow v14.0.0 — Assistant IA Tickers, ISIN & CoinGecko (Avec & Sans API)
  * - Mode Global : audit & complétion de tout le portefeuille en 1 seul appel
  *   (ou en 1 copier-coller via le Pont Gemini sans clé API).
  * - Mode Actif unique : déclenché depuis le bouton "✨ Trouver via IA" dans la

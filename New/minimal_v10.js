@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v13.5.2 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v14.0.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -929,12 +929,13 @@ function buildMinimalTxRowHtml(tx, opts = null) {
   const cleanNoteAdd = tx.noteAdditionnelle ? String(tx.noteAdditionnelle).trim() : '';
   const isHidden = Boolean(tx.isHidden);
   const hiddenBadge = isHidden ? ` · 👁️ Masquée` : '';
+  const foyerBadge = tx._foyerOwnerName ? ` · 👤 ${escMinHtml(tx._foyerOwnerName)}` : '';
 
   const primaryTitle = cleanTitle
     ? escMinHtml(cleanTitle)
     : escMinHtml(tx.categorie || 'Opération');
   const catPart = (!insideCat && cleanTitle && tx.categorie) ? ` · ${escMinHtml(tx.categorie)}` : '';
-  const secondaryLine = `${formatShortDateFr(tx.date)}${catPart}${depTagBadge}${linkedSavBadge}${shiftedBadge}${hiddenBadge}`;
+  const secondaryLine = `${formatShortDateFr(tx.date)}${catPart}${depTagBadge}${linkedSavBadge}${shiftedBadge}${hiddenBadge}${foyerBadge}`;
   const extraNoteHtml = cleanNoteAdd
     ? `<span class="block text-[10.5px] italic truncate min-text-muted opacity-80 mt-0.5">📝 ${escMinHtml(cleanNoteAdd)}</span>`
     : '';
@@ -1207,7 +1208,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v13.5.2 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v14.0.0 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1219,7 +1220,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       </button>
     </div>
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v13.5.2) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v14.0.0) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1804,7 +1805,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v13.5.2)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v14.0.0)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2083,7 +2084,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v13.5.2) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v14.0.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2406,6 +2407,7 @@ function buildMobileAssetRowHtml(p, a, editable) {
   if (Number(a.positions) > 0 && p.isInvestment) subParts.push(`Qté ${formatQty(a.positions)}`);
   if (a.syncWithBudget) subParts.push('⚡ Synchro Budget');
   if (isExcluded) subParts.push('🚫 Hors patrimoine');
+  if (a._foyerOwnerName) subParts.push(`${a._foyerShared ? '🏡' : '👤'} ${escMinHtml(a._foyerOwnerName)}`);
   if (isCoOwned) subParts.push(`👥 50 %${a.coOwnerName ? ' · ' + escMinHtml(a.coOwnerName) : ''} (solde ${formatEuro(aAct)})`);
   const subText = subParts.join(' · ');
 
@@ -2946,7 +2948,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v13.5.2) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v14.0.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3673,6 +3675,7 @@ function onMinimalSheetDateChange() {
 }
 
 function openMinimalTxSheet(defaultType = 'depense', preselectedEncodedCat = null, tx = null) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   const backdrop = document.getElementById('minimal-tx-sheet');
   if (!backdrop) return;
 
@@ -3735,6 +3738,7 @@ function openMinimalTxSheet(defaultType = 'depense', preselectedEncodedCat = nul
 }
 
 function openMinimalTxSheetById(id) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   const tx = (state && state.budget && Array.isArray(state.budget.transactions))
     ? state.budget.transactions.find(t => String(t.id) === String(id))
     : null;
@@ -3996,7 +4000,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v13.5.2 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v14.0.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -4008,7 +4012,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v13.5.2 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v14.0.0 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {
