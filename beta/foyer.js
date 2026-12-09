@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.2.0 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
+ * PatriFlow v14.1.3 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
  * - Foyer à N membres (2, 3, 4+ profils) : local, Google Drive ou import .json
  * - Listbox dynamique des co-détenteurs (Comptes joints 50 % & Copropriété Immo)
  * - Consolidation & dédoublonnage intelligent :
@@ -354,6 +354,9 @@
         const isLiq = (typeof isLiquidityPoche === 'function')
           ? isLiquidityPoche(pocheKey, pocheObj)
           : (pocheKey === 'compte_courant' || pocheKey === 'livrets' || pocheObj.isInvestment === false);
+        const isCheckingPoche = (typeof window.pfIsCheckingEnvelope === 'function')
+          ? window.pfIsCheckingEnvelope(pocheKey, pocheObj)
+          : (pocheKey === 'compte_courant');
 
         (pocheObj.actifs || []).forEach(rawAsset => {
           if (!rawAsset) return;
@@ -373,9 +376,14 @@
               sharedLiquidMap.set(dedupKey, { pocheKey, asset: a, updatedAtMs: m.updatedAtMs });
             }
           } else {
+            // Les actifs individuels exclus du patrimoine ne doivent pas apparaître en Vue Foyer
+            if (Boolean(a.excludeFromPatrimoine)) return;
             a.id = `${m.uid}__${a.id}`;
             a._foyerOwnerName = m.firstName;
             a._foyerOwnerUid = m.uid;
+            if (isCheckingPoche && host && host.meta && m.uid !== host.meta.uid) {
+              a._foyerPrivateChecking = true;
+            }
             a._foyerOwnerMeta = {
               gender: (m.data.meta && m.data.meta.gender) || '',
               age: (m.data.meta && m.data.meta.age) || null,
@@ -647,6 +655,10 @@
 
     if (typeof updateHeaderProfileBadge === 'function') updateHeaderProfileBadge();
     window.pfFoyerUpdateUI();
+    if (foyerActive && typeof currentView === 'string' && currentView === 'budget' && typeof switchView === 'function') {
+      switchView('dashboard');
+      return;
+    }
     if (typeof renderCurrentView === 'function') renderCurrentView();
     if (typeof currentView === 'string' && currentView === 'quartier' && typeof window.renderQuartierView === 'function') {
       window.renderQuartierView();
@@ -677,7 +689,7 @@
       const lbl = document.getElementById('pf-foyer-banner-text');
       if (lbl && foyerActive) {
         const names = members.map(m => m.firstName).join(' + ');
-        lbl.textContent = `${cfg ? cfg.name : 'Foyer'} (${members.length} membres : ${names}) · Finances lecture seule · Quartier 3D commun actif`;
+        lbl.textContent = `${cfg ? cfg.name : 'Foyer'} (${members.length} membres : ${names}) · Lecture seule · Comptes courants perso privés`;
       }
     }
 

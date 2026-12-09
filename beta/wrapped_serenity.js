@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.2.0 — Module PatriFlow Wrapped (Gold & Silver Stories)
+ * PatriFlow v14.1.3 — Module PatriFlow Wrapped (Gold & Silver Stories)
  *                     + Passeport de Sérénité PDF (Coffre-fort d'urgence)
  * ============================================================================ */
 (function () {
@@ -1185,7 +1185,7 @@
         <div class="subtitle">${membersLine ? escW(membersLine) + ' · ' : ''}Établi le ${escW(todayFr)}</div>
       </div>
       <div style="text-align:right;font-size:10.5px;color:#475569;">
-        <strong>PatriFlow v14.2.0</strong><br/>0 montant en €<br/>0 mot de passe
+        <strong>PatriFlow v14.1.3</strong><br/>0 montant en €<br/>0 mot de passe
       </div>
     </div>
 

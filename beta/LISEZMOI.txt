@@ -1,23 +1,27 @@
 ================================================================================
-PatriFlow v14.2.0 (Mobile & PC) — Opérations Récurrentes 1-Tap &
-                                   Comparateur Multi-Scénarios (Simulateurs)
+PatriFlow v14.1.3 (Mobile & PC) — Confidentialité Vue Foyer :
+                                   Budget masqué & Comptes courants perso privés
 ================================================================================
-Nouveautés majeures de cette version v14.2.0 (`productivity_v14.js`) :
-1. 🔁 Moteur d'opérations récurrentes (Budget PC & Mobile) :
-   - Case « 🔁 Répéter chaque mois » directement à la saisie d'une opération
-     (PC & Mobile) + fenêtre dédiée « 🔁 Récurrentes » avec bouton
-     « ✨ Détecter mes fixes du mois ».
-   - Bandeau intelligent en début de mois listant les échéances à valider en
-     1 tap (individuellement ou via « ✓ Tout valider »), avec option
-     « ✕ Ignorer pour ce mois » et gestion automatique des fins de mois courts
-     (28/29/30 jours) ainsi que des virements d'épargne liés.
-2. 📊 Comparateur multi-scénarios dans les Simulateurs :
-   - Intérêts composés : sauvegardez jusqu'à 3 scénarios nommés côte à côte
-     (capital final, intérêts gagnés, multiplicateur, écart vs scénario #1,
-     badge 🏆 Meilleur, graphique ECharts multi-courbes et rechargement ↺).
-   - Simulateur de crédit : comparez jusqu'à 3 montages (durée, taux, apport)
-     avec mensualité totale, coût total du crédit, badge 🏆 Moins cher et
-     courbes comparatives du capital restant dû.
+Correctifs de confidentialité de cette version v14.1.3 :
+1. Onglet Budget supprimé en Vue Foyer (PC & Mobile) :
+   - L'onglet « Budget » disparaît de la navigation (barre basse Mobile & menu
+     latéral PC) ainsi que le bloc « Mois en cours » de l'accueil Mobile dès
+     que la Vue Foyer est active, pour éviter toute surveillance des dépenses
+     individuelles.
+   - Si vous activez la Vue Foyer depuis l'onglet Budget, PatriFlow bascule
+     automatiquement sur l'Accueil.
+2. Discrétion sur les comptes courants individuels des autres membres :
+   - Dans l'onglet Actifs (PC & Mobile), les comptes courants personnels qui
+     n'appartiennent pas au profil actif ont leur montant flouté
+     (`.pf-foyer-private-blur`) et leur bouton Historique désactivé (icône 🔒
+     + garde-fou strict sur `openAccountHistoryModal`).
+   - Vos propres comptes courants ainsi que tous les comptes courants partagés
+     (`🏡 Commun · 100 %`) restent parfaitement lisibles avec leur historique
+     accessible.
+3. Masquage total des actifs individuels « Hors patrimoine » en Vue Foyer :
+   - Tout actif individuel coché « Hors patrimoine » (`excludeFromPatrimoine`)
+     est totalement omis lors de la consolidation Foyer : il n'apparaît plus
+     dans les listes, compteurs, graphiques, analyses 3D, Coach IA ni exports.
 
 ================================================================================
 PatriFlow v14.1.2 (Mobile & PC) — Graphique d'évolution dédié par carte CB
