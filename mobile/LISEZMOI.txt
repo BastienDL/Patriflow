@@ -1,4 +1,43 @@
 ================================================================================
+PatriFlow v14.1.3 (Mobile & PC) — Confidentialité Vue Foyer :
+                                   Budget masqué & Comptes courants perso privés
+================================================================================
+Correctifs de confidentialité de cette version v14.1.3 :
+1. Onglet Budget supprimé en Vue Foyer (PC & Mobile) :
+   - L'onglet « Budget » disparaît de la navigation (barre basse Mobile & menu
+     latéral PC) ainsi que le bloc « Mois en cours » de l'accueil Mobile dès
+     que la Vue Foyer est active, pour éviter toute surveillance des dépenses
+     individuelles.
+   - Si vous activez la Vue Foyer depuis l'onglet Budget, PatriFlow bascule
+     automatiquement sur l'Accueil.
+2. Discrétion sur les comptes courants individuels des autres membres :
+   - Dans l'onglet Actifs (PC & Mobile), les comptes courants personnels qui
+     n'appartiennent pas au profil actif ont leur montant flouté
+     (`.pf-foyer-private-blur`) et leur bouton Historique désactivé (icône 🔒
+     + garde-fou strict sur `openAccountHistoryModal`).
+   - Vos propres comptes courants ainsi que tous les comptes courants partagés
+     (`🏡 Commun · 100 %`) restent parfaitement lisibles avec leur historique
+     accessible.
+3. Masquage total des actifs individuels « Hors patrimoine » en Vue Foyer :
+   - Tout actif individuel coché « Hors patrimoine » (`excludeFromPatrimoine`)
+     est totalement omis lors de la consolidation Foyer : il n'apparaît plus
+     dans les listes, compteurs, graphiques, analyses 3D, Coach IA ni exports.
+
+================================================================================
+PatriFlow v14.1.2 (Mobile & PC) — Graphique d'évolution dédié par carte CB
+================================================================================
+Nouveauté de cette version v14.1.2 :
+- Ajout d'un bouton discret « 📊 » en haut à droite de chaque carte bancaire
+  d'enveloppe (Pile 3D & Carrousel Mobile, ainsi que cartes de synthèse PC),
+  juste à gauche des icônes ↻ et ⚙️ :
+  * Masqué automatiquement pour les enveloppes de comptes courants.
+  * Ouvre une fenêtre dédiée affichant la courbe d'évolution historique de
+    cette enveloppe uniquement (axe temporel réel ECharts aux couleurs de
+    l'enveloppe, filtres 1M · 3M · 6M · 1A · Tout, variation € / %, plus bas
+    et plus haut sur la période, compatible Vue Moi, Vue Foyer et mode
+    Confidentialité 👁️).
+
+================================================================================
 PatriFlow v14.1.1 (Mobile & PC) — Wrapped Ultra-Holographique, Saisonnalité
                                    Déc/Janv & Animations + Cartes Folles ON
 ================================================================================
