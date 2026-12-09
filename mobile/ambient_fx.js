@@ -1,5 +1,5 @@
 /* ============================================================================
-   PatriFlow v13.5.5 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
+   PatriFlow v14.1.1 — Moteur d'Animations Ambiantes & Gamification (ambient_fx.js)
    - Bouton ON/OFF dans le header (OFF par défaut, sauvegardé en localStorage)
    - Canvas d'arrière-plan adaptatif sur les 5 thèmes (Obscur, Lagoon, Jungle, Fête Foraine, Girly)
    - 10 animations thématiques pour les cartes d'actifs (auto, aucune, ou choix libre par enveloppe) :
@@ -1251,7 +1251,7 @@
 
 
 /* ============================================================================
-   PatriFlow v13.5.5 — Pack Tactile & Ultra-Immersif
+   PatriFlow v14.1.1 — Pack Tactile & Ultra-Immersif
    1. Retour haptique (micro-vibrations mobile)
    2. Ouverture 3D du Portefeuille Global (glisser droite -> gauche ou clic fermoir)
    3. Retournement 3D 180° des cartes d'actifs (Recto / Verso)
@@ -1556,7 +1556,7 @@
 
 
 /* ============================================================================
-   PatriFlow v13.5.5 — Aménagements Portefeuille 3D & Inspection Holographique
+   PatriFlow v14.1.1 — Aménagements Portefeuille 3D & Inspection Holographique
    1. Ouverture depuis l'Accueil -> directement sur la 1re CB (portefeuille ouvert)
    2. Portefeuille Global en couverture large sur l'onglet Actifs (ouvrir / refermer 3D)
    3. Appui long (~340 ms) au centre d'une CB -> Inspection 3D Ultra-Holographique
@@ -2000,7 +2000,7 @@
 
 
 /* ============================================================================
-   PatriFlow v13.5.5 — Pack « Hold & Peek » (Appui Prolongé Tactile)
+   PatriFlow v14.1.1 — Pack « Hold & Peek » (Appui Prolongé Tactile)
    - #3 Appui long sur les 4 blocs « Mois en cours » -> Effet Miroir M-1 (+ projections Épargne)
    - #4 Appui long sur la carte Petite Maison Immobilier -> Rayons X du patrimoine net
    - #5 Appui long sur une opération du Journal -> Ligne magnétique (Dupliquer / Mois +1 / Supprimer)
@@ -2227,6 +2227,7 @@
 
   function performTxMagneticAction(txId, action) {
     closeTxMagneticMenu();
+    if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
     if (!state || !state.budget || !Array.isArray(state.budget.transactions)) return;
     const idx = state.budget.transactions.findIndex((t) => String(t.id) === String(txId));
     if (idx < 0) return;
@@ -2276,6 +2277,11 @@
   }
 
   function openTxMagneticMenu(rowEl) {
+    if (typeof window.pfFoyerIsActive === 'function' && window.pfFoyerIsActive()) {
+      window._pfLongPressBlockClickUntil = Date.now() + 450;
+      if (typeof window.pfFoyerGuardWrite === 'function') window.pfFoyerGuardWrite();
+      return;
+    }
     const txId = rowEl && rowEl.dataset ? rowEl.dataset.txId : '';
     if (!txId || txMenuOverlay) return;
     window._pfLongPressBlockClickUntil = Date.now() + 450;
@@ -2488,7 +2494,7 @@
 
 
 /* ============================================================================
-   PatriFlow v13.5.5 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
+   PatriFlow v14.1.1 — Coup d'oeil furtif, Roue radiale + Opération & Cartes Folles
    ============================================================================ */
 (function () {
   'use strict';
@@ -2743,7 +2749,14 @@
   // ==========================================================================
   // #3 BOUTON CACHÉ « 🃏 CARTES FOLLES » (si ✨ ON)
   // ==========================================================================
-  let crazyCardsOn = false;
+  const CRAZY_STORAGE_KEY = 'patriflow_crazy_cards_v1';
+  let crazyCardsOn = true;
+  try {
+    const savedCrazy = localStorage.getItem(CRAZY_STORAGE_KEY);
+    crazyCardsOn = savedCrazy === null ? true : savedCrazy === 'on';
+  } catch (_) {
+    crazyCardsOn = true;
+  }
   let crazyRaf = null;
   let crazyPhase = 0;
 
@@ -2838,6 +2851,7 @@
 
   window.pfToggleCrazyCards = function () {
     crazyCardsOn = !crazyCardsOn;
+    try { localStorage.setItem(CRAZY_STORAGE_KEY, crazyCardsOn ? 'on' : 'off'); } catch (_) {}
     if (typeof window.pfHaptic === 'function') window.pfHaptic(crazyCardsOn ? [14, 24, 18] : 10);
     if (typeof playFX === 'function') playFX('tab');
     syncCrazyCardsUI();
@@ -2852,6 +2866,7 @@
   ambObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   document.addEventListener('DOMContentLoaded', () => {
+    setTimeout(syncCrazyCardsUI, 120);
     bindPrivacyPeekBtn(document.getElementById('minimal-privacy-btn'));
     bindPrivacyPeekBtn(document.getElementById('btn-privacy-toggle'));
   });
@@ -2859,7 +2874,7 @@
 
 
 /* ============================================================================
-   PatriFlow v13.5.5 — Switch de mode express + Zoom Performance Portefeuille
+   PatriFlow v14.1.1 — Switch de mode express + Zoom Performance Portefeuille
    ============================================================================ */
 (function () {
   'use strict';
