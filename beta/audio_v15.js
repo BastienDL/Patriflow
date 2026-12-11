@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.0.0 — Suite Audio Native (Saisie Vocale & Briefing 60s)
+ * PatriFlow v15.0.1 — Suite Audio Native (Saisie Vocale & Briefing 60s)
  *                    + Barre Mobile Glassy (Encoche SVG concave & Orbe actif)
  * ============================================================================
  * 100 % natif navigateur (Web Speech API + SpeechSynthesis + SVG dynamique).
@@ -560,9 +560,9 @@
   let glassyRafId = null;
 
   function buildGlassyNotchPath(w, h, cx) {
-    const r = Math.min(28, h / 2);
-    const notchHalf = 36;
-    const notchDepth = 22;
+    const r = Math.min(24, h / 2);
+    const notchHalf = 31;
+    const notchDepth = 16;
     const clampedCx = Math.max(r + notchHalf + 4, Math.min(w - r - notchHalf - 4, cx));
     const x1 = clampedCx - notchHalf;
     const x2 = clampedCx + notchHalf;

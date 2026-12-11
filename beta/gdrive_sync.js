@@ -55,13 +55,14 @@
 
   function loadSessionToken() {
     try {
-      const raw = sessionStorage.getItem(TOKEN_SESSION_KEY);
+      const raw = localStorage.getItem(TOKEN_SESSION_KEY) || sessionStorage.getItem(TOKEN_SESSION_KEY);
       if (!raw) return;
       const obj = JSON.parse(raw);
       if (obj && obj.accessToken && Number(obj.expiresAt || 0) > Date.now() + 45000) {
         accessToken = obj.accessToken;
         tokenExpiresAt = Number(obj.expiresAt);
       } else {
+        localStorage.removeItem(TOKEN_SESSION_KEY);
         sessionStorage.removeItem(TOKEN_SESSION_KEY);
       }
     } catch (_) {}
@@ -70,17 +71,15 @@
   function saveSessionToken(tok, expiresInSec) {
     accessToken = tok;
     tokenExpiresAt = Date.now() + Math.max(300, (Number(expiresInSec) || 3500) - 60) * 1000;
-    try {
-      sessionStorage.setItem(TOKEN_SESSION_KEY, JSON.stringify({
-        accessToken,
-        expiresAt: tokenExpiresAt
-      }));
-    } catch (_) {}
+    const serialized = JSON.stringify({ accessToken, expiresAt: tokenExpiresAt });
+    try { localStorage.setItem(TOKEN_SESSION_KEY, serialized); } catch (_) {}
+    try { sessionStorage.setItem(TOKEN_SESSION_KEY, serialized); } catch (_) {}
   }
 
   function clearSessionToken() {
     accessToken = null;
     tokenExpiresAt = 0;
+    try { localStorage.removeItem(TOKEN_SESSION_KEY); } catch (_) {}
     try { sessionStorage.removeItem(TOKEN_SESSION_KEY); } catch (_) {}
   }
 
@@ -201,7 +200,10 @@
             }
           }
         });
-        tokenClient.requestAccessToken({ prompt: promptMode });
+        const metaHint = loadMeta();
+        const reqOpts = { prompt: promptMode };
+        if (metaHint && metaHint.userEmail) reqOpts.hint = metaHint.userEmail;
+        tokenClient.requestAccessToken(reqOpts);
       } catch (e) {
         reject(e);
       }
@@ -954,7 +956,7 @@
     const meta = loadMeta();
     if (!meta.enabled) return '';
     if (window.location.protocol === 'file:') return '';
-    if (hasValidToken() && !meta.pendingPush) return '';
+    if (isSyncing || hasValidToken()) return '';
 
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const title = offline
