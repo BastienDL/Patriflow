@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.2.1 — Cloud Personnel Google Drive (BYOC · Scope drive.file)
+ * PatriFlow v14.2.3 — Cloud Personnel Google Drive (BYOC · Scope drive.file)
  * - 100 % sans serveur central : chaque utilisateur synchronise ses fichiers
  *   data-<uid>.json dans son propre dossier Google Drive "PatriFlow/".
  * - Architecture Local-First : localStorage + IndexedDB restent instantanés et
@@ -300,9 +300,185 @@
     return files.filter(f => f && /^data-.*\.json$/i.test(f.name || ''));
   }
 
+
+  // ==========================================================================
+  // V15.0.0 : CHIFFREMENT E2EE NATIF (AES-GCM 256 + PBKDF2-SHA256)
+  // Utilise automatiquement le mot de passe du profil (state.meta.password)
+  // 100 % rétrocompatible avec les fichiers Drive en clair.
+  // ==========================================================================
+  const E2EE_ITER = 150000;
+  const sessionPassphrases = {};
+
+  function bytesToBase64(bytes) {
+    let bin = '';
+    const arr = new Uint8Array(bytes);
+    for (let i = 0; i < arr.length; i++) bin += String.fromCharCode(arr[i]);
+    return btoa(bin);
+  }
+
+  function base64ToBytes(b64) {
+    const bin = atob(String(b64 || ''));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function deriveAesKey(passphrase, saltBytes, iterations) {
+    const enc = new TextEncoder();
+    const baseKey = await crypto.subtle.importKey(
+      'raw',
+      enc.encode(String(passphrase)),
+      { name: 'PBKDF2' },
+      false,
+      ['deriveKey']
+    );
+    return crypto.subtle.deriveKey(
+      {
+        name: 'PBKDF2',
+        salt: saltBytes,
+        iterations: iterations || E2EE_ITER,
+        hash: 'SHA-256'
+      },
+      baseKey,
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  }
+
+  async function encryptProfileEnvelope(profileData, passphrase) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const key = await deriveAesKey(passphrase, salt, E2EE_ITER);
+    const plainBytes = new TextEncoder().encode(JSON.stringify(profileData));
+    const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plainBytes);
+    return {
+      pfEncrypted: true,
+      v: 1,
+      alg: 'AES-GCM',
+      kdf: 'PBKDF2-SHA256',
+      iter: E2EE_ITER,
+      uid: (profileData && profileData.meta && profileData.meta.uid) ? String(profileData.meta.uid) : '',
+      salt: bytesToBase64(salt),
+      iv: bytesToBase64(iv),
+      ct: bytesToBase64(cipherBuf)
+    };
+  }
+
+  async function decryptProfileEnvelope(envelope, passphrase) {
+    const salt = base64ToBytes(envelope.salt);
+    const iv = base64ToBytes(envelope.iv);
+    const ct = base64ToBytes(envelope.ct);
+    const key = await deriveAesKey(passphrase, salt, envelope.iter || E2EE_ITER);
+    const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+    const jsonStr = new TextDecoder().decode(plainBuf);
+    return JSON.parse(jsonStr);
+  }
+
+  function promptDecryptPasswordModal(uid, hintText) {
+    return new Promise((resolve) => {
+      const existing = document.getElementById('pf-gdrive-e2ee-modal');
+      if (existing) existing.remove();
+      const wrap = document.createElement('div');
+      wrap.id = 'pf-gdrive-e2ee-modal';
+      wrap.className = 'fixed inset-0 z-[10080] bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4';
+      wrap.innerHTML = `
+        <div class="pf-card min-card w-full max-w-sm p-5 space-y-3.5 border border-emerald-500/35 shadow-2xl">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-display font-extrabold min-text-main flex items-center gap-2">
+              <span>🔐</span> Déchiffrer le profil Drive
+            </h3>
+            <button type="button" id="pf-e2ee-cancel-x" class="w-7 h-7 rounded-lg min-soft-box min-text-main text-xs font-bold">✕</button>
+          </div>
+          <p class="text-xs min-text-muted leading-relaxed">
+            Ce fichier Google Drive (${escGd(hintText || uid || 'profil')}) est chiffré de bout en bout (AES-256). Saisissez le <strong>mot de passe du profil</strong> pour le déverrouiller.
+          </p>
+          <input type="password" id="pf-e2ee-pwd-input" autocomplete="current-password" placeholder="Mot de passe du profil"
+            class="pf-input w-full px-3.5 py-2.5 text-sm rounded-xl" />
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="pf-e2ee-cancel-btn" class="px-3.5 py-2 rounded-xl min-soft-box min-text-main text-xs font-bold">Ignorer</button>
+            <button type="button" id="pf-e2ee-ok-btn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-extrabold shadow-xs">Déchiffrer</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(wrap);
+      const inp = document.getElementById('pf-e2ee-pwd-input');
+      if (inp) setTimeout(() => inp.focus(), 40);
+      const done = (val) => {
+        wrap.remove();
+        resolve(val);
+      };
+      document.getElementById('pf-e2ee-cancel-x').onclick = () => done(null);
+      document.getElementById('pf-e2ee-cancel-btn').onclick = () => done(null);
+      document.getElementById('pf-e2ee-ok-btn').onclick = () => done(inp ? inp.value : '');
+      if (inp) {
+        inp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') done(inp.value);
+          if (e.key === 'Escape') done(null);
+        });
+      }
+    });
+  }
+
+  async function unwrapDownloadedJson(rawObj) {
+    if (!rawObj || rawObj.pfEncrypted !== true || !rawObj.ct) {
+      return rawObj; // Fichier en clair (rétrocompatible)
+    }
+    if (!window.crypto || !window.crypto.subtle) {
+      throw new Error('Web Crypto API indisponible (HTTPS requis pour déchiffrer)');
+    }
+    const uid = String(rawObj.uid || '');
+    const candidates = [];
+    if (uid && sessionPassphrases[uid]) candidates.push(sessionPassphrases[uid]);
+    if (typeof profilesStore !== 'undefined' && profilesStore && profilesStore.profiles && uid && profilesStore.profiles[uid] && profilesStore.profiles[uid].meta && profilesStore.profiles[uid].meta.password) {
+      candidates.push(profilesStore.profiles[uid].meta.password);
+    }
+    if (typeof state !== 'undefined' && state && state.meta && state.meta.password) {
+      candidates.push(state.meta.password);
+    }
+
+    const tried = new Set();
+    for (const pwd of candidates) {
+      if (!pwd || tried.has(pwd)) continue;
+      tried.add(pwd);
+      try {
+        const decrypted = await decryptProfileEnvelope(rawObj, pwd);
+        if (uid) sessionPassphrases[uid] = pwd;
+        return decrypted;
+      } catch (e) {}
+    }
+
+    // Demande interactive du mot de passe du profil (ex. nouvel appareil)
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const entered = await promptDecryptPasswordModal(uid, attempt > 0 ? 'Mot de passe incorrect, réessayez' : (uid ? `ID ${uid.slice(0, 6)}…` : 'Profil'));
+      if (entered === null || entered === '') return null;
+      try {
+        const decrypted = await decryptProfileEnvelope(rawObj, entered);
+        if (uid) sessionPassphrases[uid] = entered;
+        return decrypted;
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('🔒 Mot de passe incorrect pour déchiffrer ce fichier Drive.', 'error');
+      }
+    }
+    return null;
+  }
+
+  function isActiveProfileE2EEEnabled() {
+    return Boolean(
+      typeof state !== 'undefined' &&
+      state &&
+      state.meta &&
+      state.meta.password &&
+      String(state.meta.password).length > 0 &&
+      window.crypto &&
+      window.crypto.subtle
+    );
+  }
+
   async function downloadJsonFile(fileId) {
     const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`);
-    return await res.json();
+    const rawObj = await res.json();
+    return await unwrapDownloadedJson(rawObj);
   }
 
   async function uploadProfileFile(folderId, existingFileId, fileName, profileData) {
@@ -310,7 +486,13 @@
     const metadata = existingFileId
       ? { name: fileName, mimeType: 'application/json' }
       : { name: fileName, parents: [folderId], mimeType: 'application/json' };
-    const jsonPayload = JSON.stringify(profileData, null, 2);
+    let payloadToSend = profileData;
+    const profPwd = profileData && profileData.meta && profileData.meta.password ? String(profileData.meta.password) : '';
+    if (profPwd && window.crypto && window.crypto.subtle) {
+      payloadToSend = await encryptProfileEnvelope(profileData, profPwd);
+      if (profileData.meta && profileData.meta.uid) sessionPassphrases[profileData.meta.uid] = profPwd;
+    }
+    const jsonPayload = JSON.stringify(payloadToSend, null, 2);
     const body =
       `--${boundary}\r\n` +
       `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
@@ -830,7 +1012,8 @@
         ? 'Envoi en attente'
         : (meta.lastSyncLabel ? `Synchronisé · ${meta.lastSyncLabel}` : 'Synchronisé');
       btnTxt = 'Synchroniser maintenant';
-      accountTxt = meta.userEmail ? `${meta.userEmail} · PatriFlow/` : 'Google Drive · PatriFlow/';
+      const e2eeBadge = isActiveProfileE2EEEnabled() ? ' · 🔐 E2EE' : ' · 🔓 Clair';
+      accountTxt = (meta.userEmail ? `${meta.userEmail} · PatriFlow/` : 'Google Drive · PatriFlow/') + e2eeBadge;
     } else if (meta.enabled) {
       badgeCls = offline
         ? 'inline-flex items-center gap-1.5 text-amber-500 font-bold'

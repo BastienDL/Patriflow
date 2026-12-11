@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.2.1 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
+ * PatriFlow v14.2.3 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
  * - Foyer à N membres (2, 3, 4+ profils) : local, Google Drive ou import .json
  * - Listbox dynamique des co-détenteurs (Comptes joints 50 % & Copropriété Immo)
  * - Consolidation & dédoublonnage intelligent :
@@ -370,15 +370,35 @@
 
           const isCo = Boolean(a.coOwned && isLiq);
           if (isCo && isPersonInFoyer(a.coOwnerUid, a.coOwnerName, m.uid)) {
-            // Compte joint entre membres du Foyer -> dédoublonné et passé automatiquement à 100 % !
-            const dedupKey = `${pocheKey}::${normKey(a.nom)}`;
+            // Compte joint entre membres du Foyer -> dédoublonnage intelligent (même si noms légèrement différents)
+            let matchedKey = null;
+            for (const [kEx, exEntry] of sharedLiquidMap.entries()) {
+              if (exEntry.pocheKey !== pocheKey) continue;
+              if (exEntry.ownerUid === m.uid) continue; // Ne pas fusionner deux comptes du même membre
+              if (areSharedAccountNamesCompatible(exEntry.asset.nom, a.nom, false)) {
+                matchedKey = kEx;
+                break;
+              }
+            }
+            const dedupKey = matchedKey || `${pocheKey}::${normKey(a.nom)}`;
             a.id = `foyer_shared_${dedupKey}`;
             a.coOwned = false;
             a._foyerShared = true;
             a._foyerOwnerName = 'Commun · 100 %';
             const prev = sharedLiquidMap.get(dedupKey);
-            if (!prev || m.updatedAtMs >= prev.updatedAtMs) {
-              sharedLiquidMap.set(dedupKey, { pocheKey, asset: a, updatedAtMs: m.updatedAtMs });
+            if (!prev) {
+              sharedLiquidMap.set(dedupKey, { pocheKey, ownerUid: m.uid, asset: a, updatedAtMs: m.updatedAtMs });
+            } else {
+              const mergedOps = mergeSharedOperations(prev.asset.operations, a.operations);
+              const useNew = m.updatedAtMs >= prev.updatedAtMs;
+              const winner = useNew ? a : prev.asset;
+              winner.operations = mergedOps;
+              sharedLiquidMap.set(dedupKey, {
+                pocheKey,
+                ownerUid: useNew ? m.uid : prev.ownerUid,
+                asset: winner,
+                updatedAtMs: Math.max(m.updatedAtMs, prev.updatedAtMs)
+              });
             }
           } else {
             // Les actifs individuels exclus du patrimoine ne doivent pas apparaître en Vue Foyer
@@ -824,10 +844,10 @@
             <div class="min-w-0 flex-1 space-y-1.5">
               <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">Photo du Foyer <span class="opacity-70 font-normal normal-case">(remplace 🏡)</span></div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <label class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer transition">
+                <button type="button" onclick="window._pfFoyerTriggerPhotoPick()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer active:scale-95 transition">
                   📷 Importer
-                  <input type="file" accept="image/*" class="hidden" onchange="window.pfHandleAvatarFilePick && window.pfHandleAvatarFilePick('foyer', this)" />
-                </label>
+                </button>
+                <input id="pf-foyer-photo-file-input" type="file" accept="image/*" style="position:fixed;left:-9999px;top:-9999px;opacity:0;width:1px;height:1px;" onchange="window.pfHandleAvatarFilePick && window.pfHandleAvatarFilePick('foyer', this)" />
                 ${cfg.avatarPhoto ? `<button type="button" onclick="window._pfFoyerRecropPhoto()" class="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-white text-[11px] font-bold transition">✂️ Recadrer</button>` : ''}
                 ${cfg.avatarPhoto ? `<button type="button" onclick="window._pfFoyerClearPhoto()" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-[11px] font-bold transition" title="Revenir à l'icône 🏡">🗑️</button>` : ''}
               </div>
@@ -926,6 +946,14 @@
     setTimeout(() => modal.classList.add('hidden'), 180);
   };
 
+  window._pfFoyerTriggerPhotoPick = function () {
+    const inp = document.getElementById('pf-foyer-photo-file-input');
+    if (inp) {
+      inp.value = '';
+      inp.click();
+    }
+  };
+
   window._pfOnFoyerAvatarCropped = function (croppedDataUrl, srcDataUrl, cropObj) {
     const host = getHostState();
     const cfg = ensureFoyerConfig(host);
@@ -933,7 +961,7 @@
     cfg.avatarPhoto = croppedDataUrl || '';
     cfg.avatarSource = srcDataUrl || croppedDataUrl || '';
     cfg.avatarCrop = cropObj || null;
-    persistHostProfile(host);
+    persistHostConfig();
     if (foyerActive && state && state.meta) {
       state.meta.foyerAvatarPhoto = cfg.avatarPhoto;
       state.meta.avatarPhoto = cfg.avatarPhoto;
@@ -960,7 +988,7 @@
     cfg.avatarPhoto = '';
     cfg.avatarSource = '';
     cfg.avatarCrop = null;
-    persistHostProfile(host);
+    persistHostConfig();
     if (foyerActive && state && state.meta) {
       state.meta.foyerAvatarPhoto = '';
       state.meta.avatarPhoto = '';
@@ -1097,7 +1125,143 @@
     }
   };
 
+
+  // ==========================================================================
+  // v14.2.3 : Matching intelligent & Synchronisation bidirectionnelle des
+  //           comptes co-détenus (ex. CSL Vert commun <-> CLS Vert - Provision)
+  // ==========================================================================
+  function tokenizeSharedName(str) {
+    const stop = new Set(['de', 'du', 'des', 'le', 'la', 'les', 'et', 'en', 'au', 'aux', 'sur', 'compte', 'livret', 'epargne']);
+    return String(str || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter(w => w.length >= 2 && !stop.has(w));
+  }
+
+  function areSharedAccountNamesCompatible(nameA, nameB, singleCoInPoche) {
+    const nA = normKey(nameA);
+    const nB = normKey(nameB);
+    if (nA && nB && nA === nB) return true;
+    const tA = tokenizeSharedName(nameA);
+    const tB = tokenizeSharedName(nameB);
+    const setB = new Set(tB);
+    // Correspondance par mot-clé distinctif (ex. "vert", "coloc", "commun", "joint", "csl"/"cls")
+    for (const w of tA) {
+      if (setB.has(w)) return true;
+      if ((w === 'csl' && setB.has('cls')) || (w === 'cls' && setB.has('csl'))) return true;
+    }
+    return Boolean(singleCoInPoche);
+  }
+
+  function mergeSharedOperations(opsA, opsB) {
+    const byId = new Map();
+    const list = [...(Array.isArray(opsA) ? opsA : []), ...(Array.isArray(opsB) ? opsB : [])];
+    list.forEach(op => {
+      if (!op) return;
+      const key = op.id !== undefined && op.id !== null
+        ? String(op.id)
+        : `${op.date || ''}|${op.type || ''}|${Number(op.montant || 0)}|${normKey(op.note || op.categorie || '')}`;
+      if (!byId.has(key)) byId.set(key, cloneDeep(op));
+    });
+    return Array.from(byId.values()).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  }
+
+  window.pfSyncSharedAccountsFromProfile = function (sourceProfile) {
+    if (!sourceProfile || !sourceProfile.meta || sourceProfile.meta.isFoyerView) return 0;
+    if (typeof profilesStore === 'undefined' || !profilesStore || !profilesStore.profiles) return 0;
+    const srcUid = sourceProfile.meta.uid;
+    const srcName = getDisplayFullName(sourceProfile);
+    if (!srcUid) return 0;
+
+    let syncedCount = 0;
+    const srcPat = sourceProfile.patrimoine || {};
+    const allTargets = Object.values(profilesStore.profiles).filter(p => p && p.meta && !p.meta.isFoyerView && p.meta.uid !== srcUid);
+    if (allTargets.length === 0) return 0;
+
+    Object.entries(srcPat).forEach(([pocheKey, srcPoche]) => {
+      if (!srcPoche || !Array.isArray(srcPoche.actifs)) return;
+      const isLiq = (typeof isLiquidityPoche === 'function')
+        ? isLiquidityPoche(pocheKey, srcPoche)
+        : (pocheKey === 'compte_courant' || pocheKey === 'livrets' || srcPoche.isInvestment === false);
+      if (!isLiq) return;
+
+      const srcCoAssets = srcPoche.actifs.filter(a => a && a.coOwned);
+      if (srcCoAssets.length === 0) return;
+
+      allTargets.forEach(tgtProf => {
+        const tgtUid = tgtProf.meta.uid;
+        const tgtName = getDisplayFullName(tgtProf);
+        const tgtPoche = tgtProf.patrimoine && tgtProf.patrimoine[pocheKey];
+        if (!tgtPoche || !Array.isArray(tgtPoche.actifs)) return;
+
+        const tgtCoAssets = tgtPoche.actifs.filter(a => a && a.coOwned);
+        if (tgtCoAssets.length === 0) return;
+
+        const singlePair = (srcCoAssets.length === 1 && tgtCoAssets.length === 1);
+
+        srcCoAssets.forEach(srcA => {
+          const pointsToTgt = (!srcA.coOwnerUid && !srcA.coOwnerName) ||
+            (srcA.coOwnerUid && srcA.coOwnerUid === tgtUid) ||
+            (srcA.coOwnerName && (normKey(tgtName).includes(normKey(srcA.coOwnerName)) || normKey(srcA.coOwnerName).includes(normKey(tgtProf.meta.prenom || ''))));
+          if (!pointsToTgt) return;
+
+          const matchTgt = tgtCoAssets.find(tgtA => {
+            const pointsBack = (!tgtA.coOwnerUid && !tgtA.coOwnerName) ||
+              (tgtA.coOwnerUid && tgtA.coOwnerUid === srcUid) ||
+              (tgtA.coOwnerName && (normKey(srcName).includes(normKey(tgtA.coOwnerName)) || normKey(tgtA.coOwnerName).includes(normKey(sourceProfile.meta.prenom || ''))));
+            if (!pointsBack) return false;
+            return areSharedAccountNamesCompatible(srcA.nom, tgtA.nom, singlePair);
+          });
+
+          if (!matchTgt) return;
+
+          const mergedOps = mergeSharedOperations(srcA.operations, matchTgt.operations);
+          const changedBalance = Math.abs(Number(matchTgt.actuel || 0) - Number(srcA.actuel || 0)) >= 0.005;
+          const changedOps = mergedOps.length !== (Array.isArray(matchTgt.operations) ? matchTgt.operations.length : 0);
+
+          if (changedBalance || changedOps) {
+            matchTgt.actuel = Number(srcA.actuel || 0);
+            matchTgt.operations = mergedOps;
+            srcA.operations = cloneDeep(mergedOps);
+            if (!tgtProf.meta.updatedAtMs || Number(sourceProfile.meta.updatedAtMs || 0) > Number(tgtProf.meta.updatedAtMs || 0)) {
+              tgtProf.meta.updatedAtMs = Date.now();
+            }
+            syncedCount++;
+          }
+        });
+      });
+    });
+
+    if (syncedCount > 0) {
+      try {
+        localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore));
+      } catch (_) {}
+      if (typeof saveProfilesStoreToIDB === 'function') {
+        try { saveProfilesStoreToIDB(profilesStore); } catch (_) {}
+      }
+    }
+    return syncedCount;
+  };
+
   window.pfFoyerInit = function () {
+    // Nettoyage automatique d'un éventuel profil parasite isFoyerView créé par une version antérieure
+    if (typeof profilesStore !== 'undefined' && profilesStore && profilesStore.profiles) {
+      let cleaned = false;
+      Object.keys(profilesStore.profiles).forEach(k => {
+        const p = profilesStore.profiles[k];
+        if (p && p.meta && p.meta.isFoyerView) {
+          delete profilesStore.profiles[k];
+          cleaned = true;
+        }
+      });
+      if (cleaned) {
+        try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore)); } catch (_) {}
+      }
+    }
     window.pfFoyerUpdateUI();
   };
 })();
