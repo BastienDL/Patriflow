@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.1.3 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
+ * PatriFlow v14.2.1 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
  * - Foyer à N membres (2, 3, 4+ profils) : local, Google Drive ou import .json
  * - Listbox dynamique des co-détenteurs (Comptes joints 50 % & Copropriété Immo)
  * - Consolidation & dédoublonnage intelligent :
@@ -52,7 +52,10 @@
         name: 'Mon Foyer',
         memberUids: host.meta.uid ? [host.meta.uid] : [],
         externalSnapshots: {},
-        quartier: null
+        quartier: null,
+        avatarPhoto: '',
+        avatarSource: '',
+        avatarCrop: null
       };
     }
     const cfg = host.meta.foyerConfig;
@@ -334,7 +337,9 @@
       profilNom: foyerName,
       isFoyerView: true,
       foyerMemberCount: members.length,
-      foyerMemberNames: members.map(m => m.firstName)
+      foyerMemberNames: members.map(m => m.firstName),
+      foyerAvatarPhoto: cfg.avatarPhoto || '',
+      avatarPhoto: cfg.avatarPhoto || ''
     };
 
     // 1. PATRIMOINE FINANCIER (fusion par enveloppe + dédoublonnage & passage 100 % des comptes joints du Foyer)
@@ -679,13 +684,29 @@
       const btnMe = el.querySelector('[data-foyer-btn="me"]');
       const btnFoy = el.querySelector('[data-foyer-btn="foyer"]');
       if (btnMe) btnMe.classList.toggle('is-active', !foyerActive);
-      if (btnFoy) btnFoy.classList.toggle('is-active', foyerActive);
+      if (btnFoy) {
+        btnFoy.classList.toggle('is-active', foyerActive);
+        const fPhoto = cfg && cfg.avatarPhoto ? cfg.avatarPhoto : '';
+        const iconHtml = fPhoto
+          ? `<img src="${escF(fPhoto)}" alt="Foyer" class="pf-foyer-switch-photo" />`
+          : '🏡';
+        btnFoy.innerHTML = id === 'pf-foyer-switch-pc'
+          ? `<span class="inline-flex items-center gap-1">${iconHtml}<span>Foyer</span></span>`
+          : iconHtml;
+      }
     });
 
     // 2. Bandeau de contexte Vue Foyer
     const banner = document.getElementById('pf-foyer-banner');
     if (banner) {
       banner.classList.toggle('hidden', !foyerActive);
+      const iconEl = document.getElementById('pf-foyer-banner-icon');
+      if (iconEl) {
+        const fPhoto = cfg && cfg.avatarPhoto ? cfg.avatarPhoto : '';
+        iconEl.innerHTML = fPhoto
+          ? `<img src="${escF(fPhoto)}" alt="Foyer" class="pf-foyer-switch-photo" />`
+          : '🏡';
+      }
       const lbl = document.getElementById('pf-foyer-banner-text');
       if (lbl && foyerActive) {
         const names = members.map(m => m.firstName).join(' + ');
@@ -794,10 +815,28 @@
 
     body.innerHTML = `
       <div class="space-y-3.5">
-        <!-- 1. Nom du Foyer -->
-        <div class="pf-immo-ai-section space-y-1.5">
-          <label for="pf-foyer-name-input" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">Nom du Foyer</label>
-          <input type="text" id="pf-foyer-name-input" value="${escF(cfg.name)}" oninput="window._pfFoyerRename(this.value)" placeholder="Ex: Foyer Laurent-Baron" class="pf-immo-ai-input text-xs font-bold" />
+        <!-- 1. Nom & Photo du Foyer -->
+        <div class="pf-immo-ai-section space-y-2.5">
+          <div class="flex items-center gap-3">
+            <div class="w-14 h-14 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-2xl shrink-0 overflow-hidden ring-2 ring-white/25 shadow-md">
+              ${cfg.avatarPhoto ? `<img src="${escF(cfg.avatarPhoto)}" alt="Photo du Foyer" class="w-full h-full object-cover" />` : '🏡'}
+            </div>
+            <div class="min-w-0 flex-1 space-y-1.5">
+              <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">Photo du Foyer <span class="opacity-70 font-normal normal-case">(remplace 🏡)</span></div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <label class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer transition">
+                  📷 Importer
+                  <input type="file" accept="image/*" class="hidden" onchange="window.pfHandleAvatarFilePick && window.pfHandleAvatarFilePick('foyer', this)" />
+                </label>
+                ${cfg.avatarPhoto ? `<button type="button" onclick="window._pfFoyerRecropPhoto()" class="px-2.5 py-1 rounded-lg bg-white/12 hover:bg-white/20 text-white text-[11px] font-bold transition">✂️ Recadrer</button>` : ''}
+                ${cfg.avatarPhoto ? `<button type="button" onclick="window._pfFoyerClearPhoto()" class="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-[11px] font-bold transition" title="Revenir à l'icône 🏡">🗑️</button>` : ''}
+              </div>
+            </div>
+          </div>
+          <div class="space-y-1">
+            <label for="pf-foyer-name-input" class="block text-[10.5px] font-extrabold uppercase tracking-wider text-sky-300">Nom du Foyer</label>
+            <input type="text" id="pf-foyer-name-input" value="${escF(cfg.name)}" oninput="window._pfFoyerRename(this.value)" placeholder="Ex: Foyer Laurent-Baron" class="pf-immo-ai-input text-xs font-bold" />
+          </div>
         </div>
 
         <!-- 2. Liste des membres -->
@@ -885,6 +924,51 @@
     if (!modal) return;
     modal.classList.remove('is-open');
     setTimeout(() => modal.classList.add('hidden'), 180);
+  };
+
+  window._pfOnFoyerAvatarCropped = function (croppedDataUrl, srcDataUrl, cropObj) {
+    const host = getHostState();
+    const cfg = ensureFoyerConfig(host);
+    if (!cfg) return;
+    cfg.avatarPhoto = croppedDataUrl || '';
+    cfg.avatarSource = srcDataUrl || croppedDataUrl || '';
+    cfg.avatarCrop = cropObj || null;
+    persistHostProfile(host);
+    if (foyerActive && state && state.meta) {
+      state.meta.foyerAvatarPhoto = cfg.avatarPhoto;
+      state.meta.avatarPhoto = cfg.avatarPhoto;
+      if (typeof updateHeaderProfileBadge === 'function') updateHeaderProfileBadge();
+    }
+    window.pfFoyerUpdateUI();
+    renderFoyerConfigModalBody();
+    if (typeof showToast === 'function') showToast('🏡 Photo du Foyer enregistrée !', 'success');
+  };
+
+  window._pfFoyerRecropPhoto = function () {
+    const host = getHostState();
+    const cfg = ensureFoyerConfig(host);
+    if (!cfg || !(cfg.avatarSource || cfg.avatarPhoto)) return;
+    if (typeof window.pfOpenAvatarCropper === 'function') {
+      window.pfOpenAvatarCropper('foyer', cfg.avatarSource || cfg.avatarPhoto, cfg.avatarCrop || { x: 0, y: 0, zoom: 1 });
+    }
+  };
+
+  window._pfFoyerClearPhoto = function () {
+    const host = getHostState();
+    const cfg = ensureFoyerConfig(host);
+    if (!cfg) return;
+    cfg.avatarPhoto = '';
+    cfg.avatarSource = '';
+    cfg.avatarCrop = null;
+    persistHostProfile(host);
+    if (foyerActive && state && state.meta) {
+      state.meta.foyerAvatarPhoto = '';
+      state.meta.avatarPhoto = '';
+      if (typeof updateHeaderProfileBadge === 'function') updateHeaderProfileBadge();
+    }
+    window.pfFoyerUpdateUI();
+    renderFoyerConfigModalBody();
+    if (typeof showToast === 'function') showToast('Icône 🏡 du Foyer rétablie.', 'info');
   };
 
   window._pfFoyerRename = function (val) {

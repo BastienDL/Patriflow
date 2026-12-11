@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.1.3 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v14.2.1 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -738,6 +738,7 @@ function closeMinimalDrawer() {
 }
 
 function buildMinimalReconnectDiskBannerHtml() {
+  if (typeof window.pfGDriveIsConfigured === 'function' && window.pfGDriveIsConfigured()) return '';
   const hasHandle = (typeof diskDirHandle !== 'undefined' && diskDirHandle);
   const hasRem = (typeof rememberedDirHandle !== 'undefined' && rememberedDirHandle);
   if (hasHandle || !hasRem || !window.showDirectoryPicker) return '';
@@ -1218,7 +1219,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v14.1.3 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v14.2.1 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1234,7 +1235,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       <span>PatriFlow Wrapped ${typeof window.pfGetWrappedDefaultYear === 'function' ? window.pfGetWrappedDefaultYear() : new Date().getFullYear()} · Ma rétrospective Holo</span>
     </button>` : ''}
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v14.1.3) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v14.2.1) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1294,7 +1295,8 @@ function isMinimalStartBalanceWindowOpen() {
   if (isSimplifiedMobileMode()) return true;
   const now = new Date();
   const realMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-  return (selectedMonth === realMonthStr) && (now.getDate() <= 11);
+  const maxDay = typeof window.pfGetEnum === 'function' ? Number(window.pfGetEnum('Budget', 'FenetreSoldeDebutMoisJours', 11)) : 11;
+  return (selectedMonth === realMonthStr) && (now.getDate() <= maxDay);
 }
 
 function onMinimalStartBalanceInput(valStr) {
@@ -1821,7 +1823,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v14.1.3)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v14.2.1)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2101,7 +2103,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v14.1.3) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v14.2.1) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2426,6 +2428,14 @@ function buildMobileAssetRowHtml(p, a, editable) {
   if (isExcluded) subParts.push('🚫 Hors patrimoine');
   if (a._foyerOwnerName) subParts.push(typeof window.pfBuildInlineOwnerHtml === 'function' ? window.pfBuildInlineOwnerHtml(a._foyerOwnerMeta, a._foyerOwnerName, a._foyerShared) : `${a._foyerShared ? '🏡' : '👤'} ${escMinHtml(a._foyerOwnerName)}`);
   if (isCoOwned) subParts.push(`👥 50 %${a.coOwnerName ? ' · ' + escMinHtml(a.coOwnerName) : ''} (solde ${formatEuro(aAct)})`);
+  if (a._foyerPrivateChecking) subParts.push('🔒 Privé · hors total');
+  if (isLiq && !isExcluded && !a._foyerPrivateChecking && typeof window.pfMatchCeiling === 'function') {
+    const ceilMatch = window.pfMatchCeiling(a.nom);
+    if (ceilMatch && ceilMatch.ceiling > 0) {
+      const fillPct = Math.min(999, Math.round((aAct / ceilMatch.ceiling) * 100));
+      subParts.push(fillPct >= 100 ? `✓ Plafond ${formatEuroRound(ceilMatch.ceiling)}` : `${fillPct} % du plaf. ${formatEuroRound(ceilMatch.ceiling)}`);
+    }
+  }
   const subText = subParts.join(' · ');
 
   const isPrivateOtherChecking = Boolean(a._foyerPrivateChecking);
@@ -2971,7 +2981,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v14.1.3) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v14.2.1) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3159,8 +3169,12 @@ function renderMinimalPatrimoine() {
       const yrs = Math.floor(monthsAge / 12);
       const remM = monthsAge % 12;
       fiscalHint = `Ancienneté : ${yrs} an${yrs > 1 ? 's' : ''}${remM > 0 ? ' ' + remM + ' m' : ''}`;
+      const peaY = typeof window.pfGetEnum === 'function' ? Number(window.pfGetEnum('Fiscalite_Jalons', 'PEA_Exoneration_IR_Ans', 5)) : 5;
+      const avY = typeof window.pfGetEnum === 'function' ? Number(window.pfGetEnum('Fiscalite_Jalons', 'AV_Maturite_Ans', 8)) : 8;
       if (safeKey.toLowerCase().includes('pea')) {
-        fiscalHint += monthsAge >= 60 ? ' · Cap 5 ans atteint ✓' : ` · Cap 5 ans dans ${60 - monthsAge} m`;
+        fiscalHint += monthsAge >= peaY * 12 ? ` · Cap ${peaY} ans atteint ✓` : ` · Cap ${peaY} ans dans ${peaY * 12 - monthsAge} m`;
+      } else if (safeKey.toLowerCase().includes('assurance')) {
+        fiscalHint += monthsAge >= avY * 12 ? ` · Maturité ${avY} ans ✓` : ` · Cap ${avY} ans dans ${avY * 12 - monthsAge} m`;
       }
     }
     return `
@@ -3202,7 +3216,7 @@ function renderMinimalPatrimoine() {
             </div>
             <div class="flex items-center justify-between text-[10px] text-white/80 font-semibold pt-0.5">
               <span>${escMinHtml(p.categorieRisque || 'Enveloppe')} · ${weight.toFixed(0)} %</span>
-              <span>Visé ${(p.effectiveExpectedRate || 0).toFixed(1).replace('.', ',')} %/an</span>
+              <span>${p.isWeightedAvgRate ? 'Moy.' : 'Visé'} ${(p.effectiveExpectedRate || 0).toFixed(1).replace('.', ',')} %/an</span>
             </div>
           </div>
 
@@ -3234,7 +3248,13 @@ function renderMinimalPatrimoine() {
                 <div class="font-extrabold text-white pf-secret">${p.plusValue >= 0 ? '+' : ''}${formatEuroRound(p.plusValue || 0)}</div>
               </div>
             </div>
-            <div class="text-[10px] font-semibold text-white/85 truncate">${escMinHtml(fiscalHint)}</div>
+            ${(() => {
+              const tax = typeof window.pfEstimateEnvelopeTax === 'function' ? window.pfEstimateEnvelopeTax(p) : null;
+              if (tax) {
+                return `<div class="text-[9.5px] font-semibold text-white/90 truncate" title="${escMinHtml(tax.regimeLabel)} : IR ${tax.irPct} % + PS ${tax.psPct} %">${escMinHtml(tax.regimeLabel)} · IR ${String(tax.irPct).replace('.', ',')} % + PS ${String(tax.psPct).replace('.', ',')} % → Net <strong class="pf-secret">+${formatEuroRound(tax.netPv)}</strong></div>`;
+              }
+              return `<div class="text-[10px] font-semibold text-white/85 truncate">${escMinHtml(fiscalHint)}</div>`;
+            })()}
           </div>
         </div>
       </div>
@@ -4025,7 +4045,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v14.1.3 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v14.2.1 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -4037,7 +4057,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v14.1.3 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v14.2.1 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {
