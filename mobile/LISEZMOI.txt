@@ -1,4 +1,30 @@
 ================================================================================
+PatriFlow v14.2.2 (Mobile & PC) — Correctifs Vue Foyer : Photo, Verrouillage
+                                   Profil & Synchro des comptes partagés
+================================================================================
+Correctifs de cette version v14.2.2 :
+1. Photo du Foyer — Bouton « 📷 Importer » corrigé :
+   - Remplacement du `<label>` caché par un bouton dédié déclenchant le
+     sélecteur natif (`_pfFoyerTriggerPhotoPick()`) et passage du recadreur
+     circulaire au premier plan (`z-index: 10070`).
+2. Fin de la création accidentelle d'un 3e profil Foyer :
+   - En Vue Foyer, cliquer sur « Modifier le profil » redirige désormais vers
+     la fenêtre « Configurer mon Foyer » au lieu d'ouvrir l'éditeur de profil
+     personnel.
+   - Garde-fou supplémentaire dans `saveState()` et `edit-profile-form` :
+     l'agrégat Foyer (`isFoyerView: true`) ne peut plus jamais être enregistré
+     comme un profil autonome.
+3. Comptes co-détenus / partagés (ex. CSL Vert) :
+   - Dédoublonnage intelligent en Vue Foyer même si les deux membres ont donné
+     des noms légèrement différents au même compte (ex. « CSL Vert commun » et
+     « CLS Vert - Provision Coloc »), avec fusion des opérations et conservation
+     du solde le plus récent.
+   - Propagation automatique (`pfSyncSharedAccountsFromProfile()`) : lorsqu'un
+     membre met à jour un compte co-détenu ou lui ajoute une opération, le
+     solde et l'historique fusionné sont automatiquement synchronisés sur le
+     compte correspondant de l'autre membre.
+
+================================================================================
 PatriFlow v14.2.1 (Mobile & PC) — `data/enums.txt` exhaustif (Fiscalité IR + PS
                                    décomposée, Plafonds, Jalons & Config App)
 ================================================================================

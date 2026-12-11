@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.2.1 — Cloud Personnel Google Drive (BYOC · Scope drive.file)
+ * PatriFlow v14.2.2 — Cloud Personnel Google Drive (BYOC · Scope drive.file)
  * - 100 % sans serveur central : chaque utilisateur synchronise ses fichiers
  *   data-<uid>.json dans son propre dossier Google Drive "PatriFlow/".
  * - Architecture Local-First : localStorage + IndexedDB restent instantanés et
