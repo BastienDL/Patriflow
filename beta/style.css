@@ -6122,9 +6122,9 @@ html.pf-foyer-active .pf-foyer-hide-budget {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   overflow: visible !important;
-  bottom: 10px !important;
-  padding: 5px 8px 10px 8px !important;
-  min-height: 48px !important;
+  bottom: 8px !important;
+  padding: 2px 6px 4px 6px !important;
+  min-height: 0 !important;
 }
 
 #pf-glassy-notch-svg {
@@ -6176,17 +6176,7 @@ html.fairground #pf-glassy-notch-svg .pf-glassy-fill {
 }
 
 #pf-glassy-home-bar {
-  position: absolute;
-  left: 50%;
-  bottom: 4px;
-  transform: translateX(-50%);
-  width: 30%;
-  max-width: 108px;
-  height: 3px;
-  border-radius: 9999px;
-  background: rgba(100, 116, 139, 0.28);
-  pointer-events: none;
-  z-index: 2;
+  display: none !important;
 }
 
 html.dark #pf-glassy-home-bar,
@@ -6201,26 +6191,36 @@ html.fairground #pf-glassy-home-bar {
 
 #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item {
   position: relative;
-  padding: 2px 2px !important;
+  padding: 1px 1px !important;
   transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease !important;
   overflow: visible !important;
+}
+
+#mobile-bottom-nav.pf-glassy-nav .mobile-nav-item span:last-child {
+  font-size: 11px !important;
+  margin-top: 1px !important;
+  line-height: 1.05 !important;
+}
+
+html.minimal-mode #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item span:last-child {
+  font-size: 12px !important;
 }
 
 #mobile-bottom-nav.pf-glassy-nav .mobile-nav-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   padding: 0 !important;
   border-radius: 9999px !important;
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background 0.25s ease !important;
 }
 
 #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
-  width: 38px;
-  height: 38px;
-  transform: translateY(-16px) scale(1.03);
+  width: 34px;
+  height: 34px;
+  transform: translateY(-13px) scale(1.02);
   background: radial-gradient(circle at 30% 25%, rgba(96, 165, 250, 0.95), rgba(37, 99, 235, 0.92)) !important;
   color: #ffffff !important;
   border: 1.5px solid rgba(255, 255, 255, 0.65);
@@ -6371,4 +6371,25 @@ html.fairground .pf-voice-btn {
 .pf-audio-hud-stop {
   background: rgba(244, 63, 94, 0.25);
   color: #fda4af;
+}
+
+
+/* V15.0.2 : Carrousel horizontal Drive <-> Disque local (swipe vers la gauche) */
+#min-drawer-sync-strip.pf-sync-swipe-row {
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 10px !important;
+  overflow-x: auto !important;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+#min-drawer-sync-strip.pf-sync-swipe-row::-webkit-scrollbar {
+  display: none;
+}
+#min-drawer-sync-strip.pf-sync-swipe-row > .pf-sync-card {
+  flex: 0 0 94% !important;
+  margin-top: 0 !important;
+  scroll-snap-align: start;
 }

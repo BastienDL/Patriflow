@@ -734,7 +734,14 @@
       }
     }
 
-    // 3. Sous-titre du bouton Mon Foyer dans le tiroir mobile
+    // 3. Avatar & sous-titre du bouton Mon Foyer dans le tiroir mobile
+    const drawerFoyAv = document.getElementById('min-drawer-foyer-avatar');
+    if (drawerFoyAv) {
+      const fPhoto = cfg && cfg.avatarPhoto ? cfg.avatarPhoto : '';
+      drawerFoyAv.innerHTML = fPhoto && fPhoto.startsWith('data:image/')
+        ? `<img src="${escF(fPhoto)}" alt="Foyer" class="w-full h-full object-cover" />`
+        : '🏡';
+    }
     const drawerSub = document.getElementById('min-drawer-foyer-sub');
     if (drawerSub) {
       drawerSub.textContent = hasFoyer

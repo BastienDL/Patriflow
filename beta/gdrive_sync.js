@@ -1060,6 +1060,10 @@
       if (discEl) discEl.classList.toggle('hidden', !meta.enabled);
     });
 
+    const syncStrip = document.getElementById('min-drawer-sync-strip');
+    if (syncStrip) {
+      syncStrip.classList.toggle('pf-sync-swipe-row', Boolean(meta.enabled));
+    }
     const bannerSlot = document.getElementById('min-gdrive-banner-slot');
     if (bannerSlot) {
       bannerSlot.innerHTML = window.buildMinimalGDriveBannerHtml();
