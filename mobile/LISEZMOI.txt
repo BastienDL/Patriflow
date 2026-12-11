@@ -1,4 +1,76 @@
 ================================================================================
+PatriFlow v14.2.1 (Mobile & PC) — `data/enums.txt` exhaustif (Fiscalité IR + PS
+                                   décomposée, Plafonds, Jalons & Config App)
+================================================================================
+Nouveautés de cette version v14.2.1 :
+1. Fichier `data/enums.txt` complet à 9 sections éditables sans toucher au code :
+   - `[TauxReglementes]` : Livret A, LDDS, LEP, CEL, Livret Jeune (MAJ auto).
+   - `[Plafonds]` : plafonds officiels (Livret A, LDDS, LEP, CEL, PEL, PEA,
+     PEA-PME, seuil AV 150k €).
+   - `[Fiscalite_PS]` : prélèvements sociaux décomposés (CSG + CRDS + Prélèvement
+     de solidarité) avec distinction LFSS 2026 Mobilier (18,6 %) vs Patrimoine
+     (17,2 %) et CSG déductible (6,8 %).
+   - `[Fiscalite_IR]` : taux forfaitaires IR (12,8 %, PEA 0 %, AV 7,5 %, Immo
+     19 %), abattements (AV, dividendes, micro-foncier, LMNP) et tranches TMI.
+   - `[Fiscalite_Jalons]` : anciennetés fiscales (PEA 5 ans, AV 8 ans, PEL
+     4/10/12/15 ans, Immo 22/30 ans).
+   - `[TauxDefaut]`, `[Budget]`, `[Quartier3D]` et `[App]` (`WrappedMoisActifs`,
+     `GeminiModeleDefaut`, `WorkerBourseURL`).
+2. Exploitation directe dans l'interface :
+   - **Jauges de plafonds** sur les lignes de livrets (ex. `98 % du plaf. 12 000 €`
+     ou `✓ Plafond atteint`).
+   - **Verso 3D des cartes CB d'investissement :** affichage de la fiscalité
+     latente décomposée (`IR X % + PS Y % → Net +Z €`) selon l'enveloppe et
+     son ancienneté fiscale.
+   - **PatriFlow Wrapped** pilotable par `WrappedMoisActifs` (`*` pour l'activer
+     toute l'année).
+
+================================================================================
+PatriFlow v14.2.0 (Mobile & PC) — Drive prioritaire, Photo du Foyer,
+                                   Taux Moyen Pondéré & data/enums.txt
+================================================================================
+Évolutions & correctifs de cette version v14.2.0 :
+1. Google Drive prioritaire sur le dossier physique `data/` :
+   - Dès que Google Drive est configuré pour l'utilisateur, PatriFlow ne
+     demande plus de reconnecter un dossier physique `data/` ni de le
+     rafraîchir au démarrage (le bandeau disparaît et le stockage local reste
+     uniquement optionnel dans le menu).
+2. Ajout d'un membre du Foyer protégé par mot de passe :
+   - Correction de l'ordre d'empilement (`z-index`) de `#password-modal` et du
+     recadreur photo : la fenêtre de mot de passe passe désormais bien au
+     premier plan devant la fenêtre de configuration du Foyer.
+3. Photo personnalisée pour « Mon Foyer » :
+   - Possibilité d'importer et recadrer en cercle une photo de famille à la
+     place de l'icône 🏡 dans « Configurer mon Foyer » (affichée dans le
+     switch Moi/Foyer, le bandeau Vue Foyer, l'en-tête et PatriFlow Wrapped).
+4. Onglet Actifs — Taux moyen pondéré (`Moy. X,X %/an`) :
+   - Dès que tous les comptes pris en compte d'une enveloppe ont leur taux
+     renseigné, la carte CB (Mobile) et la carte de synthèse (PC) affichent
+     automatiquement le taux moyen pondéré avec le libellé « Moy. X,X %/an »
+     (sinon « Visé X,X %/an »).
+5. Fichier `data/enums.txt` (taux réglementés dynamiques) :
+   - Nouveau fichier `data/enums.txt` éditable (`LivretA=1.7`, `LDDS=1.7`,
+     `LEP=2.5`, `CEL=1.25`, `LivretJeune=1.7`, etc.) chargé automatiquement
+     au démarrage pour mettre à jour dynamiquement les taux des comptes
+     correspondants et les pré-remplir à la saisie.
+
+================================================================================
+PatriFlow v14.1.4 (Mobile & PC) — Étanchéité totale des comptes courants
+                                   individuels en Vue Foyer
+================================================================================
+Correctif de confidentialité de cette version v14.1.4 :
+- Dans `getAssetPatrimoineFactor()` (`app.js`), les comptes courants
+  individuels des autres membres (`_foyerPrivateChecking`) ont désormais un
+  facteur de 0 dans tous les totaux en Vue Foyer :
+  * Le total affiché sur la carte CB « Compte courant » (et le patrimoine
+    global consolidé) n'inclut plus que vos propres comptes courants et les
+    comptes courants partagés (`🏡 Commun · 100 %`).
+  * Impossible désormais de déduire par soustraction le solde flouté d'un
+    autre membre.
+  * Mention discrète « 🔒 Privé · hors total » affichée sur les lignes
+    floutées (PC & Mobile) pour une lecture transparente.
+
+================================================================================
 PatriFlow v14.1.3 (Mobile & PC) — Confidentialité Vue Foyer :
                                    Budget masqué & Comptes courants perso privés
 ================================================================================

@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.1.3 — Module PatriFlow Wrapped (Gold & Silver Stories)
+ * PatriFlow v14.2.1 — Module PatriFlow Wrapped (Gold & Silver Stories)
  *                     + Passeport de Sérénité PDF (Coffre-fort d'urgence)
  * ============================================================================ */
 (function () {
@@ -51,9 +51,12 @@
   const SLIDE_DURATION_MS = 6800;
 
   window.pfIsWrappedSeasonActive = function (optDate) {
+    const cfg = typeof window.pfGetEnum === 'function' ? String(window.pfGetEnum('App', 'WrappedMoisActifs', '12,1')).trim() : '12,1';
+    if (cfg === '*' || cfg.toLowerCase() === 'all') return true;
     const d = optDate instanceof Date ? optDate : new Date();
-    const m = d.getMonth(); // 11 = Décembre, 0 = Janvier
-    return m === 11 || m === 0;
+    const m1 = d.getMonth() + 1; // 1..12
+    const allowed = cfg.split(',').map(x => parseInt(x.trim(), 10)).filter(n => !isNaN(n) && n >= 1 && n <= 12);
+    return allowed.length > 0 ? allowed.includes(m1) : (m1 === 12 || m1 === 1);
   };
 
   window.pfGetWrappedDefaultYear = function (optDate) {
@@ -256,8 +259,11 @@
   }
 
   function buildSlideHtml(idx, s) {
+    const foyerPhoto = (s.isFoyer && state && state.meta && (state.meta.foyerAvatarPhoto || state.meta.avatarPhoto)) ? (state.meta.foyerAvatarPhoto || state.meta.avatarPhoto) : '';
     const avatarHtml = s.isFoyer
-      ? `<div class="w-20 h-20 rounded-full bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 flex items-center justify-center text-4xl shadow-xl ring-4 ring-amber-200/40 mx-auto">🏡</div>`
+      ? (foyerPhoto
+          ? `<div class="w-20 h-20 rounded-full overflow-hidden shadow-xl ring-4 ring-amber-300/60 mx-auto"><img src="${escW(foyerPhoto)}" alt="Foyer" class="w-full h-full object-cover" /></div>`
+          : `<div class="w-20 h-20 rounded-full bg-gradient-to-br from-amber-300 via-yellow-500 to-amber-700 flex items-center justify-center text-4xl shadow-xl ring-4 ring-amber-200/40 mx-auto">🏡</div>`)
       : (typeof window.pfBuildAvatarHtml === 'function'
           ? window.pfBuildAvatarHtml(state && state.meta, { sizeCls: 'w-20 h-20 mx-auto', textCls: 'text-4xl', active: true })
           : `<div class="w-20 h-20 rounded-full bg-gradient-to-br from-amber-300 to-amber-600 flex items-center justify-center text-3xl mx-auto">👤</div>`);
@@ -1185,7 +1191,7 @@
         <div class="subtitle">${membersLine ? escW(membersLine) + ' · ' : ''}Établi le ${escW(todayFr)}</div>
       </div>
       <div style="text-align:right;font-size:10.5px;color:#475569;">
-        <strong>PatriFlow v14.1.3</strong><br/>0 montant en €<br/>0 mot de passe
+        <strong>PatriFlow v14.2.1</strong><br/>0 montant en €<br/>0 mot de passe
       </div>
     </div>
 
