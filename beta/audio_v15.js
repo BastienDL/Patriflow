@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.0.2 — Suite Audio Native (Saisie Vocale & Briefing 60s)
+ * PatriFlow v15.0.3 — Suite Audio Native (Saisie Vocale & Briefing 60s)
  *                    + Barre Mobile Glassy (Encoche SVG concave & Orbe actif)
  * ============================================================================
  * 100 % natif navigateur (Web Speech API + SpeechSynthesis + SVG dynamique).
@@ -553,157 +553,26 @@
   };
 
   // ==========================================================================
-  // C. BARRE DE NAVIGATION MOBILE « GLASSY » (Encoche concave SVG + Orbe actif)
+  // C. BARRE DE NAVIGATION MOBILE « OPAQUE-GLASS » (v15.0.3 · 100 % CSS)
   // ==========================================================================
-  let glassyCurrentX = null;
-  let glassyTargetX = null;
-  let glassyRafId = null;
-
-  function buildGlassyNotchPath(w, h, cx) {
-    const r = Math.min(20, h / 2);
-    const notchHalf = 26;
-    const notchDepth = 12;
-    const clampedCx = Math.max(r + notchHalf + 4, Math.min(w - r - notchHalf - 4, cx));
-    const x1 = clampedCx - notchHalf;
-    const x2 = clampedCx + notchHalf;
-    const c1 = clampedCx - notchHalf * 0.48;
-    const c2 = clampedCx - notchHalf * 0.42;
-    const c3 = clampedCx + notchHalf * 0.42;
-    const c4 = clampedCx + notchHalf * 0.48;
-
-    return [
-      `M ${r},0`,
-      `L ${x1.toFixed(1)},0`,
-      `C ${c1.toFixed(1)},0 ${c2.toFixed(1)},${notchDepth} ${clampedCx.toFixed(1)},${notchDepth}`,
-      `C ${c3.toFixed(1)},${notchDepth} ${c4.toFixed(1)},0 ${x2.toFixed(1)},0`,
-      `L ${(w - r).toFixed(1)},0`,
-      `A ${r},${r} 0 0 1 ${w},${r}`,
-      `L ${w},${(h - r).toFixed(1)}`,
-      `A ${r},${r} 0 0 1 ${(w - r).toFixed(1)},${h}`,
-      `L ${r},${h}`,
-      `A ${r},${r} 0 0 1 0,${(h - r).toFixed(1)}`,
-      `L 0,${r}`,
-      `A ${r},${r} 0 0 1 ${r},0`,
-      'Z'
-    ].join(' ');
-  }
-
-  function ensureGlassyBackdrop(nav) {
-    let svg = document.getElementById('pf-glassy-notch-svg');
-    if (!svg) {
-      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.id = 'pf-glassy-notch-svg';
-      svg.setAttribute('aria-hidden', 'true');
-      svg.innerHTML = `
-        <defs>
-          <linearGradient id="pf-glassy-stroke-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="rgba(255,255,255,0.45)" />
-            <stop offset="50%" stop-color="rgba(255,255,255,0.12)" />
-            <stop offset="100%" stop-color="rgba(255,255,255,0.22)" />
-          </linearGradient>
-        </defs>
-        <path id="pf-glassy-notch-fill" class="pf-glassy-fill" />
-        <path id="pf-glassy-notch-stroke" class="pf-glassy-stroke" fill="none" stroke="url(#pf-glassy-stroke-grad)" stroke-width="1.25" />
-      `;
-      nav.insertBefore(svg, nav.firstChild);
-    }
-    let homeBar = document.getElementById('pf-glassy-home-bar');
-    if (!homeBar) {
-      homeBar = document.createElement('div');
-      homeBar.id = 'pf-glassy-home-bar';
-      homeBar.setAttribute('aria-hidden', 'true');
-      nav.appendChild(homeBar);
-    }
-    return svg;
-  }
-
-  function renderGlassyAtX(nav, cx) {
-    const rect = nav.getBoundingClientRect();
-    const w = Math.round(rect.width);
-    const h = Math.round(rect.height);
-    if (w < 60 || h < 20) return;
-
-    const svg = ensureGlassyBackdrop(nav);
-    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-    const d = buildGlassyNotchPath(w, h, cx);
-    const fillPath = document.getElementById('pf-glassy-notch-fill');
-    const strokePath = document.getElementById('pf-glassy-notch-stroke');
-    if (fillPath) fillPath.setAttribute('d', d);
-    if (strokePath) strokePath.setAttribute('d', d);
-    nav.style.setProperty('--pf-notch-x', `${cx.toFixed(1)}px`);
-  }
-
-  function animateGlassyNotch(nav) {
-    if (glassyRafId) cancelAnimationFrame(glassyRafId);
-    const step = () => {
-      if (glassyCurrentX === null || glassyTargetX === null) return;
-      const diff = glassyTargetX - glassyCurrentX;
-      if (Math.abs(diff) < 0.6) {
-        glassyCurrentX = glassyTargetX;
-        renderGlassyAtX(nav, glassyCurrentX);
-        glassyRafId = null;
-        return;
-      }
-      glassyCurrentX += diff * 0.28;
-      renderGlassyAtX(nav, glassyCurrentX);
-      glassyRafId = requestAnimationFrame(step);
-    };
-    glassyRafId = requestAnimationFrame(step);
-  }
-
-  window.pfUpdateGlassyNav = function (instant) {
+  window.pfUpdateGlassyNav = function () {
     const nav = document.getElementById('mobile-bottom-nav');
-    if (!nav) return;
-    const style = window.getComputedStyle(nav);
-    if (style.display === 'none') return;
-
-    const activeBtn = nav.querySelector('.mobile-nav-item.active');
-    if (!activeBtn) return;
-
-    const navRect = nav.getBoundingClientRect();
-    const btnRect = activeBtn.getBoundingClientRect();
-    if (navRect.width < 60 || btnRect.width < 10) return;
-
-    const targetX = (btnRect.left - navRect.left) + (btnRect.width / 2);
-    glassyTargetX = targetX;
-
-    if (instant || glassyCurrentX === null) {
-      glassyCurrentX = targetX;
-      renderGlassyAtX(nav, glassyCurrentX);
-    } else {
-      animateGlassyNotch(nav);
-    }
+    if (nav) nav.classList.add('pf-glassy-nav');
   };
 
-  function initGlassyNavObservers() {
+  function initGlassyNav() {
     const nav = document.getElementById('mobile-bottom-nav');
     if (!nav) return;
     nav.classList.add('pf-glassy-nav');
-
-    nav.addEventListener('click', () => {
-      setTimeout(() => window.pfUpdateGlassyNav(false), 20);
-    });
-
-    const mo = new MutationObserver(() => {
-      requestAnimationFrame(() => window.pfUpdateGlassyNav(false));
-    });
-    mo.observe(nav, { attributes: true, subtree: true, attributeFilter: ['class'] });
-
-    const htmlMo = new MutationObserver(() => {
-      setTimeout(() => window.pfUpdateGlassyNav(true), 60);
-    });
-    htmlMo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-
-    window.addEventListener('resize', () => window.pfUpdateGlassyNav(true));
-    window.addEventListener('orientationchange', () => setTimeout(() => window.pfUpdateGlassyNav(true), 180));
-
-    setTimeout(() => window.pfUpdateGlassyNav(true), 120);
-    setTimeout(() => window.pfUpdateGlassyNav(true), 450);
+    const oldSvg = document.getElementById('pf-glassy-notch-svg');
+    if (oldSvg) oldSvg.remove();
+    const oldBar = document.getElementById('pf-glassy-home-bar');
+    if (oldBar) oldBar.remove();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initGlassyNavObservers);
+    document.addEventListener('DOMContentLoaded', initGlassyNav);
   } else {
-    initGlassyNavObservers();
+    initGlassyNav();
   }
 })();

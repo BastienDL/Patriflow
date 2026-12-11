@@ -748,6 +748,39 @@
         ? `${cfg.name} · ${members.length} membres`
         : 'Consolider 2+ profils & Quartier 3D commun';
     }
+
+    // 3b. Option A (v15.0.3) : Carte unique fusionnée dans le tiroir mobile quand Vue Foyer active
+    const profCard = document.getElementById('min-drawer-profile-card');
+    const foyCard = document.getElementById('min-drawer-foyer-card');
+    const mergedCard = document.getElementById('min-drawer-foyer-merged-card');
+    if (mergedCard) {
+      const showMerged = Boolean(foyerActive && hasFoyer);
+      mergedCard.classList.toggle('hidden', !showMerged);
+      if (profCard) profCard.classList.toggle('hidden', showMerged);
+      if (foyCard) foyCard.classList.toggle('hidden', showMerged);
+      if (showMerged) {
+        const fPhoto = cfg && cfg.avatarPhoto ? cfg.avatarPhoto : '';
+        const mAv = document.getElementById('min-drawer-foyer-merged-avatar');
+        if (mAv) {
+          mAv.innerHTML = fPhoto && fPhoto.startsWith('data:image/')
+            ? `<img src="${escF(fPhoto)}" alt="Foyer" class="w-full h-full object-cover" />`
+            : '🏡';
+        }
+        const mKick = document.getElementById('min-drawer-foyer-merged-kicker');
+        if (mKick) mKick.textContent = `Vue Foyer active · ${members.length} membres`;
+        const mName = document.getElementById('min-drawer-foyer-merged-name');
+        if (mName) mName.textContent = cfg.name || 'Mon Foyer';
+        const mMem = document.getElementById('min-drawer-foyer-merged-members');
+        if (mMem) mMem.textContent = members.map(m => m.label).join(' + ');
+        const backLbl = document.getElementById('min-drawer-foyer-back-lbl');
+        if (backLbl) {
+          const hostName = (host && host.meta && (host.meta.prenom || host.meta.profilNom))
+            ? String(host.meta.prenom || host.meta.profilNom).trim().split(/\s+/)[0]
+            : 'moi';
+          backLbl.textContent = `Revenir sur ${hostName}`;
+        }
+      }
+    }
   };
 
   // --- 5. MODALE « CONFIGURER MON FOYER » (Multi-membres Local + Drive + Import JSON) ---

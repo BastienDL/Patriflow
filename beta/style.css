@@ -6111,149 +6111,186 @@ html.pf-foyer-active .pf-foyer-hide-budget {
 
 
 /* ==========================================================================
-   PatriFlow v15.0.1 : Barre Mobile « Glassy » affinée & transparente
-                     + Saisie Vocale & Briefing Audio 60s
+   PatriFlow v15.0.3 : Barre Mobile « Opaque-Glass » (Maquette 1 validée)
+                     + Saisie Vocale & Briefing Audio 60s + Swipe Sync Row
    ========================================================================== */
 #mobile-bottom-nav.pf-glassy-nav {
-  background: transparent !important;
-  background-color: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
+  height: 54px !important;
+  min-height: 54px !important;
+  bottom: 10px !important;
+  padding: 0 8px !important;
+  border-radius: 27px !important;
   overflow: visible !important;
-  bottom: 8px !important;
-  padding: 2px 6px 4px 6px !important;
-  min-height: 0 !important;
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1.5px solid rgba(148, 163, 184, 0.28) !important;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14) !important;
+  display: flex !important;
+  align-items: center !important;
 }
 
-#pf-glassy-notch-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
+html.dark #mobile-bottom-nav.pf-glassy-nav {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.26) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.lagoon #mobile-bottom-nav.pf-glassy-nav {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-color: rgba(2, 132, 199, 0.25) !important;
+  box-shadow: 0 10px 24px rgba(2, 132, 199, 0.16) !important;
+}
+
+html.girly #mobile-bottom-nav.pf-glassy-nav {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(244, 114, 182, 0.30) !important;
+  box-shadow: 0 10px 24px rgba(190, 24, 93, 0.14) !important;
+}
+
+html.jungle #mobile-bottom-nav.pf-glassy-nav {
+  background: rgba(245, 254, 248, 0.94) !important;
+  border-color: rgba(5, 150, 105, 0.26) !important;
+  box-shadow: 0 10px 24px rgba(5, 150, 105, 0.14) !important;
+}
+
+html.fairground #mobile-bottom-nav.pf-glassy-nav {
+  background: rgba(29, 13, 54, 0.93) !important;
+  border-color: rgba(244, 114, 182, 0.38) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52) !important;
+}
+
+#mobile-bottom-nav.pf-glassy-nav > div {
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-around !important;
+  gap: 2px !important;
+}
+
+#mobile-bottom-nav.pf-glassy-nav .mobile-nav-item {
+  position: relative;
+  flex: 1 1 0 !important;
   height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  filter: drop-shadow(0 8px 20px rgba(2, 6, 23, 0.22));
-  overflow: visible;
+  padding: 0 2px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px;
+  color: #64748B;
+  overflow: visible !important;
+  transition: color 0.2s ease !important;
 }
 
-#pf-glassy-notch-svg .pf-glassy-fill {
-  fill: rgba(255, 255, 255, 0.72);
-  transition: fill 0.25s ease;
-}
-
-html.dark #pf-glassy-notch-svg .pf-glassy-fill {
-  fill: rgba(15, 23, 42, 0.68);
-}
-
-html.lagoon #pf-glassy-notch-svg .pf-glassy-fill {
-  fill: rgba(255, 255, 255, 0.78);
-}
-
-html.lagoon #pf-glassy-notch-svg .pf-glassy-stroke {
-  stroke: rgba(2, 132, 199, 0.22);
+html.dark #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item {
+  color: #94A3B8;
 }
 
 html.lagoon #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item {
   color: #0E4D6B;
 }
 
-html.lagoon #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
-  color: #0284C7;
+html.jungle #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item {
+  color: #166534;
 }
 
-html.girly #pf-glassy-notch-svg .pf-glassy-fill {
-  fill: rgba(255, 246, 250, 0.74);
+html.fairground #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item {
+  color: #CBD5E1;
 }
 
-html.jungle #pf-glassy-notch-svg .pf-glassy-fill {
-  fill: rgba(240, 253, 244, 0.76);
+#mobile-bottom-nav.pf-glassy-nav .mobile-nav-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 24px !important;
+  height: 22px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  background: transparent !important;
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background 0.25s ease !important;
 }
 
-html.fairground #pf-glassy-notch-svg .pf-glassy-fill {
-  fill: rgba(31, 14, 58, 0.72);
-}
-
-#pf-glassy-home-bar {
-  display: none !important;
-}
-
-html.dark #pf-glassy-home-bar,
-html.fairground #pf-glassy-home-bar {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-#mobile-bottom-nav.pf-glassy-nav > div:not(#pf-glassy-home-bar) {
-  position: relative;
-  z-index: 3;
-}
-
-#mobile-bottom-nav.pf-glassy-nav .mobile-nav-item {
-  position: relative;
-  padding: 1px 1px !important;
-  transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease !important;
-  overflow: visible !important;
+#mobile-bottom-nav.pf-glassy-nav .mobile-nav-pill svg {
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 2.1;
 }
 
 #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item span:last-child {
   font-size: 11px !important;
-  margin-top: 1px !important;
+  font-weight: 700 !important;
   line-height: 1.05 !important;
+  margin-top: 0 !important;
+  white-space: nowrap;
 }
 
 html.minimal-mode #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item span:last-child {
   font-size: 12px !important;
 }
 
-#mobile-bottom-nav.pf-glassy-nav .mobile-nav-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0 !important;
-  border-radius: 9999px !important;
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background 0.25s ease !important;
-}
-
+/* Orbe actif surélevé 36px avec bordure blanche nette */
 #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
-  width: 34px;
-  height: 34px;
-  transform: translateY(-13px) scale(1.02);
-  background: radial-gradient(circle at 30% 25%, rgba(96, 165, 250, 0.95), rgba(37, 99, 235, 0.92)) !important;
-  color: #ffffff !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 6px 16px -2px rgba(37, 99, 235, 0.52), 0 0 0 3px rgba(59, 130, 246, 0.14), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+  width: 36px !important;
+  height: 36px !important;
+  margin-top: -20px;
+  background: linear-gradient(135deg, #3B82F6, #2563EB) !important;
+  color: #FFFFFF !important;
+  border: 2.5px solid #FFFFFF !important;
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.42);
 }
 
+#mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
+  color: #2563EB;
+}
+
+html.dark #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
+  color: #2DD4BF;
+}
 html.dark #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
-  background: radial-gradient(circle at 30% 25%, rgba(45, 212, 191, 0.92), rgba(15, 118, 110, 0.95)) !important;
-  box-shadow: 0 6px 18px -2px rgba(20, 184, 166, 0.52), 0 0 0 3px rgba(45, 212, 191, 0.14), inset 0 1px 2px rgba(255, 255, 255, 0.55);
+  background: linear-gradient(135deg, #2DD4BF, #0F766E) !important;
+  border-color: #1E293B !important;
+  box-shadow: 0 6px 16px rgba(20, 184, 166, 0.48);
 }
 
+html.lagoon #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
+  color: #0284C7;
+}
 html.lagoon #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
-  background: radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.96), rgba(2, 132, 199, 0.96)) !important;
-  box-shadow: 0 6px 18px -2px rgba(14, 165, 233, 0.5), 0 0 0 3px rgba(56, 189, 248, 0.16), inset 0 1px 2px rgba(255, 255, 255, 0.65);
+  background: linear-gradient(135deg, #38BDF8, #0284C7) !important;
+  border-color: #FFFFFF !important;
+  box-shadow: 0 6px 14px rgba(2, 132, 199, 0.42);
 }
 
+html.girly #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
+  color: #DB2777;
+}
 html.girly #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
-  background: radial-gradient(circle at 30% 25%, rgba(244, 114, 182, 0.96), rgba(219, 39, 119, 0.95)) !important;
-  box-shadow: 0 6px 18px -2px rgba(236, 72, 153, 0.48), 0 0 0 3px rgba(244, 114, 182, 0.16), inset 0 1px 2px rgba(255, 255, 255, 0.65);
+  background: linear-gradient(135deg, #F472B6, #DB2777) !important;
+  border-color: #FFFFFF !important;
+  box-shadow: 0 6px 14px rgba(219, 39, 119, 0.42);
 }
 
+html.jungle #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
+  color: #059669;
+}
 html.jungle #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
-  background: radial-gradient(circle at 30% 25%, rgba(52, 211, 153, 0.95), rgba(5, 150, 105, 0.95)) !important;
-  box-shadow: 0 6px 18px -2px rgba(16, 185, 129, 0.48), 0 0 0 3px rgba(52, 211, 153, 0.16), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+  background: linear-gradient(135deg, #34D399, #059669) !important;
+  border-color: #FFFFFF !important;
+  box-shadow: 0 6px 14px rgba(5, 150, 105, 0.42);
 }
 
+html.fairground #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
+  color: #FDE047;
+}
 html.fairground #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
-  background: radial-gradient(circle at 30% 25%, rgba(244, 114, 182, 0.96), rgba(147, 51, 234, 0.95)) !important;
-  box-shadow: 0 6px 18px -2px rgba(244, 114, 182, 0.55), 0 0 0 3px rgba(34, 211, 238, 0.2), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+  background: linear-gradient(135deg, #F472B6, #9333EA) !important;
+  border-color: #2E1065 !important;
+  box-shadow: 0 6px 16px rgba(244, 114, 182, 0.50);
 }
 
 #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active span:last-child {
-  transform: translateY(-4px);
   font-weight: 800 !important;
 }
 
@@ -6373,8 +6410,7 @@ html.fairground .pf-voice-btn {
   color: #fda4af;
 }
 
-
-/* V15.0.2 : Carrousel horizontal Drive <-> Disque local (swipe vers la gauche) */
+/* Carrousel horizontal Drive <-> Disque local (swipe vers la gauche) */
 #min-drawer-sync-strip.pf-sync-swipe-row {
   display: flex !important;
   flex-direction: row !important;
