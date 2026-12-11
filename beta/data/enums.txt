@@ -1,0 +1,132 @@
+# ==============================================================================
+# PatriFlow v14.2.1 — Configuration & Énumérations (data/enums.txt)
+# ==============================================================================
+# Format : Cle=Valeur (sections [Nom], lignes # ignorées)
+# Modifiez librement ces valeurs (taux, plafonds, fiscalité IR & PS, jalons,
+# Wrapped, Quartier 3D, IA) sans toucher au code JavaScript.
+
+# ------------------------------------------------------------------------------
+# 1. TAUX RÉGLEMENTÉS (% / an) — Mis à jour dynamiquement sur les livrets
+# ------------------------------------------------------------------------------
+[TauxReglementes]
+LivretA=1.7
+LDDS=1.7
+LEP=2.5
+CEL=1.25
+LivretJeune=1.7
+# PEL : taux figé à l'ouverture (2.0 % pour les PEL ouverts en 2026).
+# Laisser commenté pour ne pas écraser un ancien PEL à taux historique fixe.
+# PEL=2.0
+
+# ------------------------------------------------------------------------------
+# 2. PLAFONDS RÉGLEMENTAIRES (€) — Jauges de remplissage & badges
+# ------------------------------------------------------------------------------
+[Plafonds]
+LivretA=22950
+LDDS=12000
+LEP=10000
+LivretJeune=1600
+CEL=15300
+PEL=61200
+PEA=150000
+PEA_PME=225000
+AssuranceVie_SeuilTauxReduit=150000
+
+# ------------------------------------------------------------------------------
+# 3. FISCALITÉ — PRÉLÈVEMENTS SOCIAUX (%) (décomposés)
+# ------------------------------------------------------------------------------
+[Fiscalite_PS]
+# Revenus mobiliers (CTO, PEA, Crypto, Crowdlending, Obligations, Livrets fiscalisés)
+PS_Mobilier_CSG=10.6
+PS_Mobilier_CRDS=0.5
+PS_Mobilier_Solidarite=7.5
+# Total calculé automatiquement = 18.6 %
+
+# Patrimoine épargné par la hausse 2026 (Assurance-Vie, PEL/CEL, Immobilier)
+PS_Patrimoine_CSG=9.2
+PS_Patrimoine_CRDS=0.5
+PS_Patrimoine_Solidarite=7.5
+# Total calculé automatiquement = 17.2 %
+
+# Fraction de CSG déductible en cas d'option au barème progressif
+PS_CSG_Deductible=6.8
+
+# ------------------------------------------------------------------------------
+# 4. FISCALITÉ — IMPÔT SUR LE REVENU (IR) & ABATTEMENTS
+# ------------------------------------------------------------------------------
+[Fiscalite_IR]
+# Taux forfaitaires IR (%)
+IR_PFU_Standard=12.8
+IR_PEA_Apres5Ans=0.0
+IR_AV_Apres8Ans_Reduit=7.5
+IR_AV_Apres8Ans_Sup150k=12.8
+IR_PV_Immo=19.0
+
+# Abattements (€ ou %)
+AV_Abattement_Celibataire_Eur=4600
+AV_Abattement_Couple_Eur=9200
+Dividendes_Abattement_Bareme_Pct=40
+MicroFoncier_Abattement_Pct=30
+MicroBIC_LMNP_LongueDuree_Pct=50
+
+# Tranches Marginales d'Imposition (TMI %) disponibles
+TMI_Tranches=0,11,30,41,45
+
+# ------------------------------------------------------------------------------
+# 5. FISCALITÉ — JALONS D'ANCIENNETÉ (en années)
+# ------------------------------------------------------------------------------
+[Fiscalite_Jalons]
+PEA_Exoneration_IR_Ans=5
+AV_Maturite_Ans=8
+PEL_Seuil_Taux_Ans=4
+PEL_Fin_Versements_Ans=10
+PEL_Fiscalite_Ancien_Ans=12
+PEL_Cloture_Auto_Ans=15
+PV_Immo_Exo_IR_Ans=22
+PV_Immo_Exo_PS_Ans=30
+
+# ------------------------------------------------------------------------------
+# 6. RENDEMENTS ATTENDUS PAR DÉFAUT (% / an)
+# ------------------------------------------------------------------------------
+[TauxDefaut]
+CompteCourant=0.0
+Livrets=1.7
+FondsEuros=2.8
+AssuranceVie=4.5
+ActionsETF=7.5
+Obligations=4.5
+Crowdlending=8.0
+Crypto=10.0
+Immobilier=5.0
+Autre=3.0
+
+# ------------------------------------------------------------------------------
+# 7. BUDGET & SEUILS D'ALERTES
+# ------------------------------------------------------------------------------
+[Budget]
+AlertePlafondOrangePct=80
+ObjectifEpargneVertPct=20
+FenetreSoldeDebutMoisJours=11
+
+# ------------------------------------------------------------------------------
+# 8. MON QUARTIER 3D — ÉCONOMIE & BONUS
+# ------------------------------------------------------------------------------
+[Quartier3D]
+MultiplicateurPE=500
+ReventePct=80
+PalierEpargne1_Pct=20
+PalierEpargne1_BonusPE=25000
+PalierEpargne2_Pct=30
+PalierEpargne2_BonusPE=60000
+PalierEpargne3_Pct=50
+PalierEpargne3_BonusPE=150000
+Serie3Mois_BonusPE=50000
+
+# ------------------------------------------------------------------------------
+# 9. APPLICATION, WRAPPED & IA
+# ------------------------------------------------------------------------------
+[App]
+# Mois où PatriFlow Wrapped est visible (12=Décembre, 1=Janvier · * = toujours)
+WrappedMoisActifs=12,1
+GeminiModeleDefaut=gemini-2.5-flash
+WorkerBourseURL=
