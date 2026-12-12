@@ -6466,8 +6466,8 @@ html:not(.minimal-mode):not(.simplified-mode) #mobile-bottom-nav.pf-glassy-nav >
 
 html.simplified-mode #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item,
 html:not(.minimal-mode):not(.simplified-mode) #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item {
-  flex: 0 0 18.5% !important;
-  min-width: 60px !important;
+  flex: 0 0 16.6667% !important;
+  min-width: 0 !important;
 }
 
 /* Icônes 20px nettes (annule tout padding hérité qui écrasait les SVG) */

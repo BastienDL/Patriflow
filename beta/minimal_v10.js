@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.0.4 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v15.0.5 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -17,7 +17,8 @@ const MOBILE_VIEW_TITLES = {
   patrimoine: 'Patrimoine',
   analyses: 'Analyses & 3D',
   simulateurs: 'Simulateurs',
-  quartier: 'Quartier 3D'
+  quartier: 'Quartier 3D',
+  immobilier: 'Immobilier'
 };
 
 let mobileDashExpertOpen = { treemap: false, evo: false, passive: false };
@@ -1231,7 +1232,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v15.0.4 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v15.0.5 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1247,7 +1248,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       <span>PatriFlow Wrapped ${typeof window.pfGetWrappedDefaultYear === 'function' ? window.pfGetWrappedDefaultYear() : new Date().getFullYear()} · Ma rétrospective Holo</span>
     </button>` : ''}
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v15.0.4) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v15.0.5) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1835,7 +1836,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v15.0.4)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v15.0.5)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2115,7 +2116,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v15.0.4) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v15.0.5) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2993,7 +2994,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v15.0.4) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v15.0.5) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -4057,7 +4058,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v15.0.4 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v15.0.5 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -4069,7 +4070,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v15.0.4 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v15.0.5 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {
@@ -4103,7 +4104,7 @@ window.pfToggleSavingsVault = function (savEnc, opening) {
 
 
 // ============================================================================
-// V15.0.4 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
+// V15.0.5 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
 // ============================================================================
 window.renderMinimalImmobilier = function () {
   const shell = document.getElementById('minimal-immo-shell');
@@ -4192,14 +4193,14 @@ window.renderMinimalImmobilier = function () {
   // Réutiliser le moteur exact de rendu des fiches biens immobiliers
   const prevCard = typeof mobileActiveWalletCard !== 'undefined' ? mobileActiveWalletCard : 'global';
   const targetBody = document.getElementById('minimal-immo-dedicated-body');
-  const origBody = document.getElementById('min-wallet-filtered-body');
+  const origBody = document.getElementById('min-wallet-list-slot');
   if (targetBody && typeof renderWalletFilteredBody === 'function') {
-    if (origBody) origBody.id = 'min-wallet-filtered-body-bak';
-    targetBody.id = 'min-wallet-filtered-body';
+    if (origBody) origBody.id = 'min-wallet-list-slot-bak';
+    targetBody.id = 'min-wallet-list-slot';
     mobileActiveWalletCard = 'immo';
     try { renderWalletFilteredBody(); } catch (e) { console.warn('[PatriFlow] renderMinimalImmobilier:', e); }
     targetBody.id = 'minimal-immo-dedicated-body';
-    if (origBody) origBody.id = 'min-wallet-filtered-body';
+    if (origBody) origBody.id = 'min-wallet-list-slot';
     mobileActiveWalletCard = prevCard;
   }
   if (typeof lucide !== 'undefined') lucide.createIcons();
