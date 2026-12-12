@@ -6429,3 +6429,63 @@ html.fairground .pf-voice-btn {
   margin-top: 0 !important;
   scroll-snap-align: start;
 }
+
+
+/* ==========================================================================
+   PatriFlow v15.0.4 : Icônes 20px nettes + Immo en dernier onglet scrollable
+   ========================================================================== */
+html.simplified-mode #mobile-bottom-nav [data-view="immobilier"] {
+  order: 7;
+}
+
+/* Respect strict du masquage des onglets (Consultation / Vue Foyer) */
+html.minimal-mode #mobile-bottom-nav.pf-glassy-nav .pf-non-minimal,
+html.minimal-mode #mobile-bottom-nav.pf-glassy-nav .pf-expert-only,
+html.simplified-mode #mobile-bottom-nav.pf-glassy-nav .pf-expert-only,
+html.pf-foyer-active #mobile-bottom-nav.pf-glassy-nav [data-view="budget"] {
+  display: none !important;
+}
+
+/* Défilement latéral fluide en mode Gestion / Expertise sans rogner l'orbe surélevé */
+html.simplified-mode #mobile-bottom-nav.pf-glassy-nav > div,
+html:not(.minimal-mode):not(.simplified-mode) #mobile-bottom-nav.pf-glassy-nav > div {
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  justify-content: flex-start !important;
+  gap: 0 !important;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-top: 22px !important;
+  margin-top: -22px !important;
+  height: calc(100% + 22px) !important;
+}
+html.simplified-mode #mobile-bottom-nav.pf-glassy-nav > div::-webkit-scrollbar,
+html:not(.minimal-mode):not(.simplified-mode) #mobile-bottom-nav.pf-glassy-nav > div::-webkit-scrollbar {
+  display: none;
+}
+
+html.simplified-mode #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item,
+html:not(.minimal-mode):not(.simplified-mode) #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item {
+  flex: 0 0 18.5% !important;
+  min-width: 60px !important;
+}
+
+/* Icônes 20px nettes (annule tout padding hérité qui écrasait les SVG) */
+html #mobile-bottom-nav.pf-glassy-nav .mobile-nav-pill {
+  width: 28px !important;
+  height: 24px !important;
+  padding: 0 !important;
+}
+html #mobile-bottom-nav.pf-glassy-nav .mobile-nav-pill svg {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  stroke-width: 2 !important;
+}
+html #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
+  width: 38px !important;
+  height: 38px !important;
+  margin-top: -20px !important;
+  padding: 0 !important;
+}

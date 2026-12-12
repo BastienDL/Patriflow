@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.0.3 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v15.0.4 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1231,7 +1231,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v15.0.3 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v15.0.4 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1247,7 +1247,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       <span>PatriFlow Wrapped ${typeof window.pfGetWrappedDefaultYear === 'function' ? window.pfGetWrappedDefaultYear() : new Date().getFullYear()} · Ma rétrospective Holo</span>
     </button>` : ''}
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v15.0.3) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v15.0.4) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1835,7 +1835,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v15.0.3)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v15.0.4)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2115,7 +2115,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v15.0.3) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v15.0.4) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2993,7 +2993,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v15.0.3) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v15.0.4) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -4057,7 +4057,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v15.0.3 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v15.0.4 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -4069,7 +4069,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v15.0.3 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v15.0.4 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {
@@ -4099,4 +4099,108 @@ window.pfToggleSavingsVault = function (savEnc, opening) {
     pfVaultBusy = false;
     if (typeof toggleMinimalCategory === 'function') toggleMinimalCategory(savEnc);
   }, 560);
+};
+
+
+// ============================================================================
+// V15.0.4 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
+// ============================================================================
+window.renderMinimalImmobilier = function () {
+  const shell = document.getElementById('minimal-immo-shell');
+  if (!shell) return;
+
+  const isSimImmo = Boolean(typeof immoSimMode !== 'undefined' && immoSimMode);
+  const scope = (typeof immoScope !== 'undefined' && immoScope) ? immoScope : 'part';
+  const activeList = isSimImmo
+    ? (Array.isArray(immoSimList) ? immoSimList : [])
+    : (Array.isArray(state && state.immobilier) ? state.immobilier : []);
+  const immoCardStats = typeof getImmoTotals === 'function'
+    ? getImmoTotals(selectedMonth, scope, activeList)
+    : { count: 0, valeur: 0, net: 0, dette: 0, loyers: 0, cashflow: 0 };
+
+  const houseCardHtml = `
+    <div data-wallet-key="immo" class="min-wallet-card min-wallet-card-house ${isSimImmo ? 'min-wallet-card-house-sim' : ''}" style="flex:none;width:100%;max-width:none;">
+      <div class="min-house-roof" aria-hidden="true">
+        <svg viewBox="0 0 320 44" preserveAspectRatio="none" class="w-full h-full">
+          <rect x="242" y="8" width="20" height="24" rx="3" fill="rgba(255,255,255,0.22)"/>
+          <path d="M0 44 L160 4 L320 44 Z" fill="rgba(255,255,255,0.16)"/>
+          <path d="M6 42 L160 6 L314 42" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="min-house-window" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between gap-2 pt-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-8 h-8 rounded-xl bg-white/22 border border-white/30 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="home" class="w-4 h-4"></i>
+          </span>
+          <div class="min-w-0">
+            <div class="text-xs font-display font-extrabold text-white truncate">${isSimImmo ? '🧪 Simulation Immo' : 'Immobilier'}</div>
+            <div class="text-[10px] font-semibold text-white/80">${immoCardStats.count} bien${immoCardStats.count > 1 ? 's' : ''}${isSimImmo ? ' · non enregistré' : ''}</div>
+          </div>
+        </div>
+        ${immoCardStats.count > 0
+          ? `<button type="button" onclick="toggleMobileImmoScope()" title="Basculer Ma part / 100 %"
+               class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-black/20 hover:bg-black/30 text-white border border-white/25 transition active:scale-95">
+               <span>${scope === 'part' ? 'Ma part' : '100 %'}</span>
+               <i data-lucide="repeat" class="w-3 h-3"></i>
+             </button>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/20 text-white">Pierre</span>`
+        }
+      </div>
+
+      <div class="relative z-10 py-0.5">
+        <div class="text-[1.7rem] font-display font-extrabold tracking-tight text-white leading-tight pf-secret">
+          ${immoCardStats.count > 0 ? formatEuroRound(immoCardStats.valeur) : '0 €'}
+        </div>
+        <div class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-white/20 text-white pf-secret">
+          ${immoCardStats.count > 0
+            ? `Net ${formatEuroRound(immoCardStats.net)} · Cash-flow ${immoCardStats.cashflow >= 0 ? '+' : ''}${formatEuroRound(immoCardStats.cashflow)}/m`
+            : 'Ajoutez votre 1er bien locatif ou résidence'
+          }
+        </div>
+      </div>
+
+      <div class="relative z-10 flex items-center justify-between gap-2 pt-1">
+        <div class="text-[10px] text-white/85 font-semibold pf-secret leading-tight">
+          ${immoCardStats.count > 0
+            ? `<div>Loyers : +${formatEuroRound(immoCardStats.loyers)}/m</div><div>Dette : -${formatEuroRound(immoCardStats.dette)}</div>`
+            : `<div>Suivi crédit, loyers</div><div>& charges annexes</div>`
+          }
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="toggleMobileImmoSimMode()" title="${isSimImmo ? 'Quitter le mode Simulation' : 'Simuler un projet immobilier sans enregistrer'}"
+            class="inline-flex items-center gap-1 py-2 px-2.5 rounded-xl ${isSimImmo ? 'bg-black/30 text-white border border-white/35' : 'bg-white/20 text-white hover:bg-white/30'} text-[11px] font-extrabold backdrop-blur-xs transition active:scale-95">
+            <span>${isSimImmo ? 'Quitter' : '🧪 Simuler'}</span>
+          </button>
+          <button type="button" onclick="openMobileImmoModal(null, ${isSimImmo ? 'true' : 'false'})" class="inline-flex items-center gap-1 py-2 px-3 rounded-xl bg-white ${isSimImmo ? 'text-violet-700' : 'text-orange-700'} hover:opacity-95 text-xs font-extrabold shadow-xs transition active:scale-95">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Bien</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  shell.innerHTML = `
+    ${houseCardHtml}
+    <div id="minimal-immo-dedicated-body" class="space-y-3"></div>
+  `;
+
+  // Réutiliser le moteur exact de rendu des fiches biens immobiliers
+  const prevCard = typeof mobileActiveWalletCard !== 'undefined' ? mobileActiveWalletCard : 'global';
+  const targetBody = document.getElementById('minimal-immo-dedicated-body');
+  const origBody = document.getElementById('min-wallet-filtered-body');
+  if (targetBody && typeof renderWalletFilteredBody === 'function') {
+    if (origBody) origBody.id = 'min-wallet-filtered-body-bak';
+    targetBody.id = 'min-wallet-filtered-body';
+    mobileActiveWalletCard = 'immo';
+    try { renderWalletFilteredBody(); } catch (e) { console.warn('[PatriFlow] renderMinimalImmobilier:', e); }
+    targetBody.id = 'minimal-immo-dedicated-body';
+    if (origBody) origBody.id = 'min-wallet-filtered-body';
+    mobileActiveWalletCard = prevCard;
+  }
+  if (typeof lucide !== 'undefined') lucide.createIcons();
 };
