@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.1.0 — Module Fiscalité & Simulateur de Décaissement Optimal
+ * PatriFlow v15.1.1 — Module Fiscalité & Simulateur de Décaissement Optimal
  * ============================================================================
  * Intégré en 3e vue de l'onglet Simulateurs (Intérêts composés · Crédit · Fiscalité).
  * Branché 100 % sur data/enums.txt ([Fiscalite_PS], [Fiscalite_IR], [Fiscalite_Jalons], [Plafonds]).
@@ -467,21 +467,28 @@
         valueFormatter: (v) => isPriv ? '••• €' : Math.round(v).toLocaleString('fr-FR') + ' €'
       },
       legend: {
-        bottom: 0,
-        textStyle: { color: txtColor, fontSize: 11 }
+        type: 'plain',
+        bottom: 2,
+        left: 'center',
+        itemWidth: 12,
+        itemHeight: 8,
+        itemGap: 10,
+        textStyle: { color: txtColor, fontSize: 11, fontWeight: 600 }
       },
-      grid: { top: 18, left: 12, right: 16, bottom: 38, containLabel: true },
+      grid: { top: 16, left: 8, right: 14, bottom: 72, containLabel: true },
       xAxis: {
         type: 'category',
         data: years,
-        axisLabel: { color: txtColor, fontSize: 10 },
-        axisLine: { lineStyle: { color: gridColor } }
+        axisLabel: { color: txtColor, fontSize: 11, fontWeight: 600, margin: 10, hideOverlap: true },
+        axisLine: { lineStyle: { color: gridColor } },
+        axisTick: { show: false }
       },
       yAxis: {
         type: 'value',
         axisLabel: {
           color: txtColor,
-          fontSize: 10,
+          fontSize: 11,
+          fontWeight: 600,
           formatter: (v) => isPriv ? '•••' : (v >= 1000 ? Math.round(v / 1000) + 'k€' : v + '€')
         },
         splitLine: { lineStyle: { color: gridColor } }
@@ -767,7 +774,7 @@
             </span>
           </div>
 
-          <div id="fiscal-decaissement-chart" class="w-full h-64 sm:h-72"></div>
+          <div id="fiscal-decaissement-chart" class="w-full h-72 sm:h-80"></div>
 
           <div class="grid grid-cols-3 gap-2.5 text-center">
             <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">

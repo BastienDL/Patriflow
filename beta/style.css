@@ -6489,3 +6489,17 @@ html #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
   margin-top: -20px !important;
   padding: 0 !important;
 }
+
+
+/* V15.1.1 : Barre d'onglets Simulateurs en défilement latéral fluide (1 ligne) */
+.pf-sim-tabs-strip {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+.pf-sim-tabs-strip::-webkit-scrollbar {
+  display: none;
+}
+.pf-sim-tabs-strip > button {
+  scroll-snap-align: start;
+}
