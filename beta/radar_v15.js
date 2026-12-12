@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.2.1 — Radar de Sur-Exposition Réelle & Infos Supplémentaires
+ * PatriFlow v15.2.2 — Radar de Sur-Exposition Réelle & Infos Supplémentaires
  * ============================================================================
  * - Popin secondaire "Informations supplémentaires" dans #asset-modal
  * - Couplage natif avec "✨ Trouver via IA" (gemini_import.js) + Batch IA
@@ -44,6 +44,8 @@
 
   let draftExtra = { expoGeo: '', expoCurrency: '', expoSector: '', terPct: '', expoSource: '' };
   let activeRadarTab = 'geo'; // 'geo' | 'currency' | 'sector'
+  let radarIncludeImmo = false;
+  let radarIncludeLiquidity = true;
   let radarChartInstance = null;
   let radarAiBusy = false;
 
@@ -302,6 +304,8 @@
     let totalValue = 0;
     let totalAssets = 0;
     let qualifiedAssets = 0;
+    let terBaseValue = 0;
+    let terAnnualCost = 0;
     const unqualifiedCandidates = [];
 
     const isFoyer = typeof window.pfFoyerIsActive === 'function' && window.pfFoyerIsActive();
@@ -309,6 +313,8 @@
     if (typeof state !== 'undefined' && state && state.patrimoine) {
       Object.entries(state.patrimoine).forEach(([pKey, poche]) => {
         if (!poche || !Array.isArray(poche.actifs)) return;
+        const isLiqPoche = pKey === 'compte_courant' || pKey === 'livrets' || /livret|courant/i.test(String(poche.nom || ''));
+        if (!radarIncludeLiquidity && isLiqPoche) return;
         poche.actifs.forEach(a => {
           if (!a || a.excludeFromPatrimoine || a._foyerPrivateChecking) return;
           const factor = typeof getAssetPatrimoineFactor === 'function' ? getAssetPatrimoineFactor(pKey, a, poche) : (a.coOwned && !isFoyer ? 0.5 : 1);
@@ -317,6 +323,10 @@
 
           totalValue += val;
           totalAssets++;
+          if (a.terPct !== undefined && a.terPct !== null && a.terPct !== '' && !isNaN(Number(a.terPct)) && Number(a.terPct) > 0) {
+            terBaseValue += val;
+            terAnnualCost += val * (Number(a.terPct) / 100);
+          }
 
           const inf = inferAssetExposure(pKey, poche, a);
           if (inf.isQualified || pKey === 'compte_courant' || pKey === 'livrets') {
@@ -380,7 +390,7 @@
     }
 
     try {
-      if (typeof getImmoTotals === 'function') {
+      if (radarIncludeImmo && typeof getImmoTotals === 'function') {
         const immo = getImmoTotals(typeof selectedMonth !== 'undefined' ? selectedMonth : '', 'part');
         const immoVal = Math.max(0, Number(immo && immo.valeur) || 0);
         if (immoVal > 0) {
@@ -460,7 +470,10 @@
       secList,
       concentrations: concentrations.slice(0, 6),
       score,
-      alerts
+      alerts,
+      terBaseValue,
+      terAnnualCost,
+      terWeightedPct: terBaseValue > 0 ? (terAnnualCost / terBaseValue) * 100 : 0
     };
   }
 
@@ -594,6 +607,21 @@
     window.renderRadarExposureView();
   };
 
+  window.pfRadarToggleFilter = function (kind) {
+    if (kind === 'immo') radarIncludeImmo = !radarIncludeImmo;
+    if (kind === 'liquidity') radarIncludeLiquidity = !radarIncludeLiquidity;
+    if (typeof playFX === 'function') playFX('tab');
+    window.renderRadarExposureView();
+  };
+
+  window.pfRadarOpenAsset = function (pocheKey, assetId) {
+    if (typeof state === 'undefined' || !state || !state.patrimoine || !state.patrimoine[pocheKey]) return;
+    const asset = (state.patrimoine[pocheKey].actifs || []).find(a => String(a.id) === String(assetId));
+    if (asset && typeof openAssetModal === 'function') {
+      openAssetModal(pocheKey, asset);
+    }
+  };
+
   function renderRadarChart(list) {
     const el = document.getElementById('pf-radar-bar-chart');
     if (!el || typeof echarts === 'undefined') return;
@@ -719,8 +747,40 @@
       : `<div class="text-xs text-slate-500 dark:text-slate-400">Ajoutez des actifs pour afficher vos concentrations.</div>`;
 
     const unqCount = data.unqualifiedCandidates.length;
+    const unqChipsHtml = unqCount > 0
+      ? `<div class="flex flex-wrap gap-1.5 pt-1">${data.unqualifiedCandidates.slice(0, 8).map(u => `
+          <button type="button" onclick="window.pfRadarOpenAsset('${escR(u.pocheKey)}', '${escR(u.asset.id)}')"
+            class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-[10.5px] font-bold text-slate-700 dark:text-slate-200 transition active:scale-95">
+            <span class="truncate max-w-[140px]">${escR(u.asset.nom)}</span>
+            <span class="opacity-60">›</span>
+          </button>
+        `).join('')}${unqCount > 8 ? `<span class="text-[10px] font-bold text-slate-400 self-center">+${unqCount - 8} autres</span>` : ''}</div>`
+      : '';
+    const terRowHtml = data.terAnnualCost > 0.5
+      ? `<div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
+           <span>Frais ETF estimés (TER ${data.terWeightedPct.toFixed(2).replace('.', ',')} %)</span>
+           <strong class="text-amber-600 dark:text-amber-400 pf-secret">~${fmtEur(data.terAnnualCost)}/an</strong>
+         </div>`
+      : '';
 
     container.innerHTML = `
+      <!-- Filtres rapides Radar (Immo & Liquidités) -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Périmètre analysé</span>
+        <div class="inline-flex items-center gap-1.5">
+          <button type="button" onclick="window.pfRadarToggleFilter('immo')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold border transition active:scale-95 ${radarIncludeImmo ? 'bg-orange-500/15 border-orange-500/40 text-orange-600 dark:text-orange-300' : 'bg-white/75 dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700 text-slate-500'}">
+            <span>🏠 Immo</span>
+            <span class="w-2 h-2 rounded-full ${radarIncludeImmo ? 'bg-orange-500' : 'bg-slate-300 dark:bg-slate-600'}"></span>
+          </button>
+          <button type="button" onclick="window.pfRadarToggleFilter('liquidity')"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold border transition active:scale-95 ${radarIncludeLiquidity ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-600 dark:text-emerald-300' : 'bg-white/75 dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700 text-slate-500'}">
+            <span>🛡️ Livrets &amp; Cash</span>
+            <span class="w-2 h-2 rounded-full ${radarIncludeLiquidity ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-600'}"></span>
+          </button>
+        </div>
+      </div>
+
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="pf-card p-5 lg:col-span-4 flex flex-col justify-between gap-3">
           <div class="flex items-center justify-between">
@@ -733,9 +793,12 @@
           <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
             <div class="h-full rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-500" style="width:${data.score}%"></div>
           </div>
-          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-            <span>Patrimoine analysé</span>
-            <strong class="pf-secret">${fmtEur(data.totalValue)}</strong>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span>Patrimoine analysé</span>
+              <strong class="pf-secret">${fmtEur(data.totalValue)}</strong>
+            </div>
+            ${terRowHtml}
           </div>
         </div>
 
@@ -782,9 +845,10 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
               ${unqCount === 0
                 ? 'Tous vos actifs financiers sont qualifiés (manuellement, par IA ou automatiquement pour vos livrets).'
-                : `${unqCount} actif${unqCount > 1 ? 's sont estimés' : ' est estimé'} localement à partir de son nom. Lancez un passage Gemini IA pour affiner en 1 clic leurs zones, devises, secteurs et frais TER.`
+                : `${unqCount} actif${unqCount > 1 ? 's sont estimés' : ' est estimé'} localement à partir de ${unqCount > 1 ? 'leur' : 'son'} nom. Touchez un actif ou lancez Gemini IA pour affiner en 1 clic.`
               }
             </p>
+            ${unqChipsHtml}
           </div>
 
           <button type="button" ${radarAiBusy || unqCount === 0 ? 'disabled' : ''} onclick="window.pfRadarEnrichWithAI()"
