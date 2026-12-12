@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.2.0 — Radar de Sur-Exposition Réelle & Infos Supplémentaires
+ * PatriFlow v15.2.1 — Radar de Sur-Exposition Réelle & Infos Supplémentaires
  * ============================================================================
  * - Popin secondaire "Informations supplémentaires" dans #asset-modal
  * - Couplage natif avec "✨ Trouver via IA" (gemini_import.js) + Batch IA
@@ -311,7 +311,7 @@
         if (!poche || !Array.isArray(poche.actifs)) return;
         poche.actifs.forEach(a => {
           if (!a || a.excludeFromPatrimoine || a._foyerPrivateChecking) return;
-          const factor = typeof getAssetPatrimoineFactor === 'function' ? getAssetPatrimoineFactor(a) : (a.coOwned && !isFoyer ? 0.5 : 1);
+          const factor = typeof getAssetPatrimoineFactor === 'function' ? getAssetPatrimoineFactor(pKey, a, poche) : (a.coOwned && !isFoyer ? 0.5 : 1);
           const val = (Number(a.actuel) || 0) * factor;
           if (val <= 0.01) return;
 
