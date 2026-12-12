@@ -3544,6 +3544,10 @@ Renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) au format exact :
       '      "statut": "missing",',
       '      "ticker": "ESE.PA",',
       '      "id_secondaire": "FR0011550185",',
+      '      "expoGeo": "usa", // france | europe | usa | world_msci | emerging | global',
+      '      "expoCurrency": "USD", // EUR | USD | MULTI | CRYPTO',
+      '      "expoSector": "diversifie", // diversifie | tech | finance | sante | industrie | immobilier | liquidites | revenus_fixes | crypto | matieres',
+      '      "terPct": 0.15, // frais annuels % ou null',
       '      "raison": "BNP Paribas Easy S&P 500 UCITS ETF éligible PEA sur Euronext Paris (~26 €/part)."' ,
       '    }',
       '  ]',
@@ -3598,6 +3602,10 @@ Renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) au format exact :
 
       const propTicker = rawTicker || src.curTicker;
       const propId = rawSec || src.curId;
+      const propExpoGeo = String(found.expoGeo || '').trim();
+      const propExpoCurrency = String(found.expoCurrency || '').trim();
+      const propExpoSector = String(found.expoSector || '').trim();
+      const propTerPct = (found.terPct !== null && found.terPct !== undefined && !isNaN(Number(found.terPct))) ? Number(found.terPct) : '';
       const changed = (propTicker !== src.curTicker) || (propId !== src.curId);
 
       let status = String(found.statut || found.status || '').toLowerCase();
@@ -3613,6 +3621,10 @@ Renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) au format exact :
         ...src,
         propTicker,
         propId,
+        propExpoGeo,
+        propExpoCurrency,
+        propExpoSector,
+        propTerPct,
         status,
         reason: String(found.raison || found.reason || '').trim(),
         checked: status !== 'ok' && changed
@@ -4266,6 +4278,15 @@ Renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) au format exact :
           ? r.propId.trim().toLowerCase()
           : r.propId.trim().toUpperCase();
       }
+      if (typeof window.pfSetAssetExtraFields === 'function' && (r.propExpoGeo || r.propExpoCurrency || r.propExpoSector || r.propTerPct !== '')) {
+        window.pfSetAssetExtraFields({
+          expoGeo: r.propExpoGeo,
+          expoCurrency: r.propExpoCurrency,
+          expoSector: r.propExpoSector,
+          terPct: r.propTerPct,
+          expoSource: 'ai'
+        });
+      }
       window.closeTickerAiModal();
       // Si l'utilisateur avait fermé la modale Actif pendant le calcul en fond, on la rouvre prête à enregistrer
       const parentAssetModal = document.getElementById('asset-modal');
@@ -4298,6 +4319,11 @@ Renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) au format exact :
         if (r.propTicker) asset.ticker = r.propTicker.trim().toUpperCase();
         if (r.propId) asset.isin = r.propId.trim().toUpperCase();
       }
+      if (r.propExpoGeo) asset.expoGeo = r.propExpoGeo;
+      if (r.propExpoCurrency) asset.expoCurrency = r.propExpoCurrency;
+      if (r.propExpoSector) asset.expoSector = r.propExpoSector;
+      if (r.propTerPct !== '' && r.propTerPct !== undefined && !isNaN(Number(r.propTerPct))) asset.terPct = Number(r.propTerPct);
+      if (r.propExpoGeo || r.propExpoCurrency || r.propExpoSector) asset.expoSource = 'ai';
       asset.lastSyncStatus = undefined;
       updated++;
     });

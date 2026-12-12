@@ -1,4 +1,16 @@
 ================================================================================
+PATRIFLOW v15.2.0 — RADAR DE SUR-EXPOSITION RÉELLE & INFOS SUPPLÉMENTAIRES
+================================================================================
+- Nouvelle 3e vue « 📡 Radar » dans Analyses & 3D (radar_v15.js) :
+  * Score de diversification (/100) + alertes de sur-exposition (USD, Géo, Tech, Crypto, Doublons)
+  * Répartition consolidée multi-enveloppes (Géographie, Devises, Secteurs & Risque)
+  * Top concentrations réelles + enrichissement en lot via Gemini IA
+- Bouton « 🌐 Informations supplémentaires » dans la fiche actif (#asset-modal)
+  alimenté automatiquement par « ✨ Trouver via IA » (Géo, Devise, Secteur, TER %).
+- Correctif cohérence : la carte Portefeuille global de l'onglet Actifs respecte
+  désormais les switchs Immo et Compte Courant de l'Accueil.
+
+================================================================================
 PATRIFLOW v15.1.0 — FISCALITÉ & SIMULATEUR DE DÉCAISSEMENT + VALIDATION VOCALE
 ================================================================================
 - Nouvelle 3e vue « Fiscalité & Rente » dans l'onglet Simulateurs (fiscal_v15.js) :
