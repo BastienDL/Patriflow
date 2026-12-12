@@ -1,4 +1,15 @@
 ================================================================================
+PATRIFLOW v15.1.0 — FISCALITÉ & SIMULATEUR DE DÉCAISSEMENT + VALIDATION VOCALE
+================================================================================
+- Nouvelle 3e vue « Fiscalité & Rente » dans l'onglet Simulateurs (fiscal_v15.js) :
+  * Bilan fiscal latent (IR + PS séparés, net après impôt) branché sur data/enums.txt
+  * Calendrier des jalons fiscaux (PEA 5 ans, Assurance-Vie 8 ans) & arbitrage PFU/Barème
+  * Simulateur de décaissement optimal (Phase Rente / FIRE) avec rente nette tenable,
+    économie d'impôt vs retrait non optimisé, graphique ECharts et échéancier annuel.
+- Validation orale mains libres dans la saisie vocale : terminez votre phrase par
+  « valider », « enregistrer » ou « go » pour sauvegarder automatiquement l'opération.
+
+================================================================================
 PATRIFLOW v15.0.0 — CHIFFREMENT E2EE, SUITE AUDIO NATIVE & BARRE MOBILE GLASSY
 ================================================================================
 - Chiffrement de bout en bout (E2EE AES-GCM 256 / PBKDF2-SHA256) sur Google Drive

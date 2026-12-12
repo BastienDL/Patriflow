@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.0.5 — Suite Audio Native (Saisie Vocale & Briefing 60s)
+ * PatriFlow v15.1.0 — Suite Audio Native (Saisie Vocale & Briefing 60s)
  *                    + Barre Mobile Glassy (Encoche SVG concave & Orbe actif)
  * ============================================================================
  * 100 % natif navigateur (Web Speech API + SpeechSynthesis + SVG dynamique).
@@ -124,14 +124,25 @@
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
+  function stripVoiceConfirmKeyword(raw) {
+    const s = String(raw || '').trim();
+    const m = s.match(/(?:^|\s|[.,;!?]+)(enregistrer|valider|go)[.,;!?\s]*$/i);
+    if (m) {
+      const cleaned = s.slice(0, m.index).trim();
+      return { text: cleaned, autoSubmit: true, keyword: m[1].toLowerCase() };
+    }
+    return { text: s, autoSubmit: false, keyword: '' };
+  }
+
   function parseFrenchVoiceTx(transcript) {
-    const raw = String(transcript || '').trim();
+    const { text, autoSubmit, keyword } = stripVoiceConfirmKeyword(transcript);
+    const raw = text.trim();
     const norm = normalizeText(raw);
     const { amount, matchedStr } = extractAmountFromSpeech(raw);
     const type = detectTxTypeFromSpeech(norm);
     const categorie = matchCategoryFromSpeech(norm, type);
     const label = cleanVoiceLabel(raw, matchedStr) || categorie || '';
-    return { amount, type, categorie, label, raw };
+    return { amount, type, categorie, label, raw, autoSubmit, keyword };
   }
 
   function updateVoiceBtnUI(target, listening, statusText) {
@@ -224,7 +235,7 @@
 
       activeRecognition = rec;
       activeVoiceTarget = tgt;
-      updateVoiceBtnUI(tgt, true, '🎙️ Parlez… ex. « 42 euros courses Lidl »');
+      updateVoiceBtnUI(tgt, true, '🎙️ Parlez… dites « valider », « enregistrer » ou « go » à la fin');
 
       let finalTranscript = '';
 
@@ -260,11 +271,30 @@
           const parsed = parseFrenchVoiceTx(text);
           applyVoiceResultToForm(usedTarget, parsed);
           const amtTxt = parsed.amount ? `${parsed.amount.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` : 'montant à compléter';
-          updateVoiceBtnUI(usedTarget, false, `✓ Reconnu : ${amtTxt} · ${parsed.categorie || parsed.type}${parsed.label ? ' (' + parsed.label + ')' : ''}`);
-          if (typeof playFX === 'function') playFX('success');
-          setTimeout(() => {
-            if (!activeRecognition) updateVoiceBtnUI(usedTarget, false, '');
-          }, 4200);
+          if (parsed.autoSubmit && parsed.amount && parsed.amount > 0) {
+            updateVoiceBtnUI(usedTarget, false, `✅ Validé (${parsed.keyword}) : ${amtTxt} · ${parsed.categorie || parsed.type}`);
+            if (typeof playFX === 'function') playFX('success');
+            setTimeout(() => {
+              if (usedTarget === 'mobile' && typeof saveMinimalTxFromSheet === 'function') {
+                saveMinimalTxFromSheet(false);
+              } else if (usedTarget === 'pc') {
+                const f = document.getElementById('tx-form');
+                if (f) {
+                  if (typeof f.requestSubmit === 'function') f.requestSubmit();
+                  else f.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                }
+              }
+              if (typeof showToast === 'function') {
+                showToast(`🎙️ Opération enregistrée (${amtTxt} · ${parsed.label || parsed.categorie})`, 'success');
+              }
+            }, 180);
+          } else {
+            updateVoiceBtnUI(usedTarget, false, `✓ Reconnu : ${amtTxt} · ${parsed.categorie || parsed.type}${parsed.label ? ' (' + parsed.label + ')' : ''}`);
+            if (typeof playFX === 'function') playFX('success');
+            setTimeout(() => {
+              if (!activeRecognition) updateVoiceBtnUI(usedTarget, false, '');
+            }, 4200);
+          }
         } else {
           updateVoiceBtnUI(usedTarget, false, '');
         }
@@ -553,7 +583,7 @@
   };
 
   // ==========================================================================
-  // C. BARRE DE NAVIGATION MOBILE « OPAQUE-GLASS » (v15.0.5 · 100 % CSS)
+  // C. BARRE DE NAVIGATION MOBILE « OPAQUE-GLASS » (v15.1.0 · 100 % CSS)
   // ==========================================================================
   window.pfUpdateGlassyNav = function () {
     const nav = document.getElementById('mobile-bottom-nav');
