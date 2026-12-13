@@ -2173,23 +2173,33 @@
   function syncAnalysesModeUI() {
     ensureAnalysesDefaultMode();
     const isLudic = a3d.mode === 'ludic';
+    const isRadar = a3d.mode === 'radar';
+    const isClassic = !isLudic && !isRadar;
     const classicEl = document.getElementById('analyses-classic-panel');
     const ludicEl = document.getElementById('analyses-ludic-panel');
+    const radarEl = document.getElementById('analyses-radar-panel');
     const btnClassic = document.getElementById('btn-analyses-mode-classic');
     const btnLudic = document.getElementById('btn-analyses-mode-ludic');
+    const btnRadar = document.getElementById('btn-analyses-mode-radar');
     const mobLudic = document.getElementById('btn-mob-analyses-ludic');
     const mobClassic = document.getElementById('btn-mob-analyses-classic');
+    const mobRadar = document.getElementById('btn-mob-analyses-radar');
 
-    if (classicEl) classicEl.classList.toggle('hidden', isLudic);
+    if (classicEl) classicEl.classList.toggle('hidden', !isClassic);
     if (ludicEl) ludicEl.classList.toggle('hidden', !isLudic);
+    if (radarEl) radarEl.classList.toggle('hidden', !isRadar);
     if (btnClassic) {
-      btnClassic.className = `inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${!isLudic ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/70'}`;
+      btnClassic.className = `inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${isClassic ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/70'}`;
+    }
+    if (btnRadar) {
+      btnRadar.className = `inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${isRadar ? 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white shadow-md' : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800/70'}`;
     }
     if (btnLudic) {
       btnLudic.className = `an3d-ludic-switch-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${isLudic ? 'bg-gradient-to-r from-fuchsia-600 via-violet-600 to-indigo-600 text-white shadow-lg ring-2 ring-fuchsia-400/50' : 'bg-gradient-to-r from-fuchsia-500/15 via-violet-500/15 to-cyan-500/15 text-fuchsia-700 dark:text-fuchsia-200 border border-fuchsia-400/45 hover:from-fuchsia-500/25 hover:to-cyan-500/25'}`;
     }
     if (mobLudic) mobLudic.classList.toggle('active', isLudic);
-    if (mobClassic) mobClassic.classList.toggle('active', !isLudic);
+    if (mobClassic) mobClassic.classList.toggle('active', isClassic);
+    if (mobRadar) mobRadar.classList.toggle('active', isRadar);
     if (isLudic) applyAnalysesSpotlightUI();
   }
 
@@ -2202,12 +2212,16 @@
 
   window.setAnalysesViewMode = function (mode, shouldRender = true) {
     a3d.userPickedMode = true;
-    a3d.mode = mode === 'ludic' ? 'ludic' : 'classic';
+    a3d.mode = (mode === 'ludic' || mode === 'radar') ? mode : 'classic';
     syncAnalysesModeUI();
     if (typeof playFX === 'function') playFX('tab');
     if (!shouldRender) return;
     if (a3d.mode === 'ludic') {
       renderAnalysesLudic3D();
+    } else if (a3d.mode === 'radar') {
+      stopLudicLoop();
+      if (typeof window.renderRadarExposureView === 'function') window.renderRadarExposureView();
+      setTimeout(() => { if (typeof resizeAllCharts === 'function') resizeAllCharts(); }, 60);
     } else {
       stopLudicLoop();
       if (typeof renderAnalyses === 'function') renderAnalyses();
