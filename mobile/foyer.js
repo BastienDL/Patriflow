@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v14.2.2 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
+ * PatriFlow v14.2.3 — Module Vue Foyer (Multi-Membres + Listbox Co-détenteurs)
  * - Foyer à N membres (2, 3, 4+ profils) : local, Google Drive ou import .json
  * - Listbox dynamique des co-détenteurs (Comptes joints 50 % & Copropriété Immo)
  * - Consolidation & dédoublonnage intelligent :
@@ -734,12 +734,52 @@
       }
     }
 
-    // 3. Sous-titre du bouton Mon Foyer dans le tiroir mobile
+    // 3. Avatar & sous-titre du bouton Mon Foyer dans le tiroir mobile
+    const drawerFoyAv = document.getElementById('min-drawer-foyer-avatar');
+    if (drawerFoyAv) {
+      const fPhoto = cfg && cfg.avatarPhoto ? cfg.avatarPhoto : '';
+      drawerFoyAv.innerHTML = fPhoto && fPhoto.startsWith('data:image/')
+        ? `<img src="${escF(fPhoto)}" alt="Foyer" class="w-full h-full object-cover" />`
+        : '🏡';
+    }
     const drawerSub = document.getElementById('min-drawer-foyer-sub');
     if (drawerSub) {
       drawerSub.textContent = hasFoyer
         ? `${cfg.name} · ${members.length} membres`
         : 'Consolider 2+ profils & Quartier 3D commun';
+    }
+
+    // 3b. Option A (v15.0.3) : Carte unique fusionnée dans le tiroir mobile quand Vue Foyer active
+    const profCard = document.getElementById('min-drawer-profile-card');
+    const foyCard = document.getElementById('min-drawer-foyer-card');
+    const mergedCard = document.getElementById('min-drawer-foyer-merged-card');
+    if (mergedCard) {
+      const showMerged = Boolean(foyerActive && hasFoyer);
+      mergedCard.classList.toggle('hidden', !showMerged);
+      if (profCard) profCard.classList.toggle('hidden', showMerged);
+      if (foyCard) foyCard.classList.toggle('hidden', showMerged);
+      if (showMerged) {
+        const fPhoto = cfg && cfg.avatarPhoto ? cfg.avatarPhoto : '';
+        const mAv = document.getElementById('min-drawer-foyer-merged-avatar');
+        if (mAv) {
+          mAv.innerHTML = fPhoto && fPhoto.startsWith('data:image/')
+            ? `<img src="${escF(fPhoto)}" alt="Foyer" class="w-full h-full object-cover" />`
+            : '🏡';
+        }
+        const mKick = document.getElementById('min-drawer-foyer-merged-kicker');
+        if (mKick) mKick.textContent = `Vue Foyer active · ${members.length} membres`;
+        const mName = document.getElementById('min-drawer-foyer-merged-name');
+        if (mName) mName.textContent = cfg.name || 'Mon Foyer';
+        const mMem = document.getElementById('min-drawer-foyer-merged-members');
+        if (mMem) mMem.textContent = members.map(m => m.label).join(' + ');
+        const backLbl = document.getElementById('min-drawer-foyer-back-lbl');
+        if (backLbl) {
+          const hostName = (host && host.meta && (host.meta.prenom || host.meta.profilNom))
+            ? String(host.meta.prenom || host.meta.profilNom).trim().split(/\s+/)[0]
+            : 'moi';
+          backLbl.textContent = `Revenir sur ${hostName}`;
+        }
+      }
     }
   };
 
@@ -961,7 +1001,7 @@
     cfg.avatarPhoto = croppedDataUrl || '';
     cfg.avatarSource = srcDataUrl || croppedDataUrl || '';
     cfg.avatarCrop = cropObj || null;
-    persistHostProfile(host);
+    persistHostConfig();
     if (foyerActive && state && state.meta) {
       state.meta.foyerAvatarPhoto = cfg.avatarPhoto;
       state.meta.avatarPhoto = cfg.avatarPhoto;
@@ -988,7 +1028,7 @@
     cfg.avatarPhoto = '';
     cfg.avatarSource = '';
     cfg.avatarCrop = null;
-    persistHostProfile(host);
+    persistHostConfig();
     if (foyerActive && state && state.meta) {
       state.meta.foyerAvatarPhoto = '';
       state.meta.avatarPhoto = '';
@@ -1127,7 +1167,7 @@
 
 
   // ==========================================================================
-  // v14.2.2 : Matching intelligent & Synchronisation bidirectionnelle des
+  // v14.2.3 : Matching intelligent & Synchronisation bidirectionnelle des
   //           comptes co-détenus (ex. CSL Vert commun <-> CLS Vert - Provision)
   // ==========================================================================
   function tokenizeSharedName(str) {
@@ -1248,6 +1288,20 @@
   };
 
   window.pfFoyerInit = function () {
+    // Nettoyage automatique d'un éventuel profil parasite isFoyerView créé par une version antérieure
+    if (typeof profilesStore !== 'undefined' && profilesStore && profilesStore.profiles) {
+      let cleaned = false;
+      Object.keys(profilesStore.profiles).forEach(k => {
+        const p = profilesStore.profiles[k];
+        if (p && p.meta && p.meta.isFoyerView) {
+          delete profilesStore.profiles[k];
+          cleaned = true;
+        }
+      });
+      if (cleaned) {
+        try { localStorage.setItem(PROFILES_KEY, JSON.stringify(profilesStore)); } catch (_) {}
+      }
+    }
     window.pfFoyerUpdateUI();
   };
 })();
