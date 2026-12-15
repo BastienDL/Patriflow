@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.4.2 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v15.4.3 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -553,6 +553,11 @@ function toggleMobileQuartierStats() {
 }
 
 function getMinimalEffectiveTheme() {
+  if (typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive()) {
+    const jrT = (state && state.meta && (state.meta.theme || state.meta.minimalTheme)) || '';
+    if (jrT === 'junior_boy' || jrT === 'junior_girl') return jrT;
+    return (state && state.meta && state.meta.gender === 'femme') ? 'junior_girl' : 'junior_boy';
+  }
   if (state && state.meta) {
     if (MINIMAL_THEMES.includes(state.meta.minimalTheme)) return state.meta.minimalTheme;
     if (MINIMAL_THEMES.includes(state.meta.theme)) return state.meta.theme;
@@ -561,9 +566,12 @@ function getMinimalEffectiveTheme() {
 }
 
 function applyMinimalVisualTheme(theme) {
-  const valid = MINIMAL_THEMES.includes(theme) ? theme : 'dark';
+  const isJr = typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive();
+  const valid = isJr
+    ? ((theme === 'junior_boy' || theme === 'junior_girl') ? theme : getMinimalEffectiveTheme())
+    : (MINIMAL_THEMES.includes(theme) ? theme : 'dark');
   const htmlEl = document.documentElement;
-  htmlEl.classList.remove('dark', 'lagoon', 'jungle', 'fairground', 'girly');
+  htmlEl.classList.remove('dark', 'lagoon', 'jungle', 'fairground', 'girly', 'junior_boy', 'junior_girl');
   htmlEl.classList.add(valid);
   if (typeof updateThemeDropdownChecks === 'function') {
     updateThemeDropdownChecks(valid);
@@ -572,6 +580,27 @@ function applyMinimalVisualTheme(theme) {
 }
 
 function selectMinimalTheme(theme) {
+  const isJr = typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive();
+  if (isJr) {
+    const validJr = (theme === 'junior_girl') ? 'junior_girl' : 'junior_boy';
+    if (state && state.meta) {
+      state.meta.theme = validJr;
+      state.meta.minimalTheme = validJr;
+      saveState();
+    }
+    if (typeof applyTheme === 'function') applyTheme(validJr);
+    if (typeof playFX === 'function') playFX('tab');
+    syncMinimalDrawerUI();
+    if (typeof window.pfIsJuniorConsultActive === 'function' && window.pfIsJuniorConsultActive()) {
+      if (typeof window.pfRenderJuniorConsultView === 'function') window.pfRenderJuniorConsultView();
+    } else if (typeof renderCurrentView === 'function') {
+      renderCurrentView();
+    }
+    if (typeof showToast === 'function') {
+      showToast(validJr === 'junior_girl' ? 'Thème Junior Rose activé 🧸' : 'Thème Junior Bleu activé 🎮', 'info');
+    }
+    return;
+  }
   if (isSimplifiedMobileMode()) {
     if (typeof selectThemeFromMenu === 'function') {
       selectThemeFromMenu(theme);
@@ -718,17 +747,22 @@ function syncMinimalDrawerUI() {
     btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
   });
 
+  const isJrDrawer = typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive();
   const themeHeading = document.getElementById('minimal-drawer-theme-heading');
   if (themeHeading) {
-    themeHeading.textContent = isMin ? 'Thème visuel (3 choix)' : 'Thème visuel (glisser →)';
+    themeHeading.textContent = isJrDrawer
+      ? 'Thème Junior (2 choix)'
+      : (isMin ? 'Thème visuel (3 choix)' : 'Thème visuel (glisser →)');
   }
-  const activeTheme = isMin
+  const activeTheme = isJrDrawer
     ? getMinimalEffectiveTheme()
-    : ((state && state.meta && state.meta.theme) || 'dark');
+    : (isMin ? getMinimalEffectiveTheme() : ((state && state.meta && state.meta.theme) || 'dark'));
 
   document.querySelectorAll('.min-theme-btn').forEach(btn => {
     const t = btn.dataset.minTheme;
-    const allowed = isMin ? MINIMAL_THEMES.includes(t) : ALL_MOBILE_THEMES.includes(t);
+    const allowed = isJrDrawer
+      ? (t === 'junior_boy' || t === 'junior_girl')
+      : (isMin ? MINIMAL_THEMES.includes(t) : ALL_MOBILE_THEMES.includes(t));
     btn.classList.toggle('hidden', !allowed);
     const isAct = t === activeTheme;
     btn.classList.toggle('active', isAct);
@@ -1256,7 +1290,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v15.4.2 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v15.4.3 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1272,7 +1306,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       <span>PatriFlow Wrapped ${typeof window.pfGetWrappedDefaultYear === 'function' ? window.pfGetWrappedDefaultYear() : new Date().getFullYear()} · Ma rétrospective Holo</span>
     </button>` : ''}
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v15.4.2) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v15.4.3) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1860,7 +1894,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v15.4.2)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v15.4.3)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2140,7 +2174,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v15.4.2) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v15.4.3) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -3018,7 +3052,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v15.4.2) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v15.4.3) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -4087,7 +4121,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v15.4.2 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v15.4.3 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -4099,7 +4133,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v15.4.2 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v15.4.3 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {
@@ -4133,7 +4167,7 @@ window.pfToggleSavingsVault = function (savEnc, opening) {
 
 
 // ============================================================================
-// V15.4.2 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
+// V15.4.3 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
 // ============================================================================
 window.renderMinimalImmobilier = function () {
   const shell = document.getElementById('minimal-immo-shell');

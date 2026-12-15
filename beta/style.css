@@ -6597,6 +6597,8 @@ html.pf-junior-mode #pf-nav-scroll-right,
 html.pf-junior-mode #pf-foyer-switch-mob,
 html.pf-junior-mode #pf-foyer-switch-pc,
 html.pf-junior-mode #minimal-drawer-foyer-btn,
+html.pf-junior-mode #min-drawer-foyer-card,
+html.pf-junior-mode aside.pf-sidebar button[onclick*="openFoyerConfigModal"],
 html.pf-junior-mode #an3d-card-vessels,
 html.pf-junior-mode [onclick*="an3d-card-vessels"] {
   display: none !important;
@@ -6685,4 +6687,31 @@ html.junior_girl #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobil
 }
 html.junior_girl #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
   color: #DB2777 !important;
+}
+
+
+/* ==========================================================================
+   PatriFlow v15.4.3 : Junior Consultation (Arbre Magique) + Thèmes PC Junior
+   ========================================================================== */
+html.pf-junior-mode .theme-option-btn:not([data-theme-option^="junior_"]) {
+  display: none !important;
+}
+html:not(.pf-junior-mode) .theme-option-btn[data-theme-option^="junior_"] {
+  display: none !important;
+}
+
+/* En mode Consultation (défaut Junior), afficher l'écran ludique Arbre Magique */
+html.pf-junior-mode.pf-junior-consult aside.pf-sidebar,
+html.pf-junior-mode.pf-junior-consult #pf-main-header,
+html.pf-junior-mode.pf-junior-consult main,
+html.pf-junior-mode.pf-junior-consult #minimal-top-bar,
+html.pf-junior-mode.pf-junior-consult #mobile-bottom-nav,
+html.pf-junior-mode.pf-junior-consult #pf-foyer-banner {
+  display: none !important;
+}
+
+html.pf-junior-mode.pf-junior-consult #pf-junior-consult-shell {
+  display: block !important;
+  position: relative;
+  z-index: 20;
 }
