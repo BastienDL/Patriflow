@@ -6619,6 +6619,18 @@ html:not(.pf-junior-mode) .min-theme-btn[data-min-theme^="junior_"] {
   display: none !important;
 }
 
+html.junior_boy {
+  --bg-page: #E0F2FE;
+  --bg-sidebar: rgba(240, 249, 255, 0.85);
+  --bg-card: rgba(255, 255, 255, 0.88);
+  --bg-subtle: rgba(224, 242, 254, 0.82);
+  --border-card: rgba(56, 189, 248, 0.36);
+  --text-primary: #0C4A6E;
+  --text-secondary: #0369A1;
+  --text-muted: #475569;
+  --shadow-card: 0 10px 28px -6px rgba(14, 165, 233, 0.14), 0 2px 8px rgba(37, 99, 235, 0.08);
+  --shadow-card-hover: 0 16px 36px -6px rgba(14, 165, 233, 0.22), 0 4px 14px rgba(37, 99, 235, 0.14);
+}
 html.junior_boy body {
   background: linear-gradient(155deg, #E0F2FE 0%, #DBEAFE 48%, #FEF9C3 100%) !important;
   color: #0C4A6E !important;
@@ -6641,6 +6653,18 @@ html.junior_boy #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
   color: #0284C7 !important;
 }
 
+html.junior_girl {
+  --bg-page: #FCE7F3;
+  --bg-sidebar: rgba(255, 245, 250, 0.85);
+  --bg-card: rgba(255, 255, 255, 0.90);
+  --bg-subtle: rgba(252, 231, 243, 0.82);
+  --border-card: rgba(244, 114, 182, 0.36);
+  --text-primary: #500724;
+  --text-secondary: #831843;
+  --text-muted: #6B21A8;
+  --shadow-card: 0 10px 28px -6px rgba(236, 72, 153, 0.14), 0 2px 8px rgba(168, 85, 247, 0.08);
+  --shadow-card-hover: 0 16px 36px -6px rgba(236, 72, 153, 0.22), 0 4px 14px rgba(168, 85, 247, 0.14);
+}
 html.junior_girl body {
   background: linear-gradient(155deg, #FCE7F3 0%, #F3E8FF 52%, #FEF3C7 100%) !important;
   color: #831843 !important;

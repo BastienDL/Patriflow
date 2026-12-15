@@ -2060,6 +2060,13 @@
     'an3d-card-snowball'
   ];
 
+  function getActiveSpotlightOrder() {
+    if (typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive()) {
+      return SPOTLIGHT_CARD_ORDER.filter(id => id !== 'an3d-card-vessels');
+    }
+    return SPOTLIGHT_CARD_ORDER;
+  }
+
   function getAnalysesImmoTotals(mStr) {
     const isSim = typeof getUiMode === 'function' && getUiMode() === 'simplified';
     if (isSim && typeof isMobileImmoIncluded === 'function' && !isMobileImmoIncluded()) {
@@ -2097,10 +2104,12 @@
       bar.classList.toggle('flex', isSim);
     }
 
-    const activeIdx = Math.max(0, SPOTLIGHT_CARD_ORDER.indexOf(a3d.spotlightCardId));
+    const activeOrder = getActiveSpotlightOrder();
+    if (!activeOrder.includes(a3d.spotlightCardId)) a3d.spotlightCardId = activeOrder[0];
+    const activeIdx = Math.max(0, activeOrder.indexOf(a3d.spotlightCardId));
     const toggleBtn = document.getElementById('an3d-spotlight-toggle-btn');
     if (toggleBtn) {
-      toggleBtn.textContent = spotOn ? `${activeIdx + 1}/6 · Grille` : 'Cartes 3D (1 vue)';
+      toggleBtn.textContent = spotOn ? `${activeIdx + 1}/${activeOrder.length} · Grille` : 'Cartes 3D (1 vue)';
     }
 
     const grid = document.getElementById('an3d-cards-grid');
@@ -2108,7 +2117,7 @@
       grid.classList.toggle('an3d-deck-stage', spotOn);
     }
 
-    SPOTLIGHT_CARD_ORDER.forEach((cid, idx) => {
+    activeOrder.forEach((cid, idx) => {
       const card = document.getElementById(cid);
       if (!card) return;
       card.classList.remove('hidden');
@@ -2122,7 +2131,7 @@
       }
 
       card.classList.add('an3d-deck-card');
-      const total = SPOTLIGHT_CARD_ORDER.length;
+      const total = activeOrder.length;
       let diff = idx - activeIdx;
       if (diff > total / 2) diff -= total;
       if (diff < -total / 2) diff += total;
@@ -2260,9 +2269,10 @@
 
   window.stepAnalyses3DSpotlight = function (delta) {
     a3d.spotlightActive = true;
-    const curIdx = Math.max(0, SPOTLIGHT_CARD_ORDER.indexOf(a3d.spotlightCardId));
-    const nextIdx = (curIdx + delta + SPOTLIGHT_CARD_ORDER.length) % SPOTLIGHT_CARD_ORDER.length;
-    a3d.spotlightCardId = SPOTLIGHT_CARD_ORDER[nextIdx];
+    const activeOrder = getActiveSpotlightOrder();
+    const curIdx = Math.max(0, activeOrder.indexOf(a3d.spotlightCardId));
+    const nextIdx = (curIdx + delta + activeOrder.length) % activeOrder.length;
+    a3d.spotlightCardId = activeOrder[nextIdx];
     applyAnalysesSpotlightUI();
     startLudicLoop();
     if (typeof playFX === 'function') playFX('tab');

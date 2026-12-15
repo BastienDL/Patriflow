@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.4.1 — Profil Junior (Vraie appli 5 onglets, Thèmes & Échelle Junior)
+ * PatriFlow v15.4.2 — Profil Junior (Vraie appli 5 onglets, Thèmes & Échelle Junior)
  * ============================================================================
  * - 5 onglets uniquement : Accueil, Budget, Actifs, 3D, Quartier
  * - Initialisation cohérente : Comptes courants + Livret A / Livret Jeune
@@ -30,9 +30,52 @@
     return JUNIOR_THEMES.includes(String(t || ''));
   };
 
+  function repairJuniorBudgetIfNeeded() {
+    if (typeof state === 'undefined' || !state || !state.meta || !state.meta.isJunior) return;
+    const b = state.budget;
+    const needsRepair = !b || !Array.isArray(b.categoriesDepenses) || !Array.isArray(b.categoriesRevenus) || !b.plafondsDepenses;
+    if (!needsRepair) return;
+
+    const today = typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : new Date().toISOString().slice(0, 10);
+    const thisMonth = today.slice(0, 7);
+    const ccAcc = state.patrimoine && state.patrimoine.compte_courant && Array.isArray(state.patrimoine.compte_courant.actifs)
+      ? state.patrimoine.compte_courant.actifs[0]
+      : null;
+    const ccVal = ccAcc ? (Number(ccAcc.actuel) || 0) : 0;
+
+    const oldSdm = (b && b.soldesDebutMois && typeof b.soldesDebutMois === 'object') ? b.soldesDebutMois : { [thisMonth]: ccVal };
+    const oldTxs = (b && Array.isArray(b.transactions)) ? b.transactions : [];
+
+    state.budget = {
+      categoriesRevenus: ['Argent de poche', 'Cadeaux / Anniversaire', 'Petits jobs', 'Autres'],
+      passiveCategories: [],
+      categoriesDepenses: ['Loisirs & Sorties', 'Alimentation', 'Shopping', 'Cadeaux', 'Autres'],
+      soldesDebutMois: oldSdm,
+      attendusMensuels: {
+        [thisMonth]: {
+          revenus: { 'Argent de poche': 30 },
+          depenses: { 'Loisirs & Sorties': 25, 'Alimentation': 15, 'Shopping': 20, 'Cadeaux': 10, 'Autres': 10 },
+          epargne: 10
+        }
+      },
+      sousChargesMensuelles: {},
+      plafondsDepenses: {
+        'Épargne': 10,
+        'Loisirs & Sorties': 25,
+        'Alimentation': 15,
+        'Shopping': 20,
+        'Cadeaux': 10,
+        'Autres': 10
+      },
+      transactions: oldTxs
+    };
+    if (typeof saveState === 'function') saveState();
+  }
+
   window.pfSyncJuniorMode = function () {
     const isJr = window.pfIsJuniorActive();
     document.documentElement.classList.toggle('pf-junior-mode', isJr);
+    if (isJr) repairJuniorBudgetIfNeeded();
 
     // Forcer la séparation stricte des thèmes Adultes vs Juniors
     if (typeof state !== 'undefined' && state && state.meta && typeof applyTheme === 'function') {
@@ -215,23 +258,26 @@
     };
 
     newProf.budget = {
-      categories: {
-        depenses: ['Loisirs & Sorties', 'Alimentation', 'Shopping', 'Cadeaux', 'Autres'],
-        revenus: ['Argent de poche', 'Cadeaux / Anniversaire', 'Petits jobs', 'Autres'],
-        epargne: ['Tirelire / Livret']
+      categoriesRevenus: ['Argent de poche', 'Cadeaux / Anniversaire', 'Petits jobs', 'Autres'],
+      passiveCategories: [],
+      categoriesDepenses: ['Loisirs & Sorties', 'Alimentation', 'Shopping', 'Cadeaux', 'Autres'],
+      soldesDebutMois: { [thisMonth]: ccVal },
+      attendusMensuels: {
+        [thisMonth]: {
+          revenus: { 'Argent de poche': 30 },
+          depenses: { 'Loisirs & Sorties': 25, 'Alimentation': 15, 'Shopping': 20, 'Cadeaux': 10, 'Autres': 10 },
+          epargne: 10
+        }
       },
-      plafonds: {
+      sousChargesMensuelles: {},
+      plafondsDepenses: {
+        'Épargne': 10,
         'Loisirs & Sorties': 25,
         'Alimentation': 15,
         'Shopping': 20,
         'Cadeaux': 10,
         'Autres': 10
       },
-      revenusAttendus: {
-        'Argent de poche': 30
-      },
-      epargneAttendue: 10,
-      soldesDebutMois: { [thisMonth]: ccVal },
       transactions: []
     };
     newProf.immobilier = [];
