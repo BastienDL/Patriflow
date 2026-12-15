@@ -1,4 +1,15 @@
 ================================================================================
+PATRIFLOW v15.4.0 — PROFIL JUNIOR (ESPACE ENFANT ISOLÉ & LUDIQUE)
+================================================================================
+- Nouveau module junior_v15.js accessible via « 🌱 Junior » dans Utilisateurs &
+  Profils (ou via la case Mode Profil Junior dans Modifier le profil) :
+  * Isolation totale (html.pf-junior-mode) : aucun accès aux comptes ni aux
+    montants des parents, bouton « 🔒 Parents » pour changer de profil.
+  * Arbre Magique SVG évolutif sur 6 stades selon l'épargne totale.
+  * Mes Objectifs Rêves (jauges ludiques), + Argent de poche / - Dépense.
+  * Mini-simulateur « La Magie des Intérêts » + Badges Junior + Historique.
+
+================================================================================
 PATRIFLOW v15.3.0 — DIFFÉRENTIEL COURS 5s, ONGLET FISCALITÉ & CHEVRONS MOBILE
 ================================================================================
 - Différentiel éphémère (5 secondes) après actualisation des cours (↻ Cours) sur

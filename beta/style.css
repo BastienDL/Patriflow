@@ -6581,3 +6581,23 @@ html.fairground .pf-nav-chevron-left {
   0% { opacity: 0; transform: translateY(5px) scale(0.88); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
+
+
+/* ==========================================================================
+   PatriFlow v15.4.0 : Mode Profil Junior (Espace Enfant 100 % isolé)
+   ========================================================================== */
+html.pf-junior-mode aside.pf-sidebar,
+html.pf-junior-mode #pf-main-header,
+html.pf-junior-mode main,
+html.pf-junior-mode #minimal-top-bar,
+html.pf-junior-mode #mobile-bottom-nav,
+html.pf-junior-mode #minimal-drawer-overlay,
+html.pf-junior-mode #pf-foyer-banner {
+  display: none !important;
+}
+
+html.pf-junior-mode #pf-junior-shell {
+  display: block !important;
+  position: relative;
+  z-index: 20;
+}
