@@ -1,4 +1,14 @@
 ================================================================================
+PATRIFLOW v15.3.0 — DIFFÉRENTIEL COURS 5s, ONGLET FISCALITÉ & CHEVRONS MOBILE
+================================================================================
+- Différentiel éphémère (5 secondes) après actualisation des cours (↻ Cours) sur
+  Accueil (à droite du patrimoine) et Actifs (au-dessus du bouton Cours).
+- Nouvel onglet dédié « Fiscalité » (8e onglet mobile après Immo + barre PC),
+  en conservant l'accès depuis Simulateurs.
+- Chevrons dynamiques cliquables ‹ / › sur la barre basse mobile pour signaler
+  et atteindre en 1 tap les onglets Immo et Fiscalité.
+
+================================================================================
 PATRIFLOW v15.2.0 — RADAR DE SUR-EXPOSITION RÉELLE & INFOS SUPPLÉMENTAIRES
 ================================================================================
 - Nouvelle 3e vue « 📡 Radar » dans Analyses & 3D (radar_v15.js) :

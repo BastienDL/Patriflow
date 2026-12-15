@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.2.2 — Suite Audio Native (Saisie Vocale & Briefing 60s)
+ * PatriFlow v15.3.0 — Suite Audio Native (Saisie Vocale & Briefing 60s)
  *                    + Barre Mobile Glassy (Encoche SVG concave & Orbe actif)
  * ============================================================================
  * 100 % natif navigateur (Web Speech API + SpeechSynthesis + SVG dynamique).
@@ -583,12 +583,30 @@
   };
 
   // ==========================================================================
-  // C. BARRE DE NAVIGATION MOBILE « OPAQUE-GLASS » (v15.2.2 · 100 % CSS)
+  // C. BARRE DE NAVIGATION MOBILE « OPAQUE-GLASS » (v15.3.0 · 100 % CSS)
   // ==========================================================================
   window.pfUpdateGlassyNav = function () {
     const nav = document.getElementById('mobile-bottom-nav');
     if (nav) nav.classList.add('pf-glassy-nav');
   };
+
+  function updateMobileNavScrollChevrons() {
+    const nav = document.getElementById('mobile-bottom-nav');
+    if (!nav) return;
+    const scroller = nav.querySelector('div');
+    const btnL = document.getElementById('pf-nav-scroll-left');
+    const btnR = document.getElementById('pf-nav-scroll-right');
+    if (!scroller || !btnL || !btnR) return;
+    const isMin = document.documentElement.classList.contains('minimal-mode');
+    const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+    if (isMin || maxScroll < 8) {
+      btnL.classList.add('hidden');
+      btnR.classList.add('hidden');
+      return;
+    }
+    btnL.classList.toggle('hidden', scroller.scrollLeft <= 6);
+    btnR.classList.toggle('hidden', scroller.scrollLeft >= maxScroll - 6);
+  }
 
   function initGlassyNav() {
     const nav = document.getElementById('mobile-bottom-nav');
@@ -598,6 +616,39 @@
     if (oldSvg) oldSvg.remove();
     const oldBar = document.getElementById('pf-glassy-home-bar');
     if (oldBar) oldBar.remove();
+
+    const scroller = nav.querySelector('div');
+    if (scroller && !document.getElementById('pf-nav-scroll-right')) {
+      const btnL = document.createElement('button');
+      btnL.id = 'pf-nav-scroll-left';
+      btnL.type = 'button';
+      btnL.className = 'pf-nav-chevron pf-nav-chevron-left hidden';
+      btnL.setAttribute('aria-label', 'Voir les onglets précédents');
+      btnL.innerHTML = '‹';
+      btnL.onclick = () => {
+        scroller.scrollTo({ left: 0, behavior: 'smooth' });
+      };
+
+      const btnR = document.createElement('button');
+      btnR.id = 'pf-nav-scroll-right';
+      btnR.type = 'button';
+      btnR.className = 'pf-nav-chevron pf-nav-chevron-right hidden';
+      btnR.setAttribute('aria-label', 'Voir Immo et Fiscalité');
+      btnR.innerHTML = '›';
+      btnR.onclick = () => {
+        scroller.scrollTo({ left: scroller.scrollWidth, behavior: 'smooth' });
+      };
+
+      nav.appendChild(btnL);
+      nav.appendChild(btnR);
+
+      scroller.addEventListener('scroll', updateMobileNavScrollChevrons, { passive: true });
+      window.addEventListener('resize', updateMobileNavScrollChevrons);
+      const mo = new MutationObserver(() => setTimeout(updateMobileNavScrollChevrons, 60));
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      setTimeout(updateMobileNavScrollChevrons, 120);
+      setTimeout(updateMobileNavScrollChevrons, 480);
+    }
   }
 
   if (document.readyState === 'loading') {

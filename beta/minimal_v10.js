@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.2.2 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v15.3.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -11,6 +11,26 @@
 const MINIMAL_THEMES = ['dark', 'lagoon', 'girly'];
 const ALL_MOBILE_THEMES = ['dark', 'lagoon', 'jungle', 'fairground', 'girly'];
 
+
+function buildSyncDeltaBadgeHtml(variant) {
+  const info = window._pfLastSyncDelta;
+  if (!info || Date.now() >= info.expiresAt) return '';
+  const d = Number(info.delta || 0);
+  const abs = Math.abs(d);
+  const sign = d > 0.005 ? '+' : (d < -0.005 ? '-' : '');
+  const arrow = d > 0.005 ? '▲ ' : (d < -0.005 ? '▼ ' : '= ');
+  const formatted = abs >= 100
+    ? Math.round(abs).toLocaleString('fr-FR') + ' €'
+    : abs.toLocaleString('fr-FR', { minimumFractionDigits: abs % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
+  const isHero = variant === 'hero';
+  const colorCls = d > 0.005
+    ? (isHero ? 'bg-emerald-400/25 text-emerald-50 border-emerald-300/50' : 'bg-emerald-500 text-white border-emerald-400')
+    : (d < -0.005
+      ? (isHero ? 'bg-rose-500/35 text-rose-50 border-rose-300/50' : 'bg-rose-500 text-white border-rose-400')
+      : (isHero ? 'bg-white/20 text-white border-white/35' : 'bg-slate-600 text-white border-slate-500'));
+  return `<span class="pf-sync-delta-pill pf-secret inline-flex items-center gap-0.5 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border shadow-sm whitespace-nowrap ${colorCls}">${arrow}${sign}${formatted}</span>`;
+}
+
 const MOBILE_VIEW_TITLES = {
   dashboard: 'Accueil',
   budget: 'Budget',
@@ -18,7 +38,8 @@ const MOBILE_VIEW_TITLES = {
   analyses: 'Analyses & 3D',
   simulateurs: 'Simulateurs',
   quartier: 'Quartier 3D',
-  immobilier: 'Immobilier'
+  immobilier: 'Immobilier',
+  fiscalite: 'Fiscalité'
 };
 
 let mobileDashExpertOpen = { treemap: false, evo: false, passive: false };
@@ -1192,7 +1213,10 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
           </div>
         </div>
       </div>
-      <div id="min-home-patrimoine-val" class="text-3xl font-display font-extrabold tracking-tight text-white pf-secret">${formatEuro(patTotal)}</div>
+      <div class="flex items-center justify-between gap-2">
+        <div id="min-home-patrimoine-val" class="text-3xl font-display font-extrabold tracking-tight text-white pf-secret">${formatEuro(patTotal)}</div>
+        <div id="min-dash-sync-delta-slot" class="shrink-0">${buildSyncDeltaBadgeHtml('hero')}</div>
+      </div>
       <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white pf-secret">
           ${isPos ? '+' : ''}${formatEuro(pv)} (${formatPct(pvPct)})
@@ -1232,7 +1256,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v15.2.2 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v15.3.0 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1248,7 +1272,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       <span>PatriFlow Wrapped ${typeof window.pfGetWrappedDefaultYear === 'function' ? window.pfGetWrappedDefaultYear() : new Date().getFullYear()} · Ma rétrospective Holo</span>
     </button>` : ''}
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v15.2.2) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v15.3.0) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1836,7 +1860,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v15.2.2)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v15.3.0)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2116,7 +2140,7 @@ function renderMinimalBudget() {
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v15.2.2) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v15.3.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2994,7 +3018,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v15.2.2) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v15.3.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3531,10 +3555,13 @@ function renderMinimalPatrimoine() {
         <span>Tickers</span>
         <span id="mob-ticker-ai-badge" class="pf-ticker-ai-count-badge ${tickerAlertCnt > 0 ? '' : 'hidden'}">${tickerAlertCnt > 99 ? '99+' : tickerAlertCnt}</span>
       </button>
-      <button type="button" onclick="syncMarketPrices()" title="Actualiser les cours bourse & crypto" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold active:scale-[0.98] transition shrink-0">
-        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 sync-spin-target"></i>
-        <span>Cours</span>
-      </button>
+      <div class="relative shrink-0">
+        <div id="min-pat-sync-delta-slot" class="absolute -top-6 right-0 z-20 pointer-events-none">${buildSyncDeltaBadgeHtml('float')}</div>
+        <button type="button" onclick="syncMarketPrices()" title="Actualiser les cours bourse & crypto" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold active:scale-[0.98] transition">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 sync-spin-target"></i>
+          <span>Cours</span>
+        </button>
+      </div>
     </div>
   `;
 
@@ -4060,7 +4087,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v15.2.2 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v15.3.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -4072,7 +4099,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v15.2.2 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v15.3.0 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {
@@ -4106,7 +4133,7 @@ window.pfToggleSavingsVault = function (savEnc, opening) {
 
 
 // ============================================================================
-// V15.2.2 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
+// V15.3.0 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
 // ============================================================================
 window.renderMinimalImmobilier = function () {
   const shell = document.getElementById('minimal-immo-shell');

@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.2.2 — Radar de Sur-Exposition Réelle & Infos Supplémentaires
+ * PatriFlow v15.3.0 — Radar de Sur-Exposition Réelle & Infos Supplémentaires
  * ============================================================================
  * - Popin secondaire "Informations supplémentaires" dans #asset-modal
  * - Couplage natif avec "✨ Trouver via IA" (gemini_import.js) + Batch IA
