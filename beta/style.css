@@ -6584,20 +6584,81 @@ html.fairground .pf-nav-chevron-left {
 
 
 /* ==========================================================================
-   PatriFlow v15.4.0 : Mode Profil Junior (Espace Enfant 100 % isolé)
+   PatriFlow v15.4.1 : Profil Junior (5 onglets + Thèmes Exclusifs Bleu & Rose)
    ========================================================================== */
-html.pf-junior-mode aside.pf-sidebar,
-html.pf-junior-mode #pf-main-header,
-html.pf-junior-mode main,
-html.pf-junior-mode #minimal-top-bar,
-html.pf-junior-mode #mobile-bottom-nav,
-html.pf-junior-mode #minimal-drawer-overlay,
-html.pf-junior-mode #pf-foyer-banner {
+html.pf-junior-mode #sidebar-nav [data-view="simulateurs"],
+html.pf-junior-mode #sidebar-nav [data-view="immobilier"],
+html.pf-junior-mode #sidebar-nav [data-view="fiscalite"],
+html.pf-junior-mode #mobile-bottom-nav [data-view="simulateurs"],
+html.pf-junior-mode #mobile-bottom-nav [data-view="immobilier"],
+html.pf-junior-mode #mobile-bottom-nav [data-view="fiscalite"],
+html.pf-junior-mode #pf-nav-scroll-left,
+html.pf-junior-mode #pf-nav-scroll-right,
+html.pf-junior-mode #pf-foyer-switch-mob,
+html.pf-junior-mode #pf-foyer-switch-pc,
+html.pf-junior-mode #minimal-drawer-foyer-btn,
+html.pf-junior-mode #an3d-card-vessels,
+html.pf-junior-mode [onclick*="an3d-card-vessels"] {
   display: none !important;
 }
 
-html.pf-junior-mode #pf-junior-shell {
-  display: block !important;
-  position: relative;
-  z-index: 20;
+html.pf-junior-mode.simplified-mode #mobile-bottom-nav > div {
+  display: flex !important;
+  justify-content: space-around !important;
+  overflow-x: hidden !important;
+}
+html.pf-junior-mode.simplified-mode #mobile-bottom-nav .mobile-nav-item {
+  flex: 1 1 20% !important;
+  max-width: 20% !important;
+}
+
+html.pf-junior-mode .min-theme-btn:not([data-min-theme^="junior_"]) {
+  display: none !important;
+}
+html:not(.pf-junior-mode) .min-theme-btn[data-min-theme^="junior_"] {
+  display: none !important;
+}
+
+html.junior_boy body {
+  background: linear-gradient(155deg, #E0F2FE 0%, #DBEAFE 48%, #FEF9C3 100%) !important;
+  color: #0C4A6E !important;
+}
+html.junior_boy .pf-card,
+html.junior_boy .min-card,
+html.junior_boy .min-kpi-card {
+  background: rgba(255, 255, 255, 0.90) !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  box-shadow: 0 8px 24px -8px rgba(14, 165, 233, 0.18) !important;
+}
+html.junior_boy .pf-hero-card {
+  background: linear-gradient(135deg, #0284C7 0%, #2563EB 55%, #06B6D4 100%) !important;
+}
+html.junior_boy #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, #0EA5E9, #2563EB) !important;
+  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.45) !important;
+}
+html.junior_boy #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
+  color: #0284C7 !important;
+}
+
+html.junior_girl body {
+  background: linear-gradient(155deg, #FCE7F3 0%, #F3E8FF 52%, #FEF3C7 100%) !important;
+  color: #831843 !important;
+}
+html.junior_girl .pf-card,
+html.junior_girl .min-card,
+html.junior_girl .min-kpi-card {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(244, 114, 182, 0.35) !important;
+  box-shadow: 0 8px 24px -8px rgba(236, 72, 153, 0.18) !important;
+}
+html.junior_girl .pf-hero-card {
+  background: linear-gradient(135deg, #EC4899 0%, #A855F7 55%, #F59E0B 100%) !important;
+}
+html.junior_girl #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, #EC4899, #A855F7) !important;
+  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.45) !important;
+}
+html.junior_girl #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
+  color: #DB2777 !important;
 }

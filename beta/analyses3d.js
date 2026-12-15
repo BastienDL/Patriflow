@@ -575,6 +575,14 @@
       { s: 6, label: 'Vénérable Ancêtre', minMonths: 12, minSaved: 20000, req: '12 mois ou 20 000 €' },
       { s: 7, label: 'Arbre Centenaire Légendaire', minMonths: 18, minSaved: 50000, req: '18 mois ou 50 000 €' }
     ];
+    if (typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive()) {
+      stagesDef.forEach(st => {
+        if (st.minSaved > 0) {
+          st.minSaved = Math.round(st.minSaved / 10);
+          st.req = `${st.minMonths} mois ou ${st.minSaved.toLocaleString('fr-FR')} €`;
+        }
+      });
+    }
 
     const previewSt = (a3d.previewTreeStage >= 1 && a3d.previewTreeStage <= 7) ? a3d.previewTreeStage : null;
     const displayStage = previewSt || m.stage;
@@ -1357,7 +1365,9 @@
     const isPassive = a3d.summitMode === 'passive';
     const caps = isPassive
       ? [{ v: 10, l: '10 %' }, { v: 25, l: '25 %' }, { v: 50, l: '50 %' }, { v: 75, l: '75 %' }, { v: 100, l: '100 % FIRE' }]
-      : [{ v: 10000, l: '10 k€' }, { v: 50000, l: '50 k€' }, { v: 100000, l: '100 k€' }, { v: 250000, l: '250 k€' }, { v: 500000, l: '500 k€' }, { v: 1000000, l: '1 M€' }];
+      : ((typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive())
+        ? [{ v: 100, l: '100 €' }, { v: 500, l: '500 €' }, { v: 1000, l: '1 000 €' }, { v: 2500, l: '2 500 €' }, { v: 5000, l: '5 000 €' }, { v: 10000, l: '10 k€' }]
+        : [{ v: 10000, l: '10 k€' }, { v: 50000, l: '50 k€' }, { v: 100000, l: '100 k€' }, { v: 250000, l: '250 k€' }, { v: 500000, l: '500 k€' }, { v: 1000000, l: '1 M€' }]);
     const currentVal = isPassive ? passivePct : patNet;
 
     let normAlt = 0, nextCap = caps[0], passedCount = 0;

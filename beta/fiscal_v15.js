@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.4.0 — Module Fiscalité & Simulateur de Décaissement Optimal
+ * PatriFlow v15.4.1 — Module Fiscalité & Simulateur de Décaissement Optimal
  * ============================================================================
  * Intégré en 3e vue de l'onglet Simulateurs (Intérêts composés · Crédit · Fiscalité).
  * Branché 100 % sur data/enums.txt ([Fiscalite_PS], [Fiscalite_IR], [Fiscalite_Jalons], [Plafonds]).

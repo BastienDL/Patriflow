@@ -406,7 +406,8 @@
             a.id = `${m.uid}__${a.id}`;
             a._foyerOwnerName = m.firstName;
             a._foyerOwnerUid = m.uid;
-            if (isCheckingPoche && host && host.meta && m.uid !== host.meta.uid) {
+            const isMinorMember = Boolean(m.data && m.data.meta && (m.data.meta.isJunior || (Number(m.data.meta.age) > 0 && Number(m.data.meta.age) < 18)));
+            if (isCheckingPoche && host && host.meta && m.uid !== host.meta.uid && !isMinorMember) {
               a._foyerPrivateChecking = true;
             }
             a._foyerOwnerMeta = {
@@ -857,10 +858,13 @@
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   ${delSnapBtn}
-                  <button type="button" onclick="window._pfFoyerToggleMember('${escF(p.uid)}', '${escF(p.source)}', '${escF(p.fileId || '')}')"
-                    class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition ${isMember ? 'bg-emerald-500 text-white' : 'bg-white/12 hover:bg-white/20 text-slate-100'}">
-                    ${isMember ? '✓ Membre' : '+ Ajouter'}
-                  </button>
+                  ${isMember
+                    ? `<span class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-500/25 text-emerald-200 border border-emerald-400/40">✓ Membre</span>
+                       <button type="button" onclick="if(confirm('Retirer ${escF(p.name)} du Foyer ? (Son profil personnel sera conservé)')) window._pfFoyerToggleMember('${escF(p.uid)}', '${escF(p.source)}', '${escF(p.fileId || '')}')" title="Retirer ce membre du Foyer"
+                         class="px-2 py-1.5 rounded-xl text-[11px] font-extrabold bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/35 transition">🗑️</button>`
+                    : `<button type="button" onclick="window._pfFoyerToggleMember('${escF(p.uid)}', '${escF(p.source)}', '${escF(p.fileId || '')}')"
+                         class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold transition bg-white/12 hover:bg-white/20 text-slate-100">+ Ajouter</button>`
+                  }
                 </div>
               </div>
             </div>
