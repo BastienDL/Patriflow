@@ -1,4 +1,21 @@
 ================================================================================
+PATRIFLOW v16.0.3 — CONSOLIDATION MULTI-BUDGETS, NAVIGATION PC & JUNIOR
+================================================================================
+- Navigation PC : la barre basse mobile est masquée sur >= 1024px uniquement en
+  mode Expertise (laissant la navigation active si vous basculez en Gestion ou
+  Consultation sur ordinateur).
+- Source de vérité unique Multi-Budget : l'onglet Budget, la fenêtre Historique
+  / + Opération / Suppression dans Actifs et l'Import IA Gemini lisent et
+  écrivent désormais tous dans le même budget dédié par compte.
+- Restauration synchrone du compte principal dès normalizeProfileData() (démarrage,
+  import JSON, dossier disque, Google Drive, changement de profil).
+- Migration complète des comptes secondaires : les opérations neutres sont
+  exclues du recalage du solde début de mois et tous les champs (notes, tags,
+  budgetMonth, linkedSavings) sont conservés.
+- Profil Junior & suppression de compte : thèmes Junior préservés sans flash au
+  chargement, et nettoyage propre du slot Multi-Budget à la suppression d'un compte.
+
+================================================================================
 PATRIFLOW v16.0.0 — MULTI-BUDGETS PAR COMPTE COURANT
 ================================================================================
 - Nouveau module multibudget_v16.js (100 % rétrocompatible JSON & Drive) :

@@ -1,22 +1,17 @@
 /* ============================================================================
- * PatriFlow v16.0.1 — Multi-Budgets par Compte Courant
+ * PatriFlow v16.0.3 — Multi-Budgets par Compte Courant
  * ============================================================================
  * Architecture « Slot-Swap Sécurisé » (100 % rétrocompatible JSON & Drive) :
- * - Chaque compte courant (dont budgetEnabled !== false) dispose de son propre
- *   budget complet dans state.budgetsByAccount[accountId] : catégories,
- *   plafonds, attendus mensuels, sous-charges, soldes début de mois, opérations.
- * - Le compte principal (syncWithBudget === true, ou 1er compte courant) est
- *   toujours la référence pour Accueil, Briefing Audio, Coach IA et 3D.
- * - Dans l'onglet Budget (Mobile & PC), un sélecteur de pilules permet de
- *   basculer instantanément d'un compte à l'autre : state.budget pointe alors
- *   vers le budget du compte sélectionné (Bilan 12 mois, Import IA, Dictée
- *   vocale, Catégories et Solde temps réel suivent automatiquement).
- * - Dès qu'on quitte l'onglet Budget (Accueil, Actifs, 3D, etc.) ou qu'on
- *   recharge la page, state.budget est automatiquement restauré sur le compte
- *   principal (aucune pollution du reste à vivre personnel).
- * - Migration transparente : les opérations existantes (asset.operations) d'un
- *   compte secondaire sont importées automatiquement dans son budget dédié
- *   avec recalage du solde début de mois sur son solde réel (0 € écrasé).
+ * - Chaque compte courant éligible dispose de son propre budget complet dans
+ *   state.budgetsByAccount[accountId] : catégories, plafonds, attendus,
+ *   sous-charges, soldes début de mois et opérations.
+ * - Source de vérité unique : l'onglet Budget, la fenêtre Historique / + Op
+ *   dans Actifs et l'Import Gemini ciblé lisent et écrivent tous dans le même
+ *   slot state.budgetsByAccount[accountId].
+ * - Restauration synchrone du compte principal dès la normalisation du profil
+ *   et dès qu'on quitte l'onglet Budget (Accueil, Briefing Audio, Coach IA, 3D).
+ * - Migration complète sans perte des opérations existantes (opérations
+ *   neutres, masquées, notes additionnelles, tags, budgetMonth, linkedSavings).
  * ============================================================================ */
 
 (function () {
@@ -31,6 +26,24 @@
     if (typeof state === 'undefined' || !state || !state.patrimoine || !state.patrimoine.compte_courant) return [];
     const actifs = state.patrimoine.compte_courant.actifs;
     return Array.isArray(actifs) ? actifs.filter(Boolean) : [];
+  }
+
+  function getOpMonthStr(tx) {
+    if (typeof getTxBudgetMonth === 'function') return getTxBudgetMonth(tx);
+    if (tx && typeof tx.budgetMonth === 'string' && /^\d{4}-\d{2}$/.test(tx.budgetMonth)) return tx.budgetMonth;
+    return (tx && typeof tx.date === 'string') ? tx.date.slice(0, 7) : '';
+  }
+
+  function computeMonthNetFlow(budgetObj, monthStr) {
+    const txs = (budgetObj && Array.isArray(budgetObj.transactions)) ? budgetObj.transactions : [];
+    let net = 0;
+    txs.forEach(t => {
+      if (!t || t.isNeutral) return;
+      if (getOpMonthStr(t) !== monthStr) return;
+      const amt = Math.abs(Number(t.montant) || 0);
+      net += (t.type === 'revenu') ? amt : -amt;
+    });
+    return Number(net.toFixed(2));
   }
 
   window.pfMultiBudgetGetPrimaryAccount = function () {
@@ -90,14 +103,16 @@
     const curMonth = typeof getCurrentMonthStr === 'function' ? getCurrentMonthStr() : new Date().toISOString().slice(0, 7);
     const ops = (acc && Array.isArray(acc.operations)) ? acc.operations : [];
     const migratedTxs = [];
-    let curMonthNetFlow = 0;
 
     ops.forEach(op => {
       if (!op) return;
       const amt = Math.abs(Number(op.montant) || 0);
-      const isRev = op.type === 'revenu' || op.type === 'entree' || (Number(op.montant) > 0 && op.type !== 'depense' && op.type !== 'sortie');
-      const txType = isRev ? 'revenu' : (op.type === 'epargne' ? 'epargne' : 'depense');
-      const cat = String(op.categorie || (isRev ? 'Virements / Autres' : 'Autres')).trim() || 'Autres';
+      const isEp = op.type === 'epargne' || (typeof isSavingsTx === 'function' && isSavingsTx(op));
+      const isRev = !isEp && (op.type === 'revenu' || op.type === 'entree' || (Number(op.montant) > 0 && op.type !== 'depense' && op.type !== 'sortie'));
+      const txType = isEp ? 'epargne' : (isRev ? 'revenu' : 'depense');
+      const cat = isEp
+        ? 'Épargne'
+        : (String(op.categorie || (isRev ? 'Virements / Autres' : 'Autres')).trim() || 'Autres');
       const txDate = String(op.date || (typeof getLocalTodayStr === 'function' ? getLocalTodayStr() : new Date().toISOString().slice(0, 10)));
 
       if (txType === 'revenu' && !base.categoriesRevenus.includes(cat)) {
@@ -107,27 +122,37 @@
         if (base.plafondsDepenses[cat] === undefined) base.plafondsDepenses[cat] = 0;
       }
 
+      const noteStr = op.note !== undefined ? String(op.note) : String(op.libelle || '');
+      const libStr = op.libelle !== undefined ? String(op.libelle) : (noteStr || cat);
       const txObj = {
         id: op.id || ('mb_tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
         date: txDate,
         type: txType,
         categorie: cat,
-        montant: amt,
-        libelle: String(op.libelle || op.note || cat),
-        note: String(op.note || op.libelle || '')
+        montant: Number(amt.toFixed(2)),
+        note: noteStr,
+        libelle: libStr
       };
+      if (op.extraNote) txObj.extraNote = String(op.extraNote);
+      if (op.commentaire) txObj.commentaire = String(op.commentaire);
+      if (op.depenseTag) txObj.depenseTag = String(op.depenseTag);
+      else if (txType === 'depense') txObj.depenseTag = 'variable';
+      if (op.isPassive) txObj.isPassive = true;
       if (op.isHidden) txObj.isHidden = true;
       if (op.isNeutral) txObj.isNeutral = true;
-      if (op.commentaire) txObj.commentaire = op.commentaire;
+      if (typeof op.budgetMonth === 'string' && /^\d{4}-\d{2}$/.test(op.budgetMonth)) {
+        txObj.budgetMonth = op.budgetMonth;
+      }
+      if (op.linkedSavings && typeof op.linkedSavings === 'object') {
+        txObj.linkedSavings = structuredClone(op.linkedSavings);
+      }
 
       migratedTxs.push(txObj);
-      if (txDate.slice(0, 7) === curMonth) {
-        curMonthNetFlow += (txType === 'revenu' ? amt : -amt);
-      }
     });
 
     base.transactions = migratedTxs;
-    // Calibrer le solde de début du mois en cours pour préserver EXACTEMENT acc.actuel (0 € écrasé)
+    // Aligner exactement sur getBudgetStats() : exclut isNeutral, inclut isHidden non-neutre
+    const curMonthNetFlow = computeMonthNetFlow(base, curMonth);
     const realBal = Number(acc && acc.actuel) || 0;
     base.soldesDebutMois[curMonth] = Number((realBal - curMonthNetFlow).toFixed(2));
     return base;
@@ -187,11 +212,96 @@
     return actifs.find(a => String(a.id) === activeId) || window.pfMultiBudgetGetPrimaryAccount();
   };
 
+  // Source de vérité unique pour Actifs (Historique / + Op / Suppr) et Import Gemini
+  window.pfMultiBudgetGetSlotForAccount = function (pocheKey, asset) {
+    if (pocheKey !== 'compte_courant' || !asset) return null;
+    if (typeof state === 'undefined' || !state || (state.meta && state.meta.isFoyerView)) return null;
+    window.pfMultiBudgetEnsure();
+
+    const id = String(asset.id);
+    const primary = window.pfMultiBudgetGetPrimaryAccount();
+    const primaryId = primary ? String(primary.id) : '';
+    const isEligible = Boolean(
+      asset.syncWithBudget === true
+      || id === primaryId
+      || asset.budgetEnabled !== false
+      || (state.budgetsByAccount && state.budgetsByAccount[id])
+    );
+    if (!isEligible) return null;
+
+    if (String(state.activeBudgetAccountId || '') === id && state.budget) {
+      state.budgetsByAccount[id] = normalizeBudgetObject(state.budget);
+      return state.budget;
+    }
+    if (!state.budgetsByAccount[id]) {
+      state.budgetsByAccount[id] = createEmptyBudgetForAccount(asset);
+    } else {
+      state.budgetsByAccount[id] = normalizeBudgetObject(state.budgetsByAccount[id]);
+    }
+    return state.budgetsByAccount[id];
+  };
+
+  window.pfMultiBudgetRecalcAccountBalance = function (asset, budgetObj, opts = {}) {
+    if (!asset || !budgetObj) return;
+    const curMonth = typeof getCurrentMonthStr === 'function' ? getCurrentMonthStr() : new Date().toISOString().slice(0, 7);
+    if (!budgetObj.soldesDebutMois || typeof budgetObj.soldesDebutMois !== 'object') {
+      budgetObj.soldesDebutMois = {};
+    }
+    if (opts.targetBalance !== undefined && opts.targetBalance !== null && !isNaN(Number(opts.targetBalance))) {
+      const targetBal = Number(Number(opts.targetBalance).toFixed(2));
+      const netCur = computeMonthNetFlow(budgetObj, curMonth);
+      budgetObj.soldesDebutMois[curMonth] = Number((targetBal - netCur).toFixed(2));
+      asset.actuel = targetBal;
+      asset.prixActuel = targetBal;
+      asset.investi = targetBal;
+      if (!asset.positions || Number(asset.positions) <= 0) asset.positions = 1;
+      return;
+    }
+    if (opts.pastMonthDelta) {
+      const prevStart = Number(budgetObj.soldesDebutMois[curMonth] || 0);
+      budgetObj.soldesDebutMois[curMonth] = Number((prevStart + Number(opts.pastMonthDelta)).toFixed(2));
+    }
+    const soldeDebut = Number(budgetObj.soldesDebutMois[curMonth] || 0);
+    const netCur = computeMonthNetFlow(budgetObj, curMonth);
+    const newSolde = Number((soldeDebut + netCur).toFixed(2));
+    asset.actuel = newSolde;
+    asset.prixActuel = newSolde;
+    if (!asset.positions || Number(asset.positions) <= 0) asset.positions = 1;
+    if (asset.investi === undefined || asset.investi === null || asset.investi === '') {
+      asset.investi = newSolde;
+    }
+  };
+
+  window.pfMultiBudgetOnAccountDeleted = function (accountId) {
+    if (typeof state === 'undefined' || !state) return;
+    const id = String(accountId);
+    if (state.budgetsByAccount && state.budgetsByAccount[id]) {
+      delete state.budgetsByAccount[id];
+    }
+    if (state.meta && Array.isArray(state.meta.budgetAccountsOrder)) {
+      state.meta.budgetAccountsOrder = state.meta.budgetAccountsOrder.filter(x => String(x) !== id);
+    }
+    const newPrimary = window.pfMultiBudgetGetPrimaryAccount();
+    if (newPrimary) {
+      const newPrimId = String(newPrimary.id);
+      state.primaryBudgetAccountId = newPrimId;
+      if (String(state.activeBudgetAccountId || '') === id) {
+        if (state.budgetsByAccount && state.budgetsByAccount[newPrimId]) {
+          state.budget = normalizeBudgetObject(state.budgetsByAccount[newPrimId]);
+        }
+        state.activeBudgetAccountId = newPrimId;
+      }
+    } else {
+      delete state.activeBudgetAccountId;
+      delete state.primaryBudgetAccountId;
+    }
+  };
+
   window.pfMultiBudgetRestorePrimary = function (silent) {
-    if (typeof state === 'undefined' || !state || (state.meta && state.meta.isFoyerView)) return;
+    if (typeof state === 'undefined' || !state || (state.meta && state.meta.isFoyerView)) return false;
     window.pfMultiBudgetEnsure();
     const primary = window.pfMultiBudgetGetPrimaryAccount();
-    if (!primary) return;
+    if (!primary) return false;
     const primaryId = String(primary.id);
     const curId = String(state.activeBudgetAccountId || primaryId);
     if (curId !== primaryId) {
@@ -201,7 +311,9 @@
       if (!silent && typeof saveState === 'function') {
         try { saveState(); } catch (e) {}
       }
+      return true;
     }
+    return false;
   };
 
   window.pfMultiBudgetSelectAccount = function (accountId) {
@@ -282,7 +394,6 @@
     if (!slot) return;
     slot.innerHTML = window.pfBuildMultiBudgetSelectorHtml(false);
   };
-
 
   // ==========================================================================
   // RÉORGANISATION DE L'ORDRE DES COMPTES MULTI-BUDGETS (↑ / ↓)
@@ -387,12 +498,14 @@
     if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
   };
 
+  // Initialisation synchrone immédiate (filet de sécurité si pas encore restauré)
   document.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-      window.pfMultiBudgetEnsure();
-      if (typeof currentView === 'undefined' || currentView !== 'budget') {
-        window.pfMultiBudgetRestorePrimary(true);
+    window.pfMultiBudgetEnsure();
+    if (typeof currentView === 'undefined' || currentView !== 'budget') {
+      const restored = window.pfMultiBudgetRestorePrimary(true);
+      if (restored && typeof renderCurrentView === 'function') {
+        renderCurrentView();
       }
-    }, 60);
+    }
   });
 })();

@@ -297,7 +297,16 @@
     if (giTargetAccount && typeof findAssetByKeys === 'function') {
       const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
       if (found && found.asset) {
-        txs = Array.isArray(found.asset.operations) ? found.asset.operations : [];
+        const mbSlot = (typeof window.pfMultiBudgetGetSlotForAccount === 'function')
+          ? window.pfMultiBudgetGetSlotForAccount(giTargetAccount.pocheKey, found.asset)
+          : null;
+        if (mbSlot) {
+          txs = Array.isArray(mbSlot.transactions) ? mbSlot.transactions : [];
+          if (Array.isArray(mbSlot.categoriesRevenus) && mbSlot.categoriesRevenus.length) revCats.splice(0, revCats.length, ...mbSlot.categoriesRevenus);
+          if (Array.isArray(mbSlot.categoriesDepenses) && mbSlot.categoriesDepenses.length) depCats.splice(0, depCats.length, ...mbSlot.categoriesDepenses);
+        } else {
+          txs = Array.isArray(found.asset.operations) ? found.asset.operations : [];
+        }
       }
     }
     const curMonth = (typeof selectedMonth === 'string' && /^\d{4}-\d{2}$/.test(selectedMonth))
@@ -1001,39 +1010,74 @@ FORMAT JSON ATTENDU :
 
     const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : [];
 
-    // v14.2.3 : Mode ciblé sur un compte courant / liquidité secondaire (sans toucher à Budget)
+    // v16.0.3 : Mode ciblé sur un compte courant / liquidité secondaire (unifié avec Multi-Budget)
     if (giTargetAccount && typeof findAssetByKeys === 'function') {
       const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
       if (found && found.asset) {
         const tAsset = found.asset;
-        if (!Array.isArray(tAsset.operations)) tAsset.operations = [];
+        const mbSlot = (typeof window.pfMultiBudgetGetSlotForAccount === 'function')
+          ? window.pfMultiBudgetGetSlotForAccount(giTargetAccount.pocheKey, tAsset)
+          : null;
         const baseIdAcc = Date.now();
+        const curYmAcc = typeof getCurrentMonthStr === 'function' ? getCurrentMonthStr() : new Date().toISOString().slice(0, 7);
         let netDelta = 0;
-        toAdd.forEach((r, idx) => {
-          const op = {
-            id: 'op_' + (baseIdAcc + idx),
-            date: r.date,
-            type: r.type,
-            categorie: r.categorie,
-            montant: Number(Math.abs(Number(r.montant || 0)).toFixed(2)),
-            note: String(r.note || '').trim(),
-            extraNote: '',
-            isPassive: r.type === 'revenu' && passiveCats.includes(r.categorie),
-            isNeutral: Boolean(r.isNeutral)
-          };
-          if (r.type === 'depense') op.depenseTag = r.depenseTag || 'variable';
-          tAsset.operations.push(op);
-          netDelta += (op.type === 'revenu' ? op.montant : -op.montant);
-        });
-        if (targetBalance !== null) {
-          tAsset.actuel = targetBalance;
-          tAsset.prixActuel = targetBalance;
-          tAsset.investi = targetBalance;
-        } else if (toAdd.length > 0) {
-          const nextBal = Number(((Number(tAsset.actuel || 0)) + netDelta).toFixed(2));
-          tAsset.actuel = nextBal;
-          tAsset.prixActuel = nextBal;
-          tAsset.investi = nextBal;
+        let pastMonthDelta = 0;
+
+        if (mbSlot) {
+          if (!Array.isArray(mbSlot.transactions)) mbSlot.transactions = [];
+          const slotPassive = Array.isArray(mbSlot.passiveCategories) ? mbSlot.passiveCategories : [];
+          toAdd.forEach((r, idx) => {
+            const amt = Number(Math.abs(Number(r.montant || 0)).toFixed(2));
+            const noteTxt = String(r.note || '').trim();
+            const op = {
+              id: 'op_' + (baseIdAcc + idx),
+              date: r.date,
+              type: r.type,
+              categorie: r.categorie,
+              montant: amt,
+              note: noteTxt,
+              libelle: noteTxt || r.categorie,
+              extraNote: '',
+              isPassive: r.type === 'revenu' && slotPassive.includes(r.categorie),
+              isNeutral: Boolean(r.isNeutral)
+            };
+            if (r.type === 'depense') op.depenseTag = r.depenseTag || 'variable';
+            mbSlot.transactions.push(op);
+            if (!op.isNeutral && String(op.date || '').slice(0, 7) !== curYmAcc) {
+              pastMonthDelta += (op.type === 'revenu' ? amt : -amt);
+            }
+          });
+          if (typeof window.pfMultiBudgetRecalcAccountBalance === 'function') {
+            window.pfMultiBudgetRecalcAccountBalance(tAsset, mbSlot, targetBalance !== null ? { targetBalance } : { pastMonthDelta });
+          }
+        } else {
+          if (!Array.isArray(tAsset.operations)) tAsset.operations = [];
+          toAdd.forEach((r, idx) => {
+            const op = {
+              id: 'op_' + (baseIdAcc + idx),
+              date: r.date,
+              type: r.type,
+              categorie: r.categorie,
+              montant: Number(Math.abs(Number(r.montant || 0)).toFixed(2)),
+              note: String(r.note || '').trim(),
+              extraNote: '',
+              isPassive: r.type === 'revenu' && passiveCats.includes(r.categorie),
+              isNeutral: Boolean(r.isNeutral)
+            };
+            if (r.type === 'depense') op.depenseTag = r.depenseTag || 'variable';
+            tAsset.operations.push(op);
+            if (!op.isNeutral) netDelta += (op.type === 'revenu' ? op.montant : -op.montant);
+          });
+          if (targetBalance !== null) {
+            tAsset.actuel = targetBalance;
+            tAsset.prixActuel = targetBalance;
+            tAsset.investi = targetBalance;
+          } else if (toAdd.length > 0) {
+            const nextBal = Number(((Number(tAsset.actuel || 0)) + netDelta).toFixed(2));
+            tAsset.actuel = nextBal;
+            tAsset.prixActuel = nextBal;
+            tAsset.investi = nextBal;
+          }
         }
         giSelectedImages = [];
         if (typeof saveState === 'function') saveState();
@@ -1090,8 +1134,10 @@ FORMAT JSON ATTENDU :
       if (!Array.isArray(state.patrimoine.compte_courant.actifs)) {
         state.patrimoine.compte_courant.actifs = [];
       }
-      let ccActif = state.patrimoine.compte_courant.actifs.find(a => a && a.syncWithBudget === true)
-        || state.patrimoine.compte_courant.actifs[0];
+      let ccActif = (typeof window.pfMultiBudgetGetActiveAccount === 'function' && state.activeBudgetAccountId)
+        ? window.pfMultiBudgetGetActiveAccount()
+        : (state.patrimoine.compte_courant.actifs.find(a => a && a.syncWithBudget === true)
+          || state.patrimoine.compte_courant.actifs[0]);
       if (!ccActif) {
         ccActif = {
           id: 'cc_' + Date.now(),
