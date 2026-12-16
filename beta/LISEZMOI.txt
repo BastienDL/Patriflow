@@ -1,4 +1,18 @@
 ================================================================================
+PATRIFLOW v16.0.0 — MULTI-BUDGETS PAR COMPTE COURANT
+================================================================================
+- Nouveau module multibudget_v16.js (100 % rétrocompatible JSON & Drive) :
+  * Sélecteur de compte en haut de l'onglet Budget (Mobile & PC) pour basculer
+    entre vos comptes courants (ex. Compte individuel ⭐, Colocation, Commun).
+  * Chaque compte dispose de son propre budget indépendant : catégories,
+    attendus, plafonds, sous-charges, Bilan 12 mois, Import IA et solde réel.
+  * Migration automatique sans perte des opérations déjà présentes dans les
+    comptes secondaires avec recalage exact du solde début de mois.
+  * Option « Activer un budget dédié » dans la fiche de chaque compte courant.
+  * L'Accueil, le Briefing Audio, la 3D et le Coach IA restent toujours
+    branchés sur votre compte principal ⭐.
+
+================================================================================
 PATRIFLOW v15.4.0 — PROFIL JUNIOR (ESPACE ENFANT ISOLÉ & LUDIQUE)
 ================================================================================
 - Nouveau module junior_v15.js accessible via « 🌱 Junior » dans Utilisateurs &
