@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.2.2 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v16.0.1 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "15.2.2",
+    "version": "16.0.1",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -459,7 +459,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (typeof parsed.meta.geminiApiKey !== 'string') parsed.meta.geminiApiKey = '';
   if (typeof parsed.meta.geminiModel !== 'string' || !parsed.meta.geminiModel) parsed.meta.geminiModel = 'auto';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '15.2.2';
+  parsed.meta.version = '16.0.1';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -647,6 +647,7 @@ function saveState() {
   state.meta.profilNom = formatDisplayFullName(state.meta);
   if (!state.meta.profilNom || state.meta.profilNom === 'Nouveau profil') return;
   isFreshInstall = false;
+  try { if (typeof window.pfMultiBudgetSyncBeforeSave === 'function') window.pfMultiBudgetSyncBeforeSave(); } catch (e) {}
   try { syncLinkedCheckingAccount(); } catch (e) { console.warn('[PatriFlow] syncLinkedCheckingAccount:', e); }
   try { if (typeof window.pfSyncSharedAccountsFromProfile === 'function') window.pfSyncSharedAccountsFromProfile(state); } catch (e) { console.warn('[PatriFlow] pfSyncSharedAccountsFromProfile:', e); }
   try { autoRecordPatrimoineSnapshot(); } catch (e) { console.warn('[PatriFlow] autoRecordPatrimoineSnapshot:', e); }
@@ -956,7 +957,7 @@ function showToast(message, type = 'success') {
 // 2. THÈME CLAIR / SOMBRE
 // ============================================================================
 
-const THEME_ORDER = ['dark', 'lagoon', 'jungle', 'fairground', 'girly'];
+const THEME_ORDER = ['dark', 'lagoon', 'jungle', 'fairground', 'girly', 'junior_boy', 'junior_girl'];
 
 function isDarkMode() {
   return document.documentElement.classList.contains('dark') || document.documentElement.classList.contains('fairground');
@@ -1140,8 +1141,15 @@ function closeThemeDropdown() {
 function selectThemeFromMenu(theme) {
   closeThemeDropdown();
   applyTheme(theme);
+  if (state && state.meta && (theme === 'junior_boy' || theme === 'junior_girl')) {
+    state.meta.minimalTheme = theme;
+    saveState();
+  }
   playFX('tab');
   renderCurrentView();
+  if (typeof window.pfIsJuniorConsultActive === 'function' && window.pfIsJuniorConsultActive() && typeof window.pfRenderJuniorConsultView === 'function') {
+    window.pfRenderJuniorConsultView();
+  }
   if (theme === 'fairground') {
     triggerThemeEffect('major', window.innerWidth * 0.78, 70);
   }
@@ -1150,7 +1158,9 @@ function selectThemeFromMenu(theme) {
     lagoon: 'Thème Lagoon & Océan activé 🌊',
     jungle: 'Thème Jungle activé 🌿',
     fairground: 'Thème Fête Foraine activé 🎡🎆',
-    girly: 'Thème Girly rosé activé 🌸✨'
+    girly: 'Thème Girly rosé activé 🌸✨',
+    junior_boy: 'Thème Junior Bleu activé 🎮',
+    junior_girl: 'Thème Junior Rose activé 🧸'
   };
   showToast(labels[theme] || 'Thème activé', 'info');
 }
@@ -1161,7 +1171,7 @@ function applyTheme(theme) {
   const iconEl = document.getElementById('theme-icon');
   const labelEl = document.getElementById('theme-label');
 
-  htmlEl.classList.remove('dark', 'lagoon', 'jungle', 'fairground', 'girly');
+  htmlEl.classList.remove('dark', 'lagoon', 'jungle', 'fairground', 'girly', 'junior_boy', 'junior_girl');
 
   if (validTheme === 'dark') {
     htmlEl.classList.add('dark');
@@ -1183,6 +1193,14 @@ function applyTheme(theme) {
     htmlEl.classList.add('girly');
     if (iconEl) iconEl.setAttribute('data-lucide', 'flower-2');
     if (labelEl) labelEl.textContent = 'Girly';
+  } else if (validTheme === 'junior_boy') {
+    htmlEl.classList.add('junior_boy');
+    if (iconEl) iconEl.setAttribute('data-lucide', 'gamepad-2');
+    if (labelEl) labelEl.textContent = 'Junior Bleu';
+  } else if (validTheme === 'junior_girl') {
+    htmlEl.classList.add('junior_girl');
+    if (iconEl) iconEl.setAttribute('data-lucide', 'sparkles');
+    if (labelEl) labelEl.textContent = 'Junior Rose';
   }
   updateThemeDropdownChecks(validTheme);
   if (state && state.meta) {
@@ -1342,6 +1360,7 @@ function resolveProfileUiMode(meta) {
   if (meta && ['minimal', 'simplified', 'expert'].includes(meta.uiMode)) {
     return meta.uiMode;
   }
+  if (meta && meta.isJunior) return 'minimal';
   return (meta && meta.simplifiedMode === true) ? 'simplified' : 'expert';
 }
 
@@ -1382,6 +1401,9 @@ function applyComplexityMode(modeOrBool) {
     }
   } else if (state && state.meta) {
     applyTheme(state.meta.theme || 'dark');
+  }
+  if (typeof window.pfSyncJuniorMode === 'function') {
+    window.pfSyncJuniorMode();
   }
 
   const forbiddenViews = isMin
@@ -1890,7 +1912,9 @@ function setMonthExpected(monthStr, type, cat, value, skipRender = false) {
 function syncLinkedCheckingAccount() {
   if (!state || !state.patrimoine || !state.patrimoine.compte_courant) return;
   const actifs = state.patrimoine.compte_courant.actifs || [];
-  const linked = actifs.find(a => a && a.syncWithBudget === true);
+  const linked = (typeof window.pfMultiBudgetGetActiveAccount === 'function' && state.activeBudgetAccountId)
+    ? window.pfMultiBudgetGetActiveAccount()
+    : actifs.find(a => a && a.syncWithBudget === true);
   if (!linked) return;
   const curMonth = getCurrentMonthStr();
   const bCur = getBudgetStats(curMonth);
@@ -1913,7 +1937,7 @@ function getTxBudgetMonth(t) {
 function getBudgetStats(monthStr) {
   const txs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === monthStr);
   const activeTxs = txs.filter(t => !t.isNeutral && !t.isHidden);
-  // v15.2.2 : Les opérations masquées restent exclues du budget & des enveloppes,
+  // v16.0.1 : Les opérations masquées restent exclues du budget & des enveloppes,
   // mais leur impact réel sur le compte courant est conservé (masquer/démasquer = 0 € d'écart de solde).
   const hiddenTxs = txs.filter(t => !t.isNeutral && t.isHidden);
   const soldeDebut = Number((state.budget.soldesDebutMois && state.budget.soldesDebutMois[monthStr]) || 0);
@@ -1933,7 +1957,7 @@ function getBudgetStats(monthStr) {
   const totalDepensesAttendues = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne').reduce((s, c) => s + (Number(expected.depenses[c]) || 0), 0);
   const epargneAttendue = Number(expected.epargne) || 0;
 
-  // v15.2.2 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
+  // v16.0.1 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
   const revenusBaseCalcul = totalRevenusAttendus > 0 ? totalRevenusAttendus : revenus;
 
   const parSourceRevenu = {};
@@ -1954,7 +1978,7 @@ function getBudgetStats(monthStr) {
   const fluxNetActuel = fluxNetBudget + fluxNetHidden;
   const soldeActuel = soldeDebut + fluxNetActuel;
 
-  // v15.2.2 : Projection glissante poste par poste (et source par source)
+  // v16.0.1 : Projection glissante poste par poste (et source par source)
   // Tout dépassement sur une enveloppe (ex. +40 € en Loisirs) réduit immédiatement le solde fin de mois de 40 €,
   // et tout surplus sur une source de revenu l'augmente immédiatement sans rogner les autres revenus attendus.
   const resteRevenusAttendus = (state.budget.categoriesRevenus || []).reduce((sum, c) => {
@@ -2157,6 +2181,9 @@ async function syncMarketPrices() {
   document.querySelectorAll('.sync-spin-target').forEach(el => el.classList.add('spin-anim'));
   showToast('Récupération des cours du marché en cours...', 'info');
 
+  const beforeSyncFinTotal = (typeof getPatrimoineStats === 'function')
+    ? Number((getPatrimoineStats({ includeChecking: false }).totalActuel) || 0)
+    : 0;
   let updatedCount = 0;
   let failedAssets = [];
   const syncStamp = new Date().toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -2315,6 +2342,21 @@ async function syncMarketPrices() {
       : `${updatedCount} cours mis à jour · ${failedAssets.length} non trouvé(s)`,
       failedAssets.length === 0 ? 'success' : 'info');
     triggerThemeEffect('major');
+    try {
+      const afterSyncFinTotal = Number((getPatrimoineStats({ includeChecking: false }).totalActuel) || 0);
+      const syncDelta = Number((afterSyncFinTotal - beforeSyncFinTotal).toFixed(2));
+      window._pfLastSyncDelta = { delta: syncDelta, expiresAt: Date.now() + 5000 };
+      if (window._pfSyncDeltaTimer) clearTimeout(window._pfSyncDeltaTimer);
+      window._pfSyncDeltaTimer = setTimeout(() => {
+        document.querySelectorAll('.pf-sync-delta-pill').forEach(el => el.classList.add('pf-sync-delta-fadeout'));
+        setTimeout(() => {
+          if (window._pfLastSyncDelta && Date.now() >= window._pfLastSyncDelta.expiresAt) {
+            window._pfLastSyncDelta = null;
+            document.querySelectorAll('.pf-sync-delta-pill').forEach(el => el.remove());
+          }
+        }, 420);
+      }, 4600);
+    } catch (e) {}
   } else {
     if (bannerText) bannerText.textContent = `Aucun cours récupéré (vérifiez votre connexion internet ou les tickers).`;
     showToast('Impossible de joindre les APIs de marché', 'error');
@@ -2335,6 +2377,7 @@ const VIEW_META = {
   analyses: { title: "Analyses & 3D", subtitle: "Graphiques 3D design, top performances et projection patrimoniale" },
   immobilier: { title: "Immobilier", subtitle: "Biens locatifs, quote-part, loyers, charges et amortissement du crédit" },
   simulateurs: { title: "Simulateurs", subtitle: "Intérêts composés (façon Finary) et simulateur de crédit" },
+  fiscalite: { title: "Fiscalité & Rente", subtitle: "Impôt latent (IR + PS), jalons fiscaux et simulateur de décaissement optimal" },
   quartier: { title: "Mon quartier patrimonial", subtitle: "Ville côtière 3D financée par votre patrimoine financier net hors compte courant (1 € = 500 P€)" }
 };
 
@@ -2349,6 +2392,12 @@ function shiftSelectedMonth(delta) {
 }
 
 function switchView(viewName) {
+  if (typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive() && ['simulateurs', 'immobilier', 'fiscalite'].includes(viewName)) {
+    viewName = 'dashboard';
+  }
+  if (viewName !== 'budget' && typeof window.pfMultiBudgetRestorePrimary === 'function') {
+    window.pfMultiBudgetRestorePrimary(true);
+  }
   if (viewName === 'budget' && typeof window.pfFoyerIsActive === 'function' && window.pfFoyerIsActive()) {
     viewName = 'dashboard';
     if (typeof showToast === 'function') {
@@ -2374,8 +2423,9 @@ function switchView(viewName) {
     btn.classList.toggle('active', btn.dataset.view === viewName);
   });
 
-  document.getElementById('page-title').textContent = VIEW_META[viewName].title;
-  document.getElementById('page-subtitle').textContent = VIEW_META[viewName].subtitle;
+  const vm = VIEW_META[viewName] || { title: viewName, subtitle: '' };
+  document.getElementById('page-title').textContent = vm.title;
+  document.getElementById('page-subtitle').textContent = vm.subtitle;
   if (typeof syncMinimalTopBar === 'function') syncMinimalTopBar();
 
   // Attend le prochain frame de peinture pour que le conteneur ait sa vraie largeur
@@ -2392,6 +2442,7 @@ function renderCurrentView() {
   if (currentView === 'analyses') renderAnalyses();
   if (currentView === 'immobilier') renderImmobilier();
   if (currentView === 'simulateurs') renderSimulateurs();
+  if (currentView === 'fiscalite' && typeof window.renderFiscalSimulator === 'function') window.renderFiscalSimulator('fiscalite-dedicated-panel');
   if (currentView === 'quartier' && typeof window.renderQuartierView === 'function') window.renderQuartierView();
   lucide.createIcons();
   setTimeout(resizeAllCharts, 80);
@@ -3861,6 +3912,8 @@ function updateInlineExpected(type, encodedCat, value) {
 }
 
 function renderBudget() {
+  if (typeof window.pfMultiBudgetEnsure === 'function') window.pfMultiBudgetEnsure();
+  if (typeof window.pfRenderPcMultiBudgetBar === 'function') window.pfRenderPcMultiBudgetBar();
   if (typeof window.renderBudgetGamificationStrip === 'function') window.renderBudgetGamificationStrip();
   const b = getBudgetStats(selectedMonth);
   const dark = isDarkMode();
@@ -4864,7 +4917,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v15.2.2</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v16.0.1</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -5282,7 +5335,7 @@ function renderSimulateurs() {
   if (activeSimTab === 'compound') {
     renderCompoundSimulator();
   } else if (activeSimTab === 'fiscal') {
-    if (typeof window.renderFiscalSimulator === 'function') window.renderFiscalSimulator();
+    if (typeof window.renderFiscalSimulator === 'function') window.renderFiscalSimulator('sim-panel-fiscal');
   } else {
     renderCreditSimulator();
   }
@@ -6701,7 +6754,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V15.2.2 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V16.0.1 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -6987,7 +7040,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V15.2.2 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V16.0.1 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7240,6 +7293,8 @@ function openAssetModal(pocheKey = null, asset = null) {
   if (natEl) natEl.value = (asset && asset.nature) ? asset.nature : 'default';
   const syncChk = document.getElementById('asset-sync-budget');
   if (syncChk) syncChk.checked = Boolean(asset && asset.syncWithBudget);
+  const budEnChk = document.getElementById('asset-budget-enabled');
+  if (budEnChk) budEnChk.checked = asset ? (asset.budgetEnabled !== false) : true;
   const exclChk = document.getElementById('asset-exclude-patrimoine');
   if (exclChk) exclChk.checked = Boolean(asset && asset.excludeFromPatrimoine);
   const coChk = document.getElementById('asset-coowned');
@@ -7323,7 +7378,7 @@ function updateAssetModalContext() {
   if (costPreview) costPreview.classList.toggle('hidden', !isInvFields);
   if (rateWrap) rateWrap.classList.toggle('hidden', isInvFields);
 
-  // v15.2.2 : Désactiver les champs numériques masqués afin qu'ils ne bloquent jamais la validation HTML5
+  // v16.0.1 : Désactiver les champs numériques masqués afin qu'ils ne bloquent jamais la validation HTML5
   const posInp = document.getElementById('asset-positions');
   const invInp = document.getElementById('asset-investi');
   const pruInp = document.getElementById('asset-pru');
@@ -7871,7 +7926,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V15.2.2 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V16.0.1 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -8658,7 +8713,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '15.2.2',
+      version: '16.0.1',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -8719,6 +8774,8 @@ function finishOnboarding() {
   updateHeaderProfileBadge();
   closeOnboardingModal();
   switchView('dashboard');
+  if (typeof window.pfMultiBudgetRestorePrimary === 'function') window.pfMultiBudgetRestorePrimary(true);
+  if (typeof window.pfSyncJuniorMode === 'function') window.pfSyncJuniorMode();
   showToast(`Bienvenue ${profilNom} ! Espace créé (ID : ${uid10}).`, 'success');
 }
 
@@ -8820,7 +8877,7 @@ function renderProfilesList() {
     }
     const isActive = uid10 === profilesStore.activeId;
     const name = formatDisplayFullName(prof.meta);
-    const ageText = prof.meta?.age ? `${prof.meta.age} ans` : '';
+    const ageText = (prof.meta?.isJunior ? '🌱 Junior' + (prof.meta?.age ? ` · ${prof.meta.age} ans` : '') : (prof.meta?.age ? `${prof.meta.age} ans` : ''));
     const hasPwd = Boolean(prof.meta && prof.meta.password);
     return `
       <div class="p-3.5 rounded-xl border ${isActive ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-500/15' : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/60'} flex items-center justify-between gap-2">
@@ -8870,6 +8927,7 @@ function openEditProfileModal() {
   document.getElementById('ep-prenom').value = state.meta.prenom || '';
   document.getElementById('ep-nom').value = state.meta.nom || '';
   document.getElementById('ep-age').value = state.meta.age || '';
+  const epJr = document.getElementById('ep-is-junior'); if (epJr) epJr.checked = Boolean(state.meta.isJunior);
   document.querySelectorAll('input[name="ep-gender"]').forEach(r => {
     r.checked = (r.value === (state.meta.gender || ''));
   });
@@ -9010,6 +9068,7 @@ function activateProfile(targetId) {
   collapsedPoches = {};
   if (typeof minimalExpandedEnvelopes !== 'undefined' && minimalExpandedEnvelopes && minimalExpandedEnvelopes.clear) minimalExpandedEnvelopes.clear();
   if (typeof mobileActiveWalletCard !== 'undefined') mobileActiveWalletCard = 'all';
+  if (typeof window.pfSyncJuniorMode === 'function') window.pfSyncJuniorMode();
   switchView('dashboard');
   showToast(`Profil actif : ${formatDisplayFullName(state.meta)}`, 'success');
 }
@@ -9998,7 +10057,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v15.2.2). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v16.0.1). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -10077,7 +10136,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=15.2.2', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=16.0.1', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -10418,6 +10477,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ? (isAvFe ? 'precaution' : 'investment')
       : (isInv ? (document.getElementById('asset-nature')?.value || 'default') : 'default');
     const syncWithBudget = poche === 'compte_courant' && Boolean(document.getElementById('asset-sync-budget')?.checked);
+    const budgetEnabled = poche === 'compte_courant' ? (syncWithBudget || Boolean(document.getElementById('asset-budget-enabled')?.checked !== false)) : false;
     const excludeFromPatrimoine = Boolean(document.getElementById('asset-exclude-patrimoine')?.checked);
     const isLiqTarget = isLiquidityPoche(poche);
     const coOwned = isLiqTarget && Boolean(document.getElementById('asset-coowned')?.checked);
@@ -10444,6 +10504,7 @@ document.addEventListener('DOMContentLoaded', () => {
       supportType,
       dateOuverture,
       syncWithBudget,
+      budgetEnabled,
       excludeFromPatrimoine,
       coOwned,
       coOwnerUid,
@@ -10874,6 +10935,16 @@ document.addEventListener('DOMContentLoaded', () => {
     state.meta.nom = nom;
     state.meta.age = age;
     state.meta.gender = epGenderEl ? epGenderEl.value : '';
+    const epJrEl = document.getElementById('ep-is-junior');
+    if (epJrEl) {
+      const wasJr = Boolean(state.meta.isJunior);
+      state.meta.isJunior = Boolean(epJrEl.checked);
+      if (state.meta.isJunior && !wasJr) {
+        state.meta.uiMode = 'minimal';
+        state.meta.simplifiedMode = true;
+        if (typeof applyComplexityMode === 'function') applyComplexityMode('minimal');
+      }
+    }
     if (typeof window.pfGetPendingProfilePhoto === 'function') {
       const ph = window.pfGetPendingProfilePhoto('edit');
       state.meta.avatarPhoto = ph.avatarPhoto;
@@ -10891,6 +10962,7 @@ document.addEventListener('DOMContentLoaded', () => {
     saveState();
     updateHeaderProfileBadge();
     closeEditProfileModal();
+    if (typeof window.pfSyncJuniorMode === 'function') window.pfSyncJuniorMode();
     showToast('Profil mis à jour !', 'success');
   });
 
@@ -11168,7 +11240,7 @@ function dailyWelcomeSyncAndClose() {
 }
 
 // ============================================================================
-// PatriFlow v15.2.2 — Modale Loupe Plein Écran (Évolution du patrimoine)
+// PatriFlow v16.0.1 — Modale Loupe Plein Écran (Évolution du patrimoine)
 // ============================================================================
 window.openEvoZoomModal = function () {
   let modal = document.getElementById('pf-evo-zoom-modal');
@@ -11268,7 +11340,7 @@ window._pfSetEvoZoomRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v15.2.2 — Modale Grand Format « Analyses Immobilières » (Gestion)
+// PatriFlow v16.0.1 — Modale Grand Format « Analyses Immobilières » (Gestion)
 // ============================================================================
 window.openImmoAnalysesModal = function (propId) {
   const list = typeof getActiveImmoList === 'function' ? getActiveImmoList() : (state.immobilier || []);
@@ -11610,7 +11682,7 @@ window.closeImmoAnalysesModal = function () {
 
 
 // ============================================================================
-// PatriFlow v15.2.2 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
+// PatriFlow v16.0.1 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
 // & Exclusion Patrimoine : Helpers + Pop-ins Opérations & Historique
 // ============================================================================
 function isLiquidityPoche(pocheKey, pocheObj = null) {
@@ -12227,7 +12299,7 @@ window._pfDeleteAccOp = function (opId) {
 
 
 // ============================================================================
-// PatriFlow v15.2.2 — Avatars de profil (Homme/Femme, Enfant <18, Photo recadrable)
+// PatriFlow v16.0.1 — Avatars de profil (Homme/Femme, Enfant <18, Photo recadrable)
 // ============================================================================
 (function () {
   'use strict';
@@ -12628,7 +12700,7 @@ window._pfDeleteAccOp = function (opId) {
 
 
 // ============================================================================
-// PatriFlow v15.2.2 — Pop-in Graphique d'évolution dédiée à une enveloppe (CB)
+// PatriFlow v16.0.1 — Pop-in Graphique d'évolution dédiée à une enveloppe (CB)
 // ============================================================================
 (function () {
   'use strict';
@@ -12921,7 +12993,7 @@ window._pfDeleteAccOp = function (opId) {
 
 
 // ============================================================================
-// PatriFlow v15.2.2 — Moteur d'énumérations & Fiscalité décomposée (data/enums.txt)
+// PatriFlow v16.0.1 — Moteur d'énumérations & Fiscalité décomposée (data/enums.txt)
 // ============================================================================
 (function () {
   'use strict';
@@ -13223,7 +13295,7 @@ window._pfDeleteAccOp = function (opId) {
     let loadedFromFile = false;
     if (window.location.protocol !== 'file:') {
       try {
-        const resp = await fetch('./data/enums.txt?v=15.2.2', { cache: 'no-cache' });
+        const resp = await fetch('./data/enums.txt?v=16.0.1', { cache: 'no-cache' });
         if (resp && resp.ok) {
           const txt = await resp.text();
           const parsed = parseEnumsTxt(txt);

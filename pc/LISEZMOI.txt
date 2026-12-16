@@ -1,4 +1,39 @@
 ================================================================================
+PATRIFLOW v16.0.0 — MULTI-BUDGETS PAR COMPTE COURANT
+================================================================================
+- Nouveau module multibudget_v16.js (100 % rétrocompatible JSON & Drive) :
+  * Sélecteur de compte en haut de l'onglet Budget (Mobile & PC) pour basculer
+    entre vos comptes courants (ex. Compte individuel ⭐, Colocation, Commun).
+  * Chaque compte dispose de son propre budget indépendant : catégories,
+    attendus, plafonds, sous-charges, Bilan 12 mois, Import IA et solde réel.
+  * Migration automatique sans perte des opérations déjà présentes dans les
+    comptes secondaires avec recalage exact du solde début de mois.
+  * Option « Activer un budget dédié » dans la fiche de chaque compte courant.
+  * L'Accueil, le Briefing Audio, la 3D et le Coach IA restent toujours
+    branchés sur votre compte principal ⭐.
+
+================================================================================
+PATRIFLOW v15.4.0 — PROFIL JUNIOR (ESPACE ENFANT ISOLÉ & LUDIQUE)
+================================================================================
+- Nouveau module junior_v15.js accessible via « 🌱 Junior » dans Utilisateurs &
+  Profils (ou via la case Mode Profil Junior dans Modifier le profil) :
+  * Isolation totale (html.pf-junior-mode) : aucun accès aux comptes ni aux
+    montants des parents, bouton « 🔒 Parents » pour changer de profil.
+  * Arbre Magique SVG évolutif sur 6 stades selon l'épargne totale.
+  * Mes Objectifs Rêves (jauges ludiques), + Argent de poche / - Dépense.
+  * Mini-simulateur « La Magie des Intérêts » + Badges Junior + Historique.
+
+================================================================================
+PATRIFLOW v15.3.0 — DIFFÉRENTIEL COURS 5s, ONGLET FISCALITÉ & CHEVRONS MOBILE
+================================================================================
+- Différentiel éphémère (5 secondes) après actualisation des cours (↻ Cours) sur
+  Accueil (à droite du patrimoine) et Actifs (au-dessus du bouton Cours).
+- Nouvel onglet dédié « Fiscalité » (8e onglet mobile après Immo + barre PC),
+  en conservant l'accès depuis Simulateurs.
+- Chevrons dynamiques cliquables ‹ / › sur la barre basse mobile pour signaler
+  et atteindre en 1 tap les onglets Immo et Fiscalité.
+
+================================================================================
 PATRIFLOW v15.2.0 — RADAR DE SUR-EXPOSITION RÉELLE & INFOS SUPPLÉMENTAIRES
 ================================================================================
 - Nouvelle 3e vue « 📡 Radar » dans Analyses & 3D (radar_v15.js) :

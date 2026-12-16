@@ -575,6 +575,14 @@
       { s: 6, label: 'Vénérable Ancêtre', minMonths: 12, minSaved: 20000, req: '12 mois ou 20 000 €' },
       { s: 7, label: 'Arbre Centenaire Légendaire', minMonths: 18, minSaved: 50000, req: '18 mois ou 50 000 €' }
     ];
+    if (typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive()) {
+      stagesDef.forEach(st => {
+        if (st.minSaved > 0) {
+          st.minSaved = Math.round(st.minSaved / 10);
+          st.req = `${st.minMonths} mois ou ${st.minSaved.toLocaleString('fr-FR')} €`;
+        }
+      });
+    }
 
     const previewSt = (a3d.previewTreeStage >= 1 && a3d.previewTreeStage <= 7) ? a3d.previewTreeStage : null;
     const displayStage = previewSt || m.stage;
@@ -1357,7 +1365,9 @@
     const isPassive = a3d.summitMode === 'passive';
     const caps = isPassive
       ? [{ v: 10, l: '10 %' }, { v: 25, l: '25 %' }, { v: 50, l: '50 %' }, { v: 75, l: '75 %' }, { v: 100, l: '100 % FIRE' }]
-      : [{ v: 10000, l: '10 k€' }, { v: 50000, l: '50 k€' }, { v: 100000, l: '100 k€' }, { v: 250000, l: '250 k€' }, { v: 500000, l: '500 k€' }, { v: 1000000, l: '1 M€' }];
+      : ((typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive())
+        ? [{ v: 100, l: '100 €' }, { v: 500, l: '500 €' }, { v: 1000, l: '1 000 €' }, { v: 2500, l: '2 500 €' }, { v: 5000, l: '5 000 €' }, { v: 10000, l: '10 k€' }]
+        : [{ v: 10000, l: '10 k€' }, { v: 50000, l: '50 k€' }, { v: 100000, l: '100 k€' }, { v: 250000, l: '250 k€' }, { v: 500000, l: '500 k€' }, { v: 1000000, l: '1 M€' }]);
     const currentVal = isPassive ? passivePct : patNet;
 
     let normAlt = 0, nextCap = caps[0], passedCount = 0;
@@ -2050,6 +2060,13 @@
     'an3d-card-snowball'
   ];
 
+  function getActiveSpotlightOrder() {
+    if (typeof window.pfIsJuniorActive === 'function' && window.pfIsJuniorActive()) {
+      return SPOTLIGHT_CARD_ORDER.filter(id => id !== 'an3d-card-vessels');
+    }
+    return SPOTLIGHT_CARD_ORDER;
+  }
+
   function getAnalysesImmoTotals(mStr) {
     const isSim = typeof getUiMode === 'function' && getUiMode() === 'simplified';
     if (isSim && typeof isMobileImmoIncluded === 'function' && !isMobileImmoIncluded()) {
@@ -2087,10 +2104,12 @@
       bar.classList.toggle('flex', isSim);
     }
 
-    const activeIdx = Math.max(0, SPOTLIGHT_CARD_ORDER.indexOf(a3d.spotlightCardId));
+    const activeOrder = getActiveSpotlightOrder();
+    if (!activeOrder.includes(a3d.spotlightCardId)) a3d.spotlightCardId = activeOrder[0];
+    const activeIdx = Math.max(0, activeOrder.indexOf(a3d.spotlightCardId));
     const toggleBtn = document.getElementById('an3d-spotlight-toggle-btn');
     if (toggleBtn) {
-      toggleBtn.textContent = spotOn ? `${activeIdx + 1}/6 · Grille` : 'Cartes 3D (1 vue)';
+      toggleBtn.textContent = spotOn ? `${activeIdx + 1}/${activeOrder.length} · Grille` : 'Cartes 3D (1 vue)';
     }
 
     const grid = document.getElementById('an3d-cards-grid');
@@ -2098,7 +2117,7 @@
       grid.classList.toggle('an3d-deck-stage', spotOn);
     }
 
-    SPOTLIGHT_CARD_ORDER.forEach((cid, idx) => {
+    activeOrder.forEach((cid, idx) => {
       const card = document.getElementById(cid);
       if (!card) return;
       card.classList.remove('hidden');
@@ -2112,7 +2131,7 @@
       }
 
       card.classList.add('an3d-deck-card');
-      const total = SPOTLIGHT_CARD_ORDER.length;
+      const total = activeOrder.length;
       let diff = idx - activeIdx;
       if (diff > total / 2) diff -= total;
       if (diff < -total / 2) diff += total;
@@ -2250,9 +2269,10 @@
 
   window.stepAnalyses3DSpotlight = function (delta) {
     a3d.spotlightActive = true;
-    const curIdx = Math.max(0, SPOTLIGHT_CARD_ORDER.indexOf(a3d.spotlightCardId));
-    const nextIdx = (curIdx + delta + SPOTLIGHT_CARD_ORDER.length) % SPOTLIGHT_CARD_ORDER.length;
-    a3d.spotlightCardId = SPOTLIGHT_CARD_ORDER[nextIdx];
+    const activeOrder = getActiveSpotlightOrder();
+    const curIdx = Math.max(0, activeOrder.indexOf(a3d.spotlightCardId));
+    const nextIdx = (curIdx + delta + activeOrder.length) % activeOrder.length;
+    a3d.spotlightCardId = activeOrder[nextIdx];
     applyAnalysesSpotlightUI();
     startLudicLoop();
     if (typeof playFX === 'function') playFX('tab');

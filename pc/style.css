@@ -6503,3 +6503,215 @@ html #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
 .pf-sim-tabs-strip > button {
   scroll-snap-align: start;
 }
+
+
+/* ==========================================================================
+   PatriFlow v15.3.0 : Onglet Fiscalité (8e) + Chevrons ‹ › + Différentiel 5s
+   ========================================================================== */
+html.simplified-mode #mobile-bottom-nav [data-view="fiscalite"] {
+  order: 8;
+}
+
+.pf-nav-chevron {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 8;
+  width: 22px;
+  height: 36px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  color: #0284C7;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.94) 52%);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.pf-nav-chevron-right {
+  right: 2px;
+  animation: pfChevronNudge 2.1s ease-in-out infinite;
+}
+
+.pf-nav-chevron-left {
+  left: 2px;
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.94) 52%);
+}
+
+html.dark .pf-nav-chevron {
+  color: #2DD4BF;
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.05), rgba(15, 23, 42, 0.94) 52%);
+}
+html.dark .pf-nav-chevron-left {
+  background: linear-gradient(270deg, rgba(15, 23, 42, 0.05), rgba(15, 23, 42, 0.94) 52%);
+}
+
+html.girly .pf-nav-chevron { color: #DB2777; }
+html.jungle .pf-nav-chevron { color: #059669; }
+html.fairground .pf-nav-chevron {
+  color: #FDE047;
+  background: linear-gradient(90deg, rgba(29, 13, 54, 0.05), rgba(29, 13, 54, 0.94) 52%);
+}
+html.fairground .pf-nav-chevron-left {
+  background: linear-gradient(270deg, rgba(29, 13, 54, 0.05), rgba(29, 13, 54, 0.94) 52%);
+}
+
+@keyframes pfChevronNudge {
+  0%, 100% { transform: translateY(-50%) translateX(0); opacity: 0.78; }
+  50% { transform: translateY(-50%) translateX(2.5px); opacity: 1; }
+}
+
+.pf-sync-delta-pill {
+  animation: pfDeltaPopIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  transition: opacity 0.38s ease, transform 0.38s ease;
+}
+
+.pf-sync-delta-pill.pf-sync-delta-fadeout {
+  opacity: 0 !important;
+  transform: translateY(-4px) scale(0.94) !important;
+}
+
+@keyframes pfDeltaPopIn {
+  0% { opacity: 0; transform: translateY(5px) scale(0.88); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+
+/* ==========================================================================
+   PatriFlow v15.4.1 : Profil Junior (5 onglets + Thèmes Exclusifs Bleu & Rose)
+   ========================================================================== */
+html.pf-junior-mode #sidebar-nav [data-view="simulateurs"],
+html.pf-junior-mode #sidebar-nav [data-view="immobilier"],
+html.pf-junior-mode #sidebar-nav [data-view="fiscalite"],
+html.pf-junior-mode #mobile-bottom-nav [data-view="simulateurs"],
+html.pf-junior-mode #mobile-bottom-nav [data-view="immobilier"],
+html.pf-junior-mode #mobile-bottom-nav [data-view="fiscalite"],
+html.pf-junior-mode #pf-nav-scroll-left,
+html.pf-junior-mode #pf-nav-scroll-right,
+html.pf-junior-mode #pf-foyer-switch-mob,
+html.pf-junior-mode #pf-foyer-switch-pc,
+html.pf-junior-mode #minimal-drawer-foyer-btn,
+html.pf-junior-mode #min-drawer-foyer-card,
+html.pf-junior-mode aside.pf-sidebar button[onclick*="openFoyerConfigModal"],
+html.pf-junior-mode #an3d-card-vessels,
+html.pf-junior-mode [onclick*="an3d-card-vessels"] {
+  display: none !important;
+}
+
+html.pf-junior-mode.simplified-mode #mobile-bottom-nav > div {
+  display: flex !important;
+  justify-content: space-around !important;
+  overflow-x: hidden !important;
+}
+html.pf-junior-mode.simplified-mode #mobile-bottom-nav .mobile-nav-item {
+  flex: 1 1 20% !important;
+  max-width: 20% !important;
+}
+
+html.pf-junior-mode .min-theme-btn:not([data-min-theme^="junior_"]) {
+  display: none !important;
+}
+html:not(.pf-junior-mode) .min-theme-btn[data-min-theme^="junior_"] {
+  display: none !important;
+}
+
+html.junior_boy {
+  --bg-page: #E0F2FE;
+  --bg-sidebar: rgba(240, 249, 255, 0.85);
+  --bg-card: rgba(255, 255, 255, 0.88);
+  --bg-subtle: rgba(224, 242, 254, 0.82);
+  --border-card: rgba(56, 189, 248, 0.36);
+  --text-primary: #0C4A6E;
+  --text-secondary: #0369A1;
+  --text-muted: #475569;
+  --shadow-card: 0 10px 28px -6px rgba(14, 165, 233, 0.14), 0 2px 8px rgba(37, 99, 235, 0.08);
+  --shadow-card-hover: 0 16px 36px -6px rgba(14, 165, 233, 0.22), 0 4px 14px rgba(37, 99, 235, 0.14);
+}
+html.junior_boy body {
+  background: linear-gradient(155deg, #E0F2FE 0%, #DBEAFE 48%, #FEF9C3 100%) !important;
+  color: #0C4A6E !important;
+}
+html.junior_boy .pf-card,
+html.junior_boy .min-card,
+html.junior_boy .min-kpi-card {
+  background: rgba(255, 255, 255, 0.90) !important;
+  border-color: rgba(56, 189, 248, 0.35) !important;
+  box-shadow: 0 8px 24px -8px rgba(14, 165, 233, 0.18) !important;
+}
+html.junior_boy .pf-hero-card {
+  background: linear-gradient(135deg, #0284C7 0%, #2563EB 55%, #06B6D4 100%) !important;
+}
+html.junior_boy #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, #0EA5E9, #2563EB) !important;
+  box-shadow: 0 6px 16px rgba(14, 165, 233, 0.45) !important;
+}
+html.junior_boy #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
+  color: #0284C7 !important;
+}
+
+html.junior_girl {
+  --bg-page: #FCE7F3;
+  --bg-sidebar: rgba(255, 245, 250, 0.85);
+  --bg-card: rgba(255, 255, 255, 0.90);
+  --bg-subtle: rgba(252, 231, 243, 0.82);
+  --border-card: rgba(244, 114, 182, 0.36);
+  --text-primary: #500724;
+  --text-secondary: #831843;
+  --text-muted: #6B21A8;
+  --shadow-card: 0 10px 28px -6px rgba(236, 72, 153, 0.14), 0 2px 8px rgba(168, 85, 247, 0.08);
+  --shadow-card-hover: 0 16px 36px -6px rgba(236, 72, 153, 0.22), 0 4px 14px rgba(168, 85, 247, 0.14);
+}
+html.junior_girl body {
+  background: linear-gradient(155deg, #FCE7F3 0%, #F3E8FF 52%, #FEF3C7 100%) !important;
+  color: #831843 !important;
+}
+html.junior_girl .pf-card,
+html.junior_girl .min-card,
+html.junior_girl .min-kpi-card {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(244, 114, 182, 0.35) !important;
+  box-shadow: 0 8px 24px -8px rgba(236, 72, 153, 0.18) !important;
+}
+html.junior_girl .pf-hero-card {
+  background: linear-gradient(135deg, #EC4899 0%, #A855F7 55%, #F59E0B 100%) !important;
+}
+html.junior_girl #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active .mobile-nav-pill {
+  background: linear-gradient(135deg, #EC4899, #A855F7) !important;
+  box-shadow: 0 6px 16px rgba(236, 72, 153, 0.45) !important;
+}
+html.junior_girl #mobile-bottom-nav.pf-glassy-nav .mobile-nav-item.active {
+  color: #DB2777 !important;
+}
+
+
+/* ==========================================================================
+   PatriFlow v15.4.3 : Junior Consultation (Arbre Magique) + Thèmes PC Junior
+   ========================================================================== */
+html.pf-junior-mode .theme-option-btn:not([data-theme-option^="junior_"]) {
+  display: none !important;
+}
+html:not(.pf-junior-mode) .theme-option-btn[data-theme-option^="junior_"] {
+  display: none !important;
+}
+
+/* En mode Consultation (défaut Junior), afficher l'écran ludique Arbre Magique */
+html.pf-junior-mode.pf-junior-consult aside.pf-sidebar,
+html.pf-junior-mode.pf-junior-consult #pf-main-header,
+html.pf-junior-mode.pf-junior-consult main,
+html.pf-junior-mode.pf-junior-consult #minimal-top-bar,
+html.pf-junior-mode.pf-junior-consult #mobile-bottom-nav,
+html.pf-junior-mode.pf-junior-consult #pf-foyer-banner {
+  display: none !important;
+}
+
+html.pf-junior-mode.pf-junior-consult #pf-junior-consult-shell {
+  display: block !important;
+  position: relative;
+  z-index: 20;
+}
