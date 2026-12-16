@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v16.0.0 — Multi-Budgets par Compte Courant
+ * PatriFlow v16.0.1 — Multi-Budgets par Compte Courant
  * ============================================================================
  * Architecture « Slot-Swap Sécurisé » (100 % rétrocompatible JSON & Drive) :
  * - Chaque compte courant (dont budgetEnabled !== false) dispose de son propre
@@ -43,9 +43,33 @@
     const actifs = getCheckingAccountsRaw();
     const primary = window.pfMultiBudgetGetPrimaryAccount();
     const primaryId = primary ? String(primary.id) : '';
-    return actifs.filter(a => {
+    const eligible = actifs.filter(a => {
       if (String(a.id) === primaryId) return true;
       return a.budgetEnabled !== false;
+    });
+
+    const savedOrder = (typeof state !== 'undefined' && state && state.meta && Array.isArray(state.meta.budgetAccountsOrder))
+      ? state.meta.budgetAccountsOrder.map(String)
+      : null;
+
+    if (savedOrder && savedOrder.length > 0) {
+      return eligible.slice().sort((a, b) => {
+        const ia = savedOrder.indexOf(String(a.id));
+        const ib = savedOrder.indexOf(String(b.id));
+        const ra = ia === -1 ? 9999 : ia;
+        const rb = ib === -1 ? 9999 : ib;
+        if (ra !== rb) return ra - rb;
+        if (String(a.id) === primaryId) return -1;
+        if (String(b.id) === primaryId) return 1;
+        return 0;
+      });
+    }
+
+    // Par défaut : le compte synchronisé (⭐) est toujours en première position
+    return eligible.slice().sort((a, b) => {
+      if (String(a.id) === primaryId) return -1;
+      if (String(b.id) === primaryId) return 1;
+      return 0;
     });
   };
 
@@ -245,6 +269,10 @@
     return `
       <div class="pf-mb-bar flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 ${isMobile ? '' : 'mb-2'}" role="tablist" aria-label="Sélection du budget par compte">
         ${pills}
+        <button type="button" onclick="window.pfMultiBudgetOpenOrderModal()" title="Réorganiser l'ordre des comptes"
+          class="shrink-0 w-7 h-7 rounded-full inline-flex items-center justify-center text-xs font-extrabold bg-white/80 dark:bg-slate-800/80 text-slate-500 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700 hover:border-sky-400/60 active:scale-95 transition">
+          ⇅
+        </button>
       </div>
     `;
   };
@@ -253,6 +281,110 @@
     const slot = document.getElementById('pc-multibudget-bar-slot');
     if (!slot) return;
     slot.innerHTML = window.pfBuildMultiBudgetSelectorHtml(false);
+  };
+
+
+  // ==========================================================================
+  // RÉORGANISATION DE L'ORDRE DES COMPTES MULTI-BUDGETS (↑ / ↓)
+  // ==========================================================================
+  function ensureOrderModal() {
+    let m = document.getElementById('pf-mb-order-modal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'pf-mb-order-modal';
+    m.className = 'fixed inset-0 z-[10075] bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center p-4';
+    m.innerHTML = `
+      <div class="pf-card w-full max-w-sm p-5 space-y-4 shadow-2xl border border-sky-400/35">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-display font-extrabold">⇅ Ordre des comptes Budget</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Intervertissez l'ordre d'affichage des onglets</p>
+          </div>
+          <button type="button" onclick="window.pfMultiBudgetCloseOrderModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+        </div>
+        <div id="pf-mb-order-list" class="space-y-2"></div>
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
+          <button type="button" onclick="window.pfMultiBudgetResetOrder()" class="text-[11px] font-bold text-slate-500 hover:text-sky-500 transition">↺ Par défaut (⭐ en 1er)</button>
+          <button type="button" onclick="window.pfMultiBudgetCloseOrderModal()" class="px-4 py-1.5 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-sky-500 to-indigo-600 shadow-xs active:scale-95 transition">Terminer</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(m);
+    return m;
+  }
+
+  function renderOrderModalList() {
+    const box = document.getElementById('pf-mb-order-list');
+    if (!box) return;
+    const eligible = window.pfMultiBudgetGetEligibleAccounts();
+    const primary = window.pfMultiBudgetGetPrimaryAccount();
+    const primaryId = primary ? String(primary.id) : '';
+
+    box.innerHTML = eligible.map((acc, idx) => {
+      const id = String(acc.id);
+      const isPrim = id === primaryId;
+      const isFirst = idx === 0;
+      const isLast = idx === eligible.length - 1;
+      return `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs">${isPrim ? '⭐' : '🏦'}</span>
+            <span class="text-xs font-bold truncate">${escMb(acc.nom || 'Compte')}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" ${isFirst ? 'disabled' : ''} onclick="window.pfMultiBudgetMoveAccount('${escMb(id)}', -1)"
+              class="w-7 h-7 rounded-lg text-xs font-extrabold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 ${isFirst ? 'opacity-30 cursor-not-allowed' : 'hover:border-sky-400 active:scale-95'} transition">↑</button>
+            <button type="button" ${isLast ? 'disabled' : ''} onclick="window.pfMultiBudgetMoveAccount('${escMb(id)}', 1)"
+              class="w-7 h-7 rounded-lg text-xs font-extrabold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 ${isLast ? 'opacity-30 cursor-not-allowed' : 'hover:border-sky-400 active:scale-95'} transition">↓</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  window.pfMultiBudgetOpenOrderModal = function () {
+    const m = ensureOrderModal();
+    renderOrderModalList();
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  };
+
+  window.pfMultiBudgetCloseOrderModal = function () {
+    const m = document.getElementById('pf-mb-order-modal');
+    if (m) {
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+  };
+
+  window.pfMultiBudgetMoveAccount = function (accountId, delta) {
+    if (typeof state === 'undefined' || !state || !state.meta) return;
+    const eligible = window.pfMultiBudgetGetEligibleAccounts();
+    const ids = eligible.map(a => String(a.id));
+    const idx = ids.indexOf(String(accountId));
+    const targetIdx = idx + delta;
+    if (idx === -1 || targetIdx < 0 || targetIdx >= ids.length) return;
+    const tmp = ids[idx];
+    ids[idx] = ids[targetIdx];
+    ids[targetIdx] = tmp;
+    state.meta.budgetAccountsOrder = ids;
+    if (typeof playFX === 'function') playFX('tab');
+    if (typeof saveState === 'function') saveState();
+    renderOrderModalList();
+    if (typeof renderBudget === 'function') renderBudget();
+    if (typeof renderMinimalBudget === 'function') renderMinimalBudget();
+    if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+  };
+
+  window.pfMultiBudgetResetOrder = function () {
+    if (typeof state === 'undefined' || !state || !state.meta) return;
+    delete state.meta.budgetAccountsOrder;
+    if (typeof playFX === 'function') playFX('tab');
+    if (typeof saveState === 'function') saveState();
+    renderOrderModalList();
+    if (typeof renderBudget === 'function') renderBudget();
+    if (typeof renderMinimalBudget === 'function') renderMinimalBudget();
+    if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
   };
 
   document.addEventListener('DOMContentLoaded', () => {
