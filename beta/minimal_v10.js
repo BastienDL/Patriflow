@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v16.0.3 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v16.1.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1004,13 +1004,14 @@ function buildMinimalTxRowHtml(tx, opts = null) {
   const cleanNoteAdd = tx.noteAdditionnelle ? String(tx.noteAdditionnelle).trim() : '';
   const isHidden = Boolean(tx.isHidden);
   const hiddenBadge = isHidden ? ` · 👁️ Masquée` : '';
+  const recBadge = tx.recurrenceId ? ` · 🔁` : '';
   const foyerBadge = tx._foyerOwnerName ? ` · ${typeof window.pfBuildInlineOwnerHtml === 'function' ? window.pfBuildInlineOwnerHtml(tx._foyerOwnerMeta, tx._foyerOwnerName, false) : ('👤 ' + escMinHtml(tx._foyerOwnerName))}` : '';
 
   const primaryTitle = cleanTitle
     ? escMinHtml(cleanTitle)
     : escMinHtml(tx.categorie || 'Opération');
   const catPart = (!insideCat && cleanTitle && tx.categorie) ? ` · ${escMinHtml(tx.categorie)}` : '';
-  const secondaryLine = `${formatShortDateFr(tx.date)}${catPart}${depTagBadge}${linkedSavBadge}${shiftedBadge}${hiddenBadge}${foyerBadge}`;
+  const secondaryLine = `${formatShortDateFr(tx.date)}${catPart}${depTagBadge}${linkedSavBadge}${shiftedBadge}${recBadge}${hiddenBadge}${foyerBadge}`;
   const extraNoteHtml = cleanNoteAdd
     ? `<span class="block text-[10.5px] italic truncate min-text-muted opacity-80 mt-0.5">📝 ${escMinHtml(cleanNoteAdd)}</span>`
     : '';
@@ -1290,7 +1291,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v16.0.3 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v16.1.0 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1306,7 +1307,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       <span>PatriFlow Wrapped ${typeof window.pfGetWrappedDefaultYear === 'function' ? window.pfGetWrappedDefaultYear() : new Date().getFullYear()} · Ma rétrospective Holo</span>
     </button>` : ''}
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v16.0.3) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v16.1.0) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1432,6 +1433,7 @@ function renderMinimalBudgetJournalOnly() {
   slot.innerHTML = filteredTxs.length > 0
     ? `<div class="divide-y min-divide">${filteredTxs.map(buildMinimalTxRowHtml).join('')}</div>`
     : `<p class="py-5 text-center text-xs min-text-muted">Aucune opération pour ce filtre.</p>`;
+  if (typeof window.pfBindMobileJournalSwipes === 'function') window.pfBindMobileJournalSwipes();
   lucide.createIcons();
 }
 
@@ -1899,7 +1901,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v16.0.3)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v16.1.0)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2125,20 +2127,28 @@ function renderMinimalBudget() {
     : '';
 
   const isFoyerView = typeof window.pfFoyerIsActive === 'function' && window.pfFoyerIsActive();
+  const recPendingCount = (typeof window.pfRecGetPendingForMonth === 'function')
+    ? window.pfRecGetPendingForMonth(selectedMonth).length
+    : 0;
   const secondRowToolsHtml = (isSim && !isFoyerView)
     ? `
-      <div class="pf-foyer-budget-tools grid grid-cols-3 gap-1.5">
-        <button type="button" onclick="openGeminiImportModal('budget')" title="Import Gemini (Scan bancaire & Pont IA)" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-extrabold active:scale-[0.98] transition">
+      <div class="pf-foyer-budget-tools grid grid-cols-4 gap-1">
+        <button type="button" onclick="openGeminiImportModal('budget')" title="Import Gemini (Scan bancaire & Pont IA)" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[10.5px] font-extrabold active:scale-[0.98] transition">
           <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
-          <span class="truncate">Import IA</span>
+          <span class="truncate">IA</span>
         </button>
-        <button type="button" onclick="openDuplicateMonthModal()" title="Dupliquer les attendus / fixes du mois précédent" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold active:scale-[0.98] transition">
+        <button type="button" onclick="window.pfOpenRecurrencesModal && window.pfOpenRecurrencesModal()" title="Opérations récurrentes mensuelles" class="min-soft-box min-text-main relative inline-flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[10.5px] font-bold active:scale-[0.98] transition">
+          <span>🔁</span>
+          <span class="truncate">Récurr.</span>
+          ${recPendingCount > 0 ? `<span class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-indigo-600 text-white text-[9px] font-extrabold flex items-center justify-center shadow-xs">${recPendingCount}</span>` : ''}
+        </button>
+        <button type="button" onclick="openDuplicateMonthModal()" title="Dupliquer les attendus / fixes du mois précédent" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[10.5px] font-bold active:scale-[0.98] transition">
           <i data-lucide="copy" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
-          <span class="truncate">Dupliquer</span>
+          <span class="truncate">Dupliq.</span>
         </button>
-        <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold active:scale-[0.98] transition">
+        <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[10.5px] font-bold active:scale-[0.98] transition">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
-          <span class="truncate">Catégories</span>
+          <span class="truncate">Catég.</span>
         </button>
       </div>
     `
@@ -2174,13 +2184,16 @@ function renderMinimalBudget() {
     ${simToolsHtml}
     ${startBalHtml}
 
+    <!-- Bannière Opérations Récurrentes à valider (v16.1.0) -->
+    ${typeof window.pfRecBuildBannerHtml === 'function' ? window.pfRecBuildBannerHtml(selectedMonth) : ''}
+
     <!-- Alerte unique autorisée : Rouge (actuel < 0) ou Orange (prévisionnel < 0) -->
     <div id="min-budget-alert-slot">${buildMinimalNegativeAlertHtml(b)}</div>
 
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v16.0.3) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v16.1.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2420,6 +2433,7 @@ function renderMinimalBudget() {
         `).join('')}
       </div>
       ${simSearchHtml}
+      ${(isSim && !isFoyerView && filteredTxs.length > 0) ? '<div class="text-[10px] min-text-muted opacity-70 px-0.5 -mt-1">Astuce : glissez une ligne → Dupliquer · ← Décaler de mois</div>' : ''}
       <div id="min-journal-list-slot">
         ${filteredTxs.length > 0
           ? `<div class="divide-y min-divide">${filteredTxs.map(buildMinimalTxRowHtml).join('')}</div>`
@@ -2461,6 +2475,7 @@ function renderMinimalBudget() {
   if (mobileBudgetPosteStyle === 'chart' && typeof renderMobileBudgetBreakdownChart === 'function') {
     requestAnimationFrame(() => renderMobileBudgetBreakdownChart(b));
   }
+  if (typeof window.pfBindMobileJournalSwipes === 'function') window.pfBindMobileJournalSwipes();
 }
 
 // ============================================================================
@@ -3058,7 +3073,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v16.0.3) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v16.1.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3847,6 +3862,8 @@ function openMinimalTxSheet(defaultType = 'depense', preselectedEncodedCat = nul
     mSavSel.classList.toggle('hidden', !mSavChk.checked);
   }
   refreshMinimalSheetBudgetPills();
+  const mRecChk = document.getElementById('min-sheet-recurring-chk');
+  if (mRecChk) mRecChk.checked = Boolean(tx && tx.recurrenceId);
 
   setMinimalSheetType(resolvedType);
 
@@ -3942,14 +3959,24 @@ function saveMinimalTxFromSheet(keepOpen = false) {
   const mSavEnabled = type === 'epargne' && Boolean(mSavChk && mSavChk.checked);
   const mSavTargetVal = mSavSel ? mSavSel.value : '';
 
+  const mRecChkSave = document.getElementById('min-sheet-recurring-chk');
   if (editId && existing) {
     const idx = state.budget.transactions.findIndex(t => String(t.id) === String(editId));
     if (idx >= 0) {
+      if (existing.recurrenceId && mRecChkSave && mRecChkSave.checked) {
+        txObj.recurrenceId = existing.recurrenceId;
+      }
       if (typeof syncSavingsLinkOnTxSave === 'function') syncSavingsLinkOnTxSave(existing, txObj, mSavEnabled, mSavTargetVal);
+      if (mRecChkSave && mRecChkSave.checked && typeof window.pfRecUpsertFromTx === 'function') {
+        window.pfRecUpsertFromTx(txObj);
+      }
       state.budget.transactions[idx] = txObj;
     }
   } else {
     if (typeof syncSavingsLinkOnTxSave === 'function') syncSavingsLinkOnTxSave(null, txObj, mSavEnabled, mSavTargetVal);
+    if (mRecChkSave && mRecChkSave.checked && typeof window.pfRecUpsertFromTx === 'function') {
+      window.pfRecUpsertFromTx(txObj);
+    }
     state.budget.transactions.push(txObj);
   }
 
@@ -4127,7 +4154,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v16.0.3 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v16.1.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -4139,7 +4166,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v16.0.3 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v16.1.0 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {
@@ -4173,7 +4200,7 @@ window.pfToggleSavingsVault = function (savEnc, opening) {
 
 
 // ============================================================================
-// V16.0.3 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
+// V16.1.0 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
 // ============================================================================
 window.renderMinimalImmobilier = function () {
   const shell = document.getElementById('minimal-immo-shell');

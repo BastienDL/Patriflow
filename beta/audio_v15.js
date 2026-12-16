@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v16.0.3 — Suite Audio Native (Saisie Vocale & Briefing 60s)
+ * PatriFlow v16.1.0 — Suite Audio Native (Saisie Vocale & Briefing 60s)
  *                    + Barre Mobile Glassy (Encoche SVG concave & Orbe actif)
  * ============================================================================
  * 100 % natif navigateur (Web Speech API + SpeechSynthesis + SVG dynamique).
@@ -583,7 +583,7 @@
   };
 
   // ==========================================================================
-  // C. BARRE DE NAVIGATION MOBILE « OPAQUE-GLASS » (v16.0.3 · 100 % CSS)
+  // C. BARRE DE NAVIGATION MOBILE « OPAQUE-GLASS » (v16.1.0 · 100 % CSS)
   // ==========================================================================
   window.pfUpdateGlassyNav = function () {
     const nav = document.getElementById('mobile-bottom-nav');

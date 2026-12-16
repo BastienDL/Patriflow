@@ -1,4 +1,19 @@
 ================================================================================
+PATRIFLOW v16.1.0 — PRODUCTIVITÉ BUDGET : RÉCURRENTES & SWIPE JOURNAL MOBILE
+================================================================================
+- Moteur d'opérations récurrentes (recurring_v16.js · 100 % Multi-Budget) :
+  * Case « 🔁 Opération récurrente (chaque mois) » directement dans + Opération
+    (Mobile & PC) pour enregistrer loyers, salaires, abonnements ou DCA.
+  * Bannière de validation en 1 tap sur le mois sélectionné (Tout valider,
+    valider ligne par ligne ou ignorer pour le mois en cours).
+  * Modale dédiée « 🔁 Récurrentes » avec création, pause/reprise, modification,
+    suppression et détection automatique depuis votre historique.
+- Gestes rapides dans le Journal mobile (Swipe tactile) :
+  * Glisser vers la droite (→) pour dupliquer instantanément une opération.
+  * Glisser vers la gauche (←) pour révéler les actions rapides ‹ M-1 / M+1 ›
+    (décaler sur un mois adjacent) et 📋 (dupliquer), sans gêner le scroll vertical.
+
+================================================================================
 PATRIFLOW v16.0.3 — CONSOLIDATION MULTI-BUDGETS, NAVIGATION PC & JUNIOR
 ================================================================================
 - Navigation PC : la barre basse mobile est masquée sur >= 1024px uniquement en
