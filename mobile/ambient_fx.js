@@ -60,6 +60,8 @@
     if (cl.contains('girly')) return 'girly';
     if (cl.contains('lagoon')) return 'lagoon';
     if (cl.contains('fairground')) return 'fairground';
+    if (cl.contains('junior_boy')) return 'junior_boy';
+    if (cl.contains('junior_girl')) return 'junior_girl';
     return 'dark';
   }
 
@@ -116,6 +118,29 @@
     const h = window.innerHeight;
     const isMobile = w < 768;
 
+    if (theme === 'junior_boy' || theme === 'junior_girl') {
+      const count = isMobile ? 14 : 22;
+      const icons = theme === 'junior_boy'
+        ? ['🎮', '⚽', '🏀', '🚀', '🧩', '⭐', '🕹️']
+        : ['🧸', '🎮', '🦄', '🎈', '🎀', '✨', '⭐'];
+      for (let i = 0; i < count; i++) {
+        bgParticles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          size: 16 + Math.random() * 12,
+          vy: -10 - Math.random() * 14,
+          vx: -6 + Math.random() * 12,
+          swayAmp: 10 + Math.random() * 16,
+          swayFreq: 0.7 + Math.random() * 0.9,
+          phase: Math.random() * Math.PI * 2,
+          rot: -0.25 + Math.random() * 0.5,
+          vrot: -0.3 + Math.random() * 0.6,
+          alpha: 0.22 + Math.random() * 0.20,
+          emoji: icons[i % icons.length]
+        });
+      }
+      return;
+    }
     if (theme === 'jungle') {
       const count = isMobile ? 16 : 26;
       const colors = ['#10B981', '#059669', '#34D399', '#16A34A', '#65A30D'];
@@ -306,6 +331,25 @@
         bgCtx.arc(bx, p.y, p.r, 0, Math.PI * 2);
         bgCtx.fill();
         bgCtx.stroke();
+        bgCtx.restore();
+      }
+    } else if (theme === 'junior_boy' || theme === 'junior_girl') {
+      for (const p of bgParticles) {
+        p.y += p.vy * dt;
+        p.phase += dt * p.swayFreq;
+        p.x += (p.vx + Math.sin(p.phase) * p.swayAmp * 0.35) * dt;
+        p.rot += p.vrot * dt;
+        if (p.y < -36) { p.y = h + 36; p.x = Math.random() * w; }
+        if (p.x < -36) p.x = w + 36;
+        if (p.x > w + 36) p.x = -36;
+        bgCtx.save();
+        bgCtx.globalAlpha = p.alpha;
+        bgCtx.translate(p.x, p.y);
+        bgCtx.rotate(p.rot);
+        bgCtx.font = `${Math.round(p.size)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+        bgCtx.textAlign = 'center';
+        bgCtx.textBaseline = 'middle';
+        bgCtx.fillText(p.emoji || '⭐', 0, 0);
         bgCtx.restore();
       }
     } else if (theme === 'jungle') {

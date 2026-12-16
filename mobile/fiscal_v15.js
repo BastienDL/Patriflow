@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v15.2.2 — Module Fiscalité & Simulateur de Décaissement Optimal
+ * PatriFlow v16.0.1 — Module Fiscalité & Simulateur de Décaissement Optimal
  * ============================================================================
  * Intégré en 3e vue de l'onglet Simulateurs (Intérêts composés · Crédit · Fiscalité).
  * Branché 100 % sur data/enums.txt ([Fiscalite_PS], [Fiscalite_IR], [Fiscalite_Jalons], [Plafonds]).
@@ -10,6 +10,7 @@
   'use strict';
 
   let fiscalChartInstance = null;
+  let activeFiscalContainerId = 'sim-panel-fiscal';
   let fiscalParams = {
     targetMonthlyNet: 1500,
     horizonYears: 25,
@@ -439,8 +440,8 @@
   // ==========================================================================
   // 3. RENDU DE L'INTERFACE #sim-panel-fiscal
   // ==========================================================================
-  function renderFiscalChart(rows) {
-    const el = document.getElementById('fiscal-decaissement-chart');
+  function renderFiscalChart(rows, chartId) {
+    const el = document.getElementById(chartId || 'fiscal-decaissement-chart');
     if (!el || typeof echarts === 'undefined') return;
 
     if (fiscalChartInstance) {
@@ -558,9 +559,11 @@
     } catch (e) {}
   };
 
-  window.renderFiscalSimulator = function () {
-    const container = document.getElementById('sim-panel-fiscal');
+  window.renderFiscalSimulator = function (targetId) {
+    if (typeof targetId === 'string' && targetId) activeFiscalContainerId = targetId;
+    const container = document.getElementById(activeFiscalContainerId) || document.getElementById('sim-panel-fiscal');
     if (!container) return;
+    const chartDomId = 'fiscal-decaissement-chart-' + container.id;
 
     const fc = getFiscalConstants();
     const isFoyer = typeof window.pfFoyerIsActive === 'function' && window.pfFoyerIsActive();
@@ -774,7 +777,7 @@
             </span>
           </div>
 
-          <div id="fiscal-decaissement-chart" class="w-full h-72 sm:h-80"></div>
+          <div id="${chartDomId}" class="w-full h-72 sm:h-80"></div>
 
           <div class="grid grid-cols-3 gap-2.5 text-center">
             <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
@@ -837,6 +840,6 @@
     `;
 
     if (typeof lucide !== 'undefined') lucide.createIcons();
-    requestAnimationFrame(() => renderFiscalChart(simOpt.rows));
+    requestAnimationFrame(() => renderFiscalChart(simOpt.rows, chartDomId));
   };
 })();
