@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v16.0.1 — Logique Applicative Complète (100 % Locale & Autonome)
+ * PatriFlow v16.0.3 — Logique Applicative Complète (100 % Locale & Autonome)
  * ============================================================================
  * Correctifs & améliorations V3 :
  *   1. Onglet Patrimoine : en vue "Toutes les enveloppes", regroupement clair
@@ -27,7 +27,7 @@ let diskWriteTimer = null;
 const DEFAULT_DATA = {
   "meta": {
     "appName": "PatriFlow",
-    "version": "16.0.1",
+    "version": "16.0.3",
     "devise": "€",
     "theme": "dark",
     "derniereMiseAJour": "2026-11-29",
@@ -459,7 +459,7 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (typeof parsed.meta.geminiApiKey !== 'string') parsed.meta.geminiApiKey = '';
   if (typeof parsed.meta.geminiModel !== 'string' || !parsed.meta.geminiModel) parsed.meta.geminiModel = 'auto';
   parsed.meta.fileName = buildProfileFileName(parsed.meta.uid);
-  parsed.meta.version = '16.0.1';
+  parsed.meta.version = '16.0.3';
 
   if (!parsed.budget.plafondsDepenses) {
     parsed.budget.plafondsDepenses = structuredClone(DEFAULT_DATA.budget.plafondsDepenses);
@@ -476,8 +476,11 @@ function normalizeProfileData(parsed, isPrimary = false) {
   if (!['minimal', 'simplified', 'expert'].includes(parsed.meta.uiMode)) {
     parsed.meta.uiMode = parsed.meta.simplifiedMode === true ? 'simplified' : 'expert';
   }
-  if (!['dark', 'lagoon', 'girly'].includes(parsed.meta.minimalTheme)) {
-    parsed.meta.minimalTheme = ['dark', 'lagoon', 'girly'].includes(parsed.meta.theme) ? parsed.meta.theme : 'dark';
+  const validMinThemes = parsed.meta.isJunior ? ['junior_boy', 'junior_girl'] : ['dark', 'lagoon', 'girly'];
+  if (!validMinThemes.includes(parsed.meta.minimalTheme)) {
+    parsed.meta.minimalTheme = validMinThemes.includes(parsed.meta.theme)
+      ? parsed.meta.theme
+      : (parsed.meta.isJunior ? (parsed.meta.gender === 'femme' ? 'junior_girl' : 'junior_boy') : 'dark');
   }
   if (parsed.budget.plafondsDepenses['Épargne'] === undefined) {
     parsed.budget.plafondsDepenses['Épargne'] = 600;
@@ -569,6 +572,25 @@ function normalizeProfileData(parsed, isPrimary = false) {
     };
   }
   if (typeof parsed.meta.updatedAtMs !== 'number' || !isFinite(parsed.meta.updatedAtMs)) parsed.meta.updatedAtMs = 0;
+  // v16.0.3 : Restauration synchrone du budget principal avant tout premier rendu
+  if (!parsed.meta.isFoyerView && parsed.patrimoine && parsed.patrimoine.compte_courant && Array.isArray(parsed.patrimoine.compte_courant.actifs)) {
+    const ccList = parsed.patrimoine.compte_courant.actifs.filter(Boolean);
+    const primCc = ccList.find(a => a.syncWithBudget === true) || ccList[0];
+    if (primCc) {
+      const primId = String(primCc.id);
+      if (parsed.budgetsByAccount && typeof parsed.budgetsByAccount === 'object') {
+        const curActId = parsed.activeBudgetAccountId ? String(parsed.activeBudgetAccountId) : primId;
+        if (curActId !== primId && parsed.budgetsByAccount[primId]) {
+          if (parsed.budget && typeof parsed.budget === 'object') {
+            parsed.budgetsByAccount[curActId] = parsed.budget;
+          }
+          parsed.budget = parsed.budgetsByAccount[primId];
+        }
+        parsed.activeBudgetAccountId = primId;
+        parsed.primaryBudgetAccountId = primId;
+      }
+    }
+  }
   return parsed;
 }
 
@@ -1937,7 +1959,7 @@ function getTxBudgetMonth(t) {
 function getBudgetStats(monthStr) {
   const txs = state.budget.transactions.filter(t => getTxBudgetMonth(t) === monthStr);
   const activeTxs = txs.filter(t => !t.isNeutral && !t.isHidden);
-  // v16.0.1 : Les opérations masquées restent exclues du budget & des enveloppes,
+  // v16.0.3 : Les opérations masquées restent exclues du budget & des enveloppes,
   // mais leur impact réel sur le compte courant est conservé (masquer/démasquer = 0 € d'écart de solde).
   const hiddenTxs = txs.filter(t => !t.isNeutral && t.isHidden);
   const soldeDebut = Number((state.budget.soldesDebutMois && state.budget.soldesDebutMois[monthStr]) || 0);
@@ -1957,7 +1979,7 @@ function getBudgetStats(monthStr) {
   const totalDepensesAttendues = (state.budget.categoriesDepenses || []).filter(c => c !== 'Épargne').reduce((s, c) => s + (Number(expected.depenses[c]) || 0), 0);
   const epargneAttendue = Number(expected.epargne) || 0;
 
-  // v16.0.1 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
+  // v16.0.3 : Repli automatique sur les revenus réellement reçus si aucun revenu attendu n'est saisi
   const revenusBaseCalcul = totalRevenusAttendus > 0 ? totalRevenusAttendus : revenus;
 
   const parSourceRevenu = {};
@@ -1978,7 +2000,7 @@ function getBudgetStats(monthStr) {
   const fluxNetActuel = fluxNetBudget + fluxNetHidden;
   const soldeActuel = soldeDebut + fluxNetActuel;
 
-  // v16.0.1 : Projection glissante poste par poste (et source par source)
+  // v16.0.3 : Projection glissante poste par poste (et source par source)
   // Tout dépassement sur une enveloppe (ex. +40 € en Loisirs) réduit immédiatement le solde fin de mois de 40 €,
   // et tout surplus sur une source de revenu l'augmente immédiatement sans rogner les autres revenus attendus.
   const resteRevenusAttendus = (state.budget.categoriesRevenus || []).reduce((sum, c) => {
@@ -4917,7 +4939,7 @@ function printBankDossier(mode = 'summary') {
         <div>
           <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;opacity:0.85;">${isDetailed ? 'Dossier Patrimonial Complet · Multi-pages' : 'Synthèse Patrimoniale & Bancaire'}</div>
           <h1 style="font-size:21px;font-weight:800;margin:3px 0 0;color:#FFFFFF;">Dossier PatriFlow — ${profilNom}</h1>
-          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v16.0.1</p>
+          <p style="font-size:11px;color:#E0E7FF;margin:4px 0 0;">Édité le ${todayStr} · Période : ${formatMonthLabel(selectedMonth)} · PatriFlow v16.0.3</p>
         </div>
         <div style="text-align:right;background:rgba(255,255,255,0.16);padding:10px 16px;border-radius:12px;">
           <div style="font-size:10px;color:#E0E7FF;font-weight:600;">Patrimoine Net Total</div>
@@ -6754,7 +6776,7 @@ function populateAssetPocheSelect() {
 
 
 // ============================================================================
-// V16.0.1 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
+// V16.0.3 : ICÔNES ENVELOPPES D'ACTIFS & VIREMENT AUTO ÉPARGNE -> COMPTE CIBLE
 // ============================================================================
 function getPocheIcon(p) {
   if (!p) return '📊';
@@ -7040,7 +7062,7 @@ function closePocheModal() {
 
 
 // ============================================================================
-// V16.0.1 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
+// V16.0.3 : NUANCIER TACTILE CONTINU (HSL CONTRÔLÉ + APERÇU EN DIRECT)
 // ============================================================================
 function pfHslToHex(h, s, l) {
   const hh = ((Number(h) % 360) + 360) % 360;
@@ -7378,7 +7400,7 @@ function updateAssetModalContext() {
   if (costPreview) costPreview.classList.toggle('hidden', !isInvFields);
   if (rateWrap) rateWrap.classList.toggle('hidden', isInvFields);
 
-  // v16.0.1 : Désactiver les champs numériques masqués afin qu'ils ne bloquent jamais la validation HTML5
+  // v16.0.3 : Désactiver les champs numériques masqués afin qu'ils ne bloquent jamais la validation HTML5
   const posInp = document.getElementById('asset-positions');
   const invInp = document.getElementById('asset-investi');
   const pruInp = document.getElementById('asset-pru');
@@ -7464,6 +7486,9 @@ function deleteAsset(pocheKey, assetId) {
   if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
   if (!confirm('Supprimer définitivement cet actif ?')) return;
   state.patrimoine[pocheKey].actifs = state.patrimoine[pocheKey].actifs.filter(a => String(a.id) !== String(assetId));
+  if (pocheKey === 'compte_courant' && typeof window.pfMultiBudgetOnAccountDeleted === 'function') {
+    window.pfMultiBudgetOnAccountDeleted(assetId);
+  }
   saveState();
   renderCurrentView();
   showToast('Actif supprimé');
@@ -7926,7 +7951,7 @@ function hasSubchargesFor(monthStr, type, cat) {
 
 
 // ============================================================================
-// V16.0.1 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
+// V16.0.3 : SWITCHS ACCUEIL (IMMO / COMPTE COURANT) & STYLES CATÉGORIES BUDGET
 // ============================================================================
 const V109_COLOR_PALETTE = [
   '#3B82F6', '#2563EB', '#0EA5E9', '#06B6D4', '#14B8A6', '#10B981',
@@ -8713,7 +8738,7 @@ function finishOnboarding() {
   state = {
     meta: {
       appName: 'PatriFlow',
-      version: '16.0.1',
+      version: '16.0.3',
       devise: '€',
       theme: obSelectedTheme,
       privacyMode: false,
@@ -10057,7 +10082,7 @@ function stopDemoTour(completed = false) {
     const metaInfo = DEMO_MODE_LABELS[finishedDemoMode] || DEMO_MODE_LABELS.simplified;
     const endDesc = document.getElementById('demo-end-desc');
     if (endDesc) {
-      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v16.0.1). Vos données personnelles sont restées intactes.`;
+      endDesc.textContent = `Vous avez terminé la visite du mode ${metaInfo.short} (PatriFlow v16.0.3). Vos données personnelles sont restées intactes.`;
     }
     const nextBtn = document.getElementById('btn-demo-end-next-mode');
     if (nextBtn) {
@@ -10136,7 +10161,7 @@ function initPwaSupport() {
       pfSwReloading = true;
       window.location.reload();
     });
-    navigator.serviceWorker.register('./sw.js?v=16.0.1', { updateViaCache: 'none' }).then(reg => {
+    navigator.serviceWorker.register('./sw.js?v=16.0.3', { updateViaCache: 'none' }).then(reg => {
       if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
     }).catch(err => {
       console.warn('[PatriFlow PWA] Service Worker non enregistré :', err);
@@ -11240,7 +11265,7 @@ function dailyWelcomeSyncAndClose() {
 }
 
 // ============================================================================
-// PatriFlow v16.0.1 — Modale Loupe Plein Écran (Évolution du patrimoine)
+// PatriFlow v16.0.3 — Modale Loupe Plein Écran (Évolution du patrimoine)
 // ============================================================================
 window.openEvoZoomModal = function () {
   let modal = document.getElementById('pf-evo-zoom-modal');
@@ -11340,7 +11365,7 @@ window._pfSetEvoZoomRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v16.0.1 — Modale Grand Format « Analyses Immobilières » (Gestion)
+// PatriFlow v16.0.3 — Modale Grand Format « Analyses Immobilières » (Gestion)
 // ============================================================================
 window.openImmoAnalysesModal = function (propId) {
   const list = typeof getActiveImmoList === 'function' ? getActiveImmoList() : (state.immobilier || []);
@@ -11682,7 +11707,7 @@ window.closeImmoAnalysesModal = function () {
 
 
 // ============================================================================
-// PatriFlow v16.0.1 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
+// PatriFlow v16.0.3 — Multi-Comptes Courants (Liquidités), Co-détention 50 %
 // & Exclusion Patrimoine : Helpers + Pop-ins Opérations & Historique
 // ============================================================================
 function isLiquidityPoche(pocheKey, pocheObj = null) {
@@ -11746,9 +11771,14 @@ window.openAccountOpModal = function (pocheKey, assetId, editOpId = null) {
     return;
   }
 
+  const mbSlot = (typeof window.pfMultiBudgetGetSlotForAccount === 'function')
+    ? window.pfMultiBudgetGetSlotForAccount(pocheKey, asset)
+    : null;
   let existingOp = null;
   if (editOpId !== null && editOpId !== undefined) {
-    const srcList = isSynced ? (state.budget.transactions || []) : (asset.operations || []);
+    const srcList = mbSlot
+      ? (mbSlot.transactions || [])
+      : (isSynced ? (state.budget.transactions || []) : (asset.operations || []));
     existingOp = srcList.find(o => String(o.id) === String(editOpId)) || null;
   }
 
@@ -11983,7 +12013,41 @@ window._pfSaveAccOp = function (event) {
   };
   if (type === 'depense') newOp.depenseTag = depenseTag || 'variable';
 
-  if (isSynced) {
+  const mbSlot = (typeof window.pfMultiBudgetGetSlotForAccount === 'function')
+    ? window.pfMultiBudgetGetSlotForAccount(pocheKey, asset)
+    : null;
+
+  if (mbSlot) {
+    if (!Array.isArray(mbSlot.transactions)) mbSlot.transactions = [];
+    const curMonth = typeof getCurrentMonthStr === 'function' ? getCurrentMonthStr() : new Date().toISOString().slice(0, 7);
+    let pastDelta = 0;
+    if (editOpId) {
+      const idx = mbSlot.transactions.findIndex(t => String(t.id) === String(editOpId));
+      if (idx >= 0) {
+        const prev = mbSlot.transactions[idx];
+        const prevYm = typeof getTxBudgetMonth === 'function' ? getTxBudgetMonth(prev) : String(prev.date || '').slice(0, 7);
+        const newYm = typeof getTxBudgetMonth === 'function' ? getTxBudgetMonth({ ...prev, ...newOp }) : String(newOp.date || '').slice(0, 7);
+        if (!isSynced) {
+          if (prevYm !== curMonth) pastDelta -= getAccountOpBalanceDelta(prev);
+          if (newYm !== curMonth) pastDelta += getAccountOpBalanceDelta(newOp);
+        }
+        mbSlot.transactions[idx] = { ...prev, ...newOp, libelle: note || prev.libelle || categorie, id: prev.id };
+      } else if (!isSynced) {
+        const newYm = String(newOp.date || '').slice(0, 7);
+        if (newYm !== curMonth) pastDelta += getAccountOpBalanceDelta(newOp);
+        mbSlot.transactions.push({ ...newOp, libelle: note || categorie });
+      }
+    } else if (!isSynced) {
+      const newYm = String(newOp.date || '').slice(0, 7);
+      if (newYm !== curMonth) pastDelta += getAccountOpBalanceDelta(newOp);
+      mbSlot.transactions.push({ ...newOp, libelle: note || categorie });
+    }
+    if (typeof window.pfMultiBudgetRecalcAccountBalance === 'function') {
+      window.pfMultiBudgetRecalcAccountBalance(asset, mbSlot, { pastMonthDelta: pastDelta });
+    } else if (isSynced && typeof syncLinkedCheckingAccount === 'function') {
+      syncLinkedCheckingAccount();
+    }
+  } else if (isSynced) {
     if (!Array.isArray(state.budget.transactions)) state.budget.transactions = [];
     const idx = state.budget.transactions.findIndex(t => String(t.id) === String(editOpId));
     if (idx >= 0) {
@@ -12087,7 +12151,11 @@ window._pfRefreshAccHist = function (keepFocusSearch = false) {
 
   const isReadOnly = typeof isMinimalMode === 'function' && isMinimalMode();
   const isSynced = Boolean(asset.syncWithBudget);
-  const linkedBudgetSavOps = (!isSynced && isSavingsAccountPoche(pfAccHistCtx.pocheKey, poche))
+  const mbSlot = (typeof window.pfMultiBudgetGetSlotForAccount === 'function')
+    ? window.pfMultiBudgetGetSlotForAccount(pfAccHistCtx.pocheKey, asset)
+    : null;
+  const usesBudgetSlot = Boolean(mbSlot || isSynced);
+  const linkedBudgetSavOps = (!usesBudgetSlot && isSavingsAccountPoche(pfAccHistCtx.pocheKey, poche))
     ? (Array.isArray(state.budget.transactions) ? state.budget.transactions : [])
         .filter(t => t && t.linkedSavings
           && t.linkedSavings.pocheKey === pfAccHistCtx.pocheKey
@@ -12105,13 +12173,15 @@ window._pfRefreshAccHist = function (keepFocusSearch = false) {
           _fromLinkedBudget: true
         }))
     : [];
-  const allOps = isSynced
-    ? (Array.isArray(state.budget.transactions) ? state.budget.transactions : [])
-    : [...(Array.isArray(asset.operations) ? asset.operations : []), ...linkedBudgetSavOps];
+  const allOps = mbSlot
+    ? (Array.isArray(mbSlot.transactions) ? mbSlot.transactions : [])
+    : (isSynced
+      ? (Array.isArray(state.budget.transactions) ? state.budget.transactions : [])
+      : [...(Array.isArray(asset.operations) ? asset.operations : []), ...linkedBudgetSavOps]);
 
   const monthsSet = new Set();
   allOps.forEach(o => {
-    const ym = isSynced && typeof getTxBudgetMonth === 'function'
+    const ym = usesBudgetSlot && typeof getTxBudgetMonth === 'function'
       ? getTxBudgetMonth(o)
       : String(o.date || '').slice(0, 7);
     if (/^\d{4}-\d{2}$/.test(ym)) monthsSet.add(ym);
@@ -12123,7 +12193,7 @@ window._pfRefreshAccHist = function (keepFocusSearch = false) {
 
   const filteredOps = [...allOps]
     .filter(o => {
-      const ym = isSynced && typeof getTxBudgetMonth === 'function'
+      const ym = usesBudgetSlot && typeof getTxBudgetMonth === 'function'
         ? getTxBudgetMonth(o)
         : String(o.date || '').slice(0, 7);
       if (mf !== 'all' && ym !== mf) return false;
@@ -12275,7 +12345,24 @@ window._pfDeleteAccOp = function (opId) {
   const { asset } = findAssetByKeys(pfAccHistCtx.pocheKey, pfAccHistCtx.assetId);
   if (!asset) return;
 
-  if (asset.syncWithBudget) {
+  const mbSlot = (typeof window.pfMultiBudgetGetSlotForAccount === 'function')
+    ? window.pfMultiBudgetGetSlotForAccount(pfAccHistCtx.pocheKey, asset)
+    : null;
+
+  if (mbSlot) {
+    if (!Array.isArray(mbSlot.transactions)) return;
+    const target = mbSlot.transactions.find(t => String(t.id) === String(opId));
+    if (!target) return;
+    const curMonth = typeof getCurrentMonthStr === 'function' ? getCurrentMonthStr() : new Date().toISOString().slice(0, 7);
+    const tYm = typeof getTxBudgetMonth === 'function' ? getTxBudgetMonth(target) : String(target.date || '').slice(0, 7);
+    const pastDelta = (!asset.syncWithBudget && tYm !== curMonth) ? -getAccountOpBalanceDelta(target) : 0;
+    mbSlot.transactions = mbSlot.transactions.filter(t => String(t.id) !== String(opId));
+    if (typeof window.pfMultiBudgetRecalcAccountBalance === 'function') {
+      window.pfMultiBudgetRecalcAccountBalance(asset, mbSlot, { pastMonthDelta: pastDelta });
+    } else if (asset.syncWithBudget && typeof syncLinkedCheckingAccount === 'function') {
+      syncLinkedCheckingAccount();
+    }
+  } else if (asset.syncWithBudget) {
     state.budget.transactions = (state.budget.transactions || []).filter(t => String(t.id) !== String(opId));
     if (typeof syncLinkedCheckingAccount === 'function') syncLinkedCheckingAccount();
   } else {
@@ -12299,7 +12386,7 @@ window._pfDeleteAccOp = function (opId) {
 
 
 // ============================================================================
-// PatriFlow v16.0.1 — Avatars de profil (Homme/Femme, Enfant <18, Photo recadrable)
+// PatriFlow v16.0.3 — Avatars de profil (Homme/Femme, Enfant <18, Photo recadrable)
 // ============================================================================
 (function () {
   'use strict';
@@ -12700,7 +12787,7 @@ window._pfDeleteAccOp = function (opId) {
 
 
 // ============================================================================
-// PatriFlow v16.0.1 — Pop-in Graphique d'évolution dédiée à une enveloppe (CB)
+// PatriFlow v16.0.3 — Pop-in Graphique d'évolution dédiée à une enveloppe (CB)
 // ============================================================================
 (function () {
   'use strict';
@@ -12993,7 +13080,7 @@ window._pfDeleteAccOp = function (opId) {
 
 
 // ============================================================================
-// PatriFlow v16.0.1 — Moteur d'énumérations & Fiscalité décomposée (data/enums.txt)
+// PatriFlow v16.0.3 — Moteur d'énumérations & Fiscalité décomposée (data/enums.txt)
 // ============================================================================
 (function () {
   'use strict';
@@ -13295,7 +13382,7 @@ window._pfDeleteAccOp = function (opId) {
     let loadedFromFile = false;
     if (window.location.protocol !== 'file:') {
       try {
-        const resp = await fetch('./data/enums.txt?v=16.0.1', { cache: 'no-cache' });
+        const resp = await fetch('./data/enums.txt?v=16.0.3', { cache: 'no-cache' });
         if (resp && resp.ok) {
           const txt = await resp.text();
           const parsed = parseEnumsTxt(txt);
