@@ -2354,8 +2354,8 @@ html.jungle .min-cat-chip.active {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 0.6rem 0.35rem;
+  gap: 3px;
+  padding: 0.5rem 0.2rem;
   border-radius: 0.95rem;
   font-size: 11px;
   font-weight: 800;
@@ -6714,4 +6714,16 @@ html.pf-junior-mode.pf-junior-consult #pf-junior-consult-shell {
   display: block !important;
   position: relative;
   z-index: 20;
+}
+
+
+/* ==========================================================================
+   PatriFlow v16.0.3 : Masquer la barre basse mobile sur PC uniquement en mode
+                       Expertise (où la barre latérale gauche est affichée)
+   ========================================================================== */
+@media (min-width: 1024px) {
+  html:not(.minimal-mode):not(.simplified-mode) #mobile-bottom-nav,
+  html:not(.minimal-mode):not(.simplified-mode) #mobile-bottom-nav.pf-glassy-nav {
+    display: none !important;
+  }
 }
