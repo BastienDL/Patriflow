@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v16.1.0 — Multi-Budgets par Compte Courant
+ * PatriFlow v16.2.0 — Multi-Budgets par Compte Courant
  * ============================================================================
  * Architecture « Slot-Swap Sécurisé » (100 % rétrocompatible JSON & Drive) :
  * - Chaque compte courant éligible dispose de son propre budget complet dans
@@ -168,7 +168,6 @@
     if (!b.sousChargesMensuelles || typeof b.sousChargesMensuelles !== 'object') b.sousChargesMensuelles = {};
     if (!b.plafondsDepenses || typeof b.plafondsDepenses !== 'object') b.plafondsDepenses = { 'Épargne': 0 };
     if (!Array.isArray(b.transactions)) b.transactions = [];
-    if (!Array.isArray(b.recurrences)) b.recurrences = [];
     return b;
   }
 

@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v16.1.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
+ * PatriFlow v16.2.0 — Moteur Mobile-First (Minimaliste & Simplifié Mobile Complet)
  * - Portefeuille Global (Brut/Net unifié) + Cartes Bancaires Enveloppes + Carte Maison Immo
  * - Gestion Immobilier complète depuis l'enveloppe Maison (Ajout / Édition / Suppression / Annexes)
  * - Accueil : Mini-cartes Objectifs sans rognage + Switch Brut/Net + Accès 3D & Quartier
@@ -1004,14 +1004,13 @@ function buildMinimalTxRowHtml(tx, opts = null) {
   const cleanNoteAdd = tx.noteAdditionnelle ? String(tx.noteAdditionnelle).trim() : '';
   const isHidden = Boolean(tx.isHidden);
   const hiddenBadge = isHidden ? ` · 👁️ Masquée` : '';
-  const recBadge = tx.recurrenceId ? ` · 🔁` : '';
   const foyerBadge = tx._foyerOwnerName ? ` · ${typeof window.pfBuildInlineOwnerHtml === 'function' ? window.pfBuildInlineOwnerHtml(tx._foyerOwnerMeta, tx._foyerOwnerName, false) : ('👤 ' + escMinHtml(tx._foyerOwnerName))}` : '';
 
   const primaryTitle = cleanTitle
     ? escMinHtml(cleanTitle)
     : escMinHtml(tx.categorie || 'Opération');
   const catPart = (!insideCat && cleanTitle && tx.categorie) ? ` · ${escMinHtml(tx.categorie)}` : '';
-  const secondaryLine = `${formatShortDateFr(tx.date)}${catPart}${depTagBadge}${linkedSavBadge}${shiftedBadge}${recBadge}${hiddenBadge}${foyerBadge}`;
+  const secondaryLine = `${formatShortDateFr(tx.date)}${catPart}${depTagBadge}${linkedSavBadge}${shiftedBadge}${hiddenBadge}${foyerBadge}`;
   const extraNoteHtml = cleanNoteAdd
     ? `<span class="block text-[10.5px] italic truncate min-text-muted opacity-80 mt-0.5">📝 ${escMinHtml(cleanNoteAdd)}</span>`
     : '';
@@ -1199,7 +1198,12 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       </button>
     `;
 
+  const mobCapAnnivHtml = typeof window.pfBuildCapsuleAnniversaryBannerHtml === 'function'
+    ? window.pfBuildCapsuleAnniversaryBannerHtml()
+    : '';
+  const mobCapCount = typeof window.pfGetCapsulesCount === 'function' ? window.pfGetCapsulesCount() : 0;
   shell.innerHTML = `
+    ${mobCapAnnivHtml}
     <!-- Portefeuille Global 3D ouvrable (glisser droite -> gauche ou clic fermoir) -->
     <div id="pf-home-wallet-stage" class="pf-wallet-3d-stage">
       <div class="pf-wallet-interior" aria-hidden="true">
@@ -1291,7 +1295,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
     </div>
 
     ${actionsHtml}
-    <!-- Outils rapides v16.1.0 : Coach IA + Calendrier Revenus Passifs 12m -->
+    <!-- Outils rapides v16.2.0 : Coach IA + Calendrier Revenus Passifs 12m -->
     <div class="grid grid-cols-2 gap-2">
       <button type="button" onclick="window.openGeminiCoachModal && window.openGeminiCoachModal()" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-2xl text-[11.5px] font-extrabold active:scale-[0.98] transition">
         <span>🧠</span>
@@ -1307,7 +1311,7 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
       <span>PatriFlow Wrapped ${typeof window.pfGetWrappedDefaultYear === 'function' ? window.pfGetWrappedDefaultYear() : new Date().getFullYear()} · Ma rétrospective Holo</span>
     </button>` : ''}
 
-    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v16.1.0) -->
+    <!-- Courbe d'évolution multi-enveloppes (Consultation & Gestion · v16.2.0) -->
     <div class="pf-card min-card p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -1319,6 +1323,10 @@ function renderMinimalDashboard(pStats, bStats, immoStats, displayedTotal) {
             <button type="button" onclick="window.setMobileHomeEvoMode('total')" class="min-seg-btn !py-1 !px-2 ${typeof currentEvoMode !== 'undefined' && currentEvoMode === 'stacked' ? '' : 'active'}">Total</button>
             <button type="button" onclick="window.setMobileHomeEvoMode('stacked')" class="min-seg-btn !py-1 !px-2 ${typeof currentEvoMode !== 'undefined' && currentEvoMode === 'stacked' ? 'active' : ''}">Par enveloppe</button>
           </div>
+          <button type="button" onclick="window.pfOpenCapsulesModal && window.pfOpenCapsulesModal(false)" title="Capsules temporelles" aria-label="Capsules temporelles" class="pf-evo-zoom-btn relative">
+            <span class="text-xs leading-none">⏳</span>
+            ${mobCapCount > 0 ? `<span class="absolute -top-1 -right-1 min-w-[14px] h-3.5 px-0.5 rounded-full bg-amber-500 text-white text-[8.5px] font-extrabold flex items-center justify-center">${mobCapCount}</span>` : ''}
+          </button>
           <button type="button" onclick="window.openEvoZoomModal && window.openEvoZoomModal()" title="Agrandir le graphique en plein écran" aria-label="Agrandir le graphique" class="pf-evo-zoom-btn">
             <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i>
           </button>
@@ -1433,7 +1441,7 @@ function renderMinimalBudgetJournalOnly() {
   slot.innerHTML = filteredTxs.length > 0
     ? `<div class="divide-y min-divide">${filteredTxs.map(buildMinimalTxRowHtml).join('')}</div>`
     : `<p class="py-5 text-center text-xs min-text-muted">Aucune opération pour ce filtre.</p>`;
-  if (typeof window.pfBindMobileJournalSwipes === 'function') window.pfBindMobileJournalSwipes();
+  pfBindMobileJournalSwipes();
   lucide.createIcons();
 }
 
@@ -1901,7 +1909,7 @@ function renderMinimalBudget() {
     })
     .filter(p => isSim || p.spent > 0 || p.expected > 0);
 
-  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v16.1.0)
+  // Carte premium « Épargne » dans Poste par poste (Consultation & Gestion · v16.2.0)
   const savTxs = (b.txs || [])
     .filter(t => !t.isNeutral && !t.isHidden && isSavingsTx(t))
     .sort((a, z) => String(z.date).localeCompare(String(a.date)) || Number(z.id) - Number(a.id));
@@ -2127,28 +2135,20 @@ function renderMinimalBudget() {
     : '';
 
   const isFoyerView = typeof window.pfFoyerIsActive === 'function' && window.pfFoyerIsActive();
-  const recPendingCount = (typeof window.pfRecGetPendingForMonth === 'function')
-    ? window.pfRecGetPendingForMonth(selectedMonth).length
-    : 0;
   const secondRowToolsHtml = (isSim && !isFoyerView)
     ? `
-      <div class="pf-foyer-budget-tools grid grid-cols-4 gap-1">
-        <button type="button" onclick="openGeminiImportModal('budget')" title="Import Gemini (Scan bancaire & Pont IA)" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[10.5px] font-extrabold active:scale-[0.98] transition">
+      <div class="pf-foyer-budget-tools grid grid-cols-3 gap-1.5">
+        <button type="button" onclick="openGeminiImportModal('budget')" title="Import Gemini (Scan bancaire & Pont IA)" class="pf-gi-mobile-pill inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-extrabold active:scale-[0.98] transition">
           <i data-lucide="sparkles" class="w-3.5 h-3.5 shrink-0"></i>
-          <span class="truncate">IA</span>
+          <span class="truncate">Import IA</span>
         </button>
-        <button type="button" onclick="window.pfOpenRecurrencesModal && window.pfOpenRecurrencesModal()" title="Opérations récurrentes mensuelles" class="min-soft-box min-text-main relative inline-flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[10.5px] font-bold active:scale-[0.98] transition">
-          <span>🔁</span>
-          <span class="truncate">Récurr.</span>
-          ${recPendingCount > 0 ? `<span class="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-indigo-600 text-white text-[9px] font-extrabold flex items-center justify-center shadow-xs">${recPendingCount}</span>` : ''}
-        </button>
-        <button type="button" onclick="openDuplicateMonthModal()" title="Dupliquer les attendus / fixes du mois précédent" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[10.5px] font-bold active:scale-[0.98] transition">
+        <button type="button" onclick="openDuplicateMonthModal()" title="Dupliquer les attendus / fixes du mois précédent" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold active:scale-[0.98] transition">
           <i data-lucide="copy" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
-          <span class="truncate">Dupliq.</span>
+          <span class="truncate">Dupliquer</span>
         </button>
-        <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[10.5px] font-bold active:scale-[0.98] transition">
+        <button type="button" onclick="openCatModal()" title="Catégories, Attendus & Sous-charges" class="min-soft-box min-text-main inline-flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-[11px] font-bold active:scale-[0.98] transition">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 shrink-0 opacity-80"></i>
-          <span class="truncate">Catég.</span>
+          <span class="truncate">Catégories</span>
         </button>
       </div>
     `
@@ -2184,16 +2184,13 @@ function renderMinimalBudget() {
     ${simToolsHtml}
     ${startBalHtml}
 
-    <!-- Bannière Opérations Récurrentes à valider (v16.1.0) -->
-    ${typeof window.pfRecBuildBannerHtml === 'function' ? window.pfRecBuildBannerHtml(selectedMonth) : ''}
-
     <!-- Alerte unique autorisée : Rouge (actuel < 0) ou Orange (prévisionnel < 0) -->
     <div id="min-budget-alert-slot">${buildMinimalNegativeAlertHtml(b)}</div>
 
     <!-- Grille 2x2 Attendu / Réalisé -->
     <div id="min-budget-kpi-slot">${buildMinimalKpiGridHtml(b)}</div>
 
-    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v16.1.0) -->
+    <!-- Taux d'épargne pliable / dépliable (Compteur de voiture au dépli · v16.2.0) -->
     <div class="pf-card min-card overflow-hidden">
       <button type="button" onclick="toggleMobileSavingsGauge()" aria-expanded="${mobileSavingsGaugeOpen ? 'true' : 'false'}" class="w-full px-4 py-3 space-y-1.5 text-left">
         <div class="flex items-center justify-between gap-2 text-xs">
@@ -2433,7 +2430,7 @@ function renderMinimalBudget() {
         `).join('')}
       </div>
       ${simSearchHtml}
-      ${(isSim && !isFoyerView && filteredTxs.length > 0) ? '<div class="text-[10px] min-text-muted opacity-70 px-0.5 -mt-1">Astuce : glissez une ligne → Dupliquer · ← Décaler de mois</div>' : ''}
+      ${(isSim && !isFoyerView && filteredTxs.length > 0) ? '<div class="text-[10px] min-text-muted opacity-70 px-0.5 -mt-1">Astuce : glissez → Dupliquer · ← Supprimer · appui long pour plus d\'actions</div>' : ''}
       <div id="min-journal-list-slot">
         ${filteredTxs.length > 0
           ? `<div class="divide-y min-divide">${filteredTxs.map(buildMinimalTxRowHtml).join('')}</div>`
@@ -2475,7 +2472,7 @@ function renderMinimalBudget() {
   if (mobileBudgetPosteStyle === 'chart' && typeof renderMobileBudgetBreakdownChart === 'function') {
     requestAnimationFrame(() => renderMobileBudgetBreakdownChart(b));
   }
-  if (typeof window.pfBindMobileJournalSwipes === 'function') window.pfBindMobileJournalSwipes();
+  pfBindMobileJournalSwipes();
 }
 
 // ============================================================================
@@ -2579,7 +2576,7 @@ function buildMobileAssetRowHtml(p, a, editable) {
 
   if (editable) {
     return `
-      <div data-drag-row="asset" data-drag-key="${safeAId}" class="flex items-center gap-1.5 py-2.5${rowDimCls}">
+      <div data-drag-row="asset" data-drag-key="${safeAId}" data-asset-poche="${safePKey}" data-asset-id="${safeAId}" class="flex items-center gap-1.5 py-2.5${rowDimCls}">
         <span class="min-drag-handle shrink-0" title="Glisser verticalement pour réordonner"
           ontouchstart="initMobileVerticalDrag(event, 'asset', '${safeAId}', '${safePKey}')"
           onmousedown="initMobileVerticalDrag(event, 'asset', '${safeAId}', '${safePKey}')">⠿</span>
@@ -2748,6 +2745,7 @@ function renderWalletFilteredBody() {
         </div>` : ''}
       </div>
     `;
+    pfBindMobileAssetSwipes();
     return;
   }
 
@@ -2843,6 +2841,7 @@ function renderWalletFilteredBody() {
       ${immoShortcutRow}
     </div>
   `;
+  pfBindMobileAssetSwipes();
 }
 
 function selectMobileWalletCard(key, smooth = true) {
@@ -3073,7 +3072,7 @@ function renderMinimalPatrimoine() {
     ? `Actualisé : ${state.meta.derniereSyncMarche}`
     : 'Cours non actualisés récemment';
 
-  // --- MODE CONSULTATION : Pile 3D par défaut (v16.1.0) ---
+  // --- MODE CONSULTATION : Pile 3D par défaut (v16.2.0) ---
   if (!isSim) {
     if (state && state.meta && (state.meta.walletDisplayStyle === 'stack3d' || state.meta.walletDisplayStyle === 'carousel')) {
       mobileWalletDisplayStyle = state.meta.walletDisplayStyle;
@@ -3862,8 +3861,6 @@ function openMinimalTxSheet(defaultType = 'depense', preselectedEncodedCat = nul
     mSavSel.classList.toggle('hidden', !mSavChk.checked);
   }
   refreshMinimalSheetBudgetPills();
-  const mRecChk = document.getElementById('min-sheet-recurring-chk');
-  if (mRecChk) mRecChk.checked = Boolean(tx && tx.recurrenceId);
 
   setMinimalSheetType(resolvedType);
 
@@ -3959,24 +3956,14 @@ function saveMinimalTxFromSheet(keepOpen = false) {
   const mSavEnabled = type === 'epargne' && Boolean(mSavChk && mSavChk.checked);
   const mSavTargetVal = mSavSel ? mSavSel.value : '';
 
-  const mRecChkSave = document.getElementById('min-sheet-recurring-chk');
   if (editId && existing) {
     const idx = state.budget.transactions.findIndex(t => String(t.id) === String(editId));
     if (idx >= 0) {
-      if (existing.recurrenceId && mRecChkSave && mRecChkSave.checked) {
-        txObj.recurrenceId = existing.recurrenceId;
-      }
       if (typeof syncSavingsLinkOnTxSave === 'function') syncSavingsLinkOnTxSave(existing, txObj, mSavEnabled, mSavTargetVal);
-      if (mRecChkSave && mRecChkSave.checked && typeof window.pfRecUpsertFromTx === 'function') {
-        window.pfRecUpsertFromTx(txObj);
-      }
       state.budget.transactions[idx] = txObj;
     }
   } else {
     if (typeof syncSavingsLinkOnTxSave === 'function') syncSavingsLinkOnTxSave(null, txObj, mSavEnabled, mSavTargetVal);
-    if (mRecChkSave && mRecChkSave.checked && typeof window.pfRecUpsertFromTx === 'function') {
-      window.pfRecUpsertFromTx(txObj);
-    }
     state.budget.transactions.push(txObj);
   }
 
@@ -4154,7 +4141,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 
-// === v16.1.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
+// === v16.2.0 : Switch Total / Par enveloppe & Périodes sur l'Accueil Mobile ===
 window.setMobileHomeEvoMode = function (mode) {
   if (typeof currentEvoMode !== 'undefined') currentEvoMode = (mode === 'stacked') ? 'stacked' : 'total';
   if (typeof renderCurrentView === 'function') renderCurrentView();
@@ -4166,7 +4153,7 @@ window.setMobileHomeEvoRange = function (range) {
 
 
 // ============================================================================
-// PatriFlow v16.1.0 — Animation 3 temps du Coffre-Fort Épargne
+// PatriFlow v16.2.0 — Animation 3 temps du Coffre-Fort Épargne
 // ============================================================================
 let pfVaultBusy = false;
 window.pfToggleSavingsVault = function (savEnc, opening) {
@@ -4200,7 +4187,7 @@ window.pfToggleSavingsVault = function (savEnc, opening) {
 
 
 // ============================================================================
-// V16.1.0 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
+// V16.2.0 : ONGLET IMMOBILIER DÉDIÉ EN MODE GESTION MOBILE (Carte Brique + Biens)
 // ============================================================================
 window.renderMinimalImmobilier = function () {
   const shell = document.getElementById('minimal-immo-shell');
@@ -4301,3 +4288,762 @@ window.renderMinimalImmobilier = function () {
   }
   if (typeof lucide !== 'undefined') lucide.createIcons();
 };
+
+
+// ============================================================================
+// PATRIFLOW v16.2.0 — SWIPE JOURNAL MOBILE :
+//   - Glisser vers la droite (→) : Duplication instantanée
+//   - Glisser vers la gauche (←) : Suppression instantanée + Toast Annuler (7 s)
+// ============================================================================
+function pfDuplicateMobileJournalTx(txId) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
+  if (typeof isMinimalMode === 'function' && isMinimalMode()) return;
+  if (!state || !state.budget || !Array.isArray(state.budget.transactions)) return;
+
+  const src = state.budget.transactions.find(t => String(t.id) === String(txId));
+  if (!src) return;
+
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = Date.now() + Math.floor(Math.random() * 1000);
+  delete copy.linkedSavings; // Évite un double mouvement épargne accidentel
+
+  state.budget.transactions.push(copy);
+  if (typeof window.pfHaptic === 'function') window.pfHaptic([12, 18]);
+  if (typeof saveState === 'function') saveState();
+  if (typeof playFX === 'function') playFX(copy.type || 'success');
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+  if (typeof showToast === 'function') {
+    const lbl = (src.note && String(src.note).trim()) ? String(src.note).trim() : (src.categorie || 'Opération');
+    const amt = typeof formatEuro === 'function'
+      ? formatEuro(src.montant)
+      : `${(Number(src.montant) || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    showToast(`📋 « ${lbl} » dupliquée (${amt})`, 'success');
+  }
+}
+
+function pfShowUndoDeleteToast(deletedTx, originalIndex, accountId) {
+  const container = document.getElementById('toast-container');
+  if (!container) {
+    if (typeof showToast === 'function') showToast('🗑️ Opération supprimée', 'info');
+    return;
+  }
+
+  const lbl = (deletedTx.note && String(deletedTx.note).trim())
+    ? String(deletedTx.note).trim()
+    : (deletedTx.categorie || 'Opération');
+  const shortLbl = lbl.length > 26 ? lbl.slice(0, 24) + '…' : lbl;
+
+  const el = document.createElement('div');
+  el.className = 'toast-msg pf-undo-toast bg-slate-900 dark:bg-slate-800 text-white px-3.5 py-2.5 rounded-xl text-xs font-semibold shadow-2xl border border-rose-500/35 flex flex-col gap-1.5 max-w-[92vw]';
+  el.innerHTML = `
+    <div class="flex items-center justify-between gap-3">
+      <span class="truncate">🗑️ « ${escMinHtml(shortLbl)} » supprimée</span>
+      <button type="button" class="pf-undo-btn shrink-0 px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold active:scale-95 transition">
+        ↩️ Annuler
+      </button>
+    </div>
+    <div class="w-full h-1 rounded-full bg-white/15 overflow-hidden">
+      <div class="pf-undo-bar h-full bg-amber-400"></div>
+    </div>
+  `;
+
+  let undone = false;
+  const timer = setTimeout(() => {
+    if (el.parentNode) el.remove();
+  }, 7000);
+
+  const undoBtn = el.querySelector('.pf-undo-btn');
+  if (undoBtn) {
+    undoBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      if (undone) return;
+      undone = true;
+      clearTimeout(timer);
+      if (el.parentNode) el.remove();
+
+      if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
+      if (!state) return;
+
+      const targetBudget = (accountId && state.budgetsByAccount && state.budgetsByAccount[String(accountId)])
+        ? state.budgetsByAccount[String(accountId)]
+        : state.budget;
+      if (!targetBudget || !Array.isArray(targetBudget.transactions)) return;
+
+      const restored = JSON.parse(JSON.stringify(deletedTx));
+      const safeIdx = Math.max(0, Math.min(originalIndex, targetBudget.transactions.length));
+      targetBudget.transactions.splice(safeIdx, 0, restored);
+
+      // Restaurer l'impact sur le compte épargne lié si présent
+      if (restored.linkedSavings && typeof adjustAssetBalanceForSavings === 'function') {
+        adjustAssetBalanceForSavings(
+          restored.linkedSavings.pocheKey,
+          restored.linkedSavings.assetId,
+          Number(restored.linkedSavings.amount || 0)
+        );
+      }
+
+      // Si l'utilisateur a changé de compte Multi-Budget entre-temps, recalculer le solde du compte d'origine
+      if (accountId && String(state.activeBudgetAccountId || '') !== String(accountId)
+          && typeof findAssetByKeys === 'function'
+          && typeof window.pfMultiBudgetRecalcAccountBalance === 'function') {
+        const found = findAssetByKeys('compte_courant', accountId);
+        if (found && found.asset) {
+          window.pfMultiBudgetRecalcAccountBalance(found.asset, targetBudget);
+        }
+      }
+
+      if (typeof window.pfHaptic === 'function') window.pfHaptic(12);
+      if (typeof saveState === 'function') saveState();
+      if (typeof playFX === 'function') playFX('success');
+      if (typeof renderCurrentView === 'function') renderCurrentView();
+      if (typeof showToast === 'function') showToast('↩️ Opération restaurée !', 'success');
+    });
+  }
+
+  container.appendChild(el);
+}
+
+function pfDeleteMobileJournalTx(txId) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
+  if (typeof isMinimalMode === 'function' && isMinimalMode()) return;
+  if (!state || !state.budget || !Array.isArray(state.budget.transactions)) return;
+
+  const idx = state.budget.transactions.findIndex(t => String(t.id) === String(txId));
+  if (idx < 0) return;
+
+  const targetTx = state.budget.transactions[idx];
+  const snapshotTx = JSON.parse(JSON.stringify(targetTx));
+  const accountId = (state && (state.activeBudgetAccountId || state.primaryBudgetAccountId))
+    ? String(state.activeBudgetAccountId || state.primaryBudgetAccountId)
+    : null;
+
+  // Rollback propre du compte épargne lié si présent
+  if (targetTx.linkedSavings && typeof adjustAssetBalanceForSavings === 'function') {
+    adjustAssetBalanceForSavings(
+      targetTx.linkedSavings.pocheKey,
+      targetTx.linkedSavings.assetId,
+      -Number(targetTx.linkedSavings.amount || 0)
+    );
+  }
+
+  state.budget.transactions.splice(idx, 1);
+  if (typeof window.pfHaptic === 'function') window.pfHaptic([14, 22]);
+  if (typeof saveState === 'function') saveState();
+  if (typeof playFX === 'function') playFX('depense');
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+  pfShowUndoDeleteToast(snapshotTx, idx, accountId);
+}
+
+function pfBindMobileJournalSwipes() {
+  const slot = document.getElementById('min-journal-list-slot');
+  if (!slot) return;
+  const isFoyer = (typeof window.pfFoyerIsActive === 'function' && window.pfFoyerIsActive())
+    || Boolean(state && state.meta && state.meta.isFoyerView);
+  if (isFoyer || (typeof isMinimalMode === 'function' && isMinimalMode())) return;
+
+  const rows = slot.querySelectorAll('button.min-tx-row[data-tx-id]');
+  if (!rows.length) return;
+
+  const RIGHT_THRESHOLD = 74;
+  const LEFT_THRESHOLD = -95;
+
+  rows.forEach(btn => {
+    if (btn.closest('.pf-swipe-wrap')) return;
+    const txId = btn.getAttribute('data-tx-id');
+    if (!txId) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'pf-swipe-wrap';
+
+    const bgLeft = document.createElement('div');
+    bgLeft.className = 'pf-swipe-bg-left';
+    bgLeft.innerHTML = '<span>📋 Dupliquer</span>';
+
+    const bgRight = document.createElement('div');
+    bgRight.className = 'pf-swipe-bg-right';
+    bgRight.innerHTML = '<span>🗑️ Supprimer</span>';
+
+    const content = document.createElement('div');
+    content.className = 'pf-swipe-content';
+
+    btn.parentNode.insertBefore(wrap, btn);
+    content.appendChild(btn);
+    wrap.appendChild(bgLeft);
+    wrap.appendChild(bgRight);
+    wrap.appendChild(content);
+
+    let startX = 0, startY = 0, dx = 0;
+    let tracking = false, lockedDir = null, moved = false;
+    let armedRightHaptic = false, armedLeftHaptic = false;
+
+    content.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      dx = 0;
+      tracking = true;
+      lockedDir = null;
+      moved = false;
+      armedRightHaptic = false;
+      armedLeftHaptic = false;
+      wrap.classList.remove('is-armed-right', 'is-armed-left', 'is-swiping-right', 'is-swiping-left');
+      content.style.transition = 'none';
+    }, { passive: true });
+
+    content.addEventListener('touchmove', (e) => {
+      if (!tracking || e.touches.length !== 1) return;
+      const curX = e.touches[0].clientX;
+      const curY = e.touches[0].clientY;
+      const rawDx = curX - startX;
+      const rawDy = curY - startY;
+
+      if (!lockedDir) {
+        if (Math.abs(rawDy) > 12 && Math.abs(rawDy) >= Math.abs(rawDx)) {
+          tracking = false;
+          content.style.transition = '';
+          return;
+        }
+        if (Math.abs(rawDx) > 14 && Math.abs(rawDx) > Math.abs(rawDy) * 1.35) {
+          lockedDir = rawDx > 0 ? 'right' : 'left';
+          moved = true;
+        } else {
+          return;
+        }
+      }
+
+      e.preventDefault();
+      dx = Math.max(-132, Math.min(112, rawDx));
+      content.style.transform = `translateX(${dx}px)`;
+
+      wrap.classList.toggle('is-swiping-right', dx > 4);
+      wrap.classList.toggle('is-swiping-left', dx < -4);
+
+      const armedRight = dx >= RIGHT_THRESHOLD;
+      const armedLeft = dx <= LEFT_THRESHOLD;
+      wrap.classList.toggle('is-armed-right', armedRight);
+      wrap.classList.toggle('is-armed-left', armedLeft);
+
+      if (armedRight && !armedRightHaptic) {
+        armedRightHaptic = true;
+        if (typeof window.pfHaptic === 'function') window.pfHaptic(10);
+      } else if (!armedRight) {
+        armedRightHaptic = false;
+      }
+
+      if (armedLeft && !armedLeftHaptic) {
+        armedLeftHaptic = true;
+        if (typeof window.pfHaptic === 'function') window.pfHaptic([12, 18]);
+      } else if (!armedLeft) {
+        armedLeftHaptic = false;
+      }
+    }, { passive: false });
+
+    content.addEventListener('touchend', () => {
+      if (!tracking) return;
+      tracking = false;
+      content.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+      wrap.classList.remove('is-armed-right', 'is-armed-left');
+
+      if (lockedDir && dx >= RIGHT_THRESHOLD) {
+        content.style.transform = 'translateX(0px)';
+        wrap.classList.remove('is-swiping-right', 'is-swiping-left');
+        setTimeout(() => pfDuplicateMobileJournalTx(txId), 90);
+      } else if (lockedDir && dx <= LEFT_THRESHOLD) {
+        content.style.transform = 'translateX(-100%)';
+        setTimeout(() => pfDeleteMobileJournalTx(txId), 140);
+      } else {
+        content.style.transform = 'translateX(0px)';
+        wrap.classList.remove('is-swiping-right', 'is-swiping-left');
+      }
+    }, { passive: true });
+
+    content.addEventListener('touchcancel', () => {
+      tracking = false;
+      lockedDir = null;
+      content.style.transition = 'transform 0.2s ease';
+      content.style.transform = 'translateX(0px)';
+      wrap.classList.remove('is-armed-right', 'is-armed-left', 'is-swiping-right', 'is-swiping-left');
+    }, { passive: true });
+
+    btn.addEventListener('click', (e) => {
+      if (moved) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        moved = false;
+      }
+    }, true);
+  });
+}
+
+
+// ============================================================================
+// PATRIFLOW v16.2.0 — SWIPE CONTEXTUEL SUR LES LIGNES D'ACTIFS (MOBILE)
+//   - Comptes courants (budget dédié) : → 📊 Ouvrir Budget | ← 🕒 Historique
+//   - Comptes courants (sans budget)  : → ➕ Opération     | ← 🕒 Historique
+//   - Livrets Épargne & Précaution    : → ➕ Vers./Retrait | ← 🕒 Historique
+//   - Investissements (PEA/CTO/Crypto/AV/Crowd…) :
+//       → 📈 DCA / Renforcer express  | ← 🌐 Expo & TER
+// ============================================================================
+let pfQuickDcaCtx = null;
+
+function pfEnsureQuickDcaModal() {
+  let modal = document.getElementById('pf-quick-dca-modal');
+  if (modal) return modal;
+  modal = document.createElement('div');
+  modal.id = 'pf-quick-dca-modal';
+  modal.className = 'fixed inset-0 z-[10075] bg-slate-950/75 backdrop-blur-xs hidden items-center justify-center p-4';
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) window.pfCloseQuickDcaModal();
+  });
+  modal.innerHTML = `
+    <div class="pf-card w-full max-w-md p-5 space-y-4 shadow-2xl border border-emerald-400/35">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-base font-display font-extrabold truncate">📈 Renforcer / DCA express</h3>
+          <p id="pf-dca-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></p>
+        </div>
+        <button type="button" onclick="window.pfCloseQuickDcaModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+
+      <form id="pf-quick-dca-form" class="space-y-3">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="pf-dca-amount" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Montant investi (€)</label>
+            <input type="number" id="pf-dca-amount" step="0.01" min="0.01" required placeholder="Ex : 150"
+              oninput="window.pfSyncQuickDcaPreview('amount')"
+              class="pf-input w-full px-3 py-2 text-sm font-bold rounded-xl" />
+          </div>
+          <div id="pf-dca-qty-wrap">
+            <label for="pf-dca-qty" class="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">Parts ajoutées (+Qté)</label>
+            <input type="number" id="pf-dca-qty" step="any" min="0" placeholder="Auto"
+              oninput="window.pfSyncQuickDcaPreview('qty')"
+              class="pf-input w-full px-3 py-2 text-sm font-bold rounded-xl" />
+          </div>
+        </div>
+
+        <div id="pf-dca-unit-row" class="text-[11px] text-slate-500 dark:text-slate-400 px-1"></div>
+
+        <div id="pf-dca-preview" class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/25 grid grid-cols-2 gap-2 text-[11px]"></div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="window.pfCloseQuickDcaModal()" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Annuler</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-gradient-to-r from-emerald-500 to-blue-600 shadow-md active:scale-95 transition">
+            📈 Valider le renforcement
+          </button>
+        </div>
+      </form>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  modal.querySelector('#pf-quick-dca-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    pfCommitQuickDca();
+  });
+  return modal;
+}
+
+window.pfCloseQuickDcaModal = function () {
+  const modal = document.getElementById('pf-quick-dca-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+  pfQuickDcaCtx = null;
+};
+
+window.pfOpenQuickDcaModal = function (pocheKey, assetId) {
+  if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
+  if (typeof isMinimalMode === 'function' && isMinimalMode()) return;
+  if (!state || !state.patrimoine || !state.patrimoine[pocheKey]) return;
+  const poche = state.patrimoine[pocheKey];
+  const asset = (poche.actifs || []).find(a => String(a.id) === String(assetId));
+  if (!asset) return;
+
+  const modal = pfEnsureQuickDcaModal();
+  const curPos = Number(asset.positions || 0);
+  const curAct = Number(asset.actuel || 0);
+  const curInv = Number(asset.investi || 0);
+  const unitPrice = Number(asset.prixActuel || 0) > 0
+    ? Number(asset.prixActuel)
+    : (curPos > 0 && curAct > 0 ? curAct / curPos : 0);
+  const hasMarketQty = Boolean(poche.typeMarche !== 'manuel' || curPos > 1 || (curPos > 0 && curPos !== 1));
+
+  pfQuickDcaCtx = {
+    pocheKey,
+    assetId: String(asset.id),
+    assetName: asset.nom || 'Actif',
+    pocheName: poche.nom || pocheKey,
+    curPos,
+    curAct,
+    curInv,
+    unitPrice,
+    hasMarketQty
+  };
+
+  const sub = document.getElementById('pf-dca-subtitle');
+  if (sub) sub.textContent = `${asset.nom} · ${poche.nom}`;
+  const amtEl = document.getElementById('pf-dca-amount');
+  const qtyEl = document.getElementById('pf-dca-qty');
+  const qtyWrap = document.getElementById('pf-dca-qty-wrap');
+  const unitRow = document.getElementById('pf-dca-unit-row');
+
+  if (amtEl) amtEl.value = '';
+  if (qtyEl) qtyEl.value = '';
+  if (qtyWrap) qtyWrap.classList.toggle('hidden', !hasMarketQty && unitPrice <= 0);
+  if (unitRow) {
+    const curPru = curPos > 0 && curInv > 0 ? curInv / curPos : 0;
+    unitRow.textContent = unitPrice > 0
+      ? `Cours actuel : ${formatEuro(unitPrice)}${curPru > 0 ? ` · PRU actuel : ${formatEuro(curPru)}` : ''}`
+      : `Capital investi actuel : ${formatEuro(curInv)} · Valeur : ${formatEuro(curAct)}`;
+  }
+
+  window.pfSyncQuickDcaPreview('init');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  if (amtEl) setTimeout(() => amtEl.focus(), 120);
+};
+
+window.pfSyncQuickDcaPreview = function (sourceField) {
+  if (!pfQuickDcaCtx) return;
+  const amtEl = document.getElementById('pf-dca-amount');
+  const qtyEl = document.getElementById('pf-dca-qty');
+  const prevEl = document.getElementById('pf-dca-preview');
+  if (!prevEl) return;
+
+  let addAmt = Math.max(0, parseFloat(String(amtEl ? amtEl.value : '').replace(',', '.')) || 0);
+  let addQty = Math.max(0, parseFloat(String(qtyEl ? qtyEl.value : '').replace(',', '.')) || 0);
+  const up = pfQuickDcaCtx.unitPrice;
+
+  if (sourceField === 'amount' && up > 0 && qtyEl) {
+    addQty = addAmt > 0 ? Number((addAmt / up).toFixed(6)) : 0;
+    qtyEl.value = addQty > 0 ? String(addQty) : '';
+  } else if (sourceField === 'qty' && up > 0 && amtEl) {
+    addAmt = addQty > 0 ? Number((addQty * up).toFixed(2)) : 0;
+    amtEl.value = addAmt > 0 ? String(addAmt) : '';
+  }
+
+  const nextInv = Number((pfQuickDcaCtx.curInv + addAmt).toFixed(2));
+  const nextPos = Number((pfQuickDcaCtx.curPos + addQty).toFixed(6));
+  const nextAct = (up > 0 && addQty > 0 && pfQuickDcaCtx.curPos > 0)
+    ? Number((nextPos * up).toFixed(2))
+    : Number((pfQuickDcaCtx.curAct + addAmt).toFixed(2));
+  const nextPru = nextPos > 0 ? nextInv / nextPos : 0;
+
+  prevEl.innerHTML = `
+    <div>
+      <div class="opacity-70">Nouveau total investi</div>
+      <div class="font-extrabold text-emerald-700 dark:text-emerald-300 pf-secret">${formatEuro(nextInv)}</div>
+    </div>
+    <div>
+      <div class="opacity-70">Nouvelle valeur</div>
+      <div class="font-extrabold pf-secret">${formatEuro(nextAct)}</div>
+    </div>
+    ${nextPos > 0 ? `
+      <div>
+        <div class="opacity-70">Nouvelle quantité</div>
+        <div class="font-extrabold">${typeof formatQty === 'function' ? formatQty(nextPos) : nextPos}</div>
+      </div>
+      <div>
+        <div class="opacity-70">Nouveau PRU</div>
+        <div class="font-extrabold text-indigo-600 dark:text-indigo-300 pf-secret">${formatEuro(nextPru)}</div>
+      </div>
+    ` : ''}
+  `;
+};
+
+function pfCommitQuickDca() {
+  if (!pfQuickDcaCtx) return;
+  const { pocheKey, assetId, unitPrice } = pfQuickDcaCtx;
+  if (!state || !state.patrimoine || !state.patrimoine[pocheKey]) return;
+  const asset = (state.patrimoine[pocheKey].actifs || []).find(a => String(a.id) === String(assetId));
+  if (!asset) return;
+
+  const amtEl = document.getElementById('pf-dca-amount');
+  const qtyEl = document.getElementById('pf-dca-qty');
+  const addAmt = Math.max(0, parseFloat(String(amtEl ? amtEl.value : '').replace(',', '.')) || 0);
+  let addQty = Math.max(0, parseFloat(String(qtyEl ? qtyEl.value : '').replace(',', '.')) || 0);
+  if (addAmt <= 0) {
+    if (typeof showToast === 'function') showToast('Veuillez saisir un montant supérieur à 0 €.', 'warning');
+    return;
+  }
+  if (addQty <= 0 && unitPrice > 0 && Number(asset.positions || 0) > 0) {
+    addQty = Number((addAmt / unitPrice).toFixed(6));
+  }
+
+  asset.investi = Number(((Number(asset.investi) || 0) + addAmt).toFixed(2));
+  if (addQty > 0) {
+    asset.positions = Number(((Number(asset.positions) || 0) + addQty).toFixed(6));
+    if (unitPrice > 0) {
+      asset.actuel = Number((asset.positions * unitPrice).toFixed(2));
+      asset.prixActuel = Number(unitPrice.toFixed(4));
+    } else {
+      asset.actuel = Number(((Number(asset.actuel) || 0) + addAmt).toFixed(2));
+    }
+  } else {
+    asset.actuel = Number(((Number(asset.actuel) || 0) + addAmt).toFixed(2));
+  }
+
+  const assetName = asset.nom || 'Actif';
+  window.pfCloseQuickDcaModal();
+  if (typeof window.pfHaptic === 'function') window.pfHaptic([12, 20]);
+  if (typeof saveState === 'function') saveState();
+  if (typeof playFX === 'function') playFX('success');
+  if (typeof renderCurrentView === 'function') renderCurrentView();
+  if (typeof showToast === 'function') {
+    showToast(`📈 +${formatEuro(addAmt)} ajoutés sur « ${assetName} » !`, 'success');
+  }
+}
+
+function pfResolveAssetSwipeSpec(pocheKey, assetId) {
+  if (!state || !state.patrimoine || !state.patrimoine[pocheKey]) return null;
+  const poche = state.patrimoine[pocheKey];
+  const asset = (poche.actifs || []).find(a => String(a.id) === String(assetId));
+  if (!asset || asset._foyerPrivateChecking) return null;
+
+  const isLiq = typeof isLiquidityPoche === 'function' && isLiquidityPoche(pocheKey, poche);
+
+  if (pocheKey === 'compte_courant') {
+    const primary = typeof window.pfMultiBudgetGetPrimaryAccount === 'function' ? window.pfMultiBudgetGetPrimaryAccount() : null;
+    const isPrim = Boolean(asset.syncWithBudget === true || (primary && String(primary.id) === String(asset.id)));
+    const hasDedicatedBudget = isPrim || asset.budgetEnabled !== false;
+
+    if (hasDedicatedBudget) {
+      return {
+        rightLabel: '📊 Budget',
+        rightTheme: 'budget',
+        onRight: () => {
+          if (typeof switchView === 'function') switchView('budget');
+          if (typeof window.pfMultiBudgetSelectAccount === 'function') {
+            window.pfMultiBudgetSelectAccount(asset.id);
+          }
+        },
+        leftLabel: '🕒 Historique',
+        leftTheme: 'history',
+        onLeft: () => {
+          if (typeof window.openAccountHistoryModal === 'function') {
+            window.openAccountHistoryModal(pocheKey, asset.id);
+          }
+        }
+      };
+    }
+    return {
+      rightLabel: '➕ Opération',
+      rightTheme: 'op',
+      onRight: () => {
+        if (typeof window.openAccountOpModal === 'function') {
+          window.openAccountOpModal(pocheKey, asset.id);
+        }
+      },
+      leftLabel: '🕒 Historique',
+      leftTheme: 'history',
+      onLeft: () => {
+        if (typeof window.openAccountHistoryModal === 'function') {
+          window.openAccountHistoryModal(pocheKey, asset.id);
+        }
+      }
+    };
+  }
+
+  if (isLiq) {
+    return {
+      rightLabel: '➕ Vers./Retr.',
+      rightTheme: 'op',
+      onRight: () => {
+        if (typeof window.openAccountOpModal === 'function') {
+          window.openAccountOpModal(pocheKey, asset.id);
+        }
+      },
+      leftLabel: '🕒 Historique',
+      leftTheme: 'history',
+      onLeft: () => {
+        if (typeof window.openAccountHistoryModal === 'function') {
+          window.openAccountHistoryModal(pocheKey, asset.id);
+        }
+      }
+    };
+  }
+
+  // Enveloppes d'investissement (PEA, CTO, Crypto, AV, Crowdlending, Obligations…)
+  return {
+    rightLabel: '📈 DCA +',
+    rightTheme: 'dca',
+    onRight: () => {
+      window.pfOpenQuickDcaModal(pocheKey, asset.id);
+    },
+    leftLabel: '🌐 Expo & TER',
+    leftTheme: 'radar',
+    onLeft: () => {
+      if (typeof window.pfOpenDirectAssetExtraModal === 'function') {
+        window.pfOpenDirectAssetExtraModal(pocheKey, asset.id);
+      } else if (typeof editAsset === 'function') {
+        editAsset(pocheKey, asset.id);
+      }
+    }
+  };
+}
+
+function pfBindMobileAssetSwipes() {
+  const slot = document.getElementById('min-wallet-list-slot');
+  if (!slot) return;
+  const isFoyer = (typeof window.pfFoyerIsActive === 'function' && window.pfFoyerIsActive())
+    || Boolean(state && state.meta && state.meta.isFoyerView);
+  if (isFoyer || (typeof isMinimalMode === 'function' && isMinimalMode())) return;
+
+  const rows = slot.querySelectorAll('[data-drag-row="asset"][data-asset-poche][data-asset-id]');
+  if (!rows.length) return;
+
+  const THRESHOLD = 72;
+
+  rows.forEach(row => {
+    if (row.closest('.pf-asset-swipe-wrap')) return;
+    const pocheKey = row.getAttribute('data-asset-poche');
+    const assetId = row.getAttribute('data-asset-id');
+    const spec = pfResolveAssetSwipeSpec(pocheKey, assetId);
+    if (!spec) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'pf-asset-swipe-wrap';
+
+    const bgLeft = document.createElement('div');
+    bgLeft.className = `pf-asset-swipe-bg-left is-theme-${spec.rightTheme}`;
+    bgLeft.innerHTML = `<span class="truncate">${escMinHtml(spec.rightLabel)}</span>`;
+
+    const bgRight = document.createElement('div');
+    bgRight.className = `pf-asset-swipe-bg-right is-theme-${spec.leftTheme}`;
+    bgRight.innerHTML = `<span class="truncate">${escMinHtml(spec.leftLabel)}</span>`;
+
+    const content = document.createElement('div');
+    content.className = 'pf-asset-swipe-content';
+
+    row.parentNode.insertBefore(wrap, row);
+    content.appendChild(row);
+    wrap.appendChild(bgLeft);
+    wrap.appendChild(bgRight);
+    wrap.appendChild(content);
+
+    let startX = 0, startY = 0, dx = 0;
+    let tracking = false, lockedDir = null, moved = false;
+    let armedRightHaptic = false, armedLeftHaptic = false;
+
+    const resetSwipeVisuals = (animated) => {
+      const tr = animated ? 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+      const wTr = animated ? 'width 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease' : 'none';
+      content.style.transition = tr;
+      content.style.transform = 'translateX(0px)';
+      bgLeft.style.transition = wTr;
+      bgLeft.style.width = '0px';
+      bgRight.style.transition = wTr;
+      bgRight.style.width = '0px';
+      wrap.classList.remove('is-armed-right', 'is-armed-left', 'is-swiping-right', 'is-swiping-left');
+    };
+
+    content.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      // Ne jamais interférer avec la poignée de réorganisation verticale ni les boutons ronds + / 🕒
+      if (e.target && e.target.closest && (e.target.closest('.min-drag-handle') || e.target.closest('.pf-acc-inline-actions'))) {
+        tracking = false;
+        return;
+      }
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      dx = 0;
+      tracking = true;
+      lockedDir = null;
+      moved = false;
+      armedRightHaptic = false;
+      armedLeftHaptic = false;
+      resetSwipeVisuals(false);
+    }, { passive: true });
+
+    content.addEventListener('touchmove', (e) => {
+      if (!tracking || e.touches.length !== 1) return;
+      const curX = e.touches[0].clientX;
+      const curY = e.touches[0].clientY;
+      const rawDx = curX - startX;
+      const rawDy = curY - startY;
+
+      if (!lockedDir) {
+        if (Math.abs(rawDy) > 12 && Math.abs(rawDy) >= Math.abs(rawDx)) {
+          tracking = false;
+          content.style.transition = '';
+          return;
+        }
+        if (Math.abs(rawDx) > 15 && Math.abs(rawDx) > Math.abs(rawDy) * 1.35) {
+          lockedDir = rawDx > 0 ? 'right' : 'left';
+          moved = true;
+        } else {
+          return;
+        }
+      }
+
+      e.preventDefault();
+      dx = Math.max(-118, Math.min(118, rawDx));
+      content.style.transform = `translateX(${dx}px)`;
+
+      if (dx > 0) {
+        bgLeft.style.width = `${Math.round(dx)}px`;
+        bgRight.style.width = '0px';
+      } else {
+        bgRight.style.width = `${Math.round(-dx)}px`;
+        bgLeft.style.width = '0px';
+      }
+
+      wrap.classList.toggle('is-swiping-right', dx > 4);
+      wrap.classList.toggle('is-swiping-left', dx < -4);
+
+      const armedRight = dx >= THRESHOLD;
+      const armedLeft = dx <= -THRESHOLD;
+      wrap.classList.toggle('is-armed-right', armedRight);
+      wrap.classList.toggle('is-armed-left', armedLeft);
+
+      if (armedRight && !armedRightHaptic) {
+        armedRightHaptic = true;
+        if (typeof window.pfHaptic === 'function') window.pfHaptic(10);
+      } else if (!armedRight) {
+        armedRightHaptic = false;
+      }
+
+      if (armedLeft && !armedLeftHaptic) {
+        armedLeftHaptic = true;
+        if (typeof window.pfHaptic === 'function') window.pfHaptic(10);
+      } else if (!armedLeft) {
+        armedLeftHaptic = false;
+      }
+    }, { passive: false });
+
+    content.addEventListener('touchend', () => {
+      if (!tracking) return;
+      tracking = false;
+      const finalDx = dx;
+      const dir = lockedDir;
+      resetSwipeVisuals(true);
+
+      if (dir && finalDx >= THRESHOLD) {
+        setTimeout(() => {
+          if (typeof playFX === 'function') playFX('tab');
+          spec.onRight();
+        }, 90);
+      } else if (dir && finalDx <= -THRESHOLD) {
+        setTimeout(() => {
+          if (typeof playFX === 'function') playFX('tab');
+          spec.onLeft();
+        }, 90);
+      }
+    }, { passive: true });
+
+    content.addEventListener('touchcancel', () => {
+      tracking = false;
+      lockedDir = null;
+      resetSwipeVisuals(true);
+    }, { passive: true });
+
+    // Empêcher l'ouverture accidentelle de editAsset juste après un swipe
+    row.addEventListener('click', (e) => {
+      if (moved) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        moved = false;
+      }
+    }, true);
+  });
+}

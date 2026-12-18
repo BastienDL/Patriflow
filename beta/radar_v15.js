@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v16.1.0 — Radar de Sur-Exposition Réelle & Infos Supplémentaires
+ * PatriFlow v16.2.0 — Radar de Sur-Exposition Réelle & Infos Supplémentaires
  * ============================================================================
  * - Popin secondaire "Informations supplémentaires" dans #asset-modal
  * - Couplage natif avec "✨ Trouver via IA" (gemini_import.js) + Batch IA
@@ -43,6 +43,7 @@
   ];
 
   let draftExtra = { expoGeo: '', expoCurrency: '', expoSector: '', terPct: '', expoSource: '' };
+  let directExtraTarget = null;
   let activeRadarTab = 'geo'; // 'geo' | 'currency' | 'sector'
   let radarIncludeImmo = false;
   let radarIncludeLiquidity = true;
@@ -74,7 +75,7 @@
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <h3 class="text-base font-display font-extrabold truncate">🌐 Informations supplémentaires</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Expositions utilisées par le Radar de diversification</p>
+            <p id="pf-extra-modal-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Expositions utilisées par le Radar de diversification</p>
           </div>
           <button type="button" onclick="window.pfCloseAssetExtraModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
             <i data-lucide="x" class="w-4 h-4"></i>
@@ -192,7 +193,10 @@
   };
 
   window.pfOpenAssetExtraModal = function () {
+    directExtraTarget = null;
     const modal = ensureExtraModalDom();
+    const sub = document.getElementById('pf-extra-modal-subtitle');
+    if (sub) sub.textContent = 'Expositions utilisées par le Radar de diversification';
     document.getElementById('pf-extra-geo').value = draftExtra.expoGeo || '';
     document.getElementById('pf-extra-currency').value = draftExtra.expoCurrency || '';
     document.getElementById('pf-extra-sector').value = draftExtra.expoSector || '';
@@ -203,11 +207,40 @@
   };
 
   window.pfCloseAssetExtraModal = function () {
+    directExtraTarget = null;
     const modal = document.getElementById('pf-asset-extra-modal');
     if (modal) {
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }
+  };
+
+  window.pfOpenDirectAssetExtraModal = function (pocheKey, assetId) {
+    if (typeof window.pfFoyerGuardWrite === 'function' && window.pfFoyerGuardWrite()) return;
+    if (typeof state === 'undefined' || !state || !state.patrimoine || !state.patrimoine[pocheKey]) return;
+    const poche = state.patrimoine[pocheKey];
+    const asset = (poche.actifs || []).find(a => String(a.id) === String(assetId));
+    if (!asset) return;
+
+    draftExtra = {
+      expoGeo: asset.expoGeo || '',
+      expoCurrency: asset.expoCurrency || '',
+      expoSector: asset.expoSector || '',
+      terPct: (asset.terPct !== undefined && asset.terPct !== null && asset.terPct !== '') ? String(asset.terPct) : '',
+      expoSource: asset.expoSource || ''
+    };
+    directExtraTarget = { pocheKey, assetId: String(asset.id) };
+
+    const modal = ensureExtraModalDom();
+    const sub = document.getElementById('pf-extra-modal-subtitle');
+    if (sub) sub.textContent = `${asset.nom || 'Actif'} · ${poche.nom || pocheKey}`;
+    document.getElementById('pf-extra-geo').value = draftExtra.expoGeo || '';
+    document.getElementById('pf-extra-currency').value = draftExtra.expoCurrency || '';
+    document.getElementById('pf-extra-sector').value = draftExtra.expoSector || '';
+    document.getElementById('pf-extra-ter').value = draftExtra.terPct || '';
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+    if (typeof lucide !== 'undefined') lucide.createIcons();
   };
 
   window.pfResetAssetExtraModal = function () {
@@ -225,6 +258,26 @@
     draftExtra.expoSector = document.getElementById('pf-extra-sector').value || '';
     draftExtra.terPct = (document.getElementById('pf-extra-ter').value || '').trim();
     draftExtra.expoSource = (draftExtra.expoGeo || draftExtra.expoCurrency || draftExtra.expoSector || draftExtra.terPct) ? 'manual' : '';
+
+    if (directExtraTarget && typeof state !== 'undefined' && state && state.patrimoine && state.patrimoine[directExtraTarget.pocheKey]) {
+      const asset = (state.patrimoine[directExtraTarget.pocheKey].actifs || []).find(a => String(a.id) === String(directExtraTarget.assetId));
+      if (asset) {
+        if (draftExtra.expoGeo) asset.expoGeo = draftExtra.expoGeo; else delete asset.expoGeo;
+        if (draftExtra.expoCurrency) asset.expoCurrency = draftExtra.expoCurrency; else delete asset.expoCurrency;
+        if (draftExtra.expoSector) asset.expoSector = draftExtra.expoSector; else delete asset.expoSector;
+        const terNum = parseFloat(String(draftExtra.terPct).replace(',', '.'));
+        if (draftExtra.terPct !== '' && !isNaN(terNum) && terNum >= 0) asset.terPct = Number(terNum.toFixed(3));
+        else delete asset.terPct;
+        if (draftExtra.expoSource) asset.expoSource = draftExtra.expoSource; else delete asset.expoSource;
+        if (typeof saveState === 'function') saveState();
+        if (typeof playFX === 'function') playFX('success');
+        if (typeof renderCurrentView === 'function') renderCurrentView();
+        if (typeof showToast === 'function') showToast(`🌐 Expositions & TER mis à jour pour « ${asset.nom || 'Actif'} »`, 'success');
+      }
+      window.pfCloseAssetExtraModal();
+      return;
+    }
+
     window.pfSyncAssetExtraSummary();
     window.pfCloseAssetExtraModal();
   };
@@ -603,7 +656,7 @@
   };
 
   window.pfSetRadarTab = function (tab) {
-    activeRadarTab = (tab === 'currency' || tab === 'sector') ? tab : 'geo';
+    activeRadarTab = (tab === 'currency' || tab === 'sector' || tab === 'fees') ? tab : 'geo';
     window.renderRadarExposureView();
   };
 
@@ -757,11 +810,14 @@
         `).join('')}${unqCount > 8 ? `<span class="text-[10px] font-bold text-slate-400 self-center">+${unqCount - 8} autres</span>` : ''}</div>`
       : '';
     const terRowHtml = data.terAnnualCost > 0.5
-      ? `<div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/60 dark:border-slate-700/60">
-           <span>Frais ETF estimés (TER ${data.terWeightedPct.toFixed(2).replace('.', ',')} %)</span>
-           <strong class="text-amber-600 dark:text-amber-400 pf-secret">~${fmtEur(data.terAnnualCost)}/an</strong>
-         </div>`
-      : '';
+      ? `<button type="button" onclick="window.pfSetRadarTab('fees')" class="w-full flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60 hover:opacity-85 transition text-left">
+           <span>💸 Frais ETF estimés (TER ${data.terWeightedPct.toFixed(2).replace('.', ',')} %)</span>
+           <strong class="text-amber-600 dark:text-amber-400 pf-secret">~${fmtEur(data.terAnnualCost)}/an · Audit →</strong>
+         </button>`
+      : `<button type="button" onclick="window.pfSetRadarTab('fees')" class="w-full flex items-center justify-between text-[11px] text-amber-600 dark:text-amber-400 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60 font-bold hover:opacity-85 transition text-left">
+           <span>💸 Audit Frais Cachés &amp; Érosion (TER)</span>
+           <span>Ouvrir →</span>
+         </button>`;
 
     container.innerHTML = `
       <!-- Filtres rapides Radar (Immo & Liquidités) -->
@@ -817,14 +873,18 @@
             <h3 class="text-base font-display font-extrabold">Exposition réelle consolidée</h3>
             <p class="text-[11px] text-slate-500 dark:text-slate-400">Croise toutes vos enveloppes (y compris décomposition MSCI World 70 % US &amp; Immobilier)</p>
           </div>
-          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">
-            <button type="button" onclick="window.pfSetRadarTab('geo')" class="px-3 py-1.5 rounded-lg transition ${activeRadarTab === 'geo' ? 'bg-white dark:bg-slate-900 text-blue-600 shadow-xs' : 'text-slate-500'}">🌍 Géo</button>
-            <button type="button" onclick="window.pfSetRadarTab('currency')" class="px-3 py-1.5 rounded-lg transition ${activeRadarTab === 'currency' ? 'bg-white dark:bg-slate-900 text-emerald-600 shadow-xs' : 'text-slate-500'}">💱 Devises</button>
-            <button type="button" onclick="window.pfSetRadarTab('sector')" class="px-3 py-1.5 rounded-lg transition ${activeRadarTab === 'sector' ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-xs' : 'text-slate-500'}">🏭 Secteurs</button>
+          <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">
+            <button type="button" onclick="window.pfSetRadarTab('geo')" class="px-2.5 py-1.5 rounded-lg transition ${activeRadarTab === 'geo' ? 'bg-white dark:bg-slate-900 text-blue-600 shadow-xs' : 'text-slate-500'}">🌍 Géo</button>
+            <button type="button" onclick="window.pfSetRadarTab('currency')" class="px-2.5 py-1.5 rounded-lg transition ${activeRadarTab === 'currency' ? 'bg-white dark:bg-slate-900 text-emerald-600 shadow-xs' : 'text-slate-500'}">💱 Devises</button>
+            <button type="button" onclick="window.pfSetRadarTab('sector')" class="px-2.5 py-1.5 rounded-lg transition ${activeRadarTab === 'sector' ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-xs' : 'text-slate-500'}">🏭 Secteurs</button>
+            <button type="button" onclick="window.pfSetRadarTab('fees')" class="px-2.5 py-1.5 rounded-lg transition ${activeRadarTab === 'fees' ? 'bg-white dark:bg-slate-900 text-amber-600 shadow-xs' : 'text-slate-500'}">💸 Frais &amp; Érosion</button>
           </div>
         </div>
 
-        <div id="pf-radar-bar-chart" class="w-full h-56 sm:h-64"></div>
+        ${activeRadarTab === 'fees' && typeof window.pfBuildFeeErosionHtml === 'function'
+          ? window.pfBuildFeeErosionHtml(radarIncludeLiquidity)
+          : '<div id="pf-radar-bar-chart" class="w-full h-56 sm:h-64"></div>'
+        }
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -860,6 +920,12 @@
     `;
 
     if (typeof lucide !== 'undefined') lucide.createIcons();
-    requestAnimationFrame(() => renderRadarChart(activeList));
+    requestAnimationFrame(() => {
+      if (activeRadarTab === 'fees' && typeof window.pfRenderFeeErosionChart === 'function') {
+        window.pfRenderFeeErosionChart(radarIncludeLiquidity);
+      } else {
+        renderRadarChart(activeList);
+      }
+    });
   };
 })();

@@ -1010,7 +1010,7 @@ FORMAT JSON ATTENDU :
 
     const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : [];
 
-    // v16.1.0 : Mode ciblé sur un compte courant / liquidité secondaire (unifié avec Multi-Budget)
+    // v16.2.0 : Mode ciblé sur un compte courant / liquidité secondaire (unifié avec Multi-Budget)
     if (giTargetAccount && typeof findAssetByKeys === 'function') {
       const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
       if (found && found.asset) {
