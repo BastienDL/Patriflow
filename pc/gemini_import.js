@@ -1010,7 +1010,7 @@ FORMAT JSON ATTENDU :
 
     const passiveCats = Array.isArray(state.budget.passiveCategories) ? state.budget.passiveCategories : [];
 
-    // v16.0.3 : Mode ciblé sur un compte courant / liquidité secondaire (unifié avec Multi-Budget)
+    // v16.3.0 : Mode ciblé sur un compte courant / liquidité secondaire (unifié avec Multi-Budget)
     if (giTargetAccount && typeof findAssetByKeys === 'function') {
       const found = findAssetByKeys(giTargetAccount.pocheKey, giTargetAccount.assetId);
       if (found && found.asset) {
@@ -2142,6 +2142,8 @@ Renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) au format exact :
           </div>
         </div>
 
+        ${typeof window.pfBuildCoachHubExtrasHtml === 'function' ? window.pfBuildCoachHubExtrasHtml() : ''}
+
         ${!hasKey
           ? `<div class="px-3 py-2 rounded-xl bg-amber-500/12 border border-amber-400/30 text-[10.5px] text-amber-200 flex items-center justify-between gap-2">
                <span>🔑 Ajoutez votre clé gratuite Gemini pour lancer en 1 clic en arrière-plan.</span>
@@ -2383,6 +2385,9 @@ Renvoie UNIQUEMENT un objet JSON valide (aucun texte autour) au format exact :
         monthLabel: built.monthLabel || ''
       };
       pfCoachSessionCache[isPat ? 'patrimoine' : 'budget'] = resultPayload;
+      if (typeof window.pfCoachRecordHistory === 'function') {
+        window.pfCoachRecordHistory(isPat ? 'patrimoine' : 'budget', resultPayload);
+      }
 
       renderCoachResultView(isPat ? 'patrimoine' : 'budget', resultPayload);
       if (typeof playFX === 'function') playFX('revenu');

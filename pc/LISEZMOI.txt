@@ -1,4 +1,73 @@
 ================================================================================
+PATRIFLOW v16.3.0 — COACH IA (QUÊTES & HISTORIQUE), TIMELAPSE 3D & CARTE POSTALE
+================================================================================
+- Correctif Mobile Radar (radar_v15.js) :
+  * Libellé raccourci « 💸 Frais » sur mobile (« 💸 Frais & Érosion » sur PC)
+    afin que les 4 onglets du Radar tiennent sur une seule ligne sans renvoi.
+- Nouveau module coach_v16.js (100 % rétrocompatible JSON & Google Drive) :
+  1. Quêtes mensuelles & Historique des scores du Coach IA :
+     * Enregistrement automatique de chaque score Budget & Patrimoine (/10)
+       dans state.coachHistory[] avec graphique d'évolution ECharts.
+     * 3 quêtes mensuelles calibrées sur vos chiffres (ou générées par Gemini IA)
+       créditant +25 000 P€ chacune et débloquant gratuitement 3 objets
+       Collectors 3D exclusifs dans Mon Quartier 3D : Montgolfière Royale 🎈,
+       Food-Truck Gourmet 🚚 et Phare Lumineux 🚨 (avec modèles 3D animés).
+  2. Machine à remonter le temps — Timelapse 3D (bouton ▶️ Timelapse) :
+     * Lecteur flottant (Play/Pause, vitesse 1×/2×, curseur chronologique)
+       rejouant la montée de votre patrimoine et l'apparition progressive des
+       bâtiments sur votre baie 3D (compatible Mode Confidentialité).
+  3. Carte Postale 3D Anonyme (bouton 📮) :
+     * Export PNG haute définition (1200×800) sans AUCUN montant en € ni P€,
+       3 cadres au choix (Côte d'Azur, Nuit Dorée, Minimal), option masquer le
+       prénom, téléchargement PNG et partage natif mobile.
+
+================================================================================
+PATRIFLOW v16.2.0 — AUDIT FRAIS CACHÉS & ÉROSION + CAPSULES TEMPORELLES
+================================================================================
+- Nouveau module analyses_v16.js (100 % rétrocompatible JSON & Google Drive) :
+  1. Audit « Frais Cachés & Érosion » (4e onglet 💸 Frais & Érosion du Radar) :
+     * Calcul composé actif par actif basé sur vos TER % et rendements attendus.
+     * Sélecteurs d'horizon (10 / 15 / 20 / 25 ans) et d'effort DCA (0 à 1 000 €/m).
+     * Courbe comparative ECharts : Sans frais (0 %) vs Vos frais actuels vs
+       ETF optimisés (≤ 0,15 %), 3 KPIs et Top lignes les plus coûteuses
+       cliquables pour ajuster directement leur TER.
+     * Traduction automatique de l'érosion en biens manqués dans Mon Quartier 3D
+       (au ratio 1 € = 500 P€ sur le catalogue réel de la baie 3D).
+  2. Capsules Temporelles sur la courbe de patrimoine (Accueil PC, Mobile & Zoom) :
+     * Pins dorés épinglés directement sur la courbe à la date de chaque jalon
+       (cliquables + rappel dans l'infobulle).
+     * Modale ⏳ Capsules : création/édition avec date libre (y compris rétroactive
+       avec calcul du patrimoine historique à cette date), emoji et message au
+       « futur moi », frise avec progression réelle (+€ / +%).
+     * Remontée automatique d'une bannière souvenir sur l'Accueil aux anniversaires
+       1 an, 2 ans, 3 ans, 5 ans et 10 ans (±7 jours).
+
+================================================================================
+PATRIFLOW v16.1.0 — PRODUCTIVITÉ TACTILE (SWIPE JOURNAL & SWIPE CONTEXTUEL ACTIFS)
+================================================================================
+- Regroupement cohérent des gestes rapides mobile (base consolidée v16.0.3) :
+  1. Journal Budget Mobile (mode Gestion) :
+     * Glisser vers la droite (→) : duplication instantanée de l'opération
+       (fond vert/cyan, retour haptique, sans dupliquer un lien épargne).
+     * Glisser vers la gauche (←) : suppression instantanée de l'opération
+       (seuil renforcé 95 px, rollback propre du livret épargne lié) avec toast
+       « ↩️ Annuler » actif pendant 7 secondes pour restaurer l'opération et son
+       solde en 1 tap.
+  2. Lignes d'Actifs Mobile (mode Gestion, boutons ronds + et 🕒 conservés) :
+     * Comptes courants (avec budget dédié) : → 📊 Ouvrir son Budget (bascule
+       directe Multi-Budget) | ← 🕒 Historique du compte.
+     * Comptes courants (sans budget dédié) : → ➕ Opération rapide | ← 🕒 Historique.
+     * Livrets Épargne & Précaution : → ➕ Versement / Retrait | ← 🕒 Historique.
+     * Investissements (PEA, CTO, Crypto, AV, Crowdlending…) :
+       - → 📈 DCA / Renforcer express (mini-popin montant € / parts +Qté avec
+         recalcul automatique du total investi, de la quantité et du PRU)
+       - ← 🌐 Expo & TER (édition directe des expositions et du TER sans ouvrir
+         la fiche complète de l'actif).
+- Zéro conflit avec la poignée ⠿ (tri vertical), les boutons + / 🕒, l'appui
+  long (« Ligne magnétique »), le scroll vertical et le portefeuille 3D ;
+  gestes désactivés en Consultation et en Vue Foyer.
+
+================================================================================
 PATRIFLOW v16.0.3 — CONSOLIDATION MULTI-BUDGETS, NAVIGATION PC & JUNIOR
 ================================================================================
 - Navigation PC : la barre basse mobile est masquée sur >= 1024px uniquement en

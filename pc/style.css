@@ -6727,3 +6727,150 @@ html.pf-junior-mode.pf-junior-consult #pf-junior-consult-shell {
     display: none !important;
   }
 }
+
+
+/* ==========================================================================
+   PatriFlow v16.1.0 : Swipe Journal Mobile (→ Dupliquer / ← Supprimer + Undo 7s)
+   ========================================================================== */
+.pf-swipe-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+}
+.pf-swipe-bg-left,
+.pf-swipe-bg-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 56%;
+  display: flex;
+  align-items: center;
+  z-index: 1;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0;
+  transition: opacity 0.14s ease, background 0.14s ease;
+  pointer-events: none;
+}
+.pf-swipe-bg-left {
+  left: 0;
+  padding-left: 14px;
+  justify-content: flex-start;
+  background: linear-gradient(90deg, #10B981, #0EA5E9);
+}
+.pf-swipe-bg-right {
+  right: 0;
+  padding-right: 14px;
+  justify-content: flex-end;
+  background: linear-gradient(270deg, #F43F5E, #E11D48);
+}
+.pf-swipe-wrap.is-swiping-right .pf-swipe-bg-left {
+  opacity: 0.86;
+}
+.pf-swipe-wrap.is-armed-right .pf-swipe-bg-left {
+  opacity: 1;
+  background: linear-gradient(90deg, #059669, #0284C7);
+}
+.pf-swipe-wrap.is-swiping-left .pf-swipe-bg-right {
+  opacity: 0.86;
+}
+.pf-swipe-wrap.is-armed-left .pf-swipe-bg-right {
+  opacity: 1;
+  background: linear-gradient(270deg, #DC2626, #B91C1C);
+}
+.pf-swipe-content {
+  position: relative;
+  z-index: 2;
+  background: var(--bg-card);
+  will-change: transform;
+  touch-action: pan-y;
+}
+.pf-undo-toast {
+  min-width: 240px;
+}
+.pf-undo-bar {
+  width: 100%;
+  transform-origin: left center;
+  animation: pfUndoShrink 7s linear forwards;
+}
+@keyframes pfUndoShrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+
+/* ==========================================================================
+   PatriFlow v16.1.0 : Swipe Contextuel sur les lignes d'Actifs (Mobile)
+   (largeur dynamique 0 -> |dx| : zéro chevauchement sur cartes en dégradé)
+   ========================================================================== */
+.pf-asset-swipe-wrap {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+}
+.pf-asset-swipe-bg-left,
+.pf-asset-swipe-bg-right {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  width: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  z-index: 1;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  border-radius: 0.65rem;
+  opacity: 0;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+.pf-asset-swipe-bg-left {
+  left: 0;
+  justify-content: flex-start;
+  padding: 0 10px;
+}
+.pf-asset-swipe-bg-right {
+  right: 0;
+  justify-content: flex-end;
+  padding: 0 10px;
+}
+.pf-asset-swipe-bg-left.is-theme-budget {
+  background: linear-gradient(90deg, #0EA5E9, #4F46E5);
+}
+.pf-asset-swipe-bg-left.is-theme-op {
+  background: linear-gradient(90deg, #10B981, #0D9488);
+}
+.pf-asset-swipe-bg-left.is-theme-dca {
+  background: linear-gradient(90deg, #10B981, #2563EB);
+}
+.pf-asset-swipe-bg-right.is-theme-history {
+  background: linear-gradient(270deg, #0D9488, #0284C7);
+}
+.pf-asset-swipe-bg-right.is-theme-radar {
+  background: linear-gradient(270deg, #7C3AED, #4F46E5);
+}
+.pf-asset-swipe-wrap.is-swiping-right .pf-asset-swipe-bg-left {
+  opacity: 0.88;
+}
+.pf-asset-swipe-wrap.is-armed-right .pf-asset-swipe-bg-left {
+  opacity: 1;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+}
+.pf-asset-swipe-wrap.is-swiping-left .pf-asset-swipe-bg-right {
+  opacity: 0.88;
+}
+.pf-asset-swipe-wrap.is-armed-left .pf-asset-swipe-bg-right {
+  opacity: 1;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45);
+}
+.pf-asset-swipe-content {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+  will-change: transform;
+  touch-action: pan-y;
+}

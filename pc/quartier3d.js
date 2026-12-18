@@ -86,7 +86,11 @@
     { id: 'jardin_zen', name: 'Jardin Japonais Zen (Torii & Koï)', category: 'cadre', price: 165000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '⛩️', desc: 'Portail Torii vermillon, pont courbé, bassin turquoise et cerisiers.' },
     { id: 'mini_golf', name: 'Mini-Golf Ludique (Moulin & Défi)', category: 'cadre', price: 160000, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '⛳', desc: 'Moulin à vent animé, pont de bois, joueur qui putte & défi d’adresse !' },
     { id: 'observatoire', name: 'Observatoire Astronomique', category: 'cadre', price: 1450000, slotTypes: ['hill', 'cape', 'land'], zoneLabel: 'Hauteurs / Cap', icon: '🔭', desc: 'Coupole blanche rotative et télescope pointé vers les étoiles.' },
-    { id: 'montagne_russe', name: 'Montagne russe (Grand huit)', category: 'cadre', price: 4200000, slotTypes: ['hill', 'cape', 'land'], zoneLabel: 'Tout terrain', icon: '🎢', desc: 'Circuit ondulé 3D et wagon lancé à pleine vitesse — embarquez à bord !' }
+    { id: 'montagne_russe', name: 'Montagne russe (Grand huit)', category: 'cadre', price: 4200000, slotTypes: ['hill', 'cape', 'land'], zoneLabel: 'Tout terrain', icon: '🎢', desc: 'Circuit ondulé 3D et wagon lancé à pleine vitesse — embarquez à bord !' },
+    // COLLECTORS EXCLUSIFS COACH IA (GRATUITS UNE FOIS DÉBLOQUÉS · v16.3.0)
+    { id: 'collector_montgolfiere', name: 'Montgolfière Royale (Collector)', category: 'cadre', price: 0, isCollector: true, slotTypes: ['land', 'hill', 'cape'], zoneLabel: 'Tout terrain', icon: '🎈', desc: 'Objet Collector Coach IA · Ballon doré flottant au-dessus de votre baie !' },
+    { id: 'collector_foodtruck', name: 'Food-Truck Gourmet (Collector)', category: 'cadre', price: 0, isCollector: true, slotTypes: ['land', 'hill', 'suburb'], zoneLabel: 'Cœur côtier', icon: '🚚', desc: 'Objet Collector Coach IA · Camion street-food festif avec auvent et terrasse !' },
+    { id: 'collector_phare', name: 'Phare Lumineux (Collector)', category: 'cadre', price: 0, isCollector: true, slotTypes: ['cape', 'hill', 'land'], zoneLabel: 'Cap / Tout terrain', icon: '🚨', desc: 'Objet Collector Coach IA · Phare côtier rayé avec faisceau rotatif lumineux !' }
   ];
 
   // ==========================================================================
@@ -918,6 +922,10 @@
       return false;
     }
 
+    if (item.isCollector && !(typeof window.pfIsCollectorUnlocked === 'function' && window.pfIsCollectorUnlocked(item.id))) {
+      if (typeof showToast === 'function') showToast('🏆 Validez une Quête Coach IA pour débloquer gratuitement ce Collector 3D !', 'info');
+      return false;
+    }
     const effectivePrice = getEffectiveItemPrice(item, slot);
     const isSuburbDiscount = (slot.type === 'suburb' && effectivePrice < item.price);
     const econ = getQuartierEconomy();
@@ -3005,6 +3013,82 @@
       domeGrp.userData.spinSpeed = 0.28;
       animatedObjects.push(domeGrp);
       g.add(cylBase, neonRing, domeGrp);
+    } else if (itemId === 'collector_montgolfiere') {
+      // Socle d'amarrage + Montgolfière Royale animée
+      addCyl(g, 1.8, 2.0, 0.22, 0xD97706, 0, 0.11, 0, 18);
+      const floatGrp = new THREE.Group();
+      floatGrp.position.y = 4.6;
+      const basket = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.72, 0.95), smoothMat(0x92400E, { roughness: 0.8 }));
+      basket.position.y = -2.25;
+      basket.castShadow = true;
+      const burner = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: 0xFDE047, emissive: 0xF59E0B, emissiveIntensity: 0.9 }));
+      burner.position.y = -1.55;
+      const colMain = parseColorNum(customColor, 0xEC4899);
+      const colGold = secCol(0xF59E0B);
+      const balloon = new THREE.Mesh(new THREE.SphereGeometry(1.95, 22, 18), smoothMat(colMain, { roughness: 0.42 }));
+      balloon.scale.set(1, 1.18, 1);
+      balloon.position.y = 0.55;
+      balloon.castShadow = true;
+      const belt = new THREE.Mesh(new THREE.TorusGeometry(1.92, 0.14, 10, 26), smoothMat(colGold, { roughness: 0.3, metalness: 0.4 }));
+      belt.rotation.x = Math.PI / 2;
+      belt.position.y = 0.55;
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.65, 10), smoothMat(0xFBBF24, { metalness: 0.6, roughness: 0.25 }));
+      crown.position.y = 2.95;
+      floatGrp.add(basket, burner, balloon, belt, crown);
+      floatGrp.userData.bobBaseY = 4.6;
+      floatGrp.userData.spinSpeed = 0.22;
+      floatGrp.userData._fromPlacement = true;
+      animatedObjects.push(floatGrp);
+      g.add(floatGrp);
+    } else if (itemId === 'collector_foodtruck') {
+      // Terrasse bois + Food-Truck Gourmet coloré + auvent rayé
+      addBox(g, 5.2, 0.16, 3.8, 0xB45309, 0, 0.08, 0);
+      const bodyCol = parseColorNum(customColor, 0x10B981);
+      const trimCol = secCol(0xF59E0B);
+      addBox(g, 3.6, 1.85, 1.75, bodyCol, -0.2, 1.25, -0.35);
+      addBox(g, 1.0, 1.35, 1.65, 0xF8FAFC, 2.0, 1.0, -0.35);
+      addBox(g, 1.8, 0.72, 0.12, 0xFEF3C7, -0.2, 1.4, 0.54);
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.12, 0.85), smoothMat(trimCol, { roughness: 0.5 }));
+      awning.position.set(-0.2, 2.02, 0.88);
+      awning.rotation.x = 0.35;
+      g.add(awning);
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.45, 0.18), new THREE.MeshStandardMaterial({ color: 0xFDE047, emissive: 0xF59E0B, emissiveIntensity: 0.55 }));
+      sign.position.set(-0.2, 2.42, -0.35);
+      g.add(sign);
+      [-1.1, 1.5].forEach(wx => {
+        [-1.18, 0.48].forEach(wz => {
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.22, 14), smoothMat(0x1E293B, { roughness: 0.85 }));
+          wh.rotation.x = Math.PI / 2;
+          wh.position.set(wx, 0.42, wz);
+          g.add(wh);
+        });
+      });
+    } else if (itemId === 'collector_phare') {
+      // Rocher + Tour rayée rouge & blanc + Lanterne rotative
+      addCyl(g, 1.85, 2.25, 0.45, 0x64748B, 0, 0.22, 0, 10);
+      const stripeCol = parseColorNum(customColor, 0xEF4444);
+      addCyl(g, 0.92, 1.18, 1.4, 0xF8FAFC, 0, 1.15, 0, 16);
+      addCyl(g, 0.76, 0.92, 1.35, stripeCol, 0, 2.52, 0, 16);
+      addCyl(g, 0.62, 0.76, 1.35, 0xF8FAFC, 0, 3.87, 0, 16);
+      addCyl(g, 0.88, 0.88, 0.18, 0x1E293B, 0, 4.62, 0, 16);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.86, 0.85, 16), smoothMat(stripeCol, { roughness: 0.4 }));
+      roof.position.y = 5.85;
+      g.add(roof);
+      const lampGrp = new THREE.Group();
+      lampGrp.position.y = 5.05;
+      const bulb = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.65, 14), new THREE.MeshStandardMaterial({ color: 0xFEF08A, emissive: 0xFACC15, emissiveIntensity: 1.0 }));
+      const beamMat = new THREE.MeshBasicMaterial({ color: 0xFEF08A, transparent: true, opacity: 0.28, depthWrite: false });
+      const beam1 = new THREE.Mesh(new THREE.ConeGeometry(1.15, 5.2, 14, 1, true), beamMat);
+      beam1.rotation.z = Math.PI / 2;
+      beam1.position.x = 2.8;
+      const beam2 = new THREE.Mesh(new THREE.ConeGeometry(1.15, 5.2, 14, 1, true), beamMat);
+      beam2.rotation.z = -Math.PI / 2;
+      beam2.position.x = -2.8;
+      lampGrp.add(bulb, beam1, beam2);
+      lampGrp.userData.spinSpeed = 1.35;
+      lampGrp.userData._fromPlacement = true;
+      animatedObjects.push(lampGrp);
+      g.add(lampGrp);
     }
 
     return g;
@@ -5329,14 +5413,16 @@
       const effPrice = getMinAvailablePrice(it, selSlot);
       const halfPrice = Math.round(it.price * 0.5);
       const showSubPill = !selSlot && it.category === 'logement' && subUnlockedFree;
-      const canAfford = !econ.isOverdraft && econ.balancePE >= effPrice;
+      const isColLocked = Boolean(it.isCollector && !(typeof window.pfIsCollectorUnlocked === 'function' && window.pfIsCollectorUnlocked(it.id)));
+      const canAfford = !isColLocked && !econ.isOverdraft && econ.balancePE >= effPrice;
       const hasSpace = freeCompat.length > 0;
       const canBuy = canAfford && hasSpace;
       const isSelectedItem = qState.pendingBuyItemId === it.id;
       const resale = Math.round((isSubSel ? halfPrice : it.price) * RESALE_RATIO);
 
-      let btnLabel = 'Choisir parcelle';
-      if (econ.isOverdraft) btnLabel = 'Bloqué (Découvert)';
+      let btnLabel = it.isCollector ? 'Poser (Gratuit)' : 'Choisir parcelle';
+      if (isColLocked) btnLabel = '🏆 Quête Coach IA';
+      else if (econ.isOverdraft) btnLabel = 'Bloqué (Découvert)';
       else if (!hasSpace) btnLabel = 'Zone complète';
       else if (!canAfford) btnLabel = 'Solde insuffisant';
       else if (selSlot) btnLabel = isSubSel ? 'Poser (-50 %)' : 'Acheter & Poser ici';
@@ -5367,7 +5453,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               ${isSubSel
                 ? `<span class="inline-flex items-center gap-1.5"><span class="text-[10px] line-through text-slate-400">${formatPE(it.price)}</span><span class="text-xs font-display font-extrabold text-emerald-500">${formatPE(halfPrice)}</span><span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 text-[9px] font-extrabold">-50 % Banlieue</span></span>`
-                : `<span class="text-xs font-display font-extrabold ${canAfford ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}">${formatPE(it.price)}</span>`}
+                : (it.isCollector ? `<span class="text-xs font-display font-extrabold ${isColLocked ? 'text-amber-500' : 'text-emerald-500'}">${isColLocked ? '🏆 Collector Coach IA' : '✨ Gratuit (Débloqué)'}</span>` : `<span class="text-xs font-display font-extrabold ${canAfford ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}">${formatPE(it.price)}</span>`)}
               <span class="text-[10px] text-slate-400">Revente : ${formatPE(resale)}</span>
             </div>
             ${showSubPill ? `<div class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-teal-500/15 text-teal-700 dark:text-teal-300 text-[10px] font-bold">🏘️ Banlieue (-50 %) : ${formatPE(halfPrice)}</div>` : ''}
