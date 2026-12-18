@@ -1,4 +1,27 @@
 ================================================================================
+PATRIFLOW v16.3.0 — COACH IA (QUÊTES & HISTORIQUE), TIMELAPSE 3D & CARTE POSTALE
+================================================================================
+- Correctif Mobile Radar (radar_v15.js) :
+  * Libellé raccourci « 💸 Frais » sur mobile (« 💸 Frais & Érosion » sur PC)
+    afin que les 4 onglets du Radar tiennent sur une seule ligne sans renvoi.
+- Nouveau module coach_v16.js (100 % rétrocompatible JSON & Google Drive) :
+  1. Quêtes mensuelles & Historique des scores du Coach IA :
+     * Enregistrement automatique de chaque score Budget & Patrimoine (/10)
+       dans state.coachHistory[] avec graphique d'évolution ECharts.
+     * 3 quêtes mensuelles calibrées sur vos chiffres (ou générées par Gemini IA)
+       créditant +25 000 P€ chacune et débloquant gratuitement 3 objets
+       Collectors 3D exclusifs dans Mon Quartier 3D : Montgolfière Royale 🎈,
+       Food-Truck Gourmet 🚚 et Phare Lumineux 🚨 (avec modèles 3D animés).
+  2. Machine à remonter le temps — Timelapse 3D (bouton ▶️ Timelapse) :
+     * Lecteur flottant (Play/Pause, vitesse 1×/2×, curseur chronologique)
+       rejouant la montée de votre patrimoine et l'apparition progressive des
+       bâtiments sur votre baie 3D (compatible Mode Confidentialité).
+  3. Carte Postale 3D Anonyme (bouton 📮) :
+     * Export PNG haute définition (1200×800) sans AUCUN montant en € ni P€,
+       3 cadres au choix (Côte d'Azur, Nuit Dorée, Minimal), option masquer le
+       prénom, téléchargement PNG et partage natif mobile.
+
+================================================================================
 PATRIFLOW v16.2.0 — AUDIT FRAIS CACHÉS & ÉROSION + CAPSULES TEMPORELLES
 ================================================================================
 - Nouveau module analyses_v16.js (100 % rétrocompatible JSON & Google Drive) :

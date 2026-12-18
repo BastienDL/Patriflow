@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v16.2.0 — Radar de Sur-Exposition Réelle & Infos Supplémentaires
+ * PatriFlow v16.3.0 — Radar de Sur-Exposition Réelle & Infos Supplémentaires
  * ============================================================================
  * - Popin secondaire "Informations supplémentaires" dans #asset-modal
  * - Couplage natif avec "✨ Trouver via IA" (gemini_import.js) + Batch IA
@@ -873,11 +873,11 @@
             <h3 class="text-base font-display font-extrabold">Exposition réelle consolidée</h3>
             <p class="text-[11px] text-slate-500 dark:text-slate-400">Croise toutes vos enveloppes (y compris décomposition MSCI World 70 % US &amp; Immobilier)</p>
           </div>
-          <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">
-            <button type="button" onclick="window.pfSetRadarTab('geo')" class="px-2.5 py-1.5 rounded-lg transition ${activeRadarTab === 'geo' ? 'bg-white dark:bg-slate-900 text-blue-600 shadow-xs' : 'text-slate-500'}">🌍 Géo</button>
-            <button type="button" onclick="window.pfSetRadarTab('currency')" class="px-2.5 py-1.5 rounded-lg transition ${activeRadarTab === 'currency' ? 'bg-white dark:bg-slate-900 text-emerald-600 shadow-xs' : 'text-slate-500'}">💱 Devises</button>
-            <button type="button" onclick="window.pfSetRadarTab('sector')" class="px-2.5 py-1.5 rounded-lg transition ${activeRadarTab === 'sector' ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-xs' : 'text-slate-500'}">🏭 Secteurs</button>
-            <button type="button" onclick="window.pfSetRadarTab('fees')" class="px-2.5 py-1.5 rounded-lg transition ${activeRadarTab === 'fees' ? 'bg-white dark:bg-slate-900 text-amber-600 shadow-xs' : 'text-slate-500'}">💸 Frais &amp; Érosion</button>
+          <div class="inline-flex items-center gap-0.5 sm:gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] sm:text-xs font-extrabold overflow-x-auto max-w-full no-scrollbar">
+            <button type="button" onclick="window.pfSetRadarTab('geo')" class="px-2 sm:px-2.5 py-1.5 rounded-lg whitespace-nowrap shrink-0 transition ${activeRadarTab === 'geo' ? 'bg-white dark:bg-slate-900 text-blue-600 shadow-xs' : 'text-slate-500'}">🌍 Géo</button>
+            <button type="button" onclick="window.pfSetRadarTab('currency')" class="px-2 sm:px-2.5 py-1.5 rounded-lg whitespace-nowrap shrink-0 transition ${activeRadarTab === 'currency' ? 'bg-white dark:bg-slate-900 text-emerald-600 shadow-xs' : 'text-slate-500'}">💱 Devises</button>
+            <button type="button" onclick="window.pfSetRadarTab('sector')" class="px-2 sm:px-2.5 py-1.5 rounded-lg whitespace-nowrap shrink-0 transition ${activeRadarTab === 'sector' ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-xs' : 'text-slate-500'}">🏭 Secteurs</button>
+            <button type="button" onclick="window.pfSetRadarTab('fees')" class="px-2 sm:px-2.5 py-1.5 rounded-lg whitespace-nowrap shrink-0 transition ${activeRadarTab === 'fees' ? 'bg-white dark:bg-slate-900 text-amber-600 shadow-xs' : 'text-slate-500'}">💸 Frais<span class="hidden sm:inline"> &amp; Érosion</span></button>
           </div>
         </div>
 

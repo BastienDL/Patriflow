@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v16.2.0 — Analyses Avancées :
+ * PatriFlow v16.3.0 — Analyses Avancées :
  *   1. Audit « Frais Cachés & Érosion » (basé sur TER % + équivalent Quartier 3D)
  *   2. Capsules Temporelles épinglées sur la courbe de patrimoine + anniversaires
  * ============================================================================ */

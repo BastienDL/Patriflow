@@ -1,5 +1,5 @@
 /* ============================================================================
- * PatriFlow v16.2.0 — Profil Junior Hybride
+ * PatriFlow v16.3.0 — Profil Junior Hybride
  * ============================================================================
  * - Mode Consultation (par défaut) : Vue ludique « Mon Arbre Magique »
  *   (Arbre SVG 6 stades, Objectifs Rêves, Tirelire & Livrets, Magie des Intérêts,
